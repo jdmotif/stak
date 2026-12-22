@@ -24,7 +24,7 @@ try{
  await shot('model',850)
  await page.click('[data-angle="2"]')
  await page.click('.artStage')
- await page.waitForSelector('.photos .shot-1')
+ await page.waitForSelector('.photos [data-photo="1"]')
  await page.click('#close')
  await page.click('[aria-label="Next designer"]')
  await page.waitForSelector('#hero.void')

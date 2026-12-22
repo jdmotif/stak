@@ -74,8 +74,6 @@ body.discover{background:#121212;color:#faf8f2;--edge:max(4.5vw,calc((100vw - 15
 #lookbook img,#lookbook:after{position:absolute;inset:-9% 0;width:100%;height:118%;object-fit:cover;object-position:69% 31%;z-index:-2}
 #lookbook:after{content:'';z-index:-1;background:linear-gradient(90deg,#090807c9,transparent 68%)}
 #lookbook h2{font-size:clamp(62px,8vw,145px);margin:18px 0;letter-spacing:-.035em}
-.photos .campaignPhoto.shot-0,.viewer .campaignPhoto.shot-0{object-position:76% 50%}
-.photos .campaignPhoto.shot-1,.viewer .campaignPhoto.shot-1{object-fit:contain}
 @media(min-width:801px) and (max-width:1000px){
  #hero .featureCopy h1{font-size:8.6vw}
  #hero .artStage{width:65%;left:54%}
@@ -159,8 +157,6 @@ body.discover{background:#121212;color:#faf8f2;--edge:max(4.5vw,calc((100vw - 15
 #hero.void .angles button img{object-fit:cover;padding:0;object-position:center}
 #hero.void .displayArt img{object-position:center 25%}
 #hero.void .raceGlow{background:radial-gradient(ellipse at 60% 48%,#83695499,transparent 58%)}
-.photos .voidShot-1,.viewer .voidShot-1{object-fit:contain}
-.photos .voidShot-2,.viewer .voidShot-2{transform:scale(1.65)}
 .discover #grid .cover{position:relative}
 .discover #grid .cover .wear{position:absolute;inset:0;object-position:center;opacity:0;transition:opacity .35s,transform .6s}
 .discover #grid [data-post="4"] .wear{object-position:72% center}

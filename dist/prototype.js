@@ -63,8 +63,9 @@ function demoRequest(method,body,path){
  }else if(method==='DELETE'){
   posts=posts.filter(d=>d.id!==body.id)
  }else{
-  if(!/^data:image\/(png|jpeg|webp);base64,/.test(body.photo))throw Error('Choose a JPG, PNG or WebP file.')
-  posts.unshift({...body,...demoProfile,id:crypto.randomUUID(),image:body.photo,mine:true})
+  const {photos,...fields}=body
+  if(!photos.every(photo=>/^data:image\/(png|jpeg|webp);base64,/.test(photo)))throw Error('Choose a JPG, PNG or WebP file.')
+  posts.unshift({...fields,...demoProfile,id:crypto.randomUUID(),image:photos[0],images:photos,mine:true})
  }
  online=true
  slide=0

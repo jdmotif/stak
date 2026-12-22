@@ -13,17 +13,13 @@ function listing(id,all){
  const relevance=x=>4*(x.artist===d.artist)+2*(x.category===d.category)+(x.style===d.style)
  related.sort((a,b)=>relevance(b)-relevance(a))
  const facts=[['Garment',d.category],['Aesthetic',d.style],['Collection',d.collection],['Based in',d.city||d.country]]
- const zoomIcon=icon('M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15')
- const campaign=d.id==='4'||d.id==='0'
- const campaignPhotos=d.id==='4'?['/race-day.webp','/afterburn.webp',d.image]:['/void-editorial.webp',d.image,d.image]
- const views=campaign?['On body','Full tee','Print detail']:['Full design','Upper detail','Lower detail']
- const photo=i=>`<img class="${campaign?'campaignPhoto '+(d.id==='0'?'voidShot-':'shot-')+i:'detail-'+i}" src="${campaign?campaignPhotos[i]:d.image}" alt="${esc(d.title)} · ${views[i]}">`
+ const photos=designPhotos(d)
  $('heading').innerHTML=`
  <div class="listingNav row">${back}<div class="row">
  ${!prototypeMode||d.id.length<3?'<button id="copyDesign" class="outline">Copy link</button>':''}
  ${saveButton(d,true)}</div></div>
  <section class="listing">
- <div class="photos">${views.map((v,i)=>`<button data-photo="${i}" aria-label="Enlarge ${v}">${photo(i)}<span>${i? v:zoomIcon}</span></button>`).join('')}</div>
+ ${photoGallery(d,photos)}
  <div class="summary">
  <small>${icon(garments[categories.indexOf(d.category)])} ${esc(d.category)}</small>
  <h1>${esc(d.title)}</h1>
@@ -53,14 +49,6 @@ function listing(id,all){
   if(confirm('Remove this design permanently?'))try{await api('DELETE',{id});location.replace(previous)}
   catch(e){$('listingError').textContent=e.message}
  }
- function enlarge(i){
-  modal.innerHTML=`<div class="viewer"><div class="frame">${photo(i)}</div><div class="row"><button id="prev" class="outline" aria-label="Previous view">←</button><span>${views[i]}</span><button id="next" class="outline" aria-label="Next view">→</button><button id="dismiss" class="outline">Close</button></div></div>`
-  $('prev').onclick=()=>enlarge((i+2)%3)
-  $('next').onclick=()=>enlarge((i+1)%3)
-  $('dismiss').onclick=()=>modal.close()
-  if(!modal.open)modal.showModal()
-  $('dismiss').focus()
- }
- document.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>enlarge(Number(b.dataset.photo)))
+ mountGallery(d,photos)
  document.querySelectorAll('.related article').forEach(el=>observer.observe(el))
 }

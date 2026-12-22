@@ -208,7 +208,8 @@ $('upload').onclick=()=>{
  if(prototypeMode)changeView(true)
 
  modal.innerHTML=`<h2>Upload design</h2><p>${prototypeMode?'Demo only. Refreshing clears your changes.':online?(account.email?'':'Your profile is managed from this browser. ')+'Profile changes apply to all your designs.':'Start the local server with npm start and open http://127.0.0.1:3111 to publish.'}</p>
- <form><label>Apparel image · JPG, PNG or WebP up to 8 MB<input type="file" accept="image/jpeg,image/png,image/webp" id="photo" required></label>
+ <form><label>Images · up to ${photoLimit.count} JPG, PNG or WebP files, 8 MB each<input type="file" accept="image/jpeg,image/png,image/webp" id="photo" multiple></label>
+ <p class="hint">Show the full design, close-ups, the back or the piece on a model. The first image is the cover.</p><ul id="picks"></ul>
  <label>Design title<input required name="title" maxlength="60"></label>
  <label>Design story (optional)<textarea name="description" rows="3" maxlength="600" placeholder="Describe the artwork, fabric, fit or print process."></textarea></label>
  <label>Category<select name="category">${categories.slice(1).map(c=>'<option>'+c+'</option>').join('')}</select></label>
@@ -219,16 +220,16 @@ $('upload').onclick=()=>{
  <label>Portfolio or shop (optional)<input type="url" name="link" maxlength="150" placeholder="https://" value="${esc(me?.link||'')}"></label>
  </fieldset><p id="message" role="alert"></p><div class="row"><button class="orange" id="publish" ${online?'':'disabled' }>${prototypeMode?"Add to demo":"Publish design"}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  $('cancel').onclick=()=>modal.close()
+ const picker=photoPicker($('photo'),$('picks'),$('message'))
  modal.showModal()
  modal.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
-  const file=$('photo').files[0],fields=Object.fromEntries(new FormData(e.target))
+  const fields=Object.fromEntries(new FormData(e.target))
   const button=$('publish'),message=$('message')
   button.disabled=true
   try{
-    if(file.size>8000000)throw Error('Choose an image under 8 MB.')
-    const photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})
-    await api('POST',{...fields,photo})
+    message.textContent=''
+    await api('POST',{...fields,photos:await picker.read()})
     modal.close();location.hash='artist/'+me.artist;route()
   }catch(err){message.textContent=err.message}finally{button.disabled=false}
  }

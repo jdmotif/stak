@@ -60,7 +60,7 @@ export function gallery(owner,designs){
   const posts=designs.map(({owner:key,...d})=>{
     const activity=recent.filter(e=>e.id===d.id)
     const score=activity.reduce((n,e)=>n+({open:1,save:3}[e.kind]||0),0)
-    return {...d,...publicProfile(lookup(key),owner),mine:owner===key,score,reach:activity.filter(e=>e.kind==='impression').length}
+    return {...d,images:(d.images||[d.image]).map(file=>'/'+file),...publicProfile(lookup(key),owner),mine:owner===key,score,reach:activity.filter(e=>e.kind==='impression').length}
   })
   // Only expose ordering to the gallery, keeping actual counts private.
   for(const key of ['score','reach']){

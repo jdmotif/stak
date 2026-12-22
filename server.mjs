@@ -71,7 +71,7 @@ http.createServer(async(req,res)=>{
       req.setEncoding('utf8')
       for await(const part of req){
         raw+=part
-        if(raw.length>12000000)return send(413,'Choose a smaller image')
+        if(raw.length>(path==='/api/designs'?41000000:12000000))return send(413,'Choose smaller images')
       }
       const input=JSON.parse(raw)
       if(path==='/api/account'){
@@ -100,22 +100,24 @@ http.createServer(async(req,res)=>{
         if(!item)return send(403,'Only the creator can remove this design')
         commit(designs.filter(d=>d!==item))
         const {unlinkSync}=await import('node:fs')
-        unlinkSync('data/'+item.image)
+        for(const image of item.images||[item.image])unlinkSync('data/'+image)
       }else if(req.method==='POST'){
-        const {title,name,city,link,category,photo}=input
+        const {title,name,city,link,category,photos}=input
         if(![title,name,city,link].every(t=>typeof t==='string'&&t.length<=150)||!title.trim()||!name.trim()||
            !['T-Shirts','Hoodies','Jeans','Sweatpants','Shorts','Tracksuits','Headwear','Accessories'].includes(category)||
-           (link&&new URL(link).protocol!=='https:')||!/^data:image\/(jpeg|png|webp);base64,/.test(photo))return send(400,'Check the form fields')
-        const id=randomUUID(),image=id+'.webp'
-        const bytes=await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(1800,1800,{fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer()
+           (link&&new URL(link).protocol!=='https:')||!Array.isArray(photos)||!photos.length||photos.length>8||
+           !photos.every(photo=>typeof photo==='string'&&photo.length<11000000&&/^data:image\/(jpeg|png|webp);base64,/.test(photo)))return send(400,'Check the form fields')
+        const id=randomUUID(),files=[]
+        for(const photo of photos)files.push(await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(1800,1800,{fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer())
         const previous=lookup(owner)||designs.find(d=>d.owner===owner)
         if(taken(owner,name,designs))return send(409,'Designer name already taken')
         const style=String(input.style||'').trim().slice(0,40)
         const collection=String(input.collection||'').trim().slice(0,60)
         const profile={artist:previous?.artist||randomUUID(),name:previous?.name||name.trim(),city:previous?.city||city,link:previous?.link||link}
-        writeFileSync('data/'+image,bytes)
+        const images=files.map((_,i)=>(i?randomUUID():id)+'.webp')
+        images.forEach((image,i)=>writeFileSync('data/'+image,files[i]))
         const description=String(input.description||'').trim().slice(0,600)
-        commit([{...profile,id,image,owner,title,category,style,collection,description,created:Date.now()},...designs.map(d=>d.owner===owner?{...d,...profile}:d)])
+        commit([{...profile,id,image:images[0],images,owner,title,category,style,collection,description,created:Date.now()},...designs.map(d=>d.owner===owner?{...d,...profile}:d)])
       }else return send(405,'Unsupported method')
     }
     send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),account:{enabled:accountsEnabled,email:visitor.email||null}}),'application/json')

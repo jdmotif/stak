@@ -15,8 +15,8 @@ const discovery = (() => {
   const first=d.name.trim().split(/\s+/)
   const long=first.some(s=>s.length>7)||d.name.length>15
   const portrait=portraitFor(d.id)
-  const images=portrait?[portrait,...(models[d.id]?[models[d.id]]:[]),d.image,...(campaign?['/afterburn.webp']:[])]:[]
-  const views=['Model',...(models[d.id]?['Editorial']:[]),'Print detail',...(campaign?['Full tee']:[])]
+  const images=portrait?[portrait,...(models[d.id]?[models[d.id]]:[]),d.image,...(campaign?['/afterburn.webp']:[])]:d.images?.length>1?d.images.slice(0,4):[]
+  const views=!portrait?images.map((_,i)=>'Image '+(i+1)):['Model',...(models[d.id]?['Editorial']:[]),'Print detail',...(campaign?['Full tee']:[])]
   if(d.id==='0')hero.className='void'
   hero.classList.toggle('cutout',!!portrait)
   hero.dataset.art=d.id
@@ -64,7 +64,7 @@ const discovery = (() => {
    hero.querySelectorAll('[data-angle]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
    const img=hero.querySelector('.displayArt img')
    img.src=images[i];img.alt=d.title+' · '+views[i]
-   hero.classList.toggle('cutout',i===0)
+   hero.classList.toggle('cutout',!!portrait&&i===0)
    hero.classList.toggle('photoView',i>0&&images[i]!=='/afterburn.webp')
    hero.classList.toggle('onBody',campaign&&i===1)
    if(!reduced.matches)img.animate([{opacity:.4,transform:'scale(1.09)'},{opacity:1,transform:'scale(1)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})

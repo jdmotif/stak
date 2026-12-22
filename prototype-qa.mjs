@@ -94,7 +94,7 @@ for(const width of [1280,390]){
   await page.waitForSelector('.listing h1')
   assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
   await page.click('[data-photo="0"]')
-  await page.click('#next')
+  assert.equal(await page.locator('#next').count(),0)
   await page.click('#dismiss')
   await page.goBack()
   await page.waitForSelector('article:only-child')
