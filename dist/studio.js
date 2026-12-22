@@ -1,0 +1,130 @@
+let me,profiles=[],options={},period=7
+
+function track(kind,id){
+ if(prototypeMode)return demoTrack(kind,id)
+ if(!online||!id||id.length<30)return
+ fetch('/api/event',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,id})}).catch(()=>{})
+}
+const observer=new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>=.5){
+  track('impression',e.target.dataset.post)
+  observer.unobserve(e.target)
+ }
+},{threshold:.5})
+function observeCards(){
+ observer.disconnect()
+ document.querySelectorAll('article[data-post]').forEach(el=>observer.observe(el))
+}
+function identity(p,all){
+ const cover=all.find(d=>d.id===p.cover)||all.find(d=>d.artist===p.artist)
+ const external=(url,label)=>url?`<a class="outline" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-out="${p.artist}">${label} ↗</a>`:''
+ return `<section class="identity panel">${cover?`<img src="${portraitFor(cover.id)||cover.image}" alt="${esc(cover.title)}">`:''}<div>
+ <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}${p.available?' · Open for commissions':''}</small>
+ <h1 class="pageHeading">${esc(p.name)}</h1><p>${esc([...new Set([p.city,p.country])].filter(Boolean).join(' · '))}</p>
+ <p class="bio">${esc(p.bio||'')}</p><div class="row">
+ ${p.mine?'<a class="orange" href="#studio">My studio</a>':`<button class="orange" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
+ ${external(p.link,'Visit store')}
+ <button class="outline" id="share">Copy profile link</button></div>${socialLinks(p)}</div></section>`
+}
+document.addEventListener('click',e=>{
+ const out=e.target.closest('[data-out]')
+ if(out&&out.textContent.includes('Visit'))track('click',out.dataset.out)
+})
+function matches(d){
+ return Object.entries(options).every(([k,v])=>!v||d[k]===v)
+}
+function refine(all,page,id){
+ const source=page==='artist'?all.filter(d=>d.artist===id):all
+ const fields=page==='artist'?{collection:'All collections',style:'All aesthetics'}:{style:'All aesthetics',country:'All countries'}
+ const index=$('sort').selectedIndex
+ const hint=['','','','Ranked by opens and saves over the last 7 days.','One design per creator, starting with the least seen this week.','Based on your saved designs and followed designers.'][index]
+ $('refine').innerHTML=Object.entries(fields).map(([k,label])=>{
+  const values=[...new Set(source.map(d=>d[k]).filter(Boolean))].sort()
+  return `<select aria-label="${label}" data-key="${k}"><option value="">${label}</option>${values.map(v=>`<option value="${esc(v)}" ${options[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`
+ }).join('')+(page==='artist'?'':`<button class="outline" id="available" aria-pressed="${!!options.available}">Open for commissions</button>`)+
+ (hint?`<p>${hint}</p>`:'')
+ $('refine').onchange=e=>{const key=e.target.dataset.key;options[key]=e.target.value;render();$('refine').querySelector('[data-key="'+key+'"]').focus({preventScroll:true})}
+ if($('available'))$('available').onclick=()=>{options.available=!options.available;render();$('available').focus({preventScroll:true})}
+}
+function rank(list,all){
+ const i=$('sort').selectedIndex
+ if(i<3)return
+ const liked=all.filter(d=>saved.has(d.id)||following.has(d.artist))
+ function score(d){
+  if(i===3)return d.score||0
+  if(i===4)return -(d.reach||0)
+  return liked.reduce((n,x)=>n+Number(x.category===d.category)+2*Number(x.style===d.style)+3*Number(x.artist===d.artist),0)
+ }
+ list.sort((a,b)=>Number(!!a.demo)-Number(!!b.demo)||score(b)-score(a))
+ if(i===4){
+  const first=list.filter((d,j)=>list.findIndex(x=>x.artist===d.artist)===j)
+  list.splice(0,list.length,...first)
+ }
+}
+function editProfile(after){
+ const field=(k,label,max=150,type='text')=>`<label>${label}<input type="${type}" name="${k}" maxlength="${max}" value="${esc(me?.[k]||'')}" ${k==='name'?'required':''}></label>`
+ modal.innerHTML=`<h2>Designer profile</h2><form>
+ ${field('name','Designer or label',42)}
+ ${field('city','City',60)}${field('country','Country',50)}
+ <label>Your story and creative process<textarea name="bio" maxlength="450" rows="4">${esc(me?.bio||'')}</textarea></label>
+ ${field('link','Store or portfolio URL (https)',150,'url')}
+ <h3>Social profiles</h3><p>Paste up to five HTTPS links. STAK displays the network name automatically.</p>
+ ${socialKeys.map((key,i)=>field(key,'Profile URL '+(i+1),150,'url')).join('')}
+ <label>Featured design<select name="cover"><option value="">Latest upload</option>${posts.filter(d=>d.mine).map(d=>`<option value="${d.id}" ${d.id===me?.cover?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>
+ <label class="row"><input type="checkbox" name="available" ${me?.available?'checked':''}>Open for commissions</label>
+ <p>${prototypeMode?'Your changes stay in this preview.':'These details are public. Your country also contributes to audience statistics when you visit a profile.'}</p>
+ <p id="message" role="alert"></p><div class="row"><button class="orange">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
+ modal.showModal()
+ $('cancel').onclick=()=>modal.close()
+ modal.querySelector('form').onsubmit=async e=>{
+  e.preventDefault()
+  try{
+   await api('POST',Object.fromEntries(new FormData(e.target)),'/api/profile')
+   modal.close();render();if(typeof after==="function")after()
+  }catch(err){$('message').textContent=err.message}
+ }
+}
+function showStudio(){
+ observer.disconnect()
+ $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
+ <p>${prototypeMode?'You’re editing a sample label. Refresh to reset this preview.':online?'This browser manages your profile. Clearing its cookies removes your access.':'Connect to the local STAK server to use your studio.'}</p>
+ <div class="row"><button class="orange" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
+ ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}</div></section>
+ <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a><a href="/canvas.html" class="outline row">Visual page builder ↗</a></div>
+ ${me?studioStorefront():''}
+ ${planPanel()}
+ <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
+ <div id="report">Loading activity…</div>`
+ $('edit').onclick=()=>editProfile()
+ if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
+ $('planButton').onclick=()=>openPlan()
+ $('manageAssets').onclick=()=>{assetSection='selling'}
+ $('range').onchange=e=>{period=Number(e.target.value);render()}
+ const report=$('report')
+ const activity=prototypeMode?demoReport():fetch('/api/analytics').then(r=>r.json())
+ activity.then(data=>{
+  const dates=Array.from({length:period},(_,i)=>new Date(Date.now()-(period-i-1)*86400000).toISOString().slice(0,10))
+  const rows=data.filter(e=>dates.includes(e.date))
+  const sum=(key,subset=rows)=>subset.reduce((n,e)=>n+(key===e.kind?e.count:0),0)
+  const metrics={visit:'Profile visits',impression:'Impressions',open:'Design opens',save:'Saves',follow:'Follows',click:'Store clicks'}
+  const days=dates.map(date=>sum('impression',rows.filter(e=>e.date===date)))
+  const peak=Math.max(1,...days)
+  const designs=posts.filter(d=>d.mine).map(d=>{
+   const hits=rows.filter(e=>e.id===d.id)
+   return {...d,opens:sum('open',hits),views:sum('impression',hits),saves:sum('save',hits)}
+  }).sort((a,b)=>b.opens-a.opens||b.saves-a.saves||b.views-a.views)
+  const audience=new Map()
+  for(const e of rows)if(e.kind==='visit')audience.set(e.country,(audience.get(e.country)||0)+e.count)
+  report.innerHTML=`<div class="stats">${Object.entries(metrics).map(([k,label])=>`<div>${label}<strong>${sum(k)}</strong></div>`).join('')}</div>
+  <div class="panel"><small>Daily impressions</small>
+  <div class="chart">${days.map((n,i)=>`<div title="${dates[i]} · ${n}" style="height:${100*n/peak}%"></div>`).join('')}</div>
+  <div class="row split"><p>${dates[0]}</p><p>Today · UTC</p></div></div>
+  <div class="panel"><small>Top designs</small>
+  ${designs.length?`<table><thead><tr><th>Design</th><th>Seen</th><th>Opens</th><th>Saves</th></tr></thead><tbody>${designs.map(d=>`<tr><td><a href="#design/${d.id}">${esc(d.title)} ↗</a></td><td>${d.views}</td><td>${d.opens}</td><td>${d.saves}</td></tr>`).join('')}</tbody></table>`:'<p>Upload a design to start tracking its reach.</p>'}</div>
+  <div class="panel"><small>Profile visits by country</small>${[...audience].sort((a,b)=>b[1]-a[1]).map(([country,n])=>`<p>${esc(country||'Undisclosed')} · ${n}</p>`).join('')||'<p>No profile visits in this period.</p>'}</div>
+  <p>Each action counts once per browser, item and UTC day. Your own activity is excluded. Saves and follows count actions, including those later undone.</p>`
+ }).catch(()=>report.textContent='Analytics unavailable. Check your server connection.')
+}
+
+
+

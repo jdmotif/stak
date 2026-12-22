@@ -1,0 +1,112 @@
+const categoryCopy={
+ 'T-Shirts':'Discover graphic tees, from hand-drawn illustrations to oversized racing prints.',
+ Hoodies:'Explore hoodie designs with embroidered details, sleeve graphics and bold back prints.',
+ Jeans:'Browse denim designs, distressed finishes and illustrated panels from independent labels.',
+ Sweatpants:'Find fleece and jersey sweatpants with custom graphics and original cuts.',
+ Shorts:'Explore printed shorts, basketball silhouettes and independent sportswear.',
+ Tracksuits:'Discover coordinated jackets and pants designed as full streetwear sets.',
+ Headwear:'Browse caps, embroidery and headwear from independent apparel designers.',
+ Accessories:'Explore the bags and accessories that complete an independent collection.'
+}
+const publicPath=key=>{
+ const [section,id]=key.split('/')
+ if(section==='asset')return '/assets/'+id
+ if(section==='explore')return '/'
+ if(['designers','contact','about','faq','assets'].includes(section))return '/'+section
+ if(section==='category')return '/apparel/'+id
+ if(section==='design'||section==='artist')return (section==='artist'?'/designers/':'/designs/')+id
+ return '/#'+key
+}
+function pageKey(path){
+ const [,part,id]=path.split('/')
+ if(part==='assets'&&id)return 'asset/'+id
+ if(part==='designers'&&id)return 'artist/'+id
+ if(part==='designs')return 'design/'+id
+ if(part==='apparel')return 'category/'+id
+ return part||'explore'
+}
+function metadata(key,items,people,origin,preview=false,asset){
+ const [type,id]=key.split('/')
+ const design=items.find(d=>d.id===id)
+ const person=people.find(p=>p.artist===id)||items.find(d=>d.artist===id)
+ const category=Object.keys(categoryCopy).find(c=>c.toLowerCase()===id)
+ let title='STAK — Independent Streetwear & Apparel Designers'
+ let description='Discover independent apparel designers, explore original streetwear collections and find designers open for commissions on STAK.'
+ let list=items,subject,heading='Independent apparel designers',index=true
+ const {info,questions}=globalThis.guideData
+ if(type==='asset'&&asset){
+  heading=asset.name
+  title=asset.name+' — '+asset.format+' | STAK Assets'
+  description=asset.description
+  list=[]
+  index=asset.active!==false
+  subject={'@type':'CreativeWork',name:heading,creator:{'@type':'Organization',name:asset.creator||'STAK'}}
+ }else if(type==='assets'){
+  heading='STAK Assets'
+  title='STAK Assets | Streetwear mockups, graphics and templates'
+  description='Explore designer assets and free apparel mockups, transparent textures, vector graphics, color palettes and print templates for your clothing designs.'
+  list=[]
+ }else if(type==='faq'||type==='about'){
+  title=info[type].title
+  description=info[type].description
+  heading=info[type].heading
+  list=[]
+ }else if(type==='contact'){
+  heading='Work with STAK'
+  title='Business inquiries & creative partnerships | STAK'
+  description='Contact STAK about apparel design commissions, brand collaborations, editorial features and creative partnerships.'
+  list=[]
+ }else if(type==='designers'){
+  title='Independent apparel designer directory | STAK'
+  description='Meet independent apparel designers. Browse their collections, find social profiles and check commission availability.'
+  list=items.filter((d,i)=>items.findIndex(x=>x.artist===d.artist)===i)
+ }else if(type==='category'&&category){
+  heading=category
+  title='Independent '+category+' designs | STAK'
+  description=categoryCopy[category]
+  list=items.filter(d=>d.category===category)
+  index=list.some(d=>!d.demo)
+ }else if(type==='design'&&design){
+  heading=design.title
+  title=design.title+' by '+design.name+' | STAK'
+  description=[design.title+' by '+design.name+'.',design.description||[design.style,design.category,design.collection].filter(Boolean).join(' · ')+'.','Explore the design and meet the designer.'].join(' ')
+  index=!design.demo
+  list=[design]
+  subject={'@type':'VisualArtwork',name:heading,artform:design.category,creator:{'@type':'Organization',name:design.name,url:origin+'/designers/'+design.artist}}
+ }else if(type==='artist'&&person){
+  heading=person.name
+  title=heading+' — Apparel design portfolio | STAK'
+  description=person.bio||'Explore '+heading+'’s apparel designs'+(person.city?' from '+person.city:'')+' and discover their collections on STAK.'
+  list=items.filter(d=>d.artist===id)
+  index=!person.demo&&list.length>0
+  subject={'@type':'Organization',name:heading,sameAs:[person.link,person.social,person.social2,person.social3,person.social4,person.social5].filter(Boolean)}
+ }else if(type!=='explore')index=false
+ const path=publicPath(key),url=origin+path
+ const cover=list.find(d=>d.id===d.cover)||list[0]||{image:'4.webp'}
+ const image=asset?origin+(asset.file?'/'+asset.file:'/api/market?id='+asset.id+'&preview=1'):type==='assets'?origin+'/assets-hero.webp':origin+'/'+cover.image.replace(/^\//,'')
+ const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage'}[type]||'CollectionPage'
+ const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
+ if(subject)schema.mainEntity={...subject,image,url}
+ else if(list.some(d=>!d.demo))schema.mainEntity={'@type':'ItemList',itemListElement:list.filter(d=>!d.demo).slice(0,40).map((d,i)=>({'@type':'ListItem',position:i+1,url:origin+(type==='designers'?'/designers/'+d.artist:'/designs/'+d.id)}))}
+ const publisher={'@type':'Organization','@id':origin+'/#organization',name:'STAK',url:origin+'/',logo:origin+'/mark.svg'}
+ schema.isPartOf.publisher=publisher
+ schema.isPartOf['@id']=origin+'/#website'
+ if(type==='faq')schema.mainEntity=questions.map(([,q,a],i)=>({'@type':'Question',url:url+'?answer='+globalThis.guideData.answerKeys[i],name:q,acceptedAnswer:{'@type':'Answer',text:a}}))
+ if(type==='assets')schema.mainEntity={'@type':'ItemList',itemListElement:globalThis.assetLibrary.resources.map((x,i)=>({'@type':'ListItem',position:i+1,name:x.name,url:origin+'/assets/'+x.file.split('.')[0]}))}
+ if(type==='about')schema.mainEntity=publisher
+ const crumbs=[]
+ if(type!=='explore'&&!path.includes('#')){
+  crumbs.push(['STAK','/'])
+  if(type==='asset')crumbs.push(['STAK Assets','/assets'])
+  if(type==='artist')crumbs.push(['Designers','/designers'])
+  if(type==='design'&&design)crumbs.push([design.category,'/apparel/'+design.category.toLowerCase()])
+  crumbs.push([{faq:'FAQ',contact:'Contact',designers:'Designers'}[type]||heading,path])
+  schema.breadcrumb={'@type':'BreadcrumbList',itemListElement:crumbs.map(([name,link],i)=>({'@type':'ListItem',position:i+1,name,item:origin+link}))}
+ }
+ return {title,heading,description:description.slice(0,170),image,url,schema,list,index:index&&!preview,category,crumbs}
+}
+function tags(m,escape){
+ const fields={description:m.description,robots:m.index?'index,follow,max-image-preview:large':'noindex,follow','og:title':m.title,'og:description':m.description,'og:image':m.image,'og:type':'website','og:site_name':'STAK','og:url':m.url,'og:image:alt':m.heading,'twitter:card':'summary_large_image','twitter:title':m.title,'twitter:description':m.description,'twitter:image':m.image}
+ return '<title>'+escape(m.title)+'</title><link rel="canonical" href="'+escape(m.url)+'">'+Object.entries(fields).map(([k,v])=>'<meta '+(k.startsWith('og:')?'property':'name')+'="'+k+'" content="'+escape(v)+'">').join('')+(m.index?'<script type="application/ld+json">'+JSON.stringify(m.schema).replaceAll('<','\\u003c')+'</script>':'')
+}
+globalThis.sitePages={publicPath,pageKey,metadata,tags,categoryCopy}

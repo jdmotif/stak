@@ -1,0 +1,67 @@
+import './dist/asset-page.js'
+import {catalogFor} from './market.mjs'
+import './dist/catalog.js'
+import './dist/guide.js'
+import './dist/assets.js'
+import './dist/pages.js'
+import {readFileSync,appendFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+const {metadata,tags,pageKey,categoryCopy}=globalThis.sitePages
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const origin=new URL(process.env.SITE_URL||'http://127.0.0.1:'+(process.env.PORT||3111)).origin
+const categoryPaths=Object.keys(categoryCopy).map(c=>'/apparel/'+c.toLowerCase())
+const last=new Map()
+export function contact(owner,input,send){
+ const fields={}
+ for(const [key,max] of Object.entries({name:100,email:254,company:120,topic:60,message:3000})){
+  const value=typeof input[key]==='string'?input[key].trim():''
+  if((!value&&key!=='company')||value.length>max)return send(400,'Please check your '+key+'.')
+  fields[key]=value
+ }
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)||input.website)return send(400,'Enter a valid contact email.')
+ if(Date.now()-(last.get(owner)||0)<30000)return send(429,'Please wait 30 seconds before sending another inquiry.')
+ appendFileSync('data/inquiries.jsonl',JSON.stringify({id:randomUUID(),received:new Date().toISOString(),...fields})+'\n',{mode:0o600})
+ last.set(owner,Date.now())
+ send(201,'Inquiry received.')
+}
+export function webPage(req,res,path,send,designs,profiles){
+ const preview=new URL(req.url,origin).searchParams.has('prototype')
+ if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
+  res.writeHead(301,{Location:path==='/index.html'?'/':'/'+path.slice(1,-1).replace(/^\/+/, '')});res.end();return true
+ }
+ if(path==='/robots.txt'){
+  send(200,'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n');return true
+ }
+ const publicPaths=['/','/assets','/about','/faq','/contact','/designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
+ const {assetKey,productHTML}=globalThis.assetPages
+ const actor=req.headers.cookie?.match(/(?:^|; )stak=([0-9a-f-]{36})(?:;|$)/)?.[1]
+ const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
+ const asset=assets.find(x=>path==='/assets/'+assetKey(x))
+ publicPaths.push(...assets.filter(x=>x.active!==false).map(x=>'/assets/'+assetKey(x)))
+ if(path==='/sitemap.xml'){
+  const images=new Map(designs.map(d=>['/designs/'+d.id,origin+'/'+d.image]))
+  const urls=[...new Set(publicPaths)].map(p=>'<url><loc>'+escape(origin+p)+'</loc>'+(images.has(p)?'<image:image><image:loc>'+escape(images.get(p))+'</image:loc></image:image>':'')+'</url>')
+  send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+urls.join('')+'</urlset>','application/xml');return true
+ }
+ const items=[...designs.map(d=>({...d,...profiles.find(p=>p.owner===d.owner)})),...globalThis.catalog.samples]
+ if(!asset&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id||path==='/designers/'+d.artist)&&!profiles.some(p=>path==='/designers/'+p.artist))return false
+ const key=pageKey(path)
+ const m=metadata(key,items,profiles,origin,preview,asset)
+ if(!m.index)res.setHeader('X-Robots-Tag','noindex')
+ const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="/designers/'+d.artist+'">'+escape(d.name)+'</a></article>').join('')
+ const {guideHTML,crumbsHTML}=globalThis.guideData
+ let body=asset?productHTML(asset,assets,escape):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
+ const answer=new URL(req.url,origin).searchParams.get('answer')
+ if(key==='faq'&&globalThis.guideData.answerKeys.includes(answer)){
+  body=body.replace('<details data-key="'+answer+'"','<details open data-key="'+answer+'"')
+ }
+ const html=readFileSync('dist/index.html','utf8')
+  .replace(/<title>.*?<\/title>/,()=>tags(m,escape))
+  .replace('<div id="trail"></div>',()=>'<div id="trail">'+crumbsHTML(m.crumbs,escape)+'</div>')
+  .replace('<html lang="en">','<html lang="en" data-origin="'+escape(origin)+'">')
+  .replace('<div id="heading"></div>',()=>'<div id="heading">'+(key==='contact'?'':body)+'</div>')
+  .replace('<div id="grid"></div>',()=>'<div id="grid">'+cards+'</div>')
+  .replace('id="business" hidden',key==='contact'?'id="business"':'id="business" hidden')
+  .replace('<section id="hero"></section>','<section id="hero" hidden></section>')
+ send(200,html,'text/html; charset=utf-8');return true
+}

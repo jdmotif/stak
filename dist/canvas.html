@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/mark.svg" />
+    <title>Canvas • STAK</title>
+    <link rel="stylesheet" href="/canvas.css" />
+    <script defer src="/canvas.js"></script>
+  </head>
+  <body>
+    <header id="bar"></header>
+    <main>
+      <aside id="left">
+        <nav id="tabs"></nav>
+        <section id="library"></section>
+        <div class="grip" data-side="left"></div>
+      </aside>
+      <section id="desk">
+        <div id="crumb"></div>
+        <div id="scroll">
+          <div id="paper"><iframe id="frame" title="Design canvas" sandbox="allow-same-origin"></iframe></div>
+        </div>
+        <div id="bottom"></div>
+      </section>
+      <aside id="right">
+        <div class="grip" data-side="right"></div>
+        <section id="inspector"></section>
+      </aside>
+    </main>
+    <div id="menu" hidden></div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="modal"></dialog>
+    <input
+      hidden
+      type="file"
+      id="upload"
+      multiple
+      accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml,video/mp4,video/webm,.woff,.woff2"
+    /><input hidden type="file" id="import" accept=".json" /><input
+      hidden
+      type="file"
+      id="lottie"
+      accept=".json"
+    /><noscript>Enable JavaScript to edit your projects.</noscript>
+  </body>
+</html>

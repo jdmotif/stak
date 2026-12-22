@@ -1,0 +1,66 @@
+const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ratings','saves','update-rating','business','premium']
+const questions=[
+ ['Discovery','What is STAK?','STAK is a discovery platform for independent apparel designers. Browse streetwear collections, follow designers and find people who are open to commissions.','About STAK','/about'],
+ ['Discovery','Can I buy clothing directly on STAK?','STAK does not process orders. Use Visit store on a design or profile when the designer provides a link. Check sizing, shipping and returns with the seller before buying.'],
+ ['Discovery','How do I find a designer for a commission?','Open the designer directory and select Open for commissions. Filter by country or aesthetic, then check the designer’s portfolio and social profiles. Include your brief, budget and timeline when you reach out.','Browse designers','/designers'],
+ ['Discovery','How do Trending and Underground Picks work?','Trending ranks work by design opens and saves over the last seven days. Underground Picks shows one design per creator, starting with pieces that have received fewer impressions.'],
+ ['Designers','How do I publish my first design?','Open My studio to create a designer profile, then choose Upload. Add a title, garment type and photo. Use the design story to explain your artwork, fabric or print process. Published work is visible to other visitors.'],
+ ['Designers','Which images can I upload?','Upload one JPG, PNG or WebP per design, up to 8 MB and 40 megapixels. Show the complete garment in the center of the image. STAK creates close-up views from the same photo.'],
+ ['Designers','Where can I add my store and social links?','Go to My studio and edit your profile. Add your store or portfolio and up to five HTTPS social links. They appear on your profile and individual design pages.'],
+ ['Designers','Can I manage my profile on a different device?','Profile access currently depends on a cookie in the browser you used to create it. Use the same browser and device to manage your work. Clearing cookies can remove access.'],
+ ['Ratings','How do I rate a design or asset?','Open the design or asset page and select one to five stars. Your rating contributes to the public average. Creators cannot rate their own work.'],
+ ['Ratings','Are saved designs public?','Saved designs and followed designers stay in your browser. Clearing browser storage can erase those selections.'],
+ ['Ratings','Can I update or remove a rating?','Use the same browser to choose a different star or select Remove rating. Changing your score replaces your previous rating.'],
+
+
+ ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact'],
+ ['Business','Do I need Premium to sell my artwork?','Premium unlocks paid apparel graphics and licenses linked to a portfolio design. You can publish free graphics and sell standalone mockups, templates, palettes and textures on Free. The $9.99 USD monthly plan is a simulation. No money changes hands.']
+]
+const info={
+ faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and assets and partnering with STAK.'},
+ about:{title:'About STAK | Independent apparel design',heading:'About STAK',description:'STAK helps independent apparel designers share their work and helps brands discover creative partners across streetwear, denim, headwear and accessories.'}
+}
+function guideHTML(key,preview=false){
+ const href=path=>preview?'#'+pageKey(path):path
+ if(key==='about')return `<section class="guide about"><small>Independent apparel design</small><h1>About STAK</h1>
+ <p>${info.about.description}</p>
+ <h2>Find the person behind the print</h2><p>Each design links back to a portfolio. Browse by garment, aesthetic or country, then look for designers who are open to commissions. Store links take you to the designer’s own site.</p>
+ <a class="orange row" href="${href('/designers')}">Meet the designers ↗</a>
+ <h2>How discovery works</h2><p>Trending weighs saves more heavily than design opens over seven days. Underground Picks gives less-seen work a turn, with one result per designer. For you uses the pieces you save and the designers you follow.</p>
+ <h2>Who creates the work?</h2><p>Designers supply their own images, stories and links. The fictional sample labels and AI-generated examples illustrate how a portfolio looks. The prototype uses simulated activity and resets on refresh.</p>
+ <div class="row"><a href="${href('/faq')}">Read the FAQ ↗</a><a href="${href('/contact')}">Business inquiries ↗</a></div></section>`
+ return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions<span>.</span></h1>
+ <div class="guideLayout"><aside><label for="ask">Search the FAQ</label><input id="ask" type="search" placeholder="Try “commissions”" autocomplete="off">
+ <p id="found" role="status"></p><a href="${href('/contact')}">Business inquiries ↗</a></aside>
+ <div>${[...new Set(questions.map(q=>q[0]))].map(group=>`<section class="questionGroup"><h2>${group}</h2>${questions.filter(q=>q[0]===group).map(([,q,a,label,path])=>`<details data-key="${answerKeys[questions.findIndex(item=>item[1]===q)]}"><summary>${q}</summary><p>${a}</p>${path?`<a href="${href(path)}">${label} ↗</a>`:''}<a class="permalink" href="/faq?answer=${answerKeys[questions.findIndex(item=>item[1]===q)]}" aria-label="Link to ${q}">Link to answer ↗</a></details>`).join('')}</section>`).join('')}</div></div></section>`
+}
+function showGuide(key){
+ document.getElementById('heading').innerHTML=guideHTML(key,prototypeMode)
+ if(key!=='faq')return
+ const selected=new URLSearchParams(location.search).get('answer')
+ for(const row of document.querySelectorAll('.questionGroup details')){
+  if(prototypeMode)row.querySelector('.permalink').remove()
+  if(row.dataset.key===selected){
+   row.open=true
+   requestAnimationFrame(()=>row.scrollIntoView({block:'center'}))
+  }
+ }
+ document.getElementById('ask').oninput=e=>{
+  const term=e.target.value.trim().toLowerCase()
+  let n=0
+  for(const group of document.querySelectorAll('.questionGroup')){
+   for(const row of group.querySelectorAll('details')){
+    row.hidden=!row.textContent.toLowerCase().includes(term)&&!group.querySelector('h2').textContent.toLowerCase().includes(term)
+    if(!row.hidden)n++
+   }
+   group.hidden=!group.querySelector('details:not([hidden])')
+  }
+  document.getElementById('found').textContent=!term?'':n?n+' matching '+(n===1?'question':'questions'):'No matches. Try a shorter search.'
+ }
+}
+function crumbsHTML(crumbs,escape){
+ if(!crumbs?.length)return ''
+ return '<nav class="crumbs" aria-label="Breadcrumb">'+crumbs.map(([name,path],i)=>i===crumbs.length-1?'<span aria-current="page">'+escape(name)+'</span>':'<a href="'+escape(path)+'">'+escape(name)+'</a>').join('')+'</nav>'
+}
+globalThis.guideData={answerKeys,questions,info,guideHTML,crumbsHTML}
+
