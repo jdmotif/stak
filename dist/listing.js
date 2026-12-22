@@ -25,7 +25,7 @@ function listing(id,all){
  <h1>${esc(d.title)}</h1>
  ${d.description?`<p class="bio">${esc(d.description)}</p>`:''}
  <div id="rating"></div>
- <a class="maker row" href="#artist/${d.artist}"><b>${esc(d.name[0])}</b><div>Designed by<strong>${esc(d.name)}${d.verified?' ✓':''}</strong></div></a>
+ <a class="sticker" href="#artist/${d.artist}" aria-label="Designed by ${esc(d.name)}"><span><b>Hello</b>my name is</span><strong>${esc(d.name)}${d.verified?' ✓':''}</strong></a>
  <dl>${facts.filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
  ${d.available?'<p class="availability">Open for commissions</p>':''}
  <a class="primary row" href="#artist/${d.artist}">View designer ${icon('M5 12H19M13 6L19 12L13 18')}</a>

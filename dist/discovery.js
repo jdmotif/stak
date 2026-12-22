@@ -8,6 +8,7 @@ const discovery = (() => {
  const campaign={'4':['/race-day.webp','Editorial'],'0':['/void-editorial.webp','Editorial']}
  const two = n=>String(n).padStart(2,'0')
  const decagon='<svg class="decagon" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,2 78.2,11.2 95.7,35.2 95.7,64.8 78.2,88.8 50,98 21.8,88.8 4.3,64.8 4.3,35.2 21.8,11.2"/><path d="M42 58L58 42M45 42H58V55"/></svg>'
+ const crown='<svg viewBox="0 0 26 22" aria-hidden="true"><path d="M3 20L0 5L8 11L13 0L18 11L26 5L23 20Z"/></svg>'
  const everything=()=>[...posts,...samples]
  let frame=0, x=0, y=0, index=0
  function viewsOf(d){
@@ -26,7 +27,7 @@ const discovery = (() => {
   const works=everything().filter(w=>w.artist===d.artist).length
   const coming=[1,2].slice(0,count-1).map(step=>[step,lineup[(slide+step)%count]])
   hero.innerHTML=`
-  <img class="spray" src="/spray-tag.webp" alt="">
+  <img class="spray" src="/graffiti.webp" alt="">
   <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
    <div class="displayArt"><img fetchpriority="high" src="${esc(views[0][0])}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
   </a>
@@ -96,6 +97,14 @@ const discovery = (() => {
    at+=size
   })
  }
+ // Every label's name on one loop of tape. The second run only fills the loop.
+ function tape(){
+  const seen=new Map(everything().map(d=>[d.artist,d.name]))
+  const run=hidden=>`<span ${hidden?'aria-hidden="true"':''}>${[...seen].map(([id,name])=>`<a href="#artist/${id}" ${hidden?'tabindex="-1"':''}>${esc(name)}</a>${crown}`).join('')}</span>`
+  let strip=document.querySelector('.tape')
+  if(!strip){strip=document.createElement('section');strip.className='tape';strip.setAttribute('aria-label','All labels');hero.after(strip)}
+  strip.innerHTML='<div>'+run()+run(true)+'</div>'
+ }
  function widen(card){
   if(!card)return
   card.classList.add('wide')
@@ -106,7 +115,7 @@ const discovery = (() => {
   const labels=new Set(all.map(d=>d.artist)).size
   // Order, center and height of each figure. The first two stand behind the rest.
   const ridge=[['1',30,78],['2',71,80],['0',14,66],['4',50,100],['3',90,62]]
-  look.innerHTML=`<img class="spray" loading="lazy" src="/spray-tag.webp" alt="">
+  look.innerHTML=`<img class="spray" loading="lazy" src="/graffiti.webp" alt="">
   <div class="lineup">${ridge.map(([id,at,tall])=>{
    const d=all.find(w=>w.id===id)
    return d?`<a href="#design/${id}" style="--at:${at}%;--tall:${tall}%"><img loading="lazy" src="${portraitFor(id)}" alt="${esc(d.title)} by ${esc(d.name)}"></a>`:''
@@ -119,6 +128,8 @@ const discovery = (() => {
   document.body.classList.toggle('discover',show)
   look.hidden=!show||hero.hidden||filter!=='All'||Object.values(options).some(Boolean)||!everything().some(d=>d.id==='4')
   if(!look.hidden)closing()
+  document.querySelector('.tape')?.remove()
+  if(show&&!hero.hidden)tape()
   if(show)layout([...grid.querySelectorAll('article')])
   schedule()
  }

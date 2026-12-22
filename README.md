@@ -23,9 +23,9 @@ There is no password reset or email verification yet, because STAK cannot send e
 
 ## Design
 
-The interface uses four colors, set at the top of dist/style.css: #FFFFFF, #E0E0E0, #616161 and #212121. Everything else is one of these at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures show in grayscale on the home page, lists and storefronts and turn to full color on hover, or mid-screen on touch devices. Design pages always show full color. To turn grayscale off, remove filter:url(#mono) from dist/style.css and dist/discovery.css.
+The interface uses #FFFFFF, #E0E0E0, #616161 and #212121, with #E3262B as the only accent. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
 
-node make-assets.mjs redraws the spray-paint lettering and barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
+node make-assets.mjs redraws the graffiti lettering, concrete wall, paint drips and barcode. It needs a browser, like the tests. The hand-style font is Sedgwick Ave Display. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
 
 ## Business inquiries
 
