@@ -6,7 +6,6 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 .decagon path{stroke-width:1.3;transition:stroke .2s}
 
 #hero{margin:0 calc(-1*var(--edge));position:relative;isolation:isolate;overflow:hidden;height:clamp(620px,51vw,900px);color:var(--white);background:radial-gradient(ellipse 70% 100% at 53% 60%,#aaaaaa73,transparent),var(--coal)}
-#hero .backdrop{position:absolute;z-index:-1;left:51%;top:13%;width:min(41%,680px);height:auto;aspect-ratio:1;translate:-50% 0;fill:var(--blue);stroke:none}
 #hero .artStage{position:absolute;left:51%;bottom:0;height:88%;width:50%;translate:-50% 0}
 #hero .displayArt{height:100%}
 #hero .displayArt img{width:100%;height:100%;object-fit:contain;object-position:center bottom;}
@@ -81,7 +80,6 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 
 /* Closing: every label shoulder to shoulder, like a ridge */
 #lookbook{margin:clamp(56px,7vw,120px) calc(-1*var(--edge)) 0;position:relative;isolation:isolate;overflow:hidden;height:clamp(640px,62vw,1080px);color:var(--white);background:radial-gradient(ellipse 70% 70% at 50% 60%,#aaaaaa66,transparent),var(--coal)}
-#lookbook .backdrop{position:absolute;z-index:-2;left:50%;top:7%;width:min(52%,820px);height:auto;aspect-ratio:1;translate:-50% 0;fill:var(--blue);stroke:none}
 .lineup{position:absolute;inset:auto 0 0;height:80%}
 .lineup a{position:absolute;bottom:0;height:var(--tall);left:var(--at);translate:-50% 0;aspect-ratio:3/4}
 .lineup a:nth-child(1),.lineup a:nth-child(2){z-index:-1}
@@ -99,9 +97,7 @@ body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
  .ticker div{animation:roll 60s linear infinite}
  .ticker:is(:hover,:focus-within) div{animation-play-state:paused}
  @keyframes roll{to{translate:-50% 0}}
- #hero .backdrop{animation:grow .7s var(--ease) both}
- @keyframes rise{from{opacity:0;transform:translateY(36px)}}
- @keyframes grow{from{scale:.8;opacity:0}}
+  @keyframes rise{from{opacity:0;transform:translateY(36px)}}
 }
 @media(max-width:1180px){
  #grid{grid-auto-flow:dense}
@@ -119,8 +115,7 @@ body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
  #hero h1.long{font-size:clamp(38px,10.5vw,84px)}
  #hero .artStage,#hero.framed .artStage{width:100%;height:auto;aspect-ratio:1;max-height:62%;left:58%;bottom:206px}
  #hero.framed .artStage{width:86%;left:50%;aspect-ratio:1.15}
- #hero .backdrop{left:58%;top:auto;bottom:226px;width:min(92%,560px)}
- #hero:after{content:'';position:absolute;inset:auto 0 0;height:320px;background:linear-gradient(transparent,var(--coal) 34%);z-index:0;pointer-events:none}
+  #hero:after{content:'';position:absolute;inset:auto 0 0;height:320px;background:linear-gradient(transparent,var(--coal) 34%);z-index:0;pointer-events:none}
  #hero .showcase{z-index:1;pointer-events:none}
  .picker{margin-top:auto;gap:4px 24px;align-items:center}
  .angles button{min-height:44px;margin:0}
@@ -133,8 +128,7 @@ body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
  .controls button{width:44px;height:44px}
  #lookbook{height:min(900px,150vw)}
  .lineup{height:66%;bottom:12%}
- #lookbook .backdrop{width:92%;top:16%}
- #lookbook p{font-size:12px;top:24px}
+  #lookbook p{font-size:12px;top:24px}
  #lookbook h2{font-size:clamp(32px,10.4vw,90px)}
  #grid .wideGo{display:none!important}
 }

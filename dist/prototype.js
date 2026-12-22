@@ -2,7 +2,7 @@ const prototypeMode=new URLSearchParams(location.search).has('prototype')
 const preferences=prototypeMode?{}:localStorage
 const demoProfile={
  artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',available:true,
- bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a greyhound sketch on the back of a race ticket.',
+ bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.',
  link:'',social:'',cover:'4'
 }
 let designerView=false

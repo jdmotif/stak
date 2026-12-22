@@ -7,9 +7,7 @@ const discovery = (() => {
  const look = document.getElementById('lookbook')
  const campaign={'4':['/race-day.webp','Editorial'],'0':['/void-editorial.webp','Editorial']}
  const two = n=>String(n).padStart(2,'0')
- const shape='<polygon points="50,2 78.2,11.2 95.7,35.2 95.7,64.8 78.2,88.8 50,98 21.8,88.8 4.3,64.8 4.3,35.2 21.8,11.2"/>'
- const decagon='<svg class="decagon" viewBox="0 0 100 100" aria-hidden="true">'+shape+'<path d="M42 58L58 42M45 42H58V55"/></svg>'
- const backdrop='<svg class="backdrop" viewBox="0 0 100 100" aria-hidden="true" stroke="none">'+shape+'</svg>'
+ const decagon='<svg class="decagon" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,2 78.2,11.2 95.7,35.2 95.7,64.8 78.2,88.8 50,98 21.8,88.8 4.3,64.8 4.3,35.2 21.8,11.2"/><path d="M42 58L58 42M45 42H58V55"/></svg>'
  const everything=()=>[...posts,...samples]
  let frame=0, x=0, y=0, index=0
  function viewsOf(d){
@@ -28,7 +26,6 @@ const discovery = (() => {
   const works=everything().filter(w=>w.artist===d.artist).length
   const coming=[1,2].slice(0,count-1).map(step=>[step,lineup[(slide+step)%count]])
   hero.innerHTML=`
-  ${backdrop}
   <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
    <div class="displayArt"><img fetchpriority="high" src="${esc(views[0][0])}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
   </a>
@@ -116,8 +113,7 @@ const discovery = (() => {
   const labels=new Set(all.map(d=>d.artist)).size
   // Order, center and height of each figure. The first two stand behind the rest.
   const ridge=[['1',30,78],['2',71,80],['0',14,66],['4',50,100],['3',90,62]]
-  look.innerHTML=`${backdrop}
-  <div class="lineup">${ridge.map(([id,at,tall])=>{
+  look.innerHTML=`<div class="lineup">${ridge.map(([id,at,tall])=>{
    const d=all.find(w=>w.id===id)
    return d?`<a href="#design/${id}" style="--at:${at}%;--tall:${tall}%"><img loading="lazy" src="${portraitFor(id)}" alt="${esc(d.title)} by ${esc(d.name)}"></a>`:''
   }).join('')}</div>
@@ -141,9 +137,8 @@ const discovery = (() => {
   if(rect.bottom<-30)return
   const still=reduced.matches,progress=still?0:Math.min(1,Math.max(0,-rect.top/(rect.height||1)))
   const a=still?0:x,b=still?0:y
-  // The figure and the shape behind it drift apart, which is all the depth this needs.
+  // The figure drifts slightly with the pointer and the scroll.
   hero.querySelector('.displayArt').style.transform=`translate3d(${a*8}px,${progress*6+Math.max(0,b)*.6}%,0)`
-  hero.querySelector('.backdrop').style.transform=`translate(${-a*14}px,${progress*90-b*8}px)`
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
  hero.addEventListener('pointermove',ev=>{
