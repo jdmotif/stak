@@ -72,6 +72,7 @@ for(const width of [1280,390]){
  await page.click('#upload')
  await page.setInputFiles('#photo','dist/0.webp')
  await page.fill('input[name=title]','Test piece')
+ await page.check('[name=category][value=Hoodies]')
  await page.click('#publish')
  await page.click('#visitor')
  await page.waitForSelector('article strong a:text-is("Test piece")')
@@ -99,8 +100,8 @@ for(const width of [1280,390]){
   await page.goBack()
   await page.waitForSelector('article:only-child')
   await page.click('#upload')
-  await page.selectOption('[name=category]',name)
-  await page.click('#cancel')
+  await page.check('[name=category][value='+name+']')
+  await page.click('#closeUpload')
  }
  await page.click('#visitor')
  await page.click('[href="#design/4"].cover')

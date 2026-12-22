@@ -1,53 +1,8 @@
-// Every photo of a design: choosing them for upload, the gallery on its page and the full-screen viewer.
-const photoLimit={count:8,each:8000000,total:30000000}
+// Every photo of a design: the gallery on its page and the full-screen viewer.
 const campaignPhotos={'0':['/void-editorial.webp'],'4':['/race-day.webp','/afterburn.webp']}
 function designPhotos(d){
  if(d.images?.length)return d.images
  return [...(campaignPhotos[d.id]||[]),portraitFor(d.id),d.image].filter(Boolean)
-}
-function photoPicker(input,list,message){
- let picks=[]
- function add(files){
-  message.textContent=''
-  for(const file of files){
-   const total=picks.reduce((n,p)=>n+p.file.size,file.size)
-   if(!['image/jpeg','image/png','image/webp'].includes(file.type))message.textContent='“'+file.name+'” is not a JPG, PNG or WebP image.'
-   else if(file.size>photoLimit.each)message.textContent='“'+file.name+'” is over 8 MB.'
-   else if(picks.length===photoLimit.count)message.textContent='You can add up to '+photoLimit.count+' images per design.'
-   else if(total>photoLimit.total)message.textContent='Keep the images under 30 MB in total.'
-   else picks.push({file,url:URL.createObjectURL(file)})
-  }
-  draw()
- }
- function draw(){
-  list.innerHTML=picks.map((p,i)=>`<li><button type="button" data-cover="${i}" aria-label="${i?'Use image '+(i+1)+' as the cover':'Cover image'}" ${i?'':'disabled'}><img src="${p.url}" alt=""><span>${i?'Make cover':'Cover'}</span></button><button type="button" class="drop" data-drop="${i}" aria-label="Remove image ${i+1}">×</button></li>`).join('')
- }
- input.onchange=()=>{
-  add(input.files)
-  input.value=''
- }
- list.onclick=e=>{
-  const button=e.target.closest('button')
-  if(!button)return
-  if(button.dataset.drop){
-   const [gone]=picks.splice(Number(button.dataset.drop),1)
-   URL.revokeObjectURL(gone.url)
-  }else picks.unshift(...picks.splice(Number(button.dataset.cover),1))
-  draw()
-  ;(list.querySelector('button:enabled')||input).focus()
- }
- modal.addEventListener('close',()=>picks.forEach(p=>URL.revokeObjectURL(p.url)),{once:true})
- return {
-  read(){
-   if(!picks.length)throw Error('Add at least one image.')
-   return Promise.all(picks.map(({file})=>new Promise((resolve,reject)=>{
-    const reader=new FileReader()
-    reader.onload=()=>resolve(reader.result)
-    reader.onerror=()=>reject(Error('Could not read “'+file.name+'”.'))
-    reader.readAsDataURL(file)
-   })))
-  }
- }
 }
 function photoGallery(d,photos){
  // The cover leads. The rest fill rows of two or three, so no row is left with a gap.
