@@ -18,15 +18,15 @@
 body {
   --left: 276px;
   --right: 286px;
-  --bg: #616161;
-  --panel: #212121;
-  --line: #ffffff30;
-  --field: #61616173;
-  --ink: #fff;
-  --dim: #e0e0e0;
-  --accent: #fff;
-  --on-accent: #212121;
-  --tint: #ffffff24;
+  --bg: #aaaaaa;
+  --panel: #1d1d1f;
+  --line: #f5f5f730;
+  --field: #aaaaaa33;
+  --ink: #f5f5f7;
+  --dim: #aaaaaa;
+  --accent: #007aff;
+  --on-accent: #f5f5f7;
+  --tint: #f5f5f724;
   font:
     13px/1.45 Archivo,
     Arial,
@@ -38,15 +38,15 @@ body {
   color-scheme: dark;
 }
 body.light {
-  --bg: #e0e0e0;
-  --panel: #fff;
-  --line: #2121212e;
-  --field: #e0e0e08c;
-  --ink: #212121;
-  --dim: #616161;
-  --accent: #212121;
-  --on-accent: #fff;
-  --tint: #2121211a;
+  --bg: #aaaaaa;
+  --panel: #f5f5f7;
+  --line: #1d1d1f2e;
+  --field: #aaaaaa40;
+  --ink: #1d1d1f;
+  --dim: #1d1d1fb8;
+  --accent: #007aff;
+  --on-accent: #f5f5f7;
+  --tint: #1d1d1f1a;
   color-scheme: light;
 }
 button,
@@ -265,7 +265,7 @@ nav svg {
 #paper {
   position: relative;
   margin: 0 auto;
-  box-shadow: 0 4px 20px #21212140;
+  box-shadow: 0 4px 20px #1d1d1f40;
 }
 iframe {
   display: block;
@@ -363,7 +363,7 @@ details[open] summary {
   gap: 6px;
 }
 .tile {
-  background: var(--bg);
+  background: var(--field);
   border: 1px solid var(--line);
   flex-direction: column;
   min-height: 64px;
@@ -413,7 +413,7 @@ dialog {
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--ink);
-  box-shadow: 0 12px 50px #21212180;
+  box-shadow: 0 12px 50px #1d1d1f80;
   border-radius: 6px;
   padding: 8px;
   position: fixed;
@@ -441,7 +441,7 @@ dialog {
   max-height: 86dvh;
 }
 dialog::backdrop {
-  background: #212121b3;
+  background: #1d1d1fb3;
 }
 dialog h2 {
   margin-bottom: 12px;
@@ -515,7 +515,7 @@ dialog h2 {
     bottom: 0;
     z-index: 4;
     width: min(85vw, 300px);
-    box-shadow: 0 12px 30px #21212166;
+    box-shadow: 0 12px 30px #1d1d1f66;
   }
   #left {
     left: 0;

@@ -89,7 +89,7 @@ export async function ingest(file: File): Promise<Asset> {
   return { id, name: file.name, folder: '', mime, hash, alt: '' }
 }
 export const templates = [
-  ['Streetwear', 'BURN UNIT', 'Drop 01 / Racing division', '#e0e0e0', '#212121', '4', '0', '2'],
+  ['Streetwear', 'BURN UNIT', 'Drop 01 / Racing division', '#f5f5f7', '#1d1d1f', '4', '0', '2'],
   ['Graphic portfolio', 'Forma', 'Identities & printed matter', '#f1eee5', '#232323', '0', '2', '3'],
   ['Creative agency', 'Offset', 'Strategy, concepts, campaigns', '#daff36', '#151515', '1', '4', '3'],
   ['Brand studio', 'Sign Office', 'Independent identity practice', '#c3cbff', '#162451', '3', '0', '1'],

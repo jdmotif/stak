@@ -4,7 +4,7 @@ const typeSizes={title:[[48,32],[72,44],[96,56]],heading:[[24,22],[32,26],[40,32
 const presets={Display:['STAK Display','STAK Display','Archivo','Archivo'],Poster:['Anton','Anton','Arial','Anton'],Editorial:['Georgia','Georgia','Georgia','Arial'],Modern:['Arial','Arial','Arial','Arial']}
 const fieldsByGroup={
  Background:{
-  mode:['Surface','Solid',['Solid','Gradient','Image']],base:['Base / fallback','#212121','color'],end:['Gradient end','#616161','color'],angle:['Angle °',125,[0,360]],image:['Background image','','media'],fit:['Fit','Cover',['Cover','Contain']],x:['Horizontal %',50,[0,100]],y:['Vertical %',50,[0,100]],overlay:['Overlay','#212121','color'],opacity:['Opacity %',0,[0,100]],ink:['Text','#ffffff','color']
+  mode:['Surface','Solid',['Solid','Gradient','Image']],base:['Base / fallback','#1d1d1f','color'],end:['Gradient end','#aaaaaa','color'],angle:['Angle °',125,[0,360]],image:['Background image','','media'],fit:['Fit','Cover',['Cover','Contain']],x:['Horizontal %',50,[0,100]],y:['Vertical %',50,[0,100]],overlay:['Overlay','#1d1d1f','color'],opacity:['Opacity %',0,[0,100]],ink:['Text','#f5f5f7','color']
  },
  Logo:{logo:['Logo','','media'],alt:['Accessible label','','text'],width:['Width in px',96,[24,320]],align:['Alignment','Left',['Left','Center','Right']],mobileWidth:['Phone width',64,[24,320]],mobileAlign:['Phone alignment','Left',['Left','Center','Right']]},
  Typography:{}
@@ -21,8 +21,8 @@ for(const role of ['Primary','Secondary']){
  const primary=role==='Primary'
  const group=fieldsByGroup[role]={}
  for(const [suffix,label,value] of [
-  ['Fill','Fill',primary?'#ffffff':'#212121'],['Text','Label',primary?'#212121':'#ffffff'],['Border','Border',primary?'#ffffff':'#e0e0e0'],
-  ['HoverFill','Hover fill',primary?'#212121':'#ffffff'],['HoverText','Hover label',primary?'#ffffff':'#212121'],['HoverBorder','Hover border','#ffffff']
+  ['Fill','Fill',primary?'#f5f5f7':'#1d1d1f'],['Text','Label',primary?'#1d1d1f':'#f5f5f7'],['Border','Border',primary?'#f5f5f7':'#aaaaaa'],
+  ['HoverFill','Hover fill',primary?'#1d1d1f':'#f5f5f7'],['HoverText','Hover label',primary?'#f5f5f7':'#1d1d1f'],['HoverBorder','Hover border','#f5f5f7']
  ])group[role+suffix]=[label,value,suffix.endsWith('Text')?'color':'paint']
  for(const [suffix,label,value,max] of [['X','Side padding',18,64],['Y','Vertical padding',10,32],['Radius','Radius',5,48]])group[role+suffix]=[label,value,[0,max]]
  group[role+'Pill']=['Pill shape',false,'check']

@@ -43,7 +43,7 @@ function storefrontHero(p,works,t){
  const image=!t.sections.hero?.mode&&!t.global.mode&&!t.global.base&&!t.sections.hero?.base&&cover?.image
  const portrait=image&&portraitFor(cover.id)
  const initials=p.name.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('')
- return `<div class="brandHero${portrait?' modelProfile':''}" data-region="hero" data-tag="${esc(p.name)}">
+ return `<div class="brandHero${portrait?' modelProfile':''}" data-region="hero">
  ${image?`<img src="${esc(portrait||image)}" alt="" style="object-position:50% 45%">`:''}
  <div class="brandContent"><div class="brandLine"><div class="brandLogo">${v.logo?`<img src="${esc(mediaURL(v.logo))}" alt="${esc(v.alt===p.name?'':v.alt)}">`:esc(initials)}</div></div>
  <small>${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>

@@ -23,9 +23,9 @@ There is no password reset or email verification yet, because STAK cannot send e
 
 ## Design
 
-The interface uses #FFFFFF, #E0E0E0, #616161 and #212121, with #E3262B as the only accent. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
+The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
 
-node make-assets.mjs redraws the graffiti lettering, concrete wall, paint drips and barcode. It needs a browser, like the tests. The hand-style font is Sedgwick Ave Display. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
+node make-assets.mjs redraws the generated pattern files and the barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
 
 ## Business inquiries
 

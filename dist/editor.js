@@ -133,7 +133,7 @@ async function customizeStore(){
    form.innerHTML=`<label>Tagline<input name="tagline" maxlength="95" value="${esc(t.tagline)}"></label>
    <label>Address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
    <label>Featured collection<select name="collection"><option value="">All designs</option>${opts([...new Set(works.map(d=>d.collection).filter(Boolean))],t.collection)}</select></label>
-   <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#ffffff':v.PrimaryFill}"></label>
+   <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#f5f5f7':v.PrimaryFill}"></label>
    <label>Font preset<select name="font"><option value="">Choose preset</option>${opts(Object.keys(presets),'')}</select></label>
    <label>Logo · 5 MB max${file('logo','logo')}</label>
    <label>Hero banner · 5 MB max${file('banner','banner')}</label>`
