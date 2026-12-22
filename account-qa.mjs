@@ -28,7 +28,7 @@ const logIn=async(page,secret=password)=>{
  await page.click('#account')
  await page.fill('dialog [name=email]',email.toUpperCase())
  await page.fill('dialog [name=password]',secret)
- await page.click('dialog form .orange')
+ await page.click('dialog form .primary')
 }
 try{
  await ready()
@@ -43,16 +43,16 @@ try{
  await p.goto(url+'#studio')
  await p.click('#edit')
  await p.fill('dialog [name=name]',label)
- await p.click('dialog form .orange')
+ await p.click('dialog form .primary')
  await p.waitForSelector('dialog',{state:'hidden'})
  const oldCookie=(await first.cookies()).find(c=>c.name==='stak').value
  await p.click('#studioSignup')
  await p.fill('dialog [name=email]',email)
  await p.fill('dialog [name=password]','short')
- await p.click('dialog form .orange')
+ await p.click('dialog form .primary')
  assert(await p.locator('dialog').isVisible())
  await p.fill('dialog [name=password]',password)
- await p.click('dialog form .orange')
+ await p.click('dialog form .primary')
  await p.waitForSelector('dialog',{state:'hidden'})
  await p.waitForSelector('#heading h2:text-is("'+label+'")')
  const session=(await first.cookies()).find(c=>c.name==='stak_session')

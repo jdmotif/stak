@@ -41,7 +41,7 @@ async function customizeStore(){
  <div class="buildTop row"><div><small>Free · ${prototypeMode?'Prototype':'My studio'}</small><h2>Storefront</h2></div>
  <span id="saveState" role="status"></span>
  <button id="undoTheme" class="outline">Undo</button><button id="redoTheme" class="outline">Redo</button>
- <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="orange">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
+ <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="primary">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
  <div id="buildError" role="alert"></div>
  <div class="buildGrid"><aside>
  <label>Editing<select id="themeScope"><option value="">Global styles</option>${Object.entries(themeSections).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -133,7 +133,7 @@ async function customizeStore(){
    form.innerHTML=`<label>Tagline<input name="tagline" maxlength="95" value="${esc(t.tagline)}"></label>
    <label>Address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
    <label>Featured collection<select name="collection"><option value="">All designs</option>${opts([...new Set(works.map(d=>d.collection).filter(Boolean))],t.collection)}</select></label>
-   <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#ff672e':v.PrimaryFill}"></label>
+   <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#ffffff':v.PrimaryFill}"></label>
    <label>Font preset<select name="font"><option value="">Choose preset</option>${opts(Object.keys(presets),'')}</select></label>
    <label>Logo · 5 MB max${file('logo','logo')}</label>
    <label>Hero banner · 5 MB max${file('banner','banner')}</label>`
@@ -231,7 +231,7 @@ async function customizeStore(){
  $('applyTheme').onclick=()=>{
   const keys=Object.keys(fieldsByGroup[group]),v=resolveStyle(t,scope)
   const promptBox=document.createElement('dialog')
-  promptBox.innerHTML=`<h2>Apply ${group} globally?</h2><p>Updates inherited values in ${group==='Logo'?'Hero':Object.values(themeSections).join(', ')}.</p><form method="dialog"><label class="row"><input type="checkbox">Replace existing overrides in this group</label><div class="row"><button value="apply" class="orange">Apply globally</button><button class="outline">Cancel</button></div></form>`
+  promptBox.innerHTML=`<h2>Apply ${group} globally?</h2><p>Updates inherited values in ${group==='Logo'?'Hero':Object.values(themeSections).join(', ')}.</p><form method="dialog"><label class="row"><input type="checkbox">Replace existing overrides in this group</label><div class="row"><button value="apply" class="primary">Apply globally</button><button class="outline">Cancel</button></div></form>`
   document.body.append(promptBox)
   promptBox.onclose=()=>{
    if(promptBox.returnValue==='apply')mutate(()=>{for(const k of keys){t.global[k]=v[k];if(promptBox.querySelector('input').checked)for(const obj of Object.values(t.sections))delete obj[k]}},true)

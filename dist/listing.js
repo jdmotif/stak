@@ -28,7 +28,7 @@ function listing(id,all){
  <a class="maker row" href="#artist/${d.artist}"><b>${esc(d.name[0])}</b><div>Designed by<strong>${esc(d.name)}${d.verified?' ✓':''}</strong></div></a>
  <dl>${facts.filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
  ${d.available?'<p class="availability">Open for commissions</p>':''}
- <a class="orange row" href="#artist/${d.artist}">View designer ${icon('M5 12H19M13 6L19 12L13 18')}</a>
+ <a class="primary row" href="#artist/${d.artist}">View designer ${icon('M5 12H19M13 6L19 12L13 18')}</a>
  ${d.link?`<a class="outline row" data-out="${d.artist}" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">Visit store ↗</a>`:''}
  <div id="designOffers"></div>
  ${socialLinks(d)}
@@ -38,7 +38,7 @@ function listing(id,all){
  </div></section>
  
  <h2>More to explore</h2>
- <div class="related">${related.slice(0,4).map(x=>`<article data-post="${x.id}"><a href="#design/${x.id}"><span class="cover"><img src="${x.image}" alt="${esc(x.title)}"></span><strong>${esc(x.title)}</strong></a>${by(x)}</article>`).join('')}</div>`
+ <div class="related">${related.slice(0,4).map(x=>`<article data-post="${x.id}">${coverLink(x)}<strong><a href="#design/${x.id}">${esc(x.title)}</a></strong>${by(x)}</article>`).join('')}</div>`
  designOffers(d)
  mountRating('design',d.id,d.mine)
  if($('copyDesign'))$('copyDesign').onclick=async()=>{

@@ -146,7 +146,7 @@ function openUpload(){
  <div class="pair"><label>Location <small>(optional)</small><input name="city" maxlength="60" value="${esc(me?.city||'')}"></label>
  <label>Shop or portfolio <small>(optional)</small><input type="url" name="link" maxlength="150" placeholder="https://" value="${esc(me?.link||'')}"></label></div></fieldset></section>
  </div>
- <footer><div><p id="message" role="alert"></p><p class="note" id="remaining"></p></div><button type="button" class="outline" id="cancel">Cancel</button><button class="orange" id="publish" ${online?'':'disabled'}>${prototypeMode?'Add to demo':'Publish'}</button></footer></form>`
+ <footer><div><p id="message" role="alert"></p><p class="note" id="remaining"></p></div><button type="button" class="outline" id="cancel">Cancel</button><button class="primary" id="publish" ${online?'':'disabled'}>${prototypeMode?'Add to demo':'Publish'}</button></footer></form>`
  const form=modal.querySelector('form')
  const picker=photoPicker(form,progress)
  function progress(){

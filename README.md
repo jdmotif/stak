@@ -21,6 +21,12 @@ Without DATABASE_URL in .env, STAK runs without login and a browser cookie ident
 
 There is no password reset or email verification yet, because STAK cannot send email. The test password is public and the database password is a local default. Use a separate database with its own password for any public site.
 
+## Design
+
+The interface uses four colors, set at the top of dist/style.css: #FFFFFF, #E0E0E0, #616161 and #212121. Everything else is one of these at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures show in grayscale on the home page, lists and storefronts and turn to full color on hover, or mid-screen on touch devices. Design pages always show full color. To turn grayscale off, remove filter:url(#mono) from dist/style.css and dist/discovery.css.
+
+node make-assets.mjs redraws the spray-paint lettering and barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
+
 ## Business inquiries
 
 The contact form appends one JSON record per submission in data/inquiries.jsonl. Read this file privately on the server. No notification email is sent. The prototype never submits. Keep data outside the public directory and exclude it from version control.

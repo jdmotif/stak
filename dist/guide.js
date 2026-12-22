@@ -25,14 +25,14 @@ function guideHTML(key,preview=false){
  if(key==='about')return `<section class="guide about"><small>Independent apparel design</small><h1>About STAK</h1>
  <p>${info.about.description}</p>
  <h2>Find the person behind the print</h2><p>Each design links back to a portfolio. Browse by garment, aesthetic or country, then look for designers who are open to commissions. Store links take you to the designer’s own site.</p>
- <a class="orange row" href="${href('/designers')}">Meet the designers ↗</a>
+ <a class="primary row" href="${href('/designers')}">Meet the designers</a>
  <h2>How discovery works</h2><p>Trending weighs saves more heavily than design opens over seven days. Underground Picks gives less-seen work a turn, with one result per designer. For you uses the pieces you save and the designers you follow.</p>
  <h2>Who creates the work?</h2><p>Designers supply their own images, stories and links. The fictional sample labels and AI-generated examples illustrate how a portfolio looks. The prototype uses simulated activity and resets on refresh.</p>
- <div class="row"><a href="${href('/faq')}">Read the FAQ ↗</a><a href="${href('/contact')}">Business inquiries ↗</a></div></section>`
- return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions<span>.</span></h1>
+ <div class="row"><a href="${href('/faq')}">Read the FAQ</a><a href="${href('/contact')}">Business inquiries</a></div></section>`
+ return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions</h1>
  <div class="guideLayout"><aside><label for="ask">Search the FAQ</label><input id="ask" type="search" placeholder="Try “commissions”" autocomplete="off">
- <p id="found" role="status"></p><a href="${href('/contact')}">Business inquiries ↗</a></aside>
- <div>${[...new Set(questions.map(q=>q[0]))].map(group=>`<section class="questionGroup"><h2>${group}</h2>${questions.filter(q=>q[0]===group).map(([,q,a,label,path])=>`<details data-key="${answerKeys[questions.findIndex(item=>item[1]===q)]}"><summary>${q}</summary><p>${a}</p>${path?`<a href="${href(path)}">${label} ↗</a>`:''}<a class="permalink" href="/faq?answer=${answerKeys[questions.findIndex(item=>item[1]===q)]}" aria-label="Link to ${q}">Link to answer ↗</a></details>`).join('')}</section>`).join('')}</div></div></section>`
+ <p id="found" role="status"></p><a href="${href('/contact')}">Business inquiries</a></aside>
+ <div>${[...new Set(questions.map(q=>q[0]))].map(group=>`<section class="questionGroup"><h2>${group}</h2>${questions.filter(q=>q[0]===group).map(([,q,a,label,path])=>`<details data-key="${answerKeys[questions.findIndex(item=>item[1]===q)]}"><summary>${q}</summary><p>${a}</p>${path?`<a href="${href(path)}">${label}</a>`:''}<a class="permalink" href="/faq?answer=${answerKeys[questions.findIndex(item=>item[1]===q)]}" aria-label="Link to ${q}">Link to answer</a></details>`).join('')}</section>`).join('')}</div></div></section>`
 }
 function showGuide(key){
  document.getElementById('heading').innerHTML=guideHTML(key,prototypeMode)

@@ -22,7 +22,7 @@ function identity(p,all){
  <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}${p.available?' · Open for commissions':''}</small>
  <h1 class="pageHeading">${esc(p.name)}</h1><p>${esc([...new Set([p.city,p.country])].filter(Boolean).join(' · '))}</p>
  <p class="bio">${esc(p.bio||'')}</p><div class="row">
- ${p.mine?'<a class="orange" href="#studio">My studio</a>':`<button class="orange" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
+ ${p.mine?'<a class="primary" href="#studio">My studio</a>':`<button class="primary" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
  ${external(p.link,'Visit store')}
  <button class="outline" id="share">Copy profile link</button></div>${socialLinks(p)}</div></section>`
 }
@@ -73,7 +73,7 @@ function editProfile(after){
  <label>Featured design<select name="cover"><option value="">Latest upload</option>${posts.filter(d=>d.mine).map(d=>`<option value="${d.id}" ${d.id===me?.cover?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>
  <label class="row"><input type="checkbox" name="available" ${me?.available?'checked':''}>Open for commissions</label>
  <p>${prototypeMode?'Your changes stay in this preview.':'These details are public. Your country also contributes to audience statistics when you visit a profile.'}</p>
- <p id="message" role="alert"></p><div class="row"><button class="orange">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
+ <p id="message" role="alert"></p><div class="row"><button class="primary">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.showModal()
  $('cancel').onclick=()=>modal.close()
  modal.querySelector('form').onsubmit=async e=>{
@@ -88,7 +88,7 @@ function showStudio(){
  observer.disconnect()
  $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
  <p>${prototypeMode?'You’re editing a sample label. Refresh to reset this preview.':online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
- <div class="row"><button class="orange" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
+ <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a><a href="/canvas.html" class="outline row">Visual page builder ↗</a></div>
  ${me?studioStorefront():''}

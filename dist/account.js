@@ -14,7 +14,7 @@ async function accountAction(body){
 function openAccount(signup=false){
  if(account.email){
   modal.innerHTML=`<h2>Your account</h2><p>Logged in as ${esc(account.email)}</p>
-  <p id="message" role="alert"></p><div class="row"><button class="orange" id="logout">Log out</button><button class="outline" id="cancel">Close</button></div>`
+  <p id="message" role="alert"></p><div class="row"><button class="primary" id="logout">Log out</button><button class="outline" id="cancel">Close</button></div>`
   $('logout').onclick=async()=>{
    try{await accountAction({action:'logout'});location.hash='explore';route()}
    catch(err){$('message').textContent=err.message}
@@ -24,11 +24,11 @@ function openAccount(signup=false){
   <p>${signup?(me?'Your account will keep the profile you made in this browser.':'Use one account to manage your profile on any device.'):'Open your designer profile on this device.'}</p>
   <form><label>Email<input type="email" name="email" required maxlength="254" autocomplete="username"></label>
   <label>Password${signup?' · at least 10 characters':''}<input type="password" name="password" required ${signup?'minlength="10"':''} maxlength="200" autocomplete="${signup?'new-password':'current-password'}"></label>
-  <p id="message" role="alert"></p><div class="row"><button class="orange">${signup?'Create account':'Log in'}</button><button type="button" class="outline" id="switchAccount">${signup?'I have an account':'Create an account'}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
+  <p id="message" role="alert"></p><div class="row"><button class="primary">${signup?'Create account':'Log in'}</button><button type="button" class="outline" id="switchAccount">${signup?'I have an account':'Create an account'}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
   $('switchAccount').onclick=()=>openAccount(!signup)
   modal.querySelector('form').onsubmit=async e=>{
    e.preventDefault()
-   const button=e.target.querySelector('.orange')
+   const button=e.target.querySelector('.primary')
    button.disabled=true
    try{
     await accountAction({action:signup?'signup':'login',...Object.fromEntries(new FormData(e.target))})

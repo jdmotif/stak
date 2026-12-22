@@ -1,10 +1,10 @@
 const themeSections={hero:'Hero',profile:'Profile',featured:'Featured collection',designs:'Design grid',shop:'Digital shop'}
-const fontOptions={Anton:[400],Arial:[400,700],Georgia:[400,700],'Courier New':[400,700]}
+const fontOptions={'STAK Display':[400],Archivo:[400,700],Anton:[400],Arial:[400,700],Georgia:[400,700],'Courier New':[400,700]}
 const typeSizes={title:[[48,32],[72,44],[96,56]],heading:[[24,22],[32,26],[40,32]],body:[[16,16],[18,16],[20,18]],button:[[14,14],[16,16],[18,16]]}
-const presets={Display:['Anton','Anton','Arial','Anton'],Editorial:['Georgia','Georgia','Georgia','Arial'],Modern:['Arial','Arial','Arial','Arial']}
+const presets={Display:['STAK Display','STAK Display','Archivo','Archivo'],Poster:['Anton','Anton','Arial','Anton'],Editorial:['Georgia','Georgia','Georgia','Arial'],Modern:['Arial','Arial','Arial','Arial']}
 const fieldsByGroup={
  Background:{
-  mode:['Surface','Solid',['Solid','Gradient','Image']],base:['Base / fallback','#131313','color'],end:['Gradient end','#572614','color'],angle:['Angle °',125,[0,360]],image:['Background image','','media'],fit:['Fit','Cover',['Cover','Contain']],x:['Horizontal %',50,[0,100]],y:['Vertical %',50,[0,100]],overlay:['Overlay','#000000','color'],opacity:['Opacity %',0,[0,100]],ink:['Text','#faf9f6','color']
+  mode:['Surface','Solid',['Solid','Gradient','Image']],base:['Base / fallback','#212121','color'],end:['Gradient end','#616161','color'],angle:['Angle °',125,[0,360]],image:['Background image','','media'],fit:['Fit','Cover',['Cover','Contain']],x:['Horizontal %',50,[0,100]],y:['Vertical %',50,[0,100]],overlay:['Overlay','#000000','color'],opacity:['Opacity %',0,[0,100]],ink:['Text','#ffffff','color']
  },
  Logo:{logo:['Logo','','media'],alt:['Accessible label','','text'],width:['Width in px',96,[24,320]],align:['Alignment','Left',['Left','Center','Right']],mobileWidth:['Phone width',64,[24,320]],mobileAlign:['Phone alignment','Left',['Left','Center','Right']]},
  Typography:{}
@@ -21,8 +21,8 @@ for(const role of ['Primary','Secondary']){
  const primary=role==='Primary'
  const group=fieldsByGroup[role]={}
  for(const [suffix,label,value] of [
-  ['Fill','Fill',primary?'#ff672e':'#222222'],['Text','Label',primary?'#121212':'#ffffff'],['Border','Border',primary?'#ff672e':'#777777'],
-  ['HoverFill','Hover fill',primary?'#ffffff':'#333333'],['HoverText','Hover label',primary?'#101010':'#ffffff'],['HoverBorder','Hover border','#ffffff']
+  ['Fill','Fill',primary?'#ffffff':'#212121'],['Text','Label',primary?'#212121':'#ffffff'],['Border','Border',primary?'#ffffff':'#e0e0e0'],
+  ['HoverFill','Hover fill',primary?'#212121':'#ffffff'],['HoverText','Hover label',primary?'#ffffff':'#212121'],['HoverBorder','Hover border','#ffffff']
  ])group[role+suffix]=[label,value,suffix.endsWith('Text')?'color':'paint']
  for(const [suffix,label,value,max] of [['X','Side padding',18,64],['Y','Vertical padding',10,32],['Radius','Radius',5,48]])group[role+suffix]=[label,value,[0,max]]
  group[role+'Pill']=['Pill shape',false,'check']

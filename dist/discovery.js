@@ -5,44 +5,48 @@ const discovery = (() => {
  const hero = document.getElementById('hero')
  const grid = document.getElementById('grid')
  const look = document.getElementById('lookbook')
- const models={'4':'/race-day.webp','0':'/void-editorial.webp'}
+ const campaign={'4':['/race-day.webp','Editorial'],'0':['/void-editorial.webp','Editorial']}
  const two = n=>String(n).padStart(2,'0')
- let frame=0, x=0, y=0, index=0, campaign=false
- function feature(d,slide,count,weekly,advance){
-  campaign=d.id==='4'
-  index=0;x=y=0
-  hero.className=campaign?'afterburn':'original'
-  const first=d.name.trim().split(/\s+/)
-  const long=first.some(s=>s.length>7)||d.name.length>15
+ const decagon='<svg class="decagon" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,2 78.2,11.2 95.7,35.2 95.7,64.8 78.2,88.8 50,98 21.8,88.8 4.3,64.8 4.3,35.2 21.8,11.2"/><path d="M42 58L58 42M45 42H58V55"/></svg>'
+ const everything=()=>[...posts,...samples]
+ let frame=0, x=0, y=0, index=0
+ function viewsOf(d){
   const portrait=portraitFor(d.id)
-  const images=portrait?[portrait,...(models[d.id]?[models[d.id]]:[]),d.image,...(campaign?['/afterburn.webp']:[])]:d.images?.length>1?d.images.slice(0,4):[]
-  const views=!portrait?images.map((_,i)=>'Image '+(i+1)):['Model',...(models[d.id]?['Editorial']:[]),'Print detail',...(campaign?['Full tee']:[])]
-  if(d.id==='0')hero.className='void'
-  hero.classList.toggle('cutout',!!portrait)
+  if(!portrait)return (d.images?.length?d.images.slice(0,4):[d.image]).map((src,i)=>[src,'Image '+(i+1)])
+  return [[portrait,'Model'],...(campaign[d.id]?[campaign[d.id]]:[]),[d.image,'Print'],...(d.id==='4'?[['/afterburn.webp','Full tee']]:[])]
+ }
+ function feature(lineup,slide,weekly,advance){
+  const d=lineup[slide],count=lineup.length
+  index=0;x=y=0
+  const views=viewsOf(d),cut=!!portraitFor(d.id)
+  hero.className=cut?'cutout':'framed'
   hero.dataset.art=d.id
-  const heading=esc(d.name)
-  const link='#design/'+d.id
+  const words=d.name.trim().split(/\s+/)
+  const long=words.some(s=>s.length>9)||d.name.length>18
+  const works=everything().filter(w=>w.artist===d.artist).length
+  const coming=[1,2].slice(0,count-1).map(step=>[step,lineup[(slide+step)%count]])
   hero.innerHTML=`
-  <div class="depthField" aria-hidden="true">
-   <div class="raceGlow"></div>
-   <div class="speedLines"></div>
-   <div class="orbit"><i></i><i></i></div>
-  </div>
-  <div class="showcase">
+  <img class="spray" src="/spray-tag.webp" alt="">
+  <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
+   <div class="displayArt"><img fetchpriority="high" src="${esc(views[0][0])}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
+  </a>
+  <div class="showcase wrap">
    <div class="featureCopy">
-    <small><b aria-hidden="true">✳</b> ${weekly?'Designer of the week':'Featured designer'}</small>
-    <h1 class="${long?'long':''}">${heading}</h1>
-    <p class="row" ${d.city?'':'hidden'}>${icon('M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10')}${esc(d.city)}</p>
-    <a class="pill row" href="#artist/${d.artist}">View designer ${icon('M5 19L19 5M6 5H19V18')}</a>
+    <span class="tag">${weekly?'Designer of the week':'Featured designer'}</span>
+    <h1 class="${long?'long':''}">${esc(d.name)}</h1>
+    <dl class="picker">
+     ${d.city?`<div><dt>Based in</dt><dd>${esc(d.city)}</dd></div>`:''}
+     <div><dt>Design</dt><dd>${esc(d.title)}</dd></div>
+     ${views.length>1?`<div><dt>View</dt><dd class="angles" role="group" aria-label="${esc(d.title)} views">${views.map(([,name],i)=>`<button aria-pressed="${i===0}" data-angle="${i}">${name}</button>`).join('')}</dd></div>`:''}
+    </dl>
+    <a class="pill" href="#artist/${d.artist}">${decagon}<span>View designer<b>${works} design${works===1?'':'s'}</b></span></a>
    </div>
-   <a class="artStage" href="${link}" aria-label="View ${esc(d.title)} design">
-    <div class="displayArt"><img fetchpriority="high" src="${images[0]||d.image}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
-   </a>
-   ${images.length?`<div class="angles" role="group" aria-label="${esc(d.title)} views">${views.map((v,i)=>`<button aria-label="${v}" title="${v}" aria-pressed="${i===0}" data-angle="${i}"><img src="${images[i]}" alt=""></button>`).join('')}</div>`:''}
-   <div class="stageFoot">
-    <button class="jump" aria-label="Scroll to designs">${icon('M12 3V21M5 14L12 21L19 14')}<span>Explore designs</span></button>
-    <a class="artLink" href="${link}"><span>${esc(d.title)}</span> ${icon('M6 18L18 6M6 6H18V18')}</a>
-    <div class="controls row" ${count===1?'hidden':''}>
+   <div class="upNext">${coming.map(([step,next])=>{
+    const {src,kind}=coverImage(next)
+    return `<button data-step="${step}" aria-label="Show ${esc(next.name)}"><img class="${kind}" src="${esc(src)}" alt=""></button>`
+   }).join('')}</div>
+   <div class="heroFoot"><button class="jump">Explore designs</button>
+    <div class="controls" ${count===1?'hidden':''}>
      <span aria-live="polite">${two(slide+1)}<i style="--pct:${100*(slide+1)/count}%"></i>${two(count)}</span>
      <button aria-label="Previous designer">${icon('M19 12H5M11 6L5 12L11 18')}</button>
      <button aria-label="Next designer">${icon('M5 12H19M13 6L19 12L13 18')}</button>
@@ -53,67 +57,81 @@ const discovery = (() => {
    advance(i?1:-1)
    hero.querySelectorAll('.controls button')[i]?.focus({preventScroll:true})
   })
+  hero.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+   advance(Number(b.dataset.step))
+   hero.querySelector('[data-step]')?.focus({preventScroll:true})
+  })
   hero.querySelector('.jump').onclick=()=>{
    const dest=document.getElementById('heading')
    dest.tabIndex=-1;dest.focus({preventScroll:true})
-   siteDepth.go(dest)
+   siteDepth.go(document.getElementById('browse'))
   }
   hero.querySelectorAll('[data-angle]').forEach((btn,i)=>btn.onclick=()=>{
    if(i===index)return
    index=i
    hero.querySelectorAll('[data-angle]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
    const img=hero.querySelector('.displayArt img')
-   img.src=images[i];img.alt=d.title+' · '+views[i]
-   hero.classList.toggle('cutout',!!portrait&&i===0)
-   hero.classList.toggle('photoView',i>0&&images[i]!=='/afterburn.webp')
-   hero.classList.toggle('onBody',campaign&&i===1)
-   if(!reduced.matches)img.animate([{opacity:.4,transform:'scale(1.09)'},{opacity:1,transform:'scale(1)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})
+   const [src,name]=views[i]
+   img.src=src;img.alt=d.title+' · '+name
+   hero.classList.toggle('cutout',cut&&i===0)
+   hero.classList.toggle('framed',!cut||i>0&&src!=='/afterburn.webp')
+   hero.classList.toggle('wide',src==='/race-day.webp')
    schedule()
   })
   schedule()
  }
+ // Rows of five columns. A wide tile takes two, so rows hold five, four or three designs
+ // and the grid ends on a full row whenever there are enough designs.
+ function layout(cards){
+  let left=cards.length
+  const rows=[]
+  while(left>0){
+   const size=left<=2?left:left%4===1&&left>=5&&rows.length?5:left%4===3||left===6?3:left%4===2&&left>=10&&rows.length?5:4
+   rows.push(size);left-=size
+  }
+  let at=0
+  rows.sort((a,b)=>Number(b===4)-Number(a===4)).forEach((size,row)=>{
+   const wide={4:[row%2?3:0],3:[0,1]}[size]||[]
+   for(const i of wide)widen(cards[at+i])
+   at+=size
+  })
+ }
+ function widen(card){
+  if(!card)return
+  card.classList.add('wide')
+  card.insertAdjacentHTML('beforeend','<span class="wideGo">'+decagon+'</span>')
+ }
+ function closing(){
+  const all=everything()
+  const labels=new Set(all.map(d=>d.artist)).size
+  // Order, center and height of each figure. The first two stand behind the rest.
+  const ridge=[['1',30,78],['2',71,80],['0',14,66],['4',50,100],['3',90,62]]
+  look.innerHTML=`<img class="spray" loading="lazy" src="/spray-tag.webp" alt="">
+  <div class="lineup">${ridge.map(([id,at,tall])=>{
+   const d=all.find(w=>w.id===id)
+   return d?`<a href="#design/${id}" style="--at:${at}%;--tall:${tall}%"><img loading="lazy" src="${portraitFor(id)}" alt="${esc(d.title)} by ${esc(d.name)}"></a>`:''
+  }).join('')}</div>
+  <p>Independent designers show their work here, sell their files and take commissions.</p>
+  <p>${all.length} designs<br>from ${labels} label${labels===1?'':'s'}</p>
+  <h2>Original graphics<br>Independent labels<br>One place to look</h2>`
+ }
  function refresh(show){
   document.body.classList.toggle('discover',show)
-
-  look.hidden=!show||hero.hidden||filter!=='All'||Object.values(options).some(Boolean)||![...posts,...samples].some(d=>d.id==='4')
-  if(!look.hidden&&!look.children.length){
-   look.innerHTML=`<img loading="lazy" src="/race-day.webp" alt="The winged greyhound graphic on the back of Riot Supply’s Afterburn tee"><div class="wrap"><small>✳ On body &nbsp; / &nbsp; Riot Supply</small><h2>Afterburn</h2><a href="#design/4" class="pill row">View design ${icon('M5 19L19 5M6 5H19V18')}</a></div>`
-  }
-  if(!look.hidden)look.querySelector('small').textContent='✳ On body  /  '+(posts.find(x=>x.id==='4')?.name||'Riot Supply')
-  if(show){
-   ;[...grid.children].forEach((card,i)=>{
-    if(card.tagName!=='ARTICLE')return
-    const alternate=models[card.dataset.post]
-    if(alternate&&precise.matches&&!reduced.matches&&!card.querySelector('.wear')){
-     const im=new Image()
-     im.loading='lazy';im.alt='';im.className='wear';im.src=alternate
-     card.querySelector('.cover').append(im)
-    }
-   })
-  }
+  look.hidden=!show||hero.hidden||filter!=='All'||Object.values(options).some(Boolean)||!everything().some(d=>d.id==='4')
+  if(!look.hidden)closing()
+  if(show)layout([...grid.querySelectorAll('article')])
   schedule()
  }
  function paint(){
   frame=0
-  if(!document.body.classList.contains('discover'))return
-  if(hero.hidden&&look.hidden)return
-  const rect=hero.getBoundingClientRect(),lb=look.getBoundingClientRect()
-  const progress=reduced.matches?0:Math.min(1,Math.max(0,-rect.top/(rect.height||1)))
-  if(!hero.hidden&&rect.bottom>=-30){
-   const art=hero.querySelector('.displayArt')
-   const small=innerWidth<=800
-   const power=small?.52:1
-   const a=reduced.matches?0:x,b=reduced.matches?0:y
-   const portrait=hero.classList.contains('cutout')
-   const scale=1+progress*(portrait?.10:.08)*power
-   art.style.transform=`perspective(1250px) translate3d(${a*12}px,${progress*12-b}%,0) rotateX(${-b*3}deg) rotateY(${a*7+progress*9*power}deg) scale(${scale})`
-   hero.querySelector('.depthField').style.transform=`translate3d(${-a*15}px,${progress*24+b*2}%,0) scale(1.07)`
-   hero.querySelector('.featureCopy').style.transform=`translateY(${progress*-19}%)`
-  }
-  if(!look.hidden&&lb.top<innerHeight&&lb.bottom>0){
-   const depth=reduced.matches?0:((innerHeight-lb.top)/(innerHeight+lb.height)-.5)
-   look.firstElementChild.style.transform=`translateY(${depth*22}%) scale(${1.02+Math.abs(depth)*.12})`
-  }
+  if(!document.body.classList.contains('discover')||hero.hidden)return
+  const rect=hero.getBoundingClientRect()
+  if(rect.bottom<-30)return
+  const still=reduced.matches,progress=still?0:Math.min(1,Math.max(0,-rect.top/(rect.height||1)))
+  const a=still?0:x,b=still?0:y
+  // The figure and the paint behind it drift apart, which is all the depth this needs.
+  hero.querySelector('.displayArt').style.transform=`translate3d(${a*8}px,${progress*6+Math.max(0,b)*.6}%,0)`
+  hero.querySelector('.spray').style.translate=`${-a*14}px ${progress*90-b*8}px`
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
  hero.addEventListener('pointermove',ev=>{
@@ -122,7 +140,7 @@ const discovery = (() => {
   x=(ev.clientX-r.left)/r.width*2-1;y=(ev.clientY-r.top)/r.height*2-1;schedule()
  })
  hero.addEventListener('pointerleave',()=>{x=y=0;schedule()})
- window.addEventListener('scroll',()=>{if(!reduced.matches&&(!hero.hidden||!look.hidden))schedule()},{passive:true})
+ window.addEventListener('scroll',()=>{if(!reduced.matches&&!hero.hidden)schedule()},{passive:true})
  window.addEventListener('resize',schedule)
  reduced.addEventListener('change',schedule)
  return {feature,refresh}

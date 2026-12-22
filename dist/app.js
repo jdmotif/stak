@@ -20,7 +20,7 @@ let posts=[],slide=0,filter='All',online=false
 const following=new Set(JSON.parse(preferences.stakFollowing||'[]'))
 const saved=new Set(JSON.parse(preferences.stakSaved||'[]'))
 const modal=$('modal')
-const by=d=>`<a class="by" href="#artist/${d.artist}"><i>${esc(d.name[0].toUpperCase())}</i>${esc(d.name)}${d.verified?" ✓":""}</a>`
+const by=d=>`<a class="by" href="#artist/${d.artist}">${esc(d.name)}${d.verified?" ✓":""}</a>`
 const saveButton=(d,full=false)=>`<button class="${full?'outline':'round'} ${saved.has(d.id)?'marked':''}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}" aria-label="Save design">${bookmark}${full?(saved.has(d.id)?'Saved':'Save'):''}</button>`
 function spotlight(){
  const featured=posts.filter((d,i)=>posts.findIndex(x=>x.artist===d.artist)===i).map(d=>posts.find(x=>x.id===d.cover)||d)
@@ -32,8 +32,7 @@ function spotlight(){
  const lineup=prototypeMode?[...featured,...samples.slice(0,4)]:featured.length?featured:[samples[4],...samples.slice(0,4)]
  const count=lineup.length
  slide%=count
- const d=lineup[slide]
- discovery.feature(d,slide,count,featured.length&&slide===0,offset=>{
+ discovery.feature(lineup,slide,featured.length&&slide===0,offset=>{
   slide=(slide+offset+count)%count
   spotlight()
   updatePage()
@@ -79,7 +78,7 @@ function renderView(){
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
  const studio=storefront||['studio','contact','about','faq','assets','asset'].includes(page)
- for(const el of document.querySelectorAll('.tools,#refine,#grid,.search,#browseBar'))el.hidden=studio||page==='design'
+ for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'
  document.title='STAK — Independent apparel designers'
  if(storefront){
   const storeId=prototypeMode?(id===storeSettings.slug?'4':null):[...shops].find(([,theme])=>theme.slug===id)?.[0]
@@ -94,7 +93,7 @@ function renderView(){
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='design')return listing(id,all)
  if(studio)return showStudio()
- const title=page==='following'?'Following':directory?'Designers':page==='saved'?'Saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':'Explore designs'
+ const title=page==='following'?'Following':directory?'Designers':page==='saved'?'Saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
  if(page==='category')$('heading').innerHTML='<h1 class="pageHeading">'+esc(filter)+'</h1><p class="categoryIntro">'+esc(categoryCopy[filter]||'')+'</p>'
  if(page==='designers')$('heading').innerHTML='<h1 class="pageHeading">Independent apparel designers</h1>'
@@ -143,8 +142,8 @@ function renderView(){
  const key=directory?'name':'title'
  if($('sort').selectedIndex===1)list.sort((a,b)=>a[key].localeCompare(b[key]))
  if($('sort').selectedIndex===2)list.reverse()
- $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}"><a class="cover" href="#${directory?'artist/'+d.artist:'design/'+d.id}"><img loading="lazy" src="${directory&&portraitFor(d.id)||d.image}" alt="${esc(d.title)} by ${esc(d.name)}"></a>
- ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
+ $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}">${coverLink(d,'#'+(directory?'artist/'+d.artist:'design/'+d.id))}
+ ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):'<p class="kind">'+esc(d.category)+(d.style?' / '+esc(d.style):'')+'</p>'+by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
  observeCards()
  if(prototypeMode&&$("share"))$("share").hidden=true
 
