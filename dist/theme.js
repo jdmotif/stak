@@ -4,7 +4,7 @@ const typeSizes={title:[[48,32],[72,44],[96,56]],heading:[[24,22],[32,26],[40,32
 const presets={Display:['STAK Display','STAK Display','Archivo','Archivo'],Poster:['Anton','Anton','Arial','Anton'],Editorial:['Georgia','Georgia','Georgia','Arial'],Modern:['Arial','Arial','Arial','Arial']}
 const fieldsByGroup={
  Background:{
-  mode:['Surface','Solid',['Solid','Gradient','Image']],base:['Base / fallback','#212121','color'],end:['Gradient end','#616161','color'],angle:['Angle °',125,[0,360]],image:['Background image','','media'],fit:['Fit','Cover',['Cover','Contain']],x:['Horizontal %',50,[0,100]],y:['Vertical %',50,[0,100]],overlay:['Overlay','#000000','color'],opacity:['Opacity %',0,[0,100]],ink:['Text','#ffffff','color']
+  mode:['Surface','Solid',['Solid','Gradient','Image']],base:['Base / fallback','#212121','color'],end:['Gradient end','#616161','color'],angle:['Angle °',125,[0,360]],image:['Background image','','media'],fit:['Fit','Cover',['Cover','Contain']],x:['Horizontal %',50,[0,100]],y:['Vertical %',50,[0,100]],overlay:['Overlay','#212121','color'],opacity:['Opacity %',0,[0,100]],ink:['Text','#ffffff','color']
  },
  Logo:{logo:['Logo','','media'],alt:['Accessible label','','text'],width:['Width in px',96,[24,320]],align:['Alignment','Left',['Left','Center','Right']],mobileWidth:['Phone width',64,[24,320]],mobileAlign:['Phone alignment','Left',['Left','Center','Right']]},
  Typography:{}
