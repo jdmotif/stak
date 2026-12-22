@@ -4,6 +4,7 @@ import {membership,changePlan} from './premium.mjs'
 import {gallery,analytics,lookup,edit,record,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact} from './seo.mjs'
+import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
 import http from 'node:http'
 import {readFileSync, mkdirSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
@@ -17,6 +18,11 @@ function commit(next){
   renameSync(db+'.tmp',db)
   designs=next
 }
+try{await prepareAccounts()}
+catch(err){
+  console.error('Could not reach the accounts database ('+(err.code||err.message)+'). Run npm run setup, then npm start.')
+  process.exit(1)
+}
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
@@ -26,8 +32,8 @@ http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/theme','/api/plan','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/contact'].includes(path)){
-      if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&webPage(req,res,path,send,designs,profiles))return
+    if(!['/api/account','/api/theme','/api/plan','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/contact'].includes(path)){
+      if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&webPage(req,res,path,send,designs,profiles,(await identify(req).catch(()=>({}))).owner))return
       const file=path==='/'?'/index.html':path
       const type=types[file.split('.').pop()]
       if(!/^\/[\w-]+\.\w+$/.test(file)||typeof type!=='string')return send(404,'Missing file')
@@ -35,10 +41,16 @@ http.createServer(async(req,res)=>{
       if(!existsSync(dir+file))return send(404,'Missing file')
       return send(200,readFileSync(dir+file),type)
     }
-    let owner=req.headers.cookie?.match(/(?:^|; )stak=([0-9a-f-]{36})(?:;|$)/)?.[1]
+    let visitor
+    try{visitor=await identify(req)}
+    catch(err){
+      console.error('Accounts database error:',err.message)
+      return send(503,'Accounts are unavailable. Please try again shortly.')
+    }
+    let {owner}=visitor
     if(!owner){
-      owner=randomUUID()
-      res.setHeader('Set-Cookie','stak='+owner+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000'+(process.env.SITE_URL?.startsWith('https:')?'; Secure':''))
+      owner=visitor.owner=randomUUID()
+      res.appendHeader('Set-Cookie','stak='+owner+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000'+(process.env.SITE_URL?.startsWith('https:')?'; Secure':''))
     }
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
     if(path==='/api/market')return await market(req,res,send,owner,[...profiles,...designs],designs)
@@ -51,6 +63,7 @@ http.createServer(async(req,res)=>{
 
 
 
+    if(path==='/api/account'&&req.method!=='POST')return send(405,'POST required')
     if(path==='/api/contact'&&req.method!=='POST')return send(405,'POST required')
     if(req.method!=='GET'){
       if(req.headers['content-type']!=='application/json'||req.headers.origin!==(process.env.SITE_URL?new URL(process.env.SITE_URL).origin:'http://'+req.headers.host))return send(403,'Invalid origin')
@@ -61,6 +74,13 @@ http.createServer(async(req,res)=>{
         if(raw.length>12000000)return send(413,'Choose a smaller image')
       }
       const input=JSON.parse(raw)
+      if(path==='/api/account'){
+        try{return await accountRequest(req,res,send,visitor,input)}
+        catch(err){
+          console.error('Account request failed:',err.message)
+          return send(503,'Accounts are unavailable. Please try again shortly.')
+        }
+      }
       if(path==='/api/theme')return await saveTheme(req,send,owner,lookup(owner)||designs.find(d=>d.owner===owner),input)
       if(path==='/api/plan'){
         if(req.method!=='POST'||!lookup(owner)&&!designs.some(d=>d.owner===owner))return send(403,'Create your designer profile first.')
@@ -98,7 +118,7 @@ http.createServer(async(req,res)=>{
         commit([{...profile,id,image,owner,title,category,style,collection,description,created:Date.now()},...designs.map(d=>d.owner===owner?{...d,...profile}:d)])
       }else return send(405,'Unsupported method')
     }
-    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner)}),'application/json')
+    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),account:{enabled:accountsEnabled,email:visitor.email||null}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
 }).listen(Number(process.env.PORT||3111),'127.0.0.1')
 

@@ -24,7 +24,7 @@ export function contact(owner,input,send){
  last.set(owner,Date.now())
  send(201,'Inquiry received.')
 }
-export function webPage(req,res,path,send,designs,profiles){
+export function webPage(req,res,path,send,designs,profiles,actor){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
  if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
   res.writeHead(301,{Location:path==='/index.html'?'/':'/'+path.slice(1,-1).replace(/^\/+/, '')});res.end();return true
@@ -34,7 +34,6 @@ export function webPage(req,res,path,send,designs,profiles){
  }
  const publicPaths=['/','/assets','/about','/faq','/contact','/designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
  const {assetKey,productHTML}=globalThis.assetPages
- const actor=req.headers.cookie?.match(/(?:^|; )stak=([0-9a-f-]{36})(?:;|$)/)?.[1]
  const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
  publicPaths.push(...assets.filter(x=>x.active!==false).map(x=>'/assets/'+assetKey(x)))

@@ -1,6 +1,25 @@
 # STAK local operation
 
-Run npm ci and npm start with Node 24. The local site listens at http://127.0.0.1:3111.
+Install Node 24 and Docker Desktop, and start Docker. Then run:
+
+    npm ci
+    npm run setup
+    npm start
+
+The local site listens at http://127.0.0.1:3111. Setup is only needed once and is safe to repeat. It creates .env, starts the accounts database in Docker and adds a test account:
+
+- Email: test@stak.example
+- Password: stak-test-1234
+
+## Accounts
+
+Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs, listings and orders stay in files under data. Signing up keeps the profile already made in that browser. Logging in to an existing account does not merge a profile or orders made while logged out.
+
+After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
+
+Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser and logout. It needs Edge, or set BROWSER to chrome.
+
+There is no password reset or email verification yet, because STAK cannot send email. The test password is public and the database password is a local default. Use a separate database with its own password for any public site.
 
 ## Business inquiries
 
@@ -10,7 +29,7 @@ The contact form appends one JSON record per submission in data/inquiries.jsonl.
 
 Use the Node server behind an HTTPS reverse proxy with persistent storage for data. The old static-only hosting configuration cannot run SEO routes, uploads or contact submissions. Set SITE_URL to the final HTTPS origin and PORT to the loopback port before starting. Check /robots.txt and /sitemap.xml against the final domain. The sitemap only includes populated categories, uploaded designs and their designers alongside the home, directory and contact pages.
 
-Set up public moderation, abuse controls and a privacy and retention policy before accepting public submissions. Profile ownership currently depends on a browser cookie. Plan account recovery before onboarding designers.
+Set up public moderation, abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers. Profiles made without an account still depend on a browser cookie.
 
 Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run node prototype-qa.mjs against the running preview to verify the demo.
 

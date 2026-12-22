@@ -202,12 +202,12 @@ async function api(method,body,path='/api/designs'){
  if(prototypeMode)return demoRequest(method,body,path)
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
- const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;online=true;slide=0;spotlight()
+ const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);online=true;slide=0;spotlight()
 }
 $('upload').onclick=()=>{
  if(prototypeMode)changeView(true)
 
- modal.innerHTML=`<h2>Upload design</h2><p>${prototypeMode?'Demo only. Refreshing clears your changes.':online?'Your profile is managed from this browser. Profile changes apply to all your designs.':'Start the local server with npm start and open http://127.0.0.1:3111 to publish.'}</p>
+ modal.innerHTML=`<h2>Upload design</h2><p>${prototypeMode?'Demo only. Refreshing clears your changes.':online?(account.email?'':'Your profile is managed from this browser. ')+'Profile changes apply to all your designs.':'Start the local server with npm start and open http://127.0.0.1:3111 to publish.'}</p>
  <form><label>Apparel image · JPG, PNG or WebP up to 8 MB<input type="file" accept="image/jpeg,image/png,image/webp" id="photo" required></label>
  <label>Design title<input required name="title" maxlength="60"></label>
  <label>Design story (optional)<textarea name="description" rows="3" maxlength="600" placeholder="Describe the artwork, fabric, fit or print process."></textarea></label>
