@@ -197,7 +197,7 @@ try{
  await like.click()
  await p.waitForSelector('[data-social=like][aria-pressed=true] .count:text-is("2")')
  await p.waitForTimeout(300)
- assert.equal(await like.evaluate(el=>getComputedStyle(el).color),'rgb(255, 100, 43)')
+ assert.equal(await like.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 122, 255)')
  // Five fast clicks end in one agreed state.
  for(let i=0;i<5;i++)await like.click()
  await p.waitForTimeout(400)

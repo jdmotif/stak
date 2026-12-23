@@ -23,7 +23,7 @@ There is no password reset or email verification yet, because STAK cannot send e
 
 ## Design
 
-The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents and orange #FF642B for social features. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
+The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
 
 Every input type="color" opens the STAK picker in dist/color.js and dist/color.css, on the site and in Canvas. node color-qa.mjs tests it.
 
@@ -36,7 +36,7 @@ The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT
 Design pages have likes, reposts, comments, moodboards and collaboration requests. There is no feed. Every visitor can read, and reacting needs a login. Without DATABASE_URL the browser cookie identifies the person, as in the rest of STAK.
 
 - dist/social-core.js holds every rule: who may do what, text cleaning, limits, notifications and analytics. social.mjs runs it on the server behind /api/social and keeps the rows in data/social.db (SQLite, built into Node). The prototype runs the same rules in memory with the sample people in dist/social-demo.js, which the server never loads.
-- The screens are dist/social.js (bar, reposts, notifications), dist/discussion.js, dist/boards.js and dist/requests.js, styled in dist/social.css. The orange accent is --orange at the top of that file.
+- The screens are dist/social.js (bar, reposts, notifications), dist/discussion.js, dist/boards.js and dist/requests.js, styled in dist/social.css.
 - Designers can't like or repost their own work, and each person counts once. Analytics leave out the designer's own activity and show counts only. Total saves count people, not boards.
 - The bookmark on cards saves to a private board called Saved designs. Someone who is logged out saves in their browser, and those saves move to the account at login. The browser keeps a copy under stakSavedBackup.
 - Private boards return 404 to everyone else. Public boards have a link under /boards and are not indexed by search engines.
