@@ -27,7 +27,7 @@ function guideHTML(key,preview=false){
  <h2>Find the person behind the print</h2><p>Each design links back to a portfolio. Browse by garment, aesthetic or country, then look for designers who are open to commissions. Store links take you to the designer’s own site.</p>
  <a class="primary row" href="${href('/designers')}">Meet the designers</a>
  <h2>How discovery works</h2><p>Trending weighs saves more heavily than design opens over seven days. Underground Picks gives less-seen work a turn, with one result per designer. For you uses the pieces you save and the designers you follow.</p>
- <h2>Who creates the work?</h2><p>Designers supply their own images, stories and links. The fictional sample labels and AI-generated examples illustrate how a portfolio looks. The prototype uses simulated activity and resets on refresh.</p>
+ <h2>Who creates the work?</h2><p>Designers supply their own images, stories and links. The fictional sample labels and AI-generated examples illustrate how a portfolio looks. The prototype starts with no activity and resets on refresh.</p>
  <div class="row"><a href="${href('/faq')}">Read the FAQ</a><a href="${href('/contact')}">Business inquiries</a></div></section>`
  return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions</h1>
  <div class="guideLayout"><aside><label for="ask">Search the FAQ</label><input id="ask" type="search" placeholder="Try “commissions”" autocomplete="off">

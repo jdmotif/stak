@@ -91,7 +91,7 @@ async function mountEngagement(root,days,opens){
  let kind='all'
  const count=row=>kind==='all'?row.like+row.repost+row.comment+row.save:row[kind]
  root.innerHTML=`<h3 class="srOnly">Engagement</h3><div class="engage">${tiles.map(([k,label])=>`<div>${label}<strong>${compact.format(total[k])}</strong><span>+${recent[k]} in ${days} days</span></div>`).join('')}
- <div>Engagement rate<strong>${opens?rate.toFixed(rate<10?1:0)+'%':'–'}</strong><span>Last ${days} days</span></div></div>
+ <div>Engagement rate<strong>${opens?rate.toFixed(rate&&rate<10?1:0)+'%':'–'}</strong><span>Last ${days} days</span></div></div>
  <div class="panel"><div class="split row trendTop"><small>Engagement over time</small><div class="sorts" role="group" aria-label="Engagement type">${[['all','All'],['like','Likes'],['repost','Reposts'],['comment','Comments'],['save','Saves']].map(([k,label])=>`<button data-trend="${k}" aria-pressed="${k==='all'}">${label}</button>`).join('')}</div></div>
  <div class="chart" id="trend" role="img"></div><div class="row split"><p>${daily[0].date}</p><p id="trendTotal"></p><p>Today · UTC</p></div></div>
  <div class="panel"><small>Most engaged designs</small>${best.length?`<table><thead><tr><th>Design</th><th><abbr title="Likes">Likes</abbr></th><th>Reposts</th><th>Comments</th><th>Saves</th></tr></thead><tbody>${best.map(d=>`<tr><td><a href="#design/${d.id}">${esc(d.title)} ↗</a></td><td>${d.like}</td><td>${d.repost}</td><td>${d.comment}</td><td>${d.save}</td></tr>`).join('')}</tbody></table>`:'<p>No likes, reposts, comments or saves yet.</p>'}</div>

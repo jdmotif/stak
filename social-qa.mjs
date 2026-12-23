@@ -303,14 +303,14 @@ try{
  assert((await cy.read('collabs')).data.outgoing.length>0)
  console.log('Browser flows passed')
 
- // Prototype: every size, sample activity in memory, nothing sent.
+ // Prototype: every size, empty at first, activity in memory, nothing sent.
  await Promise.all([[320,375],[390,430],[768,1024],[1440]].map(async widths=>{
   const page=await b.newPage({viewport:{width:widths[0],height:844},reducedMotion:'reduce'})
   page.setDefaultTimeout(6000)
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('request',r=>{if(r.url().includes('/api/'))errors.push('Prototype request '+r.url())})
   await page.goto(url+'?prototype#design/4')
-  for(const width of widths){
+  const sized=async(width,run)=>{
    await page.setViewportSize({width,height:844})
    const check=async view=>{
     const bad=await page.evaluate(()=>{
@@ -323,20 +323,56 @@ try{
     errors.push(...bad.filter(x=>!(width>960&&x.startsWith('small bell'))).map(x=>width+' '+view+': '+x))
    }
    const go=async(key,wait)=>{await page.evaluate(k=>{location.hash=k},key);await page.waitForSelector(wait)}
+   await run(check,go)
+  }
+  const zeros=async selector=>assert(await page.locator(selector).evaluateAll(all=>all.length>0&&all.every(e=>/^(0%?|–)$/.test(e.textContent.trim()))),selector+' starts at zero')
+  for(const width of widths)await sized(width,async(check,go)=>{
+   await go('design/4','.socialBar .count')
+   await page.waitForSelector('[data-social=like]:not(:disabled)')
+   await zeros('.socialBar .count')
+   assert.equal(await page.locator('.comment,.act[aria-pressed=true],.act.kept').count(),0)
+   await check('empty design')
+   await go('saved','.boardNote')
+   assert.equal(await page.locator('.shelf li,article').count(),0)
+   await check('empty boards')
+   await page.click('#creator');await page.waitForSelector('.engage')
+   // Looking at designs counts as opens, so only saves and follows are sure to be zero here.
+   await zeros('.stats div:nth-child(n+4) strong');await zeros('.engage strong')
+   assert.equal(await page.locator('.request').count(),0)
+   assert.equal(await page.locator('#bell b').textContent(),'')
+   await check('empty studio')
+   await page.click('#bell');await page.waitForSelector('#notices .quiet');await check('empty notifications');await page.click('#closeNotices')
+   await page.click('#visitor')
+  })
+  // The person's own activity fills the same screens.
+  const board=await page.evaluate(async()=>{
+   await demoSocial.act('like',{design:'4',on:true})
+   await demoSocial.act('repost',{design:'4',on:true})
+   await demoSocial.act('comment',{design:'4',body:'The tiger sits a little high for me. Drop it two centimeters and the headline gets room to breathe.'})
+   await demoSocial.act('collab',{design:'4',title:'Karting team jerseys',kind:collabKinds[0],description:'Forty long-sleeve jerseys with our numbers on the back.',budget:'2400',deadline:'',email:'theo@example.com'})
+   await demoSocial.act('boardCreate',{name:'Ink and waves',public:true,design:'21'})
+   const id=(await demoSocial.read('me')).boards.find(b=>b.name==='Ink and waves').id
+   await demoSocial.act('boardSave',{board:id,design:'17',on:true})
+   changeView(true)
+   await demoSocial.act('repost',{design:'17',on:true})
+   changeView(false)
+   return id
+  })
+  for(const width of widths)await sized(width,async(check,go)=>{
    await go('design/4','.comment')
    await check('design')
-   assert.notEqual(await page.locator('[data-social=like] .count').innerText(),'0')
+   assert.equal(await page.locator('[data-social=like] .count').innerText(),'1')
    await page.click('[data-social=board]');await check('board sheet');await page.click('#closeSheet')
    await page.click('#requestCollab');await check('request sheet');await page.click('#closeSheet')
    await page.locator('[data-do=reply]').first().click();await check('reply')
    await go('saved','.shelf li');await check('boards')
-   await go('board/demo-ink','.masonry article');await check('board')
-   await go('artist/1','[data-shop=reposts]')
+   await go('board/'+board,'.masonry article');await check('board')
+   await go('artist/4','[data-shop=reposts]')
    await page.click('[data-shop=reposts]');await page.waitForSelector('.repostTag');await check('reposts')
    await page.click('#creator');await page.waitForSelector('.engage');await check('studio')
    await page.click('#bell');await page.waitForSelector('#notices li');await check('notifications');await page.click('#closeNotices')
    await page.click('#visitor')
-  }
+  })
   await page.close()
  }))
  assert.deepEqual(errors,[])
