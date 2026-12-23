@@ -60,7 +60,7 @@ function mountDiscussion(d){
  }
  // Used for new comments, replies and edits.
  function editor(box,{value='',label,button,submit,cancel}){
-  box.innerHTML=`<form class="composer">${value?'':nameField()}<div class="writeBox"><label><span class="srOnly">${label}</span><textarea name="body" rows="2" maxlength="1000" required placeholder="${label}">${esc(value)}</textarea></label>
+  box.innerHTML=`<form class="composer">${value?'':nameField()}<div class="writeBox"><label><span class="srOnly">${label}</span><textarea name="body" rows="1" maxlength="1000" required placeholder="${label}">${esc(value)}</textarea></label>
   <div class="row"><span class="left" aria-hidden="true"></span>${cancel?'<button type="button" class="cancel" data-cancel>Cancel</button>':''}<button class="primary">${button}</button></div></div><p role="alert"></p></form>`
   const form=box.firstElementChild,field=form.elements.body,error=form.querySelector('[role=alert]')
   const count=()=>{form.querySelector('.left').textContent=field.value.length>700?1000-field.value.length+' left':''}
@@ -114,7 +114,7 @@ function mountDiscussion(d){
  }
  function composer(){
   const box=$('composer')
-  if(mySocial.signedIn)return editor(box,{label:'What works here, and what would you push further?',button:'Post comment',submit:post})
+  if(mySocial.signedIn)return editor(box,{label:'Add a comment',button:'Post',submit:post})
   box.innerHTML='<div class="row signIn"><p>Log in to give feedback and reply.</p><button class="primary">Log in to comment</button></div>'
   box.querySelector('button').onclick=()=>needsLogin('to join the discussion',()=>$('discussionTitle')?.focus())
  }
