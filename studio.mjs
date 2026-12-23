@@ -1,11 +1,14 @@
-import {existsSync, readFileSync, writeFileSync, renameSync} from 'node:fs'
+import {existsSync, readFileSync, writeFileSync, renameSync, unlinkSync} from 'node:fs'
 import {randomUUID,createHash} from 'node:crypto'
 
 const file='data/studio.json'
 const verified=new Set(existsSync('data/verified.json')?JSON.parse(readFileSync('data/verified.json')):[])
 const state=existsSync(file)?JSON.parse(readFileSync(file)):{profiles:[],events:[]}
 const {profiles,events}=state
+state.pictures??={}
 export {profiles}
+// Pictures belong to the person, so someone without a designer profile can have one next to their comments.
+export const pictureOf=owner=>state.pictures[owner]?'/'+state.pictures[owner]:''
 function persist(){
   writeFileSync(file+'.tmp',JSON.stringify(state))
   renameSync(file+'.tmp',file)
@@ -35,6 +38,16 @@ export function edit(owner,input,designs){
   else profiles.push(profile)
   persist()
 }
+export function setPicture(owner,image){
+  const old=state.pictures[owner]
+  if(image){
+    const file=randomUUID()+'.webp'
+    writeFileSync('data/'+file,image)
+    state.pictures[owner]=file
+  }else delete state.pictures[owner]
+  persist()
+  if(old&&existsSync('data/'+old))unlinkSync('data/'+old)
+}
 // Country and city are public on a designer profile, so the account page changes them there too.
 export function place(owner,changes,designs){
   const old=lookup(owner)||designs.find(d=>d.owner===owner)
@@ -57,7 +70,7 @@ export function record(owner,input,designs){
 export function publicProfile(p,owner){
   if(!p)return null
   const {owner:key,artist,name,city,link,bio,country,social,social2,social3,social4,social5,available,cover}=p
-  return {verified:verified.has(artist),artist,name,city,link,bio,country,social,social2,social3,social4,social5,available,cover,mine:key===owner}
+  return {picture:pictureOf(key),verified:verified.has(artist),artist,name,city,link,bio,country,social,social2,social3,social4,social5,available,cover,mine:key===owner}
 }
 export function gallery(owner,designs){
   const week=new Date(Date.now()-6*86400000).toISOString().slice(0,10)
@@ -66,7 +79,7 @@ export function gallery(owner,designs){
   const posts=designs.map(({owner:key,...d})=>{
     const activity=recent.filter(e=>e.id===d.id)
     const score=activity.reduce((n,e)=>n+({open:1,save:3}[e.kind]||0),0)
-    return {...d,images:(d.images||[d.image]).map(file=>'/'+file),...publicProfile(lookup(key),owner),mine:owner===key,score,reach:activity.filter(e=>e.kind==='impression').length}
+    return {...d,images:(d.images||[d.image]).map(file=>'/'+file),picture:pictureOf(key),...publicProfile(lookup(key),owner),mine:owner===key,score,reach:activity.filter(e=>e.kind==='impression').length}
   })
   // Only expose ordering to the gallery, keeping actual counts private.
   for(const key of ['score','reach']){

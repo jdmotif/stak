@@ -5,7 +5,7 @@ const demoProfile={
  bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.',
  link:'',social:'',cover:'4'
 }
-const demoAccount={email:'hello@riotsupply.example',name:'',passwordChanged:null}
+const demoAccount={email:'hello@riotsupply.example',name:'',picture:'',passwordChanged:null}
 let designerView=false
 const demoEvents=new Map()
 function demoTrack(kind,id){
@@ -45,11 +45,15 @@ function beginDemo(){
  changeView(location.hash==='#studio')
 }
 // The account page works in the preview too. It never keeps a password.
-function demoAccountAction({action,name,email,newPassword,...changes}){
+function demoAccountAction({action,name,email,newPassword,photo,...changes}){
  if(action==='logout'){changeView(false);return {}}
  if(action==='details'){
   if(name!==undefined)demoAccount.name=name.trim()
   else demoRequest('POST',{...demoProfile,...changes},'/api/profile')
+ }
+ if(action==='picture'){
+  demoAccount.picture=photo||''
+  demoRequest('POST',{...demoProfile,picture:demoAccount.picture},'/api/profile')
  }
  if(action==='email')demoAccount.email=email.trim().toLowerCase()
  if(action==='password'&&newPassword)demoAccount.passwordChanged=new Date().toISOString()

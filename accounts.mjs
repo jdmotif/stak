@@ -1,7 +1,8 @@
 import pg from 'pg'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto'
 import {promisify} from 'node:util'
-import {place} from './studio.mjs'
+import sharp from 'sharp'
+import {place,setPicture} from './studio.mjs'
 
 const derive=promisify(scrypt)
 const cost={N:2**17,r:8,p:1,maxmem:2**28}
@@ -83,6 +84,16 @@ async function changeAccount(input,visitor,designs,send){
  const done=(result={})=>send(200,JSON.stringify(result),'application/json')
  const others=async()=>(await pool.query('delete from sessions where account=$1 and token<>$2 and expires>now()',[visitor.id,digest(visitor.token)])).rowCount
  if(action==='logoutOthers')return done({ended:await others()})
+ if(action==='picture'){
+  const {photo}=input
+  if(photo===null){setPicture(visitor.owner,null);return done()}
+  if(typeof photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(photo))return send(400,'Choose a JPG, PNG or WebP picture.')
+  let image
+  try{image=await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(512,512,{fit:'cover'}).webp({quality:88}).toBuffer()}
+  catch{return send(400,'This picture could not be read. Try another one.')}
+  setPicture(visitor.owner,image)
+  return done()
+ }
  if(action==='details'){
   const next={}
   for(const [key,max] of Object.entries({name:100,city:60,country:50}))if(key in input){
@@ -131,7 +142,7 @@ export async function accountRequest(req,res,send,visitor,input,designs){
   cookie('',0)
   return send(204,'')
  }
- if(['details','email','password','logoutOthers'].includes(action)){
+ if(['details','picture','email','password','logoutOthers'].includes(action)){
   if(!visitor.email)return send(401,'Your login has ended. Log in again to make changes.')
   return changeAccount(input,visitor,designs,send)
  }

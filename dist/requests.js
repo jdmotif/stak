@@ -4,7 +4,7 @@ const calendarDay=value=>new Date(value+'T00:00:00').toLocaleDateString('en',{da
 function openCollab(d){
  if(needsLogin('to request a collaboration',()=>{const next=designById(d.id);if(next&&!next.mine)openCollab(next)}))return
  const {src}=coverImage(d)
- const piece=`<div class="row sheetDesign large"><img src="${esc(src)}" alt="${esc(d.title)}"><div><small>Selected design</small><strong>${esc(d.title)}</strong><div class="row to">${avatar({name:d.name,artist:null})}<p>To <b>${esc(d.name)}</b>${d.available?'Open for commissions':''}</p></div></div></div>`
+ const piece=`<div class="row sheetDesign large"><img src="${esc(src)}" alt="${esc(d.title)}"><div><small>Selected design</small><strong>${esc(d.title)}</strong><div class="row to">${avatar({name:d.name,picture:d.picture,artist:null})}<p>To <b>${esc(d.name)}</b>${d.available?'Open for commissions':''}</p></div></div></div>`
  if(d.demo&&!prototypeMode){
   openSheet('Request collaboration',piece+`<p>${esc(d.name)} is a sample label, so nobody would receive your request. Designers who joined STAK can.</p><div class="row"><a class="primary" href="/designers">Find a designer</a></div>`)
   return

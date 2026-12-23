@@ -49,7 +49,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
  }
  function face(owner,{actor,directory}){
   const person=directory.person(owner)
-  return {name:person?.name||all('name').get(owner)?.name||'STAK member',artist:person?.artist||null,verified:!!person?.verified,me:owner===actor}
+  return {name:person?.name||all('name').get(owner)?.name||'STAK member',artist:person?.artist||null,picture:directory.picture(owner),verified:!!person?.verified,me:owner===actor}
  }
  const visible=design=>[...all('comment',design).values()].filter(c=>!c.gone)
  const boardsOf=owner=>[...all('board').values()].filter(b=>b.owner===owner)
