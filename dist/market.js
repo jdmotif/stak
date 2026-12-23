@@ -16,10 +16,10 @@ function listingFields(form){
  return {name,description,group,license,format,designId:value('designId'),cents:Math.round(Number(value('price'))*100),bytes:original.size}
 }
 function requiresPremium(x){return x.cents>0&&x.group==="Graphics"}
-function marketStore(initial,save){
+function marketStore(initial,save,withheld=()=>false){
  let rows=initial
  return ({actor,designer,people,action,id,upload,isPremium})=>{
-  const allowed=x=>!requiresPremium(x)||isPremium(x.seller)
+  const allowed=x=>!withheld(x)&&(!requiresPremium(x)||isPremium(x.seller))
   const item=rows.find(x=>x.id===id)
   let next=rows
   if(action==='publish'){
@@ -31,12 +31,17 @@ function marketStore(initial,save){
    if(!item.orders.includes(actor))next=rows.map(x=>x===item?{...x,orders:[...x.orders,actor]}:x)
   }else if(action==='toggle'){
    if(!item||item.seller!==actor)throw Error('Only the seller can manage this listing.')
+   if(withheld(item))throw Error('The STAK team hid this listing. Contact us if you think this is a mistake.')
    if(!item.active&&!allowed(item))throw Error('Upgrade to Premium to relist.')
    next=rows.map(x=>x===item?{...x,active:!x.active}:x)
+  }else if(action==='remove'){
+   // Only the admin area sends this.
+   next=rows.filter(x=>x!==item)
   }else if(action!=='browse')throw Error('Unknown action.')
   if(next!==rows){save(next);rows=next}
-  return rows.filter(x=>(x.active&&allowed(x))||x.seller===actor||x.orders.includes(actor)).map(({seller,orders,...x})=>({
-   active:x.active&&allowed({...x,seller}),paused:x.active&&!allowed({...x,seller}),
+  if(action==='remove')return
+  return rows.filter(x=>(x.active&&allowed(x))||x.seller===actor||x.orders.includes(actor)&&!withheld(x)).map(({seller,orders,...x})=>({
+   active:x.active&&allowed({...x,seller}),hidden:withheld({...x,seller})||undefined,paused:x.active&&!withheld({...x,seller})&&!allowed({...x,seller}),
    ...x,creator:people.find(p=>p.artist===x.artist)?.name||'STAK designer',
    mine:seller===actor,owned:orders.includes(actor),sales:seller===actor?orders.length:undefined
   }))

@@ -128,11 +128,12 @@ function photoPicker(form,changed){
   })))
  }
 }
-function openUpload(){
+// An admin can upload for a designer who has no login yet. Then designer holds their name and what to do with the design.
+function openUpload(designer){
  if(prototypeMode)changeView(true)
- const drops=[...new Set(posts.filter(p=>p.mine&&p.collection).map(p=>p.collection))]
+ const drops=[...new Set(posts.filter(p=>(designer?p.name===designer.name:p.mine)&&p.collection).map(p=>p.collection))]
  const notice=prototypeMode?'Demo only. Refreshing clears your changes.':online?'':'Start the local server with npm start to publish.'
- modal.innerHTML=`<form class="uploadForm"><header><h2>Upload design</h2><button type="button" id="closeUpload" aria-label="Close">×</button></header>
+ modal.innerHTML=`<form class="uploadForm"><header><h2>${designer?'Upload for '+esc(designer.name):'Upload design'}</h2><button type="button" id="closeUpload" aria-label="Close">×</button></header>
  <div class="columns">
  <section aria-labelledby="photoHeading"><div><h3 id="photoHeading">Images</h3><span class="note" id="photoCountNote"></span></div>
  <ul id="picks"></ul><p id="photoMessage" role="alert"></p><p class="note" id="photoHint"></p><p id="photoStatus" class="srOnly" role="status"></p></section>
@@ -141,8 +142,8 @@ function openUpload(){
  <label>Story <small>(optional)</small><textarea name="description" rows="3" maxlength="600" placeholder="Describe the artwork, fabric, fit or print process."></textarea></label>
  <div class="pair"><label>Aesthetic<select name="style">${styles.map(s=>'<option>'+s+'</option>').join('')}</select></label>
  <label>Collection <small>(optional)</small><input name="collection" maxlength="60" list="drops" placeholder="e.g. Summer drop"></label></div><datalist id="drops">${drops.map(c=>'<option>'+esc(c)+'</option>').join('')}</datalist>
- <fieldset id="profileFields" ${me?'hidden':''}><p class="note">First upload? Tell people who made it. You only do this once${account.email?'':', and this browser keeps your profile'}.</p>
- <label>Designer or label name<input required name="name" maxlength="42" value="${esc(me?.name||'')}"></label>
+ <fieldset id="profileFields" ${me||designer?'hidden':''}><p class="note">First upload? Tell people who made it. You only do this once${account.email?'':', and this browser keeps your profile'}.</p>
+ <label>Designer or label name<input required name="name" maxlength="42" value="${esc(designer?.name||me?.name||'')}"></label>
  <div class="pair"><label>Location <small>(optional)</small><input name="city" maxlength="60" value="${esc(me?.city||'')}"></label>
  <label>Shop or portfolio <small>(optional)</small><input type="url" name="link" maxlength="150" placeholder="https://" value="${esc(me?.link||'')}"></label></div></fieldset></section>
  </div>
@@ -183,8 +184,14 @@ function openUpload(){
   button.textContent='Publishing…'
   message.textContent=''
   try{
-   await api('POST',{...fields,photos:await picker.read()})
-   modal.close();location.hash='artist/'+me.artist;route()
+   const design={...fields,photos:await picker.read()}
+   if(designer){
+    await designer.publish(design)
+    modal.close();designer.after()
+   }else{
+    await api('POST',design)
+    modal.close();location.hash='artist/'+me.artist;route()
+   }
   }catch(err){message.textContent=err.message}
   finally{sending=button.disabled=false;button.textContent=label}
  }

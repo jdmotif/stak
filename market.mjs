@@ -6,16 +6,25 @@ import {pipeline} from 'node:stream/promises'
 import {Busboy} from '@fastify/busboy'
 import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
+import {withheld,forget} from './moderation.mjs'
 const {marketStore,listingFields,requiresPremium,maxOriginalBytes}=globalThis.marketTools
 const dir='data/market/'
 mkdirSync(dir,{recursive:true})
 // Uploads cut short by a restart.
 for(const file of readdirSync(dir))if(file.endsWith('.part'))rmSync(dir+file)
 const db=dir+'listings.json'
-const store=marketStore(existsSync(db)?JSON.parse(readFileSync(db)):[],rows=>{
+let listings=existsSync(db)?JSON.parse(readFileSync(db)):[]
+const store=marketStore(listings,rows=>{
  writeFileSync(db+'.tmp',JSON.stringify(rows))
  renameSync(db+'.tmp',db)
-})
+ listings=rows
+},x=>withheld('asset',x.id,x.seller))
+export const allListings=()=>listings
+export function removeListing(id){
+ store({action:'remove',id})
+ for(const ext of ['.bin','.webp'])rmSync(dir+id+ext,{force:true})
+ forget('asset',id)
+}
 const maxPreviewBytes=5000000
 // Reads the listing form. The original goes straight to disk because it can be too large for memory.
 async function receive(req,path){
@@ -60,7 +69,7 @@ async function receive(req,path){
  if(failed)throw failed.reason
  return form
 }
-export async function market(req,res,send,actor,people,designs){
+export async function market(req,res,send,{owner:actor,admin},people,designs){
  const url=new URL(req.url,'http://localhost')
  const designer=people.find(p=>p.owner===actor)
  const context={actor,people,designer,isPremium}
@@ -69,10 +78,11 @@ export async function market(req,res,send,actor,people,designs){
  if(req.method==='GET'){
   const id=url.searchParams.get('id')
   if(!id)return json(list())
-  const row=list().find(x=>x.id===id)
+  // The admin can check a hidden or reported file.
+  const row=list().find(x=>x.id===id)||admin&&listings.find(x=>x.id===id)
   if(!row)return send(404,'Listing unavailable.')
   if(url.searchParams.has('preview'))return send(200,readFileSync(dir+id+'.webp'),'image/webp')
-  if(row.cents&&!row.mine&&!row.owned)return send(403,'Complete demo checkout first.')
+  if(row.cents&&!row.mine&&!row.owned&&!admin)return send(403,'Complete demo checkout first.')
   res.setHeader('Content-Disposition','attachment; filename="STAK-'+id+'.'+row.format.toLowerCase()+'"')
   res.setHeader('Content-Security-Policy',"sandbox; default-src 'none'")
   const original=dir+id+'.bin'

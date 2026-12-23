@@ -16,7 +16,7 @@ function cleanText(value,max,label,lines=false){
 }
 
 // Rows live in tables of groups, for example like → design → owner. Each key exists once, so nobody can like twice.
-function socialStore({rows=[],save=()=>{},now=Date.now}){
+function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
  let tables={}
  let pending=[]
  const spent=new Map()
@@ -51,7 +51,9 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
   const person=directory.person(owner)
   return {name:person?.name||all('name').get(owner)?.name||'STAK member',artist:person?.artist||null,picture:directory.picture(owner),verified:!!person?.verified,me:owner===actor}
  }
- const visible=design=>[...all('comment',design).values()].filter(c=>!c.gone)
+ // Comments of a suspended person read as removed until the account is active again.
+ const gone=c=>!!c.gone||blocked(c.owner)
+ const visible=design=>[...all('comment',design).values()].filter(c=>!gone(c))
  const boardsOf=owner=>[...all('board').values()].filter(b=>b.owner===owner)
  const quickOf=owner=>boardsOf(owner).find(b=>b.quick)
  const itemsOf=(board,directory)=>[...all('item',board)].filter(([id])=>directory.design(id)).sort((a,b)=>b[1].at-a[1].at).map(([id])=>id)
@@ -76,9 +78,9 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
  function shape(c,design,context){
   const reported=all('report',c.id).has(context.actor)
   const to=c.to&&all('comment',design.id).get(c.to)
-  return {id:c.id,parent:c.parent||null,at:c.at,edited:c.edited||null,gone:!!c.gone,reported,
-   body:c.gone||reported?'':c.body,by:c.gone?null:face(c.owner,context),to:to&&!to.gone?face(to.owner,context).name:null,
-   creator:!c.gone&&!!design.owner&&c.owner===design.owner,mine:c.owner===context.actor&&!c.gone,
+  return {id:c.id,parent:c.parent||null,at:c.at,edited:c.edited||null,gone:gone(c),reported,
+   body:gone(c)||reported?'':c.body,by:gone(c)?null:face(c.owner,context),to:to&&!gone(to)?face(to.owner,context).name:null,
+   creator:!gone(c)&&!!design.owner&&c.owner===design.owner,mine:c.owner===context.actor&&!gone(c),
    likes:all('commentLike',c.id).size,liked:all('commentLike',c.id).has(context.actor)}
  }
  const repliesTo=(design,id)=>visible(design).filter(c=>c.parent===id).sort((a,b)=>a.at-b.at)
@@ -107,8 +109,8 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
   comments(context,{id,sort,skip=0}){
    const d=context.directory.design(id)||refuse(404,'This design is no longer available.')
    const replied=new Set(visible(id).map(c=>c.parent))
-   const roots=[...all('comment',id).values()].filter(c=>!c.parent&&(!c.gone||replied.has(c.id)))
-   const likes=c=>c.gone?-1:all('commentLike',c.id).size
+   const roots=[...all('comment',id).values()].filter(c=>!c.parent&&(!gone(c)||replied.has(c.id)))
+   const likes=c=>gone(c)?-1:all('commentLike',c.id).size
    roots.sort((a,b)=>(sort==='top'?likes(b)-likes(a):0)||b.at-a.at)
    const from=Math.max(0,Number(skip)||0),page=roots.slice(from,from+8)
    return {total:visible(id).length,more:roots.length>from+page.length,items:page.map(c=>{
@@ -127,7 +129,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
   },
   board(context,{id}){
    const b=all('board').get(id)
-   if(!b||(!b.public&&(b.owner!==context.actor||!context.signedIn)))refuse(404,'This moodboard is private or no longer exists.')
+   if(!b||blocked(b.owner)||(!b.public&&(b.owner!==context.actor||!context.signedIn)))refuse(404,'This moodboard is private or no longer exists.')
    return {...boardShape(b,context.directory),mine:b.owner===context.actor,by:face(b.owner,context)}
   },
   notices(context){
@@ -135,7 +137,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
     const d=n.design&&context.directory.design(n.design)
     const c=n.comment&&all('comment',n.design).get(n.comment)
     return {id:key,kind:n.kind,at:n.at,read:n.read,by:face(n.by,context),design:n.design||null,title:n.title||d?.title||'',comment:n.comment||null,
-     excerpt:c&&!c.gone?[...c.body].slice(0,90).join(''):'',accepted:n.accepted}
+     excerpt:c&&!gone(c)?[...c.body].slice(0,90).join(''):'',accepted:n.accepted}
    })
   },
   collabs(context){
@@ -194,7 +196,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
  function findComment({directory},{design,id}){
   const d=directory.design(design)
   const c=d&&all('comment',design).get(id)
-  if(!c||c.gone)refuse(404,'This comment is no longer available.')
+  if(!c||gone(c))refuse(404,'This comment is no longer available.')
   return {d,c}
  }
  function ownBoard({actor},id){
@@ -360,6 +362,11 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
   }
  }
  const personal=['notices','collabs','analytics']
+ // Takes the text away and leaves a placeholder, so replies keep their place.
+ function strike(design,c){
+  dropComment(design,c)
+  put('comment',design,c.id,{id:c.id,owner:'',body:'',at:c.at,gone:true,...(c.parent&&{parent:c.parent,to:c.to})})
+ }
  return {
   load,
   read(view,context,params={}){
@@ -384,11 +391,25 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
    for(const [to,box] of tables.notice||[])for(const [key,n] of box)if(n.design===design)drop('notice',to,key)
    commit()
   },
-  // Open reports for moderate.mjs.
+  // Every comment with its author, for the admin area.
+  comments(){
+   return [...tables.comment||[]].flatMap(([design,list])=>[...list.values()].filter(c=>!c.gone).map(c=>({id:c.id,design,owner:c.owner,name:all('name').get(c.owner)?.name||'',body:c.body,at:c.at}))).sort((a,b)=>b.at-a.at)
+  },
+  removeComment(id){
+   pending=[]
+   for(const [design,list] of tables.comment||[]){
+    const c=list.get(id)
+    if(!c||c.gone)continue
+    strike(design,c)
+    return commit()
+   }
+   refuse(404,'This comment is no longer available.')
+  },
+  // Open reports for moderate.mjs and the admin area.
   reports(){
    return [...tables.report||[]].map(([id,people])=>{
     const reports=[...people.values()],c=all('comment',reports[0].design).get(id)
-    return c&&!c.gone?{id,design:reports[0].design,body:c.body,reasons:reports.map(r=>r.reason)}:null
+    return c&&!c.gone?{id,design:reports[0].design,owner:c.owner,body:c.body,at:Math.max(...reports.map(r=>r.at)),reasons:reports.map(r=>r.reason)}:null
    }).filter(Boolean)
   },
   moderate(id,remove){
@@ -396,10 +417,8 @@ function socialStore({rows=[],save=()=>{},now=Date.now}){
    const [first]=all('report',id).values()
    const c=first&&all('comment',first.design).get(id)
    if(!c)refuse(404,'No open report has this id.')
-   if(remove){
-    dropComment(first.design,c)
-    put('comment',first.design,id,{id,owner:'',body:'',at:c.at,gone:true,...(c.parent&&{parent:c.parent,to:c.to})})
-   }else for(const who of all('report',id).keys())drop('report',id,who)
+   if(remove)strike(first.design,c)
+   else for(const who of all('report',id).keys())drop('report',id,who)
    commit()
   }
  }

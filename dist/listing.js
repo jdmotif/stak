@@ -22,6 +22,7 @@ function listing(id,all){
  <div class="summary">
  <small>${icon(garments[categories.indexOf(d.category)])} ${esc(d.category)}</small>
  <h1>${esc(d.title)}</h1>
+ ${d.hidden?'<p class="hiddenNote">The STAK team hid this design. Only you can see it.</p>':''}
  ${d.description?`<p class="bio">${esc(d.description)}</p>`:''}
  <div id="rating"></div>
  <a class="maker row" href="#artist/${d.artist}">${portrait(d)}<div>Designed by<strong>${esc(d.name)}${d.verified?' ✓':''}</strong></div></a>
@@ -40,6 +41,7 @@ function listing(id,all){
  <h2>More to explore</h2>
  <div class="related">${related.slice(0,4).map(x=>`<article data-post="${x.id}">${coverLink(x)}<strong><a href="#design/${x.id}">${esc(x.title)}</a></strong>${by(x)}</article>`).join('')}</div>`
  designOffers(d)
+ if(!d.mine&&!d.demo)addReport(document.querySelector('.listing .summary'),'design',id,d.title)
  mountRating('design',d.id,d.mine)
  if($('copyDesign'))$('copyDesign').onclick=async()=>{
   try{await navigator.clipboard.writeText(location.href);$('copyDesign').textContent='Copied'}

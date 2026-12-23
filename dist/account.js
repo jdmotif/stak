@@ -4,6 +4,7 @@ function setAccount(next){
  const link=$('account')
  link.hidden=!account.enabled||prototypeMode&&!account.email
  link.textContent=account.email?'Account':'Log in'
+ $('adminLink').hidden=!account.admin||prototypeMode
 }
 async function accountAction(body){
  if(prototypeMode)return demoAccountAction(body)
@@ -29,7 +30,7 @@ function openAccount(signup=false,then={}){
    await accountAction({action:signup?'signup':'login',...Object.fromEntries(new FormData(e.target))})
    // Someone who logged in to like or comment stays on that page.
    if(then.reason){render();then.after?.()}
-   else{location.hash='studio';route()}
+   else{location.hash=account.admin?'admin':'studio';route()}
   }catch(err){$('message').textContent=err.message}finally{button.disabled=false}
  }
  $('cancel').onclick=()=>modal.close()

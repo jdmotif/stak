@@ -95,6 +95,7 @@ function showStorefront(p,all){
   try{await navigator.clipboard.writeText(location.href);share.textContent='Link copied'}
   catch{prompt('Storefront link',location.href)}
  }
+ if(!own&&!p.demo)addReport(share.parentElement,'profile',p.artist,p.name)
  const inquire=root.querySelector('[data-inquire]')
  if(inquire)inquire.onclick=()=>{
   const featured=storeCover(p,works,t)

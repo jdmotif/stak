@@ -1,5 +1,6 @@
 import './dist/theme.js'
 import sharp from 'sharp'
+import {suspended} from './moderation.mjs'
 import {randomUUID} from 'node:crypto'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs'
 const root='data/themes/'
@@ -13,7 +14,7 @@ function commit(actor,next){
  state=updated
 }
 export function storefronts(){
- return Object.values(state).filter(s=>s.published).map(({artist,published})=>({artist,theme:published}))
+ return Object.entries(state).filter(([owner,s])=>s.published&&!suspended(owner)).map(([,{artist,published}])=>({artist,theme:published}))
 }
 export function readTheme(req,send,actor){
  const id=new URL(req.url,'http://localhost').searchParams.get('media')
