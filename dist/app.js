@@ -75,12 +75,13 @@ function renderView(){
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
  const directory=page==='designers'
- document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===(page==='asset'?'assets':page)))
+ document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved'}[page]||page)))
+ $('boards').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
  const studio=storefront||['studio','contact','about','faq','assets','asset'].includes(page)
- for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'
+ for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
   const storeId=prototypeMode?(id===storeSettings.slug?'4':null):[...shops].find(([,theme])=>theme.slug===id)?.[0]
@@ -94,8 +95,9 @@ function renderView(){
  if(page==='contact'){observer.disconnect();$('heading').innerHTML='';return}
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='design')return listing(id,all)
- if(studio)return showStudio()
- const title=page==='following'?'Following':directory?'Designers':page==='saved'?'Saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':'New designs'
+ if(page==='board')return showBoard(id)
+ if(studio)return showStudio(id)
+ const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
  if(page==='category')$('heading').innerHTML='<h1 class="pageHeading">'+esc(filter)+'</h1><p class="categoryIntro">'+esc(categoryCopy[filter]||'')+'</p>'
  if(page==='designers')$('heading').innerHTML='<h1 class="pageHeading">Independent apparel designers</h1>'
@@ -150,6 +152,8 @@ function renderView(){
  $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}">${coverLink(d,'#'+(directory?'artist/'+d.artist:'design/'+d.id))}
  ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):'<p class="kind">'+esc(d.category)+(d.style?' / '+esc(d.style):'')+'</p>'+by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
  observeCards()
+ if(page==='saved')boardShelf()
+ if(page==='artist'&&profile)profileTabs(id)
  if(prototypeMode&&$("share"))$("share").hidden=true
 
 }
@@ -158,9 +162,10 @@ function route(){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
- if(prototypeMode&&section==='studio')changeView(true)
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
  modal.close()
+ profileTab='designs'
  const restore=listingOpen&&'#'+routeKey()===previous
  if(section!=='asset'&&section!=='assets')assetFilters=null
  if(section==='design'){
@@ -196,9 +201,8 @@ $('query').oninput=$('sort').onchange=render
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-save]')
  if(button){
- const id=button.dataset.save
- if(saved.has(id))saved.delete(id);else {saved.add(id);track('save',id)}
- preferences.stakSaved=JSON.stringify([...saved]);render()
+  e.preventDefault()
+  toggleSave(button.dataset.save)
  }
  if(e.target.closest('a')?.hash==='#explore'&&location.hash==='#explore')route()
 })
@@ -206,7 +210,7 @@ async function api(method,body,path='/api/designs'){
  if(prototypeMode)return demoRequest(method,body,path)
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
- const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);online=true;slide=0;spotlight()
+ const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
 }
 $('upload').onclick=openUpload
 // The prototype fills the hero itself, with its own first label.

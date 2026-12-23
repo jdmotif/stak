@@ -1,0 +1,61 @@
+import './dist/social-core.js'
+import './dist/catalog.js'
+import {DatabaseSync} from 'node:sqlite'
+import {mkdirSync} from 'node:fs'
+import {accountsEnabled} from './accounts.mjs'
+import {lookup,profiles,publicProfile,taken} from './studio.mjs'
+
+mkdirSync('data',{recursive:true})
+const db=new DatabaseSync('data/social.db')
+db.exec(`pragma journal_mode=wal;pragma busy_timeout=3000;
+ create table if not exists social(kind text not null,pile text not null,id text not null,body text not null,primary key(kind,pile,id)) without rowid`)
+const write=db.prepare('insert into social(kind,pile,id,body) values(?,?,?,?) on conflict(kind,pile,id) do update set body=excluded.body')
+const erase=db.prepare('delete from social where kind=? and pile=? and id=?')
+const rows=()=>db.prepare('select kind,pile,id,body from social').all().map(r=>[r.kind,r.pile,r.id,JSON.parse(r.body)])
+function save(changes){
+ db.exec('begin immediate')
+ try{
+  for(const [table,group,key,row] of changes)row?write.run(table,group,key,JSON.stringify(row)):erase.run(table,group,key)
+  db.exec('commit')
+ }catch(err){db.exec('rollback');throw err}
+}
+export const social=globalThis.socialTools.socialStore({rows:rows(),save})
+// data_version moves when another process, such as moderate.mjs, changes the file.
+const version=()=>db.prepare('pragma data_version').get().data_version
+let seen=version()
+function fresh(){
+ const current=version()
+ if(current!==seen){social.load(rows());seen=current}
+ return social
+}
+const samples=new Map(globalThis.catalog.samples.map(d=>[d.id,d]))
+function contextOf(visitor,designs){
+ const by=new Map(designs.map(d=>[d.id,d]))
+ const person=owner=>publicProfile(lookup(owner)||designs.find(d=>d.owner===owner),null)
+ return {actor:visitor.owner,signedIn:!!visitor.owner&&(!accountsEnabled||!!visitor.email),directory:{
+  design:id=>by.get(id)||samples.get(id),person,
+  owner:artist=>(profiles.find(p=>p.artist===artist)||designs.find(d=>d.artist===artist))?.owner,
+  owned:owner=>designs.filter(d=>d.owner===owner),
+  taken:(owner,name)=>taken(owner,name,designs)
+ }}
+}
+export const socialMe=(visitor,designs)=>fresh().read('me',contextOf(visitor,designs))
+export function sharedBoard(id,visitor,designs){
+ try{return fresh().read('board',contextOf(visitor,designs),{id})}catch{return null}
+}
+export function socialRequest(req,send,visitor,designs,input){
+ const context=contextOf(visitor,designs)
+ try{
+  let result
+  if(req.method==='GET'){
+   const {view,...params}=Object.fromEntries(new URL(req.url,'http://localhost').searchParams)
+   result=fresh().read(view,context,params)
+  }else if(req.method==='POST')result=fresh().act(input?.action,context,input)
+  else return send(405,'POST required')
+  return send(200,JSON.stringify(result),'application/json')
+ }catch(err){
+  if(err.status)return send(err.status,err.message)
+  console.error('Social request failed:',err.message)
+  return send(500,'Could not save this. Please try again.')
+ }
+}

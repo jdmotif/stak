@@ -3,7 +3,7 @@ history.scrollRestoration='manual'
 function listing(id,all){
  observer.disconnect()
  const d=all.find(x=>x.id===id)
- const back=`<a id="close" class="row" href="${esc(previous)}">${icon('M19 12H5M11 6L5 12L11 18')} Back to ${({'#studio':'studio','#saved':'saved designs','#following':'following'})[previous]||'gallery'}</a>`
+ const back=`<a id="close" class="row" href="${esc(previous)}">${icon('M19 12H5M11 6L5 12L11 18')} Back to ${({'#studio':'studio','#saved':'saved designs','#following':'following','#studio/requests':'studio'})[previous]||(previous.startsWith('#board/')&&'moodboard')||'gallery'}</a>`
  if(!d){
   $('heading').innerHTML=back+'<h2>Design unavailable</h2>'
   return
@@ -16,8 +16,7 @@ function listing(id,all){
  const photos=designPhotos(d)
  $('heading').innerHTML=`
  <div class="listingNav row">${back}<div class="row">
- ${!prototypeMode||d.id.length<3?'<button id="copyDesign" class="outline">Copy link</button>':''}
- ${saveButton(d,true)}</div></div>
+ ${!prototypeMode||d.id.length<3?'<button id="copyDesign" class="outline">Copy link</button>':''}</div></div>
  <section class="listing">
  ${photoGallery(d,photos)}
  <div class="summary">
@@ -26,6 +25,7 @@ function listing(id,all){
  ${d.description?`<p class="bio">${esc(d.description)}</p>`:''}
  <div id="rating"></div>
  <a class="maker row" href="#artist/${d.artist}"><b>${esc(d.name[0])}</b><div>Designed by<strong>${esc(d.name)}${d.verified?' ✓':''}</strong></div></a>
+ ${socialBar(d)}
  <dl>${facts.filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
  ${d.available?'<p class="availability">Open for commissions</p>':''}
  <a class="primary row" href="#artist/${d.artist}">View designer ${icon('M5 12H19M13 6L19 12L13 18')}</a>
@@ -36,7 +36,7 @@ function listing(id,all){
  ${d.mine?'<button id="remove" class="outline">Remove design</button>':''}
  <p role="alert" id="listingError"></p>
  </div></section>
- 
+ ${discussionShell()}
  <h2>More to explore</h2>
  <div class="related">${related.slice(0,4).map(x=>`<article data-post="${x.id}">${coverLink(x)}<strong><a href="#design/${x.id}">${esc(x.title)}</a></strong>${by(x)}</article>`).join('')}</div>`
  designOffers(d)
@@ -50,5 +50,7 @@ function listing(id,all){
   catch(e){$('listingError').textContent=e.message}
  }
  mountGallery(d,photos)
+ mountSocial(d)
+ mountDiscussion(d)
  document.querySelectorAll('.related article').forEach(el=>observer.observe(el))
 }

@@ -5,6 +5,7 @@ import {gallery,analytics,lookup,edit,record,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
+import {social,socialMe,socialRequest,sharedBoard} from './social.mjs'
 import http from 'node:http'
 import {readFileSync, mkdirSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
@@ -23,6 +24,11 @@ catch(err){
   console.error('Could not reach the accounts database ('+(err.code||err.message)+'). Run npm run setup, then npm start.')
   process.exit(1)
 }
+async function page(req,res,path,send){
+  const visitor=await identify(req).catch(()=>({}))
+  const board=/^\/boards\/[\da-f-]{36}$/.test(path)?sharedBoard(path.slice(8),visitor,designs):null
+  return webPage(req,res,path,send,designs,profiles,visitor.owner,board)
+}
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
@@ -32,8 +38,8 @@ http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/account','/api/theme','/api/plan','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/contact'].includes(path)){
-      if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&webPage(req,res,path,send,designs,profiles,(await identify(req).catch(()=>({}))).owner))return
+    if(!['/api/account','/api/theme','/api/plan','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/contact'].includes(path)){
+      if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
       const file=path==='/'?'/index.html':path
       const type=types[file.split('.').pop()]
       if(!/^\/[\w-]+\.\w+$/.test(file)||typeof type!=='string')return send(404,'Missing file')
@@ -57,12 +63,7 @@ http.createServer(async(req,res)=>{
     if(path==='/api/plan'&&req.method==='GET')return send(200,JSON.stringify(membership(owner)),'application/json')
     if(path==='/api/analytics')return send(200,JSON.stringify(analytics(owner,designs)),'application/json')
     if(path==='/api/ratings'&&req.method==='GET')return ratingRequest(req,send,owner,designs)
-
-
-
-
-
-
+    if(path==='/api/social'&&req.method==='GET')return socialRequest(req,send,visitor,designs)
     if(path==='/api/account'&&req.method!=='POST')return send(405,'POST required')
     if(path==='/api/contact'&&req.method!=='POST')return send(405,'POST required')
     if(req.method!=='GET'){
@@ -71,7 +72,7 @@ http.createServer(async(req,res)=>{
       req.setEncoding('utf8')
       for await(const part of req){
         raw+=part
-        if(raw.length>(path==='/api/designs'?41000000:12000000))return send(413,'Choose smaller images')
+        if(raw.length>({'/api/designs':41000000,'/api/social':100000}[path]||12000000))return send(413,'Choose smaller images')
       }
       const input=JSON.parse(raw)
       if(path==='/api/account'){
@@ -89,6 +90,7 @@ http.createServer(async(req,res)=>{
       }
       if(path==='/api/contact')return contact(owner,input,send)
       if(path==='/api/ratings')return ratingRequest(req,send,owner,designs,input)
+      if(path==='/api/social')return socialRequest(req,send,visitor,designs,input)
       if(path==='/api/event'){
         record(owner,input,designs)
         return send(204,'')
@@ -101,6 +103,7 @@ http.createServer(async(req,res)=>{
         commit(designs.filter(d=>d!==item))
         const {unlinkSync}=await import('node:fs')
         for(const image of item.images||[item.image])unlinkSync('data/'+image)
+        social.forget(item.id)
       }else if(req.method==='POST'){
         const {title,name,city,link,category,photos}=input
         if(![title,name,city,link].every(t=>typeof t==='string'&&t.length<=150)||!title.trim()||!name.trim()||
@@ -120,7 +123,7 @@ http.createServer(async(req,res)=>{
         commit([{...profile,id,image:images[0],images,owner,title,category,style,collection,description,created:Date.now()},...designs.map(d=>d.owner===owner?{...d,...profile}:d)])
       }else return send(405,'Unsupported method')
     }
-    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),account:{enabled:accountsEnabled,email:visitor.email||null}}),'application/json')
+    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,designs),account:{enabled:accountsEnabled,email:visitor.email||null}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
 }).listen(Number(process.env.PORT||3111),'127.0.0.1')
 

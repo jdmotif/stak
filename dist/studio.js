@@ -84,15 +84,16 @@ function editProfile(after){
   }catch(err){$('message').textContent=err.message}
  }
 }
-function showStudio(){
+function showStudio(section){
  observer.disconnect()
  $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
- <p>${prototypeMode?'You’re editing a sample label. Refresh to reset this preview.':online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
+ <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
  <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a><a href="/canvas.html" class="outline row">Visual page builder ↗</a></div>
  ${me?studioStorefront():''}
  ${planPanel()}
+ <section id="requests"></section>
  <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
  <div id="report">Loading activity…</div>`
  $('edit').onclick=()=>editProfile()
@@ -101,6 +102,7 @@ function showStudio(){
  $('planButton').onclick=()=>openPlan()
  $('manageAssets').onclick=()=>{assetSection='selling'}
  $('range').onchange=e=>{period=Number(e.target.value);render()}
+ mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})
  const report=$('report')
  const activity=prototypeMode?demoReport():fetch('/api/analytics').then(r=>r.json())
  activity.then(data=>{
@@ -117,6 +119,7 @@ function showStudio(){
   const audience=new Map()
   for(const e of rows)if(e.kind==='visit')audience.set(e.country,(audience.get(e.country)||0)+e.count)
   report.innerHTML=`<div class="stats">${Object.entries(metrics).map(([k,label])=>`<div>${label}<strong>${sum(k)}</strong></div>`).join('')}</div>
+  <div id="engagement"><p role="status">Loading engagement…</p></div>
   <div class="panel"><small>Daily impressions</small>
   <div class="chart">${days.map((n,i)=>`<div title="${dates[i]} · ${n}" style="height:${100*n/peak}%"></div>`).join('')}</div>
   <div class="row split"><p>${dates[0]}</p><p>Today · UTC</p></div></div>
@@ -124,6 +127,7 @@ function showStudio(){
   ${designs.length?`<table><thead><tr><th>Design</th><th>Seen</th><th>Opens</th><th>Saves</th></tr></thead><tbody>${designs.map(d=>`<tr><td><a href="#design/${d.id}">${esc(d.title)} ↗</a></td><td>${d.views}</td><td>${d.opens}</td><td>${d.saves}</td></tr>`).join('')}</tbody></table>`:'<p>Upload a design to start tracking its reach.</p>'}</div>
   <div class="panel"><small>Profile visits by country</small>${[...audience].sort((a,b)=>b[1]-a[1]).map(([country,n])=>`<p>${esc(country||'Undisclosed')} · ${n}</p>`).join('')||'<p>No profile visits in this period.</p>'}</div>
   <p>Each action counts once per browser, item and UTC day. Your own activity is excluded. Saves and follows count actions, including those later undone.</p>`
+  mountEngagement(report.querySelector('#engagement'),period,sum('open'))
  }).catch(()=>report.textContent='Analytics unavailable. Check your server connection.')
 }
 

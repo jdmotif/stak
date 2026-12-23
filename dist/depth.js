@@ -22,7 +22,7 @@ const siteDepth=(()=>{
   if(!reduce.matches && precise.matches && window.Lenis){
    smooth=new Lenis({
     lerp:.21,autoRaf:true,syncTouch:false,
-    prevent:el=>el.matches?.('dialog,textarea,select,[contenteditable],#primary,.modes,#filters'),
+    prevent:el=>el.matches?.('dialog,#notices,textarea,select,[contenteditable],#primary,.modes,#filters'),
     virtualScroll:({event})=>!event.ctrlKey&&!event.shiftKey&&!document.querySelector('dialog[open]')
    })
   }

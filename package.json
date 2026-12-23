@@ -21,6 +21,8 @@
   "scripts": {
     "setup": "node setup.mjs",
     "start": "node --env-file-if-exists=.env server.mjs",
+    "reports": "node --env-file-if-exists=.env moderate.mjs",
+    "test:social": "node social-qa.mjs",
     "test:accounts": "node --env-file-if-exists=.env account-qa.mjs",
     "build:canvas": "node canvas/vendor.mjs && tsc -p canvas && esbuild canvas/app.ts --bundle --target=es2022 --minify --outfile=dist/canvas.js",
     "test:canvas": "node canvas-qa.mjs",

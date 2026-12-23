@@ -23,13 +23,28 @@ There is no password reset or email verification yet, because STAK cannot send e
 
 ## Design
 
-The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
+The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents and orange #FF642B for social features. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
 
 Every input type="color" opens the STAK picker in dist/color.js and dist/color.css, on the site and in Canvas. node color-qa.mjs tests it.
 
 node make-assets.mjs redraws the generated pattern files and the barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
 
 The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT license) and npm run build:stage bundles it into dist/stage.js, which loads only on the home page. dist/15.glb to dist/19.glb are full 3D models, listed in models in dist/depth.js. Other sample products are raised from their dist/cut-*.webp picture. Without WebGL the hero shows the picture. Behind the product, dist/scene-0.webp to dist/scene-4.webp give each sample label its own place (scenes in dist/discovery.js, by artist number, with the matching light color). Uploaded designs get dist/street.webp. Samples 15 to 32, the 3D models and the five scenes were generated with Runway for STAK.
+
+## Social features
+
+Design pages have likes, reposts, comments, moodboards and collaboration requests. There is no feed. Every visitor can read, and reacting needs a login. Without DATABASE_URL the browser cookie identifies the person, as in the rest of STAK.
+
+- dist/social-core.js holds every rule: who may do what, text cleaning, limits, notifications and analytics. social.mjs runs it on the server behind /api/social and keeps the rows in data/social.db (SQLite, built into Node). The prototype runs the same rules in memory with the sample people in dist/social-demo.js, which the server never loads.
+- The screens are dist/social.js (bar, reposts, notifications), dist/discussion.js, dist/boards.js and dist/requests.js, styled in dist/social.css. The orange accent is --orange at the top of that file.
+- Designers can't like or repost their own work, and each person counts once. Analytics leave out the designer's own activity and show counts only. Total saves count people, not boards.
+- The bookmark on cards saves to a private board called Saved designs. Someone who is logged out saves in their browser, and those saves move to the account at login. The browser keeps a copy under stakSavedBackup.
+- Private boards return 404 to everyone else. Public boards have a link under /boards and are not indexed by search engines.
+- A request's contact email is visible only to the designer it was sent to, and no longer after it is withdrawn or declined. Requests to sample labels are refused because nobody would read them.
+- npm run reports lists reported comments. Add remove or keep and the comment's id to act on one. This works while STAK runs.
+- Limits per person: 80 reactions and 6 comments a minute, 5 requests an hour. They reset when the server restarts. Add a limit per IP address at the reverse proxy before going public, because anyone can create several accounts.
+
+Run node social-qa.mjs (npm run test:social) for the automated checks. Back up data/social.db with the rest of data. If STAK is running, copy social.db-wal and social.db-shm along with it.
 
 ## Business inquiries
 

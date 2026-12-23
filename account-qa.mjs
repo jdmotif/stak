@@ -8,9 +8,10 @@ import pg from 'pg'
 assert(process.env.DATABASE_URL,'Run npm run setup first.')
 const db=new pg.Client({connectionString:process.env.DATABASE_URL})
 await db.connect()
+const social=(body,headers={})=>fetch(url+'api/social',{method:'POST',headers:{'Content-Type':'application/json',Origin:url.slice(0,-1),...headers},body:JSON.stringify(body)})
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','premium.mjs','studio.mjs','ratings.mjs','seo.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','premium.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3191/'
 const start=()=>spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,SITE_URL:'',PORT:'3191'},stdio:'inherit'})
 const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})
@@ -46,6 +47,15 @@ try{
  await p.click('dialog form .primary')
  await p.waitForSelector('dialog',{state:'hidden'})
  const oldCookie=(await first.cookies()).find(c=>c.name==='stak').value
+ // With accounts on, a browser cookie is not enough to react. Saves stay in the browser until sign-up.
+ assert.equal((await social({action:'like',design:'4',on:true},{Cookie:'stak='+oldCookie})).status,401)
+ await p.goto(url+'designs/17')
+ await p.click('[data-social=board]')
+ await p.click('#deviceSave')
+ await p.click('[data-social=like]')
+ await p.waitForSelector('dialog :text("Log in to like this design.")')
+ await p.click('#cancel')
+ await p.goto(url+'#studio')
  await p.click('#studioSignup')
  await p.fill('dialog [name=email]',email)
  await p.fill('dialog [name=password]','short')
@@ -57,6 +67,12 @@ try{
  await p.waitForSelector('#heading h2:text-is("'+label+'")')
  const session=(await first.cookies()).find(c=>c.name==='stak_session')
  assert(session.httpOnly&&session.sameSite==='Lax')
+
+ await p.click('#saved')
+ await p.waitForSelector('article:only-child [href="/designs/17"]')
+ assert.equal(await p.evaluate(()=>localStorage.stakSaved),undefined)
+ await p.click('nav a[href="#studio"]')
+ await p.waitForSelector('#heading h2:text-is("'+label+'")')
 
  // Neither the password nor the session token is stored as written.
  const {rows:[row]}=await db.query('select a.password,s.token from accounts a join sessions s on s.account=a.id where a.email=$1',[email])

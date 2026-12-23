@@ -69,10 +69,11 @@ function storeMarkup(p,works,t,preview=false){
  <div class="row">${own?'<button id="customizeStore" class="primary">Customize storefront</button><a class="outline row" href="#studio">My studio</a>':`<button ${preview?'':'id="shopFollow"'} class="primary">+ Follow</button>`}
  ${p.link||preview?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
  ${socialLinks(p)}</section>
- <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button></div>
+ <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>
  <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Store collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div></div>
  <div data-region="designs"><div class="related">${workCards(works.filter(d=>!c||d.collection===c),preview)}</div></div>
- <div data-region="shop" ${preview?'':'hidden'}><h2>Digital assets</h2>${preview?'<button class="primary">View asset</button>':''}</div></section>`
+ <div data-region="shop" ${preview?'':'hidden'}><h2>Digital assets</h2>${preview?'<button class="primary">View asset</button>':''}</div>
+ ${preview?'':'<div data-region="designs" class="storeReposts" hidden><div class="related"></div></div>'}</section>`
 }
 function showStorefront(p,all){
  const works=all.filter(d=>d.artist===p.artist),t=themeFor(p),own=me?.artist===p.artist
@@ -104,8 +105,9 @@ function showStorefront(p,all){
  const files=root.querySelector('[data-region=shop]')
  root.querySelector('.shopNav').onclick=async e=>{
   if(!e.target.dataset.shop)return
-  const shop=e.target.dataset.shop==='files'
-  grid.hidden=line.hidden=shop;files.hidden=!shop
+  const tab=e.target.dataset.shop,shop=tab==='files',shared=root.querySelector('.storeReposts')
+  grid.hidden=line.hidden=tab!=='designs';files.hidden=!shop;shared.hidden=tab!=='reposts'
+  if(tab==='reposts')showReposts(shared.firstElementChild,p.artist)
   root.querySelectorAll('[data-shop]').forEach(b=>b.setAttribute('aria-pressed',b===e.target))
   if(shop){
    const rows=(await marketRequest()).filter(x=>x.artist===p.artist&&x.active)

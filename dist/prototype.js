@@ -26,6 +26,7 @@ function changeView(designer){
  assetSection="browse";designerView=designer
  me=designer?demoProfile:null
  for(const d of posts)d.mine=designer
+ demoSocial.refresh()
  for(const b of document.querySelectorAll('#demoBar button'))b.setAttribute('aria-pressed',String((b.id==='creator')===designer))
  $('demoHint').textContent=designer?'Customize your free storefront or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
 }
@@ -50,6 +51,7 @@ function beginDemo(){
  }
  $('visitor').onclick=()=>switchTo(false)
  $('creator').onclick=()=>switchTo(true)
+ demoSocial.begin()
  changeView(location.hash==='#studio')
 }
 function demoRequest(method,body,path){
@@ -63,6 +65,7 @@ function demoRequest(method,body,path){
   for(const d of samples)if(d.artist===demoProfile.artist)Object.assign(d,demoProfile)
  }else if(method==='DELETE'){
   posts=posts.filter(d=>d.id!==body.id)
+  demoSocial.forget(body.id)
  }else{
   const {photos,...fields}=body
   if(!photos.every(photo=>/^data:image\/(png|jpeg|webp);base64,/.test(photo)))throw Error('Choose a JPG, PNG or WebP file.')
