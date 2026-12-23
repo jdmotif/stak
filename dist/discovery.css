@@ -1,7 +1,9 @@
 /* Home: the hero, the mixed grid and the closing line-up */
-body.discover>header{background:none;position:absolute;inset-inline:0;z-index:6}
-body.discover:has(#demoBar)>header{top:49px}
-body.discover:has(#hero[hidden])>header{position:relative;top:auto;background:var(--coal)}
+@media(min-width:961px){
+ /* The bar lies over the hero picture until the page scrolls. */
+ body.discover:has(#hero:not([hidden]))>header{margin-bottom:calc(-1*var(--bar));transition:background-color .2s}
+ body.discover:has(#hero:not([hidden]))>header:not(.scrolled){background:none;box-shadow:none}
+}
 .decagon{width:84px;height:84px;stroke-width:.7;flex:none;transition:rotate .6s var(--ease),fill .2s}
 .decagon path{stroke-width:1.3;transition:stroke .2s}
 
@@ -9,7 +11,7 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto;background:va
 #hero .scene{position:absolute;inset:0;z-index:-1}
 #hero .scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
 #hero .scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#090b10e8,#090b1085 30%,transparent 49% 66%,#090b10b8),linear-gradient(#090b10ea,transparent 32% 64%,#090b10db)}
-#hero .showcase{display:grid;grid-template-columns:35% 47% 18%;grid-template-areas:"intro intro intro" ". art works" "copy art works" "links art works" ". art works" "nav nav nav";grid-template-rows:auto 1fr auto auto 1fr auto;min-height:clamp(620px,min(53vw,90svh),900px);padding-block:94px 24px;position:relative}
+#hero .showcase{display:grid;grid-template-columns:35% 47% 18%;grid-template-areas:"intro intro intro" ". art works" "copy art works" "links art works" ". art works" "nav nav nav";grid-template-rows:auto 1fr auto auto 1fr auto;min-height:clamp(620px,min(53vw,90svh),900px);padding-block:102px 24px;position:relative}
 #hero .platformIntro{grid-area:intro;display:flex;align-items:center;gap:20px;margin-bottom:22px;padding-bottom:15px;border-bottom:1px solid #ffffff38;color:inherit;text-shadow:0 1px 5px #000}
 #hero .platformIntro strong{font:400 clamp(22px,2.1vw,36px)/1 var(--display);text-transform:uppercase;text-wrap:balance}
 #hero .platformIntro span{font:450 clamp(14px,1.1vw,18px)/1.4 var(--text);text-wrap:pretty}
@@ -141,7 +143,7 @@ body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
  #grid{grid-auto-flow:dense}
 }
 @media(max-width:960px){
- body.discover>header{position:relative;top:auto!important;background:var(--coal)}
+ body.discover>header{background:var(--coal)}
  #lookbook{height:min(900px,150vw)}
  .lineup{height:66%;bottom:12%}
   #lookbook p{font-size:12px;top:24px}
@@ -179,7 +181,7 @@ body[data-page=studio] #heading{display:flex;flex-direction:column;min-width:0}
 @media(min-width:1100px){
  body[data-page=studio] #heading{display:grid;grid-template-columns:176px minmax(0,1fr);column-gap:26px}
  body[data-page=studio] #heading>:not(.studioIndex){grid-column:2;min-width:0}
- .studioIndex{grid-column:1;grid-row:1/9;align-self:start;position:sticky;top:24px;margin-top:28px;display:grid;border-top:3px solid var(--blue)}
+ .studioIndex{grid-column:1;grid-row:1/9;align-self:start;position:sticky;top:calc(var(--bar,0px) + 24px);margin-top:28px;display:grid;border-top:3px solid var(--blue)}
  .studioIndex button{justify-content:flex-start;border:0;border-bottom:1px solid var(--line);border-radius:0}
  .studioIndex button:hover,.studioIndex button:focus-visible{color:var(--white);background:var(--coal)}
 }
