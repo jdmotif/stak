@@ -18,6 +18,14 @@ const discovery = (() => {
   const fresh=own.filter(w=>!kinds.has(w.category)&&kinds.add(w.category))
   return [d,...fresh,...own.filter(w=>!fresh.includes(w))].slice(0,3).map(w=>({d:w,src:coverImage(w).src,model:models[w.id],name:w.title}))
  }
+ // Each sample label has its own place, and the light on the product matches it.
+ const scenes={
+  4:['/scene-4.webp','#007aff'],0:['/scene-0.webp','#dfe9ff'],1:['/scene-1.webp','#ff3a2e'],
+  2:['/scene-2.webp','#f5f5f7'],3:['/scene-3.webp','#ff9a4d']
+ }
+ const plain=['/street.webp','#007aff']
+ const sceneOf=d=>models[d.id]?scenes[d.artist]:plain
+ let backdrop=''
  // The page itself comes first, then the 3D code.
  function calmly(start){
   if(document.readyState!=='complete')return window.addEventListener('load',()=>calmly(start),{once:true})
@@ -25,10 +33,10 @@ const discovery = (() => {
   else setTimeout(start,200)
  }
  // The picture stays until the 3D product is ready, and for good where 3D is not available.
- function raise({src,model}){
+ function raise({d,src,model}){
   const art=hero.querySelector('.displayArt')
   art.classList.remove('live')
-  calmly(()=>import('./stage.js').then(stage=>stage.show(art,{model,image:src})).catch(()=>{}))
+  calmly(()=>import('./stage.js').then(stage=>stage.show(art,{model,image:src,light:sceneOf(d)[1]})).catch(()=>{}))
  }
  function feature(lineup,slide,weekly,advance){
   const d=lineup[slide],count=lineup.length
@@ -40,7 +48,10 @@ const discovery = (() => {
   const long=words.some(s=>s.length>9)||d.name.length>18
   const works=everything().filter(w=>w.artist===d.artist).length
   const coming=[1,2].slice(0,count-1).map(step=>[step,lineup[(slide+step)%count]])
+  const before=backdrop
+  backdrop=sceneOf(d)[0]
   hero.innerHTML=`
+  <div class="scene" aria-hidden="true">${before&&before!==backdrop?`<img src="${before}" alt="">`:''}<img class="${before&&before!==backdrop?'arrive':''}" src="${backdrop}" alt=""></div>
   <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
    <div class="displayArt"><img fetchpriority="high" src="${esc(views[0].src)}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
   </a>
@@ -96,6 +107,8 @@ const discovery = (() => {
    schedule()
   })
   if(cut)raise(views[0])
+  // fetch the neighbors early, so that sliding does not show an empty background
+  if(count>1)calmly(()=>{for(const step of [1,count-1])new Image().src=sceneOf(lineup[(slide+step)%count])[0]})
   schedule()
  }
  // Rows of five columns. A wide tile takes two, so rows hold five, four or three designs
@@ -130,11 +143,11 @@ const discovery = (() => {
  function closing(){
   const all=everything()
   const labels=new Set(all.map(d=>d.artist)).size
-  // Order, center and height of each figure. The first two stand behind the rest.
-  const ridge=[['1',30,78],['2',71,80],['0',14,66],['4',50,100],['3',90,62]]
+  // Order, center and height of each product. The first two stand behind the rest.
+  const ridge=[['18',31,88],['22',70,80],['17',14,72],['15',50,96],['19',89,46]]
   look.innerHTML=`<div class="lineup">${ridge.map(([id,at,tall])=>{
    const d=all.find(w=>w.id===id)
-   return d?`<a href="#design/${id}" style="--at:${at}%;--tall:${tall}%"><img loading="lazy" src="${portraitFor(id)}" alt="${esc(d.title)} by ${esc(d.name)}"></a>`:''
+   return d?`<a href="#design/${id}" style="--at:${at}%;--tall:${tall}%"><img loading="lazy" src="${coverImage(d).src}" alt="${esc(d.title)} by ${esc(d.name)}"></a>`:''
   }).join('')}</div>
   <p>Independent designers show their work here, sell their files and take commissions.</p>
   <p>${all.length} designs<br>from ${labels} label${labels===1?'':'s'}</p>

@@ -86,9 +86,9 @@ for(const width of [1280,390]){
  assert.deepEqual(requests,[])
  await page.reload()
  await page.waitForSelector('#hero h1')
- assert.equal(await page.locator('article').count(),33)
+ assert.equal(await page.locator('article').count(),28)
  if(width<=960)await page.click('#adjust')
- for(const [name,count] of [['Jeans',3],['Sweatpants',2],['Shorts',2],['Tracksuits',2]]){
+ for(const [name,count] of [['Jeans',3],['Sweatpants',2],['Shorts',2],['Tracksuits',1]]){
   await page.getByRole('button',{name,exact:true}).click()
   assert.equal(await page.locator('article').count(),count)
   await page.locator('article img').first().evaluate(img=>img.decode())

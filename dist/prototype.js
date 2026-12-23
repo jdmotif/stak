@@ -31,11 +31,12 @@ function changeView(designer){
 }
 function beginDemo(){
  const stories=['I draw gothic lettering and skeletons for washed cotton tees in Berlin.','My linework starts with a brush and blue ink in Kyoto.','I screen print thorn motifs by hand on heavyweight fleece in London.','I embroider wildflowers from the trails around Portland.']
- samples.slice(0,4).forEach((d,i)=>Object.assign(d,{bio:stories[i],available:i%2===0,score:[7,12,8,2][i],reach:[17,25,11,3][i]}))
- posts=[{...samples.splice(4,1)[0],...demoProfile,demo:false,score:10,reach:19}]
- for(const d of samples.slice(4)){
-  const {bio,available}=d.artist===demoProfile.artist?demoProfile:samples[Number(d.artist)]
-  Object.assign(d,{bio,available})
+ const popular={0:[7,17],17:[12,25],2:[8,11],3:[2,3]}
+ posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false,score:10,reach:19}]
+ for(const d of samples){
+  const {bio,available}=d.artist===demoProfile.artist?demoProfile:{bio:stories[d.artist],available:d.artist%2===0}
+  const [score=0,reach=0]=popular[d.id]||[]
+  Object.assign(d,{bio,available,score,reach})
  }
  profiles=[demoProfile]
  const bar=document.createElement('aside')

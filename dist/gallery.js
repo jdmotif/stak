@@ -1,8 +1,6 @@
 // Every photo of a design: the gallery on its page and the full-screen viewer.
-const campaignPhotos={'0':['/void-editorial.webp'],'4':['/race-day.webp','/afterburn.webp']}
 function designPhotos(d){
- if(d.images?.length)return d.images
- return [...(campaignPhotos[d.id]||[]),portraitFor(d.id),d.image].filter(Boolean)
+ return d.images?.length?d.images:[d.image]
 }
 function photoGallery(d,photos){
  // The cover leads. The rest fill rows of two or three, so no row is left with a gap.

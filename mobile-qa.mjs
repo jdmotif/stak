@@ -18,14 +18,14 @@ try{
   await check('explore')
   if(width<=800){
    await page.fill('#query','tee riot')
-   assert.equal(await page.locator('#grid article').count(),3)
+   assert.equal(await page.locator('#grid article').count(),2)
    await page.click('#adjust')
    await page.selectOption('[data-key=country]','Japan')
    assert.equal(await page.locator('#grid article').count(),0)
    assert(await page.locator('[data-key=country]').evaluate(el=>el===document.activeElement))
    await check('expanded filters')
    await page.click('#resetBrowse')
-   assert.equal(await page.locator('#grid article').count(),33)
+   assert.equal(await page.locator('#grid article').count(),28)
    await page.click('#adjust')
   }
   if(width<=960){

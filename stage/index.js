@@ -13,6 +13,7 @@ const HEIGHT = 2 // every product is scaled to this height or width
 const cache = new Map()
 let renderer, scene, camera, turntable, box, watcher, visible, running = 0, shown = 0
 let slow = 0, tired = false // devices without fast graphics get a still product that turns by hand
+let rims = []
 let product = null, free = false, angle = 0, tilt = 0, spin = 0, speed = 0, enter = 1, last = 0
 const pointer = { x: 0, y: 0, id: null, startX: 0, startY: 0, moved: false }
 
@@ -31,6 +32,7 @@ function setup() {
   edge.position.set(4, 1.5, -3)
   const other = edge.clone()
   other.position.set(-4, 0.5, -3.5)
+  rims = [edge, other]
   scene.add(new AmbientLight(0xffffff, 0.2), key, edge, other)
   turntable = new Group()
   scene.add(turntable)
@@ -240,7 +242,7 @@ async function model(src) {
   group.add(root)
   return group
 }
-export async function show(host, { model: glb, image }) {
+export async function show(host, { model: glb, image, light = '#007aff' }) {
   if (!host.isConnected) return false // a newer slide replaced this one while the script loaded
   if (!renderer) setup()
   const ticket = (show.ticket = (show.ticket || 0) + 1),
@@ -255,6 +257,7 @@ export async function show(host, { model: glb, image }) {
   visible.disconnect()
   box = host
   box.append(renderer.domElement)
+  for (const rim of rims) rim.color.set(light)
   turntable.clear()
   turntable.add(next)
   product = next

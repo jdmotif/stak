@@ -1,14 +1,11 @@
-// Campaign art belongs to the sample design, never to the user's uploads.
-const portraitFor = id => /^[0-4]$/.test(id) ? '/model-'+id+'.png' : ''
-// Sample garments cut out of their photos. "fill" and "hang" are pieces that their photo crops.
-const cutouts={3:'model fill',5:'',6:'',7:'',8:'',9:'fill',10:'hang',11:'hang',12:'fill',13:'',14:'fill'}
+// Sample garments cut out of their photos. "hang" is a piece that its photo crops at the top.
+const cutouts={0:'',2:'',4:'',5:'',6:'',7:'',10:'hang',11:'hang',13:''}
 for(let id=15;id<33;id++)cutouts[id]=''
 // Sample products with a full 3D model. The rest are raised from their cut-out in the hero.
 const models={15:'/15.glb',16:'/16.glb',17:'/17.glb',18:'/18.glb',19:'/19.glb'}
 function coverImage(d){
- const portrait=portraitFor(d.id)
- if(!portrait&&!(d.id in cutouts))return {src:d.image,kind:''}
- return {src:portrait||'/cut-'+d.id+'.webp',kind:'cut '+(cutouts[d.id]??'model')}
+ if(!(d.id in cutouts))return {src:d.image,kind:''}
+ return {src:'/cut-'+d.id+'.webp',kind:'cut '+cutouts[d.id]}
 }
 function coverLink(d,href='#design/'+d.id){
  const {src,kind}=coverImage(d)

@@ -31,7 +31,7 @@ function spotlight(){
  }
  // The hero shows products, one from each sample label. Uploaded designs come first.
  const pieces=samples.filter(d=>models[d.id])
- const lineup=prototypeMode?[...featured.map(d=>portraitFor(d.id)?pieces[0]:d),...pieces.slice(1)]:featured.length?featured:pieces
+ const lineup=prototypeMode?[...featured.map(d=>d.id==='4'?pieces[0]:d),...pieces.slice(1)]:featured.length?featured:pieces
  const count=lineup.length
  slide%=count
  discovery.feature(lineup,slide,featured.length&&slide===0,offset=>{
@@ -45,7 +45,7 @@ function searchable(value){
    .replace(/\b(?:t[- ]?shirts?|tees?)\b/g,'tshirt').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 }
 function portfolio(d,works){
- const preview=works.filter(w=>w.id!==d.id||portraitFor(d.id)).slice(0,3)
+ const preview=works.filter(w=>w.id!==d.id).slice(0,3)
  return '<p>'+esc(d.city)+(d.available?' · Open for work':'')+'</p>'+
    '<div class="pieces">'+preview.map(w=>'<a href="#design/'+w.id+'" title="'+esc(w.title)+'"><img loading="lazy" src="'+esc(w.image)+'" alt="'+esc(w.title)+'"></a>').join('')+'</div>'
 }

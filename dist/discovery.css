@@ -5,7 +5,10 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 .decagon{width:84px;height:84px;stroke-width:.7;flex:none;transition:rotate .6s var(--ease),fill .2s}
 .decagon path{stroke-width:1.3;transition:stroke .2s}
 
-#hero{margin:0 calc(-1*var(--edge));position:relative;isolation:isolate;overflow:hidden;height:clamp(620px,51vw,900px);color:var(--white);background:linear-gradient(90deg,#1d1d1fa6,#1d1d1f4d 34%,transparent 55%),linear-gradient(#1d1d1fb3,transparent 24% 78%,#1d1d1f99),url(/street.webp) 50% 88%/cover,var(--coal)}
+#hero{margin:0 calc(-1*var(--edge));position:relative;isolation:isolate;overflow:hidden;height:clamp(620px,51vw,900px);color:var(--white);background:var(--coal)}
+#hero .scene{position:absolute;inset:0;z-index:-1}
+#hero .scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
+#hero .scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1d1d1fd9,#1d1d1f8c 32%,transparent 55%),linear-gradient(#1d1d1fe6,#1d1d1f80 11%,transparent 28% 78%,#1d1d1f99)}
 #hero .artStage{position:absolute;left:52%;bottom:3%;height:84%;width:46%;translate:-50% 0}
 #hero .displayArt{height:100%;position:relative}
 #hero .displayArt canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:grab;touch-action:pan-y}
@@ -57,7 +60,6 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 .ticker svg{width:26px;height:22px;stroke:none;fill:currentColor}
 
 /* Card pictures: garments cut out of their photos stand on silver */
-.cover.fill img{object-fit:cover;padding:0}
 .cover.hang img{padding:0 5%;object-position:center top}
 #grid .wide{grid-column:span 2}
 #grid .wide .cover{aspect-ratio:auto;height:100%;max-height:none;background:radial-gradient(ellipse 40% 75% at 30% 62%,var(--steel),transparent),var(--coal)}
@@ -65,8 +67,7 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 #grid .wide .cover img{position:absolute;left:0;bottom:0;width:60%;height:94%;padding:0;object-fit:contain;object-position:center bottom}
 #grid .wide .cover:not(.cut) img{width:100%;height:100%;object-fit:cover}
 #grid .wide .cover:not(.cut):after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 30%,#1d1d1fd9 78%)}
-#grid .wide .cover.cut:not(.model,.fill,.hang) img{height:84%;bottom:8%;left:3%;width:54%}
-#grid .wide .cover.fill img{height:100%;width:68%;left:-7%}
+#grid .wide .cover.cut:not(.hang) img{height:84%;bottom:8%;left:3%;width:54%}
 #grid .wide .cover.hang img{height:80%;bottom:auto;top:0}
 #grid .wide{--soft:var(--steel);--ink:var(--white);display:grid;align-self:start;aspect-ratio:1.53;color:var(--white)}
 #grid .wide>:is(strong,.kind,.by,.cover,.wideGo){grid-area:1/1}
@@ -81,9 +82,9 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 #grid .wide .round{color:var(--white)}
 #grid .wide .round:hover{color:var(--coal)}
 
-/* Closing: every label shoulder to shoulder, like a ridge */
+/* Closing: one product from every label, side by side */
 #lookbook{margin:clamp(56px,7vw,120px) calc(-1*var(--edge)) 0;position:relative;isolation:isolate;overflow:hidden;height:clamp(640px,62vw,1080px);color:var(--white);background:radial-gradient(ellipse 70% 70% at 50% 60%,#aaaaaa66,transparent),var(--coal)}
-.lineup{position:absolute;inset:auto 0 0;height:80%}
+.lineup{position:absolute;inset:auto 0 9%;height:74%}
 .lineup a{position:absolute;bottom:0;height:var(--tall);left:var(--at);translate:-50% 0;aspect-ratio:3/4}
 .lineup a:nth-child(1),.lineup a:nth-child(2){z-index:-1}
 .lineup img{width:100%;height:100%;max-width:none;object-fit:contain;object-position:center bottom;}
@@ -96,6 +97,8 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto}
 body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
 
 @media(prefers-reduced-motion:no-preference){
+ #hero .scene .arrive{animation:arrive .9s ease both}
+ @keyframes arrive{from{opacity:0;scale:1.04}}
  #hero .displayArt img{animation:rise .7s var(--ease) both}
  .ticker div{animation:roll 60s linear infinite}
  .ticker:is(:hover,:focus-within) div{animation-play-state:paused}
@@ -111,7 +114,8 @@ body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
 }
 @media(max-width:960px){
  body.discover>header{position:relative;top:auto!important;background:var(--coal)}
- #hero{height:auto;background-position:0 0,0 0,30% 0;background-size:auto,auto,auto 78%;background-repeat:no-repeat}
+ #hero{height:auto}
+ #hero .scene{bottom:22%}
  #hero .showcase{display:flex;flex-direction:column;padding-top:24px;padding-bottom:20px;min-height:min(860px,calc(118vw + 330px))}
  .featureCopy{width:100%;flex:1}
  #hero h1{margin:14px 0 0;font-size:clamp(58px,17vw,130px);max-width:4.6em}

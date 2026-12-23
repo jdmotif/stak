@@ -18,7 +18,7 @@ function observeCards(){
 function identity(p,all){
  const cover=all.find(d=>d.id===p.cover)||all.find(d=>d.artist===p.artist)
  const external=(url,label)=>url?`<a class="outline" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-out="${p.artist}">${label} ↗</a>`:''
- return `<section class="identity panel">${cover?`<img src="${portraitFor(cover.id)||cover.image}" alt="${esc(cover.title)}">`:''}<div>
+ return `<section class="identity panel">${cover?`<img src="${cover.image}" alt="${esc(cover.title)}">`:''}<div>
  <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}${p.available?' · Open for commissions':''}</small>
  <h1 class="pageHeading">${esc(p.name)}</h1><p>${esc([...new Set([p.city,p.country])].filter(Boolean).join(' · '))}</p>
  <p class="bio">${esc(p.bio||'')}</p><div class="row">
