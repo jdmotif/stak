@@ -42,8 +42,10 @@ try{
  await p.waitForSelector('[data-post="23"]')
  assert.equal(await p.locator('.collectionLine select').inputValue(),'')
  await p.click('[data-post="15"] .cover')
- assert((await p.locator('#quickCollab').boundingBox()).y<800)
- await p.click('#quickCollab')
+ // One request button and one board button on the page.
+ assert.equal(await p.getByRole('button',{name:'Request collaboration'}).count(),1)
+ assert.equal(await p.getByRole('button',{name:/moodboard/i}).count(),1)
+ await p.click('#requestCollab')
  await p.waitForSelector('.collabForm')
  await p.click('#closeSheet')
  assert.equal(await p.locator('#designOffers a').count(),0)

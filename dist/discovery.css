@@ -198,14 +198,7 @@ body[data-page=studio] #heading{display:flex;flex-direction:column;min-width:0}
  #heading > .modes{flex-direction:row;flex-wrap:wrap;gap:6px 14px}
 }
 
-.quickActions{display:none}
 @media(max-width:800px){
- .quickActions{display:flex;position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:2;gap:6px;padding:6px;background:var(--coal);color:var(--white)}
- .quickActions button{min-height:44px;font:600 12px var(--mono);text-transform:uppercase;gap:8px}
- #quickBoard{width:46px;background:#f5f5f724}
- #quickBoard.kept svg{fill:currentColor}
- #quickCollab{flex:1;background:var(--blue)}
- .quickActions svg{width:18px}
  .assetHero{padding:28px var(--edge);background:linear-gradient(90deg,var(--coal) 0%,#1d1d1fc9 56%,#1d1d1f33),url(/assets-hero.webp) center right/cover no-repeat,var(--coal)}
  .assetHero h1{font-size:clamp(44px,13vw,80px);margin:14px 0}
  .assetHero p{max-width:29ch;font-size:15px;color:var(--white)}

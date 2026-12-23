@@ -109,7 +109,6 @@ function mountSocial(d){
   at('comments').setAttribute('aria-label','Comments, '+state.comments)
   const kept=mySocial.boards.some(b=>b.designs.includes(d.id))||saved.has(d.id)
   at('board').classList.toggle('kept',kept)
-  if($('quickBoard'))$('quickBoard').classList.toggle('kept',kept)
   at('board').querySelector('.word').textContent=kept?'Saved':'Save'
   at('board').title=kept?'Saved. Change boards':'Save to moodboard'
   at('board').setAttribute('aria-label',at('board').title)
@@ -154,10 +153,6 @@ function mountSocial(d){
  }
  at('board').onclick=()=>openBoards(d)
  if($('requestCollab'))$('requestCollab').onclick=()=>openCollab(d)
- if($('quickCollab')){
-  $('quickCollab').onclick=()=>openCollab(d)
-  $('quickBoard').onclick=()=>openBoards(d)
- }
  refreshBar=async counts=>{
   if(!bar.isConnected)return
   if(counts){Object.assign(state,counts);return paint()}
