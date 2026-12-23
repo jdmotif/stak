@@ -2,11 +2,14 @@ import pg from 'pg'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto'
 import {promisify} from 'node:util'
 import sharp from 'sharp'
-import {place,setPicture} from './studio.mjs'
+import {lookup,place,setPicture} from './studio.mjs'
+import {suspended} from './moderation.mjs'
 
 const derive=promisify(scrypt)
 const cost={N:2**17,r:8,p:1,maxmem:2**28}
 const sessionDays=30
+// Days a private link works. A new one can be made at any time.
+const claimDays=30
 const attemptLimit=8,attemptWindow=15*60000
 const attempts=new Map()
 const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:5000}):null
@@ -33,6 +36,15 @@ export async function prepareAccounts(){
   alter table accounts add column if not exists city text not null default '';
   alter table accounts add column if not exists country text not null default '';
   alter table accounts add column if not exists password_changed timestamptz;
+  alter table accounts add column if not exists admin boolean not null default false;
+  create table if not exists claims(
+   owner uuid primary key,
+   token text not null unique,
+   email text not null default '',
+   admin boolean not null default false,
+   created timestamptz not null default now(),
+   expires timestamptz not null
+  );
   delete from sessions where expires<now();`)
 }
 const digest=token=>createHash('sha256').update(token).digest('hex')
@@ -53,20 +65,60 @@ export async function identify(req){
  const token=cookies.match(/(?:^|; )stak_session=([\w-]{43})(?:;|$)/)?.[1]
  if(!pool)return {owner}
  if(token){
-  const {rows}=await pool.query('select a.id,a.owner,a.email,a.name,a.city,a.country,a.password_changed from sessions s join accounts a on a.id=s.account where s.token=$1 and s.expires>now()',[digest(token)])
+  const {rows}=await pool.query('select a.id,a.owner,a.email,a.name,a.city,a.country,a.password_changed,a.admin from sessions s join accounts a on a.id=s.account where s.token=$1 and s.expires>now()',[digest(token)])
   if(rows[0]){
-   const {id,owner,email,password_changed,...details}=rows[0]
-   return {id,owner,email,token,details:{...details,passwordChanged:password_changed}}
+   const {id,owner,email,admin,password_changed,...details}=rows[0]
+   return {id,owner,email,token,admin,details:{...details,passwordChanged:password_changed}}
   }
  }
- // Once an account owns a profile, the old browser cookie no longer opens it.
- if(owner&&(await pool.query('select 1 from accounts where owner::text=$1',[owner])).rowCount)return {}
+ // Once an account owns a profile, the old browser cookie no longer opens it. A profile that waits for its designer only opens with the private link.
+ if(owner&&(await pool.query('select 1 from accounts where owner::text=$1 union all select 1 from claims where owner::text=$1',[owner])).rowCount)return {}
  return {owner}
 }
 export async function createAccount(email,password,owner){
  const id=randomUUID()
  await pool.query('insert into accounts(id,email,password,owner) values($1,$2,$3,$4)',[id,email,await hash(password),owner])
  return id
+}
+// Private links. Whoever opens one chooses the password for that owner, once. Only a digest of the link is kept.
+export async function createClaim(owner,{email='',admin=false}={}){
+ const token=randomBytes(32).toString('base64url')
+ if(admin)await pool.query('delete from claims where admin')
+ await pool.query("insert into claims(owner,token,email,admin,expires) values($1,$2,$3,$4,now()+$5*interval '1 day')",[owner,digest(token),email,admin,claimDays])
+ return token
+}
+// The old link stops working. Nothing comes back once the designer has taken over.
+export async function renewClaim(owner){
+ const token=randomBytes(32).toString('base64url')
+ const {rowCount}=await pool.query("update claims set token=$2,expires=now()+$3*interval '1 day' where owner=$1",[owner,digest(token),claimDays])
+ return rowCount?token:null
+}
+export const listClaims=async()=>(await pool.query('select owner,email,created,expires from claims where not admin')).rows
+export const dropClaim=owner=>pool.query('delete from claims where owner=$1',[owner])
+export const listAccounts=async()=>(await pool.query('select id,owner,email,name,city,country,created,admin from accounts')).rows
+export const endSessions=owner=>pool.query('delete from sessions where account in (select id from accounts where owner=$1)',[owner])
+export async function makeAdmin(email){
+ return (await pool.query('update accounts set admin=true where email=$1',[email])).rowCount>0
+}
+const openClaim=async token=>{
+ if(typeof token!=='string'||!/^[\w-]{43}$/.test(token))return
+ const {rows}=await pool.query('select owner,email,admin from claims where token=$1 and expires>now()',[digest(token)])
+ return rows[0]&&!suspended(rows[0].owner)?rows[0]:undefined
+}
+const claimGone='This link was already used or has expired. Ask the person who sent it for a new one.'
+async function takeOver(token,email,password){
+ const id=randomUUID(),secret=await hash(password),client=await pool.connect()
+ try{
+  await client.query('begin')
+  // Deleting the link first means two people can never both use it.
+  const {rows:[claim]}=await client.query('delete from claims where token=$1 and expires>now() returning owner,admin',[digest(token)])
+  if(claim)await client.query('insert into accounts(id,email,password,owner,admin) values($1,$2,$3,$4,$5)',[id,email,secret,claim.owner,claim.admin])
+  await client.query('commit')
+  return claim&&id
+ }catch(err){
+  await client.query('rollback')
+  throw err
+ }finally{client.release()}
 }
 function limited(key){
  const now=Date.now()
@@ -76,8 +128,14 @@ function limited(key){
  attempts.set(key,entry)
  return entry.count>attemptLimit
 }
-const badEmail=email=>email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-const cleanEmail=value=>typeof value==='string'?value.trim().toLowerCase():''
+export const badEmail=email=>email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+export const cleanEmail=value=>typeof value==='string'?value.trim().toLowerCase():''
+// A square picture, or null when the file is not a readable JPG, PNG or WebP.
+export async function squarePicture(photo){
+ if(typeof photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(photo))return null
+ try{return await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(512,512,{fit:'cover'}).webp({quality:88}).toBuffer()}
+ catch{return null}
+}
 // Everything the account page can change. The person is already logged in here.
 async function changeAccount(input,visitor,designs,send){
  const {action}=input
@@ -87,10 +145,8 @@ async function changeAccount(input,visitor,designs,send){
  if(action==='picture'){
   const {photo}=input
   if(photo===null){setPicture(visitor.owner,null);return done()}
-  if(typeof photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(photo))return send(400,'Choose a JPG, PNG or WebP picture.')
-  let image
-  try{image=await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(512,512,{fit:'cover'}).webp({quality:88}).toBuffer()}
-  catch{return send(400,'This picture could not be read. Try another one.')}
+  const image=await squarePicture(photo)
+  if(!image)return send(400,'This picture could not be read. Choose a JPG, PNG or WebP picture.')
   setPicture(visitor.owner,image)
   return done()
  }
@@ -146,14 +202,30 @@ export async function accountRequest(req,res,send,visitor,input,designs){
   if(!visitor.email)return send(401,'Your login has ended. Log in again to make changes.')
   return changeAccount(input,visitor,designs,send)
  }
- if(!['signup','login'].includes(action))return send(400,'Unknown action.')
+ if(action==='claimInfo'){
+  const claim=await openClaim(input.token)
+  if(!claim)return send(404,claimGone)
+  const works=designs.filter(d=>d.owner===claim.owner)
+  const {name='',city='',country=''}=lookup(claim.owner)||works[0]||{}
+  return send(200,JSON.stringify({name,city,country,email:claim.email,admin:claim.admin,works:works.map(d=>({title:d.title,image:'/'+d.image}))}),'application/json')
+ }
+ if(!['signup','login','claim'].includes(action))return send(400,'Unknown action.')
  if(visitor.email)return send(409,'You are already logged in.')
  const email=cleanEmail(input.email)
  const password=typeof input.password==='string'?input.password:''
  if(badEmail(email))return send(400,'Enter a valid email.')
  if(password.length>200)return send(400,'Use a password under 200 characters.')
  let account
- if(action==='signup'){
+ if(action==='claim'){
+  if(password.length<10)return send(400,'Use a password of at least 10 characters.')
+  if(!await openClaim(input.token))return send(404,claimGone)
+  try{account=await takeOver(input.token,email,password)}
+  catch(err){
+   if(err.code!=='23505')throw err
+   return send(409,'Another account already uses this email. Use a different one.')
+  }
+  if(!account)return send(404,claimGone)
+ }else if(action==='signup'){
   if(password.length<10)return send(400,'Use a password of at least 10 characters.')
   try{account=await createAccount(email,password,visitor.owner)}
   catch(err){
@@ -163,13 +235,14 @@ export async function accountRequest(req,res,send,visitor,input,designs){
  }else{
   const key=req.socket.remoteAddress+' '+email
   if(limited(key))return send(429,'Too many attempts. Try again in 15 minutes.')
-  const {rows}=await pool.query('select id,password from accounts where email=$1',[email])
+  const {rows}=await pool.query('select id,owner,password from accounts where email=$1',[email])
   if(!await verify(password,rows[0]?.password||decoy)||!rows[0])return send(401,'Wrong email or password.')
   attempts.delete(key)
+  if(suspended(rows[0].owner))return send(403,'This account is suspended. Use the contact page if you think this is a mistake.')
   account=rows[0].id
  }
  const token=randomBytes(32).toString('base64url')
  await pool.query("insert into sessions(token,account,expires) values($1,$2,now()+$3*interval '1 day')",[digest(token),account,sessionDays])
  cookie(token,sessionDays*86400)
- return send(action==='signup'?201:200,JSON.stringify({email}),'application/json')
+ return send(action==='login'?200:201,JSON.stringify({email}),'application/json')
 }

@@ -1,0 +1,88 @@
+/* Admin area, private links and report buttons. */
+.adminPage{padding-block:clamp(28px,4vw,60px) 20px}
+.adminTop{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.adminPage .shopNav{margin-top:22px;overflow-x:auto;scrollbar-width:none}
+.adminPage .shopNav a{padding:12px 0;font:500 12px/1.4 var(--mono);text-transform:uppercase;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}
+.adminPage .shopNav a:hover{color:var(--ink)}
+.adminPage .shopNav [aria-current]{color:var(--ink);border-color:var(--blue);font-weight:700}
+#adminBody{padding-top:28px}
+.adminStats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:1px solid var(--line)}
+.adminStats a{padding:18px;font:500 12px/1.4 var(--mono);text-transform:uppercase;color:var(--soft)}
+.adminStats a+a{border-left:1px solid var(--line)}
+.adminStats a:first-child{padding-left:0}
+.adminStats strong{font:400 clamp(38px,3.6vw,60px)/1 var(--display);color:var(--ink);margin:22px 0 6px}
+.adminStats a:hover strong{text-decoration:underline 3px var(--blue);text-underline-offset:6px}
+.adminStats span{font:400 14px/1.4 var(--text);text-transform:none}
+.adminList,.reasonList{list-style:none;margin:0;padding:0}
+.adminList>li{border-top:1px solid var(--line);padding-block:14px}
+.adminList>li:last-child{border-bottom:1px solid var(--line)}
+.adminRow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 18px;align-items:center}
+.adminRow.noImage{grid-template-columns:minmax(0,1fr) auto}
+.adminPage .face{display:grid;place-items:center;width:52px;height:52px;background:var(--fill);color:var(--onFill);font:400 26px/1 var(--display);flex:none;clip-path:polygon(50% 0,79% 10%,98% 35%,98% 65%,79% 90%,50% 100%,21% 90%,2% 65%,2% 35%,21% 10%)}
+.rowImage{display:block;width:56px;height:70px;overflow:hidden;background:var(--tint)}
+.rowImage img{width:100%;height:100%;object-fit:cover}
+.rowText p,.rowCount{font-size:14px;overflow-wrap:anywhere}
+.rowText strong a:hover{text-decoration:underline;text-underline-offset:4px}
+.rowCount{text-align:right}
+.rowActs{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.state{display:inline-block;margin-left:10px;border:1px solid var(--line);border-radius:4px;padding:3px 7px;font:500 11px/1.4 var(--mono);text-transform:uppercase;vertical-align:middle}
+.reasonList{margin-top:8px;font-size:15px}
+.reasonList span{color:var(--soft)}
+.adminTools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.adminTools label{flex:1 1 260px;max-width:460px}
+.adminTools .kinds [aria-current]{background:var(--fill);color:var(--onFill);border-color:var(--fill)}
+.adminTotal{min-height:24px;margin:14px 0 8px;font-size:14px}
+.adminIntro{margin-bottom:18px;max-width:62ch}
+#adminMore{margin-top:20px}
+.adminBack{width:fit-content;min-height:44px;font:500 12px/1.4 var(--mono);text-transform:uppercase}
+.userTop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:10px}
+.userTop .face{width:76px;height:76px;font-size:40px}
+.userTop h2{margin:0}
+.userTop .state{margin:8px 0 0}
+.adminPage dl{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-top:1px solid var(--line);padding-top:18px}
+.adminPage dd{overflow-wrap:anywhere}
+.handover{display:grid;grid-template-columns:1fr 1fr;gap:20px clamp(28px,5vw,80px);border-block:1px solid var(--line);padding-block:26px}
+.handover h2{margin:0 0 12px;font-size:clamp(26px,2.2vw,34px)}
+.handover p{font-size:15px;max-width:58ch}
+.handover .localNote{margin-top:12px;color:var(--ink);font-weight:600}
+#linkBox{display:grid;gap:10px;justify-items:start}
+#linkBox:not(:empty){margin-bottom:16px}
+#linkBox label{width:100%}
+.adminPage .split .row{flex-wrap:wrap}
+.pictureAdd{position:relative;cursor:pointer}
+.pictureAdd:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+.reportLink{min-height:44px;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;justify-content:flex-start}
+.reportLink:hover{color:var(--ink)}
+.hiddenNote{border-left:4px solid var(--blue);padding-left:12px;color:var(--ink);font-weight:600}
+.storeCanvas .reportLink{color:inherit}
+
+.claim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,96px);align-items:center;padding-block:clamp(28px,4vw,60px)}
+.claim:not(:has(ul)){max-width:620px;grid-template-columns:minmax(0,1fr)}
+.claim form{max-width:440px;margin-top:22px}
+#heading .claim .pageHeading{margin-bottom:18px}
+.claim form p{font-size:14px;margin-bottom:16px}
+.claim form p:empty{display:none}
+.claim ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.claim li{aspect-ratio:1;overflow:hidden;background:var(--tint);clip-path:var(--chamfer)}
+.claim li:only-child{grid-column:1/-1}
+.claim li img{width:100%;height:100%;object-fit:cover}
+
+@media(max-width:1180px){.adminStats{grid-template-columns:repeat(3,minmax(0,1fr))}.adminStats a:nth-child(4){border-left:0;padding-left:0}.adminStats a:nth-child(n+4){border-top:1px solid var(--line)}}
+@media(max-width:800px){
+ .adminStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adminStats a:nth-child(n){border-left:1px solid var(--line);padding-left:18px}
+ .adminStats a:nth-child(odd){border-left:0;padding-left:0}
+ .adminStats a:nth-child(n+3){border-top:1px solid var(--line)}
+ .adminRow{align-items:start}
+ .adminRow .rowActs{grid-column:2/-1;justify-content:flex-start;margin-top:8px}
+ .adminRow.noImage .rowActs{grid-column:1/-1}
+ .userTop{grid-template-columns:auto minmax(0,1fr)}
+ .userTop .rowActs{grid-column:1/-1;justify-content:flex-start}
+ .handover,.claim{grid-template-columns:minmax(0,1fr)}
+}
+/* The admin has one more link in the desktop bar than everyone else. */
+@media(min-width:961px) and (max-width:1280px){
+ #primary:has(#adminLink:not([hidden])){gap:10px}
+ #primary:has(#adminLink:not([hidden])) a{font-size:16px}
+ body>header:has(#adminLink:not([hidden])) .search{min-width:84px;margin-inline:8px 2px}
+}

@@ -19,10 +19,10 @@ function productHTML(item,items,escape,preview=false,confirming=false){
  <small>${escape(x.group)} / Digital asset</small>
  <h1>${escape(x.name)}</h1><div id="rating"></div>
  <a class="maker row" href="${profile}"><b>${escape(creator[0])}</b><div>Created by<strong>${escape(creator)} ↗</strong></div></a>
- <div class="priceLine row"><b>${price}</b>${x.owned?'Demo purchase complete':x.mine?(x.paused?'Premium paused':x.active?'Published':'Unlisted'):x.cents?'Demo checkout':'Instant download'}</div>
+ <div class="priceLine row"><b>${price}</b>${x.owned?'Demo purchase complete':x.mine?(x.hidden?'Hidden by STAK':x.paused?'Premium paused':x.active?'Published':'Unlisted'):x.cents?'Demo checkout':'Instant download'}</div>
  ${accessible?`<a class="primary row" href="${original}" download="${x.file||'STAK-'+x.id+'.'+x.format.toLowerCase()}">↓ Download ${x.format}</a>`:`<button id="buyAsset" class="primary">${confirming?'Confirm demo purchase':'Demo checkout →'}</button>`}
  ${x.cents&&!accessible?'<p class="demoNote">'+(confirming?'Confirm to unlock the original in My purchases. You pay $0.':'Simulation only. No charges or payouts.')+'</p>':''}
- ${x.mine?`<button id="toggleSale" class="outline">${x.paused?'Restore Premium':x.active?'Unlist':'Relist'}</button>`:''}
+ ${x.mine&&!x.hidden?`<button id="toggleSale" class="outline">${x.paused?'Restore Premium':x.active?'Unlist':'Relist'}</button>`:''}
  <p role="alert"></p>
  <dl>${details.map(([label,value])=>`<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
  ${x.designId&&x.group==='Graphics'?`<a class="outline row" href="${preview?'#design/':'/designs/'}${escape(x.designId)}">View original design ↗</a>`:''}
@@ -43,6 +43,7 @@ async function showProduct(id){
   if(!x){root.innerHTML='<h1 class="pageHeading">Asset unavailable</h1><a href="'+(prototypeMode?'#assets':'/assets')+'">Browse assets →</a>';return}
   root.innerHTML=productHTML(x,items,esc,prototypeMode,confirming)
   mountRating('asset',id,x.mine)
+  if(!x.file&&!x.mine)addReport(root.querySelector('.saleDetails'),'asset',id,x.name)
   if(!prototypeMode)updatePage(x)
   else document.title=x.name+' | STAK Assets'
   if($('copyAsset'))$('copyAsset').onclick=async()=>{

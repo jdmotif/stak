@@ -81,7 +81,7 @@ function renderView(){
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
- const studio=storefront||['studio','account','contact','about','faq','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','contact','about','faq','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -98,6 +98,8 @@ function renderView(){
  if(page==='design')return listing(id,all)
  if(page==='board')return showBoard(id)
  if(page==='account'){observer.disconnect();return showAccount()}
+ if(page==='admin'){observer.disconnect();return showAdmin()}
+ if(page==='claim'){observer.disconnect();return showClaim(id)}
  if(studio)return showStudio(id)
  const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
@@ -169,6 +171,7 @@ function renderView(){
  observeCards()
  if(page==='saved')boardShelf()
  if(page==='artist'&&profile)profileTabs(id)
+ if(page==='artist'&&profile&&!profile.mine&&!profile.demo)addReport($('share')?.parentElement,'profile',id,profile.name)
  if(prototypeMode&&$("share"))$("share").hidden=true
 
 }
@@ -272,7 +275,7 @@ async function api(method,body,path='/api/designs'){
  if(!res.ok)throw Error(await res.text())
  const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
 }
-$('upload').onclick=openUpload
+$('upload').onclick=()=>openUpload()
 // The prototype fills the hero itself, with its own first label.
 if(!prototypeMode)spotlight()
 api('GET').catch(()=>{}).finally(route)

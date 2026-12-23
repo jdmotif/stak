@@ -3,6 +3,7 @@ import './dist/catalog.js'
 import {DatabaseSync} from 'node:sqlite'
 import {mkdirSync} from 'node:fs'
 import {accountsEnabled} from './accounts.mjs'
+import {suspended} from './moderation.mjs'
 import {lookup,pictureOf,profiles,publicProfile,taken} from './studio.mjs'
 
 mkdirSync('data',{recursive:true})
@@ -19,7 +20,7 @@ function save(changes){
   db.exec('commit')
  }catch(err){db.exec('rollback');throw err}
 }
-export const social=globalThis.socialTools.socialStore({rows:rows(),save})
+export const social=globalThis.socialTools.socialStore({rows:rows(),save,blocked:suspended})
 // data_version moves when another process, such as moderate.mjs, changes the file.
 const version=()=>db.prepare('pragma data_version').get().data_version
 let seen=version()
@@ -31,14 +32,19 @@ function fresh(){
 const samples=new Map(globalThis.catalog.samples.map(d=>[d.id,d]))
 function contextOf(visitor,designs){
  const by=new Map(designs.map(d=>[d.id,d]))
- const person=owner=>publicProfile(lookup(owner)||designs.find(d=>d.owner===owner),null)
+ const person=owner=>suspended(owner)?null:publicProfile(lookup(owner)||designs.find(d=>d.owner===owner),null)
  return {actor:visitor.owner,signedIn:!!visitor.owner&&(!accountsEnabled||!!visitor.email),directory:{
-  design:id=>by.get(id)||samples.get(id),person,picture:pictureOf,
+  design:id=>by.get(id)||samples.get(id),person,picture:owner=>suspended(owner)?'':pictureOf(owner),
   owner:artist=>(profiles.find(p=>p.artist===artist)||designs.find(d=>d.artist===artist))?.owner,
   owned:owner=>designs.filter(d=>d.owner===owner),
   taken:(owner,name)=>taken(owner,name,designs)
  }}
 }
+// For the admin area. Reads the file again first, because npm run reports can change it.
+export const comments=()=>fresh().comments()
+export const commentReports=()=>fresh().reports()
+export const removeComment=id=>fresh().removeComment(id)
+export const keepComment=id=>fresh().moderate(id,false)
 export const socialMe=(visitor,designs)=>fresh().read('me',contextOf(visitor,designs))
 export function sharedBoard(id,visitor,designs){
  try{return fresh().read('board',contextOf(visitor,designs),{id})}catch{return null}

@@ -30,7 +30,7 @@ function saleCards(rows){
  <div class="row"><div><a href="${assetHref(x)}" class="assetName" data-sale="${x.id}">${esc(x.name)}</a>
  <p>${esc(x.group)} · <a href="${prototypeMode?'#artist/':'/designers/'}${x.artist}">${esc(x.creator)}</a></p></div>
  <a href="${assetHref(x)}" class="assetPrice" data-sale="${x.id}">${x.owned?'Owned':usd(x.cents)}</a></div>
- ${x.mine?`<p>${x.paused?'Premium paused':x.active?'Published':'Unlisted'} · ${x.sales} demo order${x.sales===1?"":"s"} · ${x.sales*x.cents?usd(x.sales*x.cents):'$0'} simulated</p>`:''}</article>`).join('')
+ ${x.mine?`<p>${x.hidden?'Hidden by STAK':x.paused?'Premium paused':x.active?'Published':'Unlisted'} · ${x.sales} demo order${x.sales===1?"":"s"} · ${x.sales*x.cents?usd(x.sales*x.cents):'$0'} simulated</p>`:''}</article>`).join('')
 }
 function sellAsset(design=null){
  if(prototypeMode&&!designerView){changeView(true);showAssets()}

@@ -17,11 +17,26 @@ Designers sign up and log in with an email and password. The Postgres database d
 
 After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
 
-The account page (#account) changes the profile picture, full name, country, city, email and password, and logs out this or other devices. The full name and email are private. Country and city also show on the designer profile, if there is one. The picture is public, cropped to 512 px and stored in data next to the designs. A new email or password needs the current password, with eight tries per 15 minutes. A new password logs out every other device. A changed email is not verified, so the page can only trust what was typed.
+The account page (#account) changes the profile picture, full name, country, city, email and password, and logs out this or other devices. The full name and email are never public. An admin can see them. Country and city also show on the designer profile, if there is one. The picture is public, cropped to 512 px and stored in data next to the designs. A new email or password needs the current password, with eight tries per 15 minutes. A new password logs out every other device. A changed email is not verified, so the page can only trust what was typed.
 
 Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser, the account page and logout. It needs Edge, or set BROWSER to chrome.
 
 There is no password reset or email verification yet, because STAK cannot send email. The test password is public and the database password is a local default. Use a separate database with its own password for any public site.
+
+## Admin area
+
+An admin sees Admin in the menu (#admin). To make one, run:
+
+    npm run admin you@example.com
+
+If the email has an account, it becomes an admin. If not, the command prints a private link to choose a password. Nothing about who is an admin is in the code, and the test account is refused because its password is public. The admin area needs the accounts database.
+
+- Users: search, open someone, suspend or reactivate. Suspending logs the person out, refuses new logins and hides their profile, storefront, designs, assets and comments. Reactivating brings everything back. Admin accounts can't be suspended.
+- Content: hide, show again or remove designs and assets, and remove comments. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
+- Reports: designs, assets and profiles have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
+- Add a designer: the admin makes the profile and uploads designs for a designer who agreed to it. The page is public right away. A private link then lets the designer choose an email and password and take over. It works once, for 30 days, and a new link turns off the old one. STAK cannot send email, so copy the link and send it yourself. After the designer takes over, the admin can moderate the page but no longer edit it.
+
+admin.mjs answers /api/admin and gives everyone else a 404. moderation.mjs keeps hidden items, suspensions and reports in data/moderation.json. Unused private links are in the claims table, as digests. node admin-qa.mjs (npm run test:admin) runs the checks.
 
 ## Design
 
@@ -56,7 +71,7 @@ The contact form appends one JSON record per submission in data/inquiries.jsonl.
 
 Use the Node server behind an HTTPS reverse proxy with persistent storage for data. The old static-only hosting configuration cannot run SEO routes, uploads or contact submissions. Set SITE_URL to the final HTTPS origin and PORT to the loopback port before starting. Check /robots.txt and /sitemap.xml against the final domain. The sitemap only includes populated categories, uploaded designs and their designers alongside the home, directory and contact pages.
 
-Set up public moderation, abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers. Profiles made without an account still depend on a browser cookie.
+Set up abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers. Profiles made without an account still depend on a browser cookie.
 
 Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run node prototype-qa.mjs against the running preview to verify the demo.
 

@@ -1,5 +1,6 @@
 import {existsSync, readFileSync, writeFileSync, renameSync, unlinkSync} from 'node:fs'
 import {randomUUID,createHash} from 'node:crypto'
+import {hidden,suspended} from './moderation.mjs'
 
 const file='data/studio.json'
 const verified=new Set(existsSync('data/verified.json')?JSON.parse(readFileSync('data/verified.json')):[])
@@ -48,6 +49,12 @@ export function setPicture(owner,image){
   persist()
   if(old&&existsSync('data/'+old))unlinkSync('data/'+old)
 }
+// Only for profiles the admin made that no designer took over yet.
+export function removeProfile(owner){
+  setPicture(owner,null)
+  profiles.splice(0,profiles.length,...profiles.filter(p=>p.owner!==owner))
+  persist()
+}
 // Country and city are public on a designer profile, so the account page changes them there too.
 export function place(owner,changes,designs){
   const old=lookup(owner)||designs.find(d=>d.owner===owner)
@@ -79,14 +86,14 @@ export function gallery(owner,designs){
   const posts=designs.map(({owner:key,...d})=>{
     const activity=recent.filter(e=>e.id===d.id)
     const score=activity.reduce((n,e)=>n+({open:1,save:3}[e.kind]||0),0)
-    return {...d,images:(d.images||[d.image]).map(file=>'/'+file),picture:pictureOf(key),...publicProfile(lookup(key),owner),mine:owner===key,score,reach:activity.filter(e=>e.kind==='impression').length}
+    return {...d,images:(d.images||[d.image]).map(file=>'/'+file),picture:pictureOf(key),...publicProfile(lookup(key),owner),mine:owner===key,hidden:hidden('design',d.id)||undefined,score,reach:activity.filter(e=>e.kind==='impression').length}
   })
   // Only expose ordering to the gallery, keeping actual counts private.
   for(const key of ['score','reach']){
     const values=[...new Set(posts.map(d=>d[key]))].sort((a,b)=>a-b)
     for(const d of posts)d[key]=values.indexOf(d[key])
   }
-  return {posts,me:publicProfile(me,owner),profiles:profiles.map(p=>publicProfile(p,owner))}
+  return {posts,me:publicProfile(me,owner),profiles:profiles.filter(p=>p.owner===owner||!suspended(p.owner)).map(p=>publicProfile(p,owner))}
 }
 export function analytics(owner,designs){
   const me=lookup(owner)||designs.find(d=>d.owner===owner)

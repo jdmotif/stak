@@ -19,13 +19,13 @@ function showAccount(){
   return
  }
  const place=key=>(me?me[key]:account[key])||''
- const shared=me?'Shown on your public profile':'Only you can see this'
+ const shared=me?'Shown on your public profile':'Never shown publicly'
  const changed=account.passwordChanged&&new Date(account.passwordChanged).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric'})
  const text=(name,label,value,max,complete)=>`<label><span class="srOnly">${label}</span><input name="${name}" value="${esc(value)}" maxlength="${max}" autocomplete="${complete}"></label>`
  const secret=(name,label,complete,rule='')=>`<label>${label}<span class="secret"><input type="password" name="${name}" required maxlength="200" autocomplete="${complete}" ${rule}><button type="button" data-peek aria-label="Show ${label.toLowerCase()}">Show</button></span></label>`
  const current=place('country')
  const settings={
-  name:{label:'Full name',value:account.name,note:'Only you can see this',form:text('name','Full name',account.name||'',100,'name')},
+  name:{label:'Full name',value:account.name,note:'Never shown publicly',form:text('name','Full name',account.name||'',100,'name')},
   country:{label:'Country',value:current,note:shared,form:`<label><span class="srOnly">Country</span><select name="country" autocomplete="country-name"><option value="">Not set</option>${[...(current&&!countryNames.includes(current)?[current]:[]),...countryNames].map(c=>`<option value="${esc(c)}" ${c===current?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`},
   city:{label:'City',value:place('city'),note:shared,form:text('city','City',place('city'),60,'address-level2')},
   email:{label:'Email',value:account.email,note:'You log in with this',action:'email',save:'Change email',done:'Email changed. Use it the next time you log in.',
