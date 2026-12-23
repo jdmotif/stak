@@ -30,7 +30,7 @@ async function page(req,res,path,send){
   return webPage(req,res,path,send,designs,profiles,visitor.owner,board)
 }
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
-http.createServer(async(req,res)=>{
+const server=http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   const send=(code,value,type='text/plain')=>{
     res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
@@ -125,5 +125,9 @@ http.createServer(async(req,res)=>{
     }
     send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,designs),account:{enabled:accountsEnabled,email:visitor.email||null}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
-}).listen(Number(process.env.PORT||3111),'127.0.0.1')
+})
+// A large original can take longer than Node's five minutes on a slow connection. Stalled ones still close.
+server.requestTimeout=3600000
+server.timeout=120000
+server.listen(Number(process.env.PORT||3111),'127.0.0.1')
 

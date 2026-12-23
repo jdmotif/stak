@@ -8,7 +8,7 @@ function productHTML(item,items,escape,preview=false,confirming=false){
  const creator=x.creator||'STAK'
  const profile=x.file?(preview?'#about':'/about'):(preview?'#artist/':'/designers/')+x.artist
  const accessible=x.mine||x.owned||!x.cents
- const details=[['File format',x.format],[x.size?'Dimensions':'File size',x.size?x.size+' px':Math.max(1,Math.round(x.bytes/1024))+' KB'],['Category',x.group],['License',x.license||'Not specified']]
+ const details=[['File format',x.format],[x.size?'Dimensions':'File size',x.size?x.size+' px':x.bytes<1e6?Math.max(1,Math.round(x.bytes/1000))+' KB':(x.bytes/1e6).toFixed(1)+' MB'],['Category',x.group],['License',x.license||'Not specified']]
  const score=r=>Number(r.group===x.group)*4+Number(x.artist&&x.artist===r.artist||false)*2+Number(r.format===x.format)
  const more=items.filter(r=>r!==x&&r.active!==false).sort((a,b)=>score(b)-score(a)).slice(0,3)
  return `<div class="listingNav row"><a class="row" id="closeSale" href="${preview?'#assets':'/assets'}">← All assets</a>
