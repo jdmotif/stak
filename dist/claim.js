@@ -29,18 +29,20 @@ async function showClaim(token){
  <p>${claim.admin?'Choose the email and password you will use to manage STAK.':(count?'We added '+plural(count,'design')+' for you. ':'')+'Choose your email and password to take over the page. After that, only you can change it.'}</p>
  <form><label>Email<input type="email" name="email" required maxlength="254" autocomplete="username" value="${esc(claim.email)}"></label>
  <label>Password<span class="secret"><input type="password" name="password" required minlength="10" maxlength="200" autocomplete="new-password" aria-describedby="claimHint"><button type="button" aria-label="Show password">Show</button></span></label>
- <p id="claimHint">Use at least 10 characters.</p><p role="alert" class="problem"></p>
+ <label>Confirm password<input type="password" id="confirmPassword" required maxlength="200" autocomplete="new-password" aria-describedby="claimProblem"></label>
+ <p id="claimHint">Use at least 10 characters.</p><p role="alert" class="problem" id="claimProblem"></p>
  <button class="primary">${claim.admin?'Create admin account':'Take over my page'}</button></form></section>
  ${count?`<ul aria-label="Your designs">${claim.works.slice(0,6).map(d=>`<li><img src="${esc(d.image)}" alt="${esc(d.title)}"></li>`).join('')}</ul>`:''}</div>`
  const form=heading.querySelector('form'),peek=form.querySelector('.secret button')
  peek.onclick=()=>{
   const show=form.elements.password.type==='password'
-  form.elements.password.type=show?'text':'password'
+  for(const input of [form.elements.password,form.elements.confirmPassword])input.type=show?'text':'password'
   peek.textContent=show?'Hide':'Show'
   peek.setAttribute('aria-label',peek.textContent+' password')
  }
  form.onsubmit=async e=>{
   e.preventDefault()
+  if(!passwordsMatch(form,form.querySelector('.problem')))return
   const button=form.querySelector('.primary')
   button.disabled=true
   try{
