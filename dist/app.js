@@ -209,7 +209,8 @@ async function api(method,body,path='/api/designs'){
  const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);online=true;slide=0;spotlight()
 }
 $('upload').onclick=openUpload
-spotlight()
+// The prototype fills the hero itself, with its own first label.
+if(!prototypeMode)spotlight()
 api('GET').catch(()=>{}).finally(route)
 
 
