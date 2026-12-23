@@ -704,6 +704,19 @@ function keys(ev: KeyboardEvent) {
     } else void run(step > 0 ? 'Down' : 'Up')
   }
 }
+function gradient() {
+  const val = (id: string) => $<HTMLInputElement>(id).value,
+    t = val('gradType')
+  return (
+    t +
+    '-gradient(' +
+    (t === 'radial' ? '' : (t === 'conic' ? 'from ' : '') + val('angle') + 'deg,') +
+    val('start') +
+    ',' +
+    val('end') +
+    ')'
+  )
+}
 function setField(el: HTMLInputElement) {
   const [group, key] = el.dataset.field!.split(':'),
     v = el.value
@@ -1117,23 +1130,17 @@ async function run(action: string) {
   if (a === 'Gradient' || a === 'TextGradient') {
     popup(
       'Gradient',
-      `<div class="stack"><select id="gradType"><option>linear</option><option>radial</option><option>conic</option></select><input id="start" type="color" value="#fc5822"><input id="end" type="color" value="#ffdd99"><input id="angle" aria-label="Angle" type="range" min="0" max="360">${btn('gradient:' + a, 'Apply')}</div>`,
+      `<div class="stack"><select id="gradType"><option>linear</option><option>radial</option><option>conic</option></select><div id="gradView"></div><div class="row"><label class="grow"><span>Start</span><input id="start" type="color" value="#007aff"></label><label class="grow"><span>End</span><input id="end" type="color" value="#f5f5f7"></label></div><label><span>Angle</span><input id="angle" type="range" min="0" max="360" value="90"></label>${btn('gradient:' + a, 'Apply')}</div>`,
     )
+    const view = () => ($('gradView').style.background = gradient())
+    $('gradType').parentElement!.oninput = view
+    view()
     return
   }
   mutate(() => {
     const s = styleOf(n)
     if (a === 'gradient') {
-      const val = (id: string) => $<HTMLInputElement>(id).value,
-        t = val('gradType')
-      s.background =
-        t +
-        '-gradient(' +
-        (t === 'radial' ? '' : (t === 'conic' ? 'from ' : '') + val('angle') + 'deg,') +
-        val('start') +
-        ',' +
-        val('end') +
-        ')'
+      s.background = gradient()
       if (key === 'TextGradient') {
         s['background-clip'] = 'text'
         s.color = 'transparent'
@@ -1183,8 +1190,14 @@ document.oninput = (ev) => {
       n = locate(pg.blocks, id)?.node
     if (n && !n.locked) mutate(() => (n.props[el.dataset.time!] = el.value), id + el.dataset.time, true)
   }
-  if (el.dataset.field) setField(el)
+  if (el.dataset.field) {
+    setField(el)
+    // a color has a swatch and a text box, which follow each other
+    for (const twin of el.closest('label')?.querySelectorAll<HTMLInputElement>('input[data-field]') || [])
+      if (twin !== el && (twin.type !== 'color' || /^#[a-f0-9]{6}$/i.test(el.value))) twin.value = el.value
+  }
 }
+;(window as any).stakColors = () => JSON.stringify([p.tokens, p.pages]).match(/#[0-9a-f]{6}\b/gi) || []
 document.onchange = (ev) => {
   const el = ev.target as HTMLInputElement
   if (el.dataset.time) {

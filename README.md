@@ -25,6 +25,8 @@ There is no password reset or email verification yet, because STAK cannot send e
 
 The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
 
+Every input type="color" opens the STAK picker in dist/color.js and dist/color.css, on the site and in Canvas. node color-qa.mjs tests it.
+
 node make-assets.mjs redraws the generated pattern files and the barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
 
 ## Business inquiries

@@ -323,9 +323,8 @@ textarea {
   min-height: 72px;
 }
 input[type='color'] {
-  height: 31px;
-  width: 40px;
-  padding: 2px;
+  height: 34px;
+  width: 52px;
   flex-shrink: 0;
 }
 input[type='checkbox'] {
@@ -574,4 +573,11 @@ input[aria-invalid='true'] {
   .tile {
     min-height: 72px;
   }
+}
+#gradView {
+  height: 72px;
+  border-radius: 6px;
+}
+#modal label input[type='color'] {
+  width: 100%;
 }
