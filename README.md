@@ -17,7 +17,9 @@ Designers sign up and log in with an email and password. The Postgres database d
 
 After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
 
-Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser and logout. It needs Edge, or set BROWSER to chrome.
+The account page (#account) changes the full name, country, city, email and password, and logs out this or other devices. The full name and email are private. Country and city also show on the designer profile, if there is one. A new email or password needs the current password, with eight tries per 15 minutes. A new password logs out every other device. A changed email is not verified, so the page can only trust what was typed.
+
+Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser, the account page and logout. It needs Edge, or set BROWSER to chrome.
 
 There is no password reset or email verification yet, because STAK cannot send email. The test password is public and the database password is a local default. Use a separate database with its own password for any public site.
 

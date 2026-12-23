@@ -76,7 +76,7 @@ const server=http.createServer(async(req,res)=>{
       }
       const input=JSON.parse(raw)
       if(path==='/api/account'){
-        try{return await accountRequest(req,res,send,visitor,input)}
+        try{return await accountRequest(req,res,send,visitor,input,designs)}
         catch(err){
           console.error('Account request failed:',err.message)
           return send(503,'Accounts are unavailable. Please try again shortly.')
@@ -123,7 +123,7 @@ const server=http.createServer(async(req,res)=>{
         commit([{...profile,id,image:images[0],images,owner,title,category,style,collection,description,created:Date.now()},...designs.map(d=>d.owner===owner?{...d,...profile}:d)])
       }else return send(405,'Unsupported method')
     }
-    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,designs),account:{enabled:accountsEnabled,email:visitor.email||null}}),'application/json')
+    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,designs),account:{enabled:accountsEnabled,email:visitor.email||null,...visitor.details}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
 })
 // A large original can take longer than Node's five minutes on a slow connection. Stalled ones still close.

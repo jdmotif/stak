@@ -35,6 +35,12 @@ export function edit(owner,input,designs){
   else profiles.push(profile)
   persist()
 }
+// Country and city are public on a designer profile, so the account page changes them there too.
+export function place(owner,changes,designs){
+  const old=lookup(owner)||designs.find(d=>d.owner===owner)
+  if(!old||!('city' in changes||'country' in changes))return
+  return edit(owner,{...old,...changes},designs)
+}
 export function record(owner,input,designs){
   const {kind,id}=input
   if(!['visit','impression','open','save','follow','click'].includes(kind))return
