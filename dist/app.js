@@ -62,7 +62,7 @@ $('resetBrowse').onclick=()=>{
  const heading=$('heading')
  heading.tabIndex=-1
  heading.focus({preventScroll:true})
- siteDepth.route(Math.max(0,heading.getBoundingClientRect().top+scrollY-20))
+ siteDepth.route(Math.max(0,heading.getBoundingClientRect().top+scrollY-20-siteDepth.pad()))
 }
 function render(){
  renderView()
@@ -251,7 +251,12 @@ $('filters').onclick=e=>{
  active.focus({preventScroll:true})
  active.scrollIntoView({block:'nearest',inline:'nearest'})
 }
-$('query').oninput=$('sort').onchange=render
+$('sort').onchange=render
+$('query').oninput=()=>{
+ render()
+ // The desktop bar follows the page, so a search can start far below the results.
+ if(siteDepth.pad()&&scrollY>siteDepth.pad())siteDepth.route(0)
+}
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-save]')
  if(button){

@@ -27,9 +27,11 @@ const siteDepth=(()=>{
    })
   }
  }
+ // Height of the bar that stays on top, so targets don't land under it
+ const pad=()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0
  function go(to){
   if(smooth){smooth.resize();smooth.scrollTo(to,{duration:.56,easing:t=>1-(1-t)**4})}
-  else window.scrollTo({top:typeof to==='number'?to:to.getBoundingClientRect().top+scrollY,behavior:reduce.matches?'instant':'smooth'})
+  else window.scrollTo({top:typeof to==='number'?to:to.getBoundingClientRect().top+scrollY-pad(),behavior:reduce.matches?'instant':'smooth'})
  }
  function route(top){
   if(smooth){smooth.resize();smooth.scrollTo(top,{immediate:true,force:true})}
@@ -38,5 +40,5 @@ const siteDepth=(()=>{
  document.getElementById('backTop').onclick=()=>go(0)
  for(const q of [reduce,precise])q.addEventListener('change',settings)
  settings()
- return {go,route}
+ return {go,route,pad}
 })()

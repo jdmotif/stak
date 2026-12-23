@@ -18,5 +18,9 @@
  })
  compact.addEventListener('change',()=>setOpen(false))
  window.addEventListener('popstate',()=>setOpen(false))
+ const bar=nav.closest('header')
+ const paint=()=>bar.classList.toggle('scrolled',scrollY>8)
+ window.addEventListener('scroll',paint,{passive:true})
+ paint()
  document.documentElement.classList.add('navReady')
 }
