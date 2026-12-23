@@ -60,7 +60,7 @@ Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run nod
 
 ## STAK Assets demo
 
-The marketplace uses USD and simulated orders. No money changes hands. Use test files only. In the regular local app, uploaded originals, previews and order records persist in data/market. A browser cookie identifies the seller or buyer. Unlisting keeps existing buyers’ access. In /?prototype#assets all edits and orders are in memory until refresh.
+The marketplace uses USD and simulated orders. No money changes hands. Use test files only. In the regular local app, uploaded originals, previews and order records persist in data/market. Originals can be up to 500 MB (maxOriginalBytes in dist/market.js) and are written to disk as they arrive. A reverse proxy needs a request limit above that, such as client_max_body_size 510m in nginx. node upload-qa.mjs tests large files and needs about 1.5 GB of free disk space. A browser cookie identifies the seller or buyer. Unlisting keeps existing buyers’ access. In /?prototype#assets all edits and orders are in memory until refresh.
 
 Keep this demo local. Before going public, replace demo grants with authenticated purchases and provider-verified payment fulfillment. Add account recovery, file scanning, moderation, upload quotas and seller payout onboarding.
 

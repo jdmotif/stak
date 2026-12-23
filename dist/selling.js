@@ -51,7 +51,7 @@ function sellAsset(design=null){
  <label>License<select name="license">${assetLicenses.map(l=>'<option>'+l+'</option>').join('')}</select></label>
  <label>Description and usage terms<textarea required name="description" rows="3" maxlength="700" placeholder="What’s included, required software and how buyers can use it"></textarea></label>
  <label>Public preview · PNG, JPG or WebP up to 5 MB<input required name="preview" type="file" accept="image/png,image/jpeg,image/webp"></label>
- <label>Original file · up to 50 MB<input required name="original" type="file" accept=".png,.jpg,.jpeg,.svg,.psd,.ai,.eps,.zip,.pdf,.webp"></label>
+ <label>Original file · up to ${maxOriginalBytes/1e6} MB<input required name="original" type="file" accept=".png,.jpg,.jpeg,.svg,.psd,.ai,.eps,.zip,.pdf,.webp"></label>
  <p>PNG, JPG, SVG, PSD, AI, EPS, ZIP, PDF or WebP. Use a separate preview for paid work.</p>
  <label class="row consent"><input required type="checkbox" name="consent">I can distribute this file and understand that demo buyers can download it without paying. No money changes hands.</label>
  <p role="alert"></p><div class="row"><button class="primary">Publish demo listing</button><button class="outline" type="button" id="cancelSale">Cancel</button></div></form>`
@@ -80,14 +80,16 @@ function sellAsset(design=null){
   e.preventDefault()
   const form=e.target,submit=form.querySelector('button.primary'),error=form.querySelector('[role=alert]')
   submit.disabled=true
+  error.textContent=''
   try{
    const data=new FormData(form)
    listingFields(data)
+   submit.textContent='Uploading…'
    await marketRequest('publish',null,data)
    modal.close();assetSection='selling';assetFilters=null
    if(routeKey()!=='assets'){render();document.querySelector('[data-shop=files]')?.click();return}
    showAssets()
    $('marketNotice').scrollIntoView({block:'center'})
-  }catch(err){error.textContent=err.message}finally{submit.disabled=false}
+  }catch(err){error.textContent=err.message}finally{submit.disabled=false;submit.textContent='Publish demo listing'}
  }
 }

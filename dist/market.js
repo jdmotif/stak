@@ -1,13 +1,14 @@
 // Shared listing validation and demo order rules.
 const assetGroups=['Mockups','Textures','Graphics','Templates','Palettes']
 const assetFormats=['PNG','JPG','SVG','PSD','AI','EPS','ZIP','PDF','WEBP']
+const maxOriginalBytes=500000000
 const assetLicenses=['Personal use','Commercial use']
 function listingFields(form){
  const value=k=>String(form.get(k)||'').trim()
  const name=value('name'),description=value('description'),group=value('group'),license=value('license')
  const original=form.get('original'),preview=form.get('preview')
  const format=original?.name?.split('.').pop().toUpperCase().replace(/^JPEG$/,'JPG')
- if(!assetFormats.includes(format)||!original.size||original.size>50000000)throw Error('Choose a supported file up to 50 MB.')
+ if(!assetFormats.includes(format)||!original.size||original.size>maxOriginalBytes)throw Error('Choose a supported file up to '+maxOriginalBytes/1e6+' MB.')
  if(!['image/png','image/jpeg','image/webp'].includes(preview?.type)||!preview.size||preview.size>5000000)throw Error('Choose a PNG, JPEG or WebP preview up to 5 MB.')
  if(!name||name.length>70||!description||description.length>700||!assetGroups.includes(group)||!assetLicenses.includes(license))throw Error('Complete the listing details.')
  if(!/^\d{1,4}(\.\d{1,2})?$/.test(value('price')))throw Error('Enter a USD price from 0 to 9999.99.')
@@ -41,4 +42,4 @@ function marketStore(initial,save){
   }))
  }
 }
-globalThis.marketTools={marketStore,listingFields,requiresPremium}
+globalThis.marketTools={marketStore,listingFields,requiresPremium,maxOriginalBytes}
