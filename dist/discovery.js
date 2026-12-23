@@ -5,20 +5,35 @@ const discovery = (() => {
  const hero = document.getElementById('hero')
  const grid = document.getElementById('grid')
  const look = document.getElementById('lookbook')
- const campaign={'4':['/race-day.webp','Editorial'],'0':['/void-editorial.webp','Editorial']}
  const two = n=>String(n).padStart(2,'0')
  const decagon='<svg class="decagon" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,2 78.2,11.2 95.7,35.2 95.7,64.8 78.2,88.8 50,98 21.8,88.8 4.3,64.8 4.3,35.2 21.8,11.2"/><path d="M42 58L58 42M45 42H58V55"/></svg>'
  const everything=()=>[...posts,...samples]
  let frame=0, x=0, y=0, index=0
+ // A sample label shows up to three of its products, each from another category where it can.
+ // Uploaded designs show their own photos.
  function viewsOf(d){
-  const portrait=portraitFor(d.id)
-  if(!portrait)return (d.images?.length?d.images.slice(0,4):[d.image]).map((src,i)=>[src,'Image '+(i+1)])
-  return [[portrait,'Model'],...(campaign[d.id]?[campaign[d.id]]:[]),[d.image,'Print'],...(d.id==='4'?[['/afterburn.webp','Full tee']]:[])]
+  if(!models[d.id])return (d.images?.length?d.images.slice(0,4):[d.image]).map((src,i)=>({d,src,name:'Image '+(i+1)}))
+  const own=samples.filter(w=>w.artist===d.artist&&w!==d&&Number(w.id)>14)
+  const kinds=new Set([d.category])
+  const fresh=own.filter(w=>!kinds.has(w.category)&&kinds.add(w.category))
+  return [d,...fresh,...own.filter(w=>!fresh.includes(w))].slice(0,3).map(w=>({d:w,src:coverImage(w).src,model:models[w.id],name:w.title}))
+ }
+ // The page itself comes first, then the 3D code.
+ function calmly(start){
+  if(document.readyState!=='complete')return window.addEventListener('load',()=>calmly(start),{once:true})
+  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200})
+  else setTimeout(start,200)
+ }
+ // The picture stays until the 3D product is ready, and for good where 3D is not available.
+ function raise({src,model}){
+  const art=hero.querySelector('.displayArt')
+  art.classList.remove('live')
+  calmly(()=>import('./stage.js').then(stage=>stage.show(art,{model,image:src})).catch(()=>{}))
  }
  function feature(lineup,slide,weekly,advance){
   const d=lineup[slide],count=lineup.length
   index=0;x=y=0
-  const views=viewsOf(d),cut=!!portraitFor(d.id)
+  const views=viewsOf(d),cut=!!models[d.id]
   hero.className=cut?'cutout':'framed'
   hero.dataset.art=d.id
   const words=d.name.trim().split(/\s+/)
@@ -27,7 +42,7 @@ const discovery = (() => {
   const coming=[1,2].slice(0,count-1).map(step=>[step,lineup[(slide+step)%count]])
   hero.innerHTML=`
   <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
-   <div class="displayArt"><img fetchpriority="high" src="${esc(views[0][0])}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
+   <div class="displayArt"><img fetchpriority="high" src="${esc(views[0].src)}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
   </a>
   <div class="showcase wrap">
    <div class="featureCopy">
@@ -35,8 +50,8 @@ const discovery = (() => {
     <h1 class="${long?'long':''}">${esc(d.name)}</h1>
     <dl class="picker">
      ${d.city?`<div><dt>Based in</dt><dd>${esc(d.city)}</dd></div>`:''}
-     <div><dt>Design</dt><dd>${esc(d.title)}</dd></div>
-     ${views.length>1?`<div><dt>View</dt><dd class="angles" role="group" aria-label="${esc(d.title)} views">${views.map(([,name],i)=>`<button aria-pressed="${i===0}" data-angle="${i}">${name}</button>`).join('')}</dd></div>`:''}
+     ${cut?'':`<div><dt>Design</dt><dd>${esc(d.title)}</dd></div>`}
+     ${views.length>1?`<div><dt>${cut?'Designs':'View'}</dt><dd class="angles" role="group" aria-label="${cut?'Designs by '+esc(d.name):esc(d.title)+' views'}">${views.map(({name},i)=>`<button aria-pressed="${i===0}" data-angle="${i}">${esc(name)}</button>`).join('')}</dd></div>`:''}
     </dl>
     <a class="pill" href="#artist/${d.artist}">${decagon}<span>View designer<b>${works} design${works===1?'':'s'}</b></span></a>
    </div>
@@ -70,13 +85,17 @@ const discovery = (() => {
    index=i
    hero.querySelectorAll('[data-angle]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
    const img=hero.querySelector('.displayArt img')
-   const [src,name]=views[i]
-   img.src=src;img.alt=d.title+' · '+name
-   hero.classList.toggle('cutout',cut&&i===0)
-   hero.classList.toggle('framed',!cut||i>0&&src!=='/afterburn.webp')
-   hero.classList.toggle('wide',src==='/race-day.webp')
+   const view=views[i]
+   img.src=view.src
+   img.alt=cut?view.name+' by '+d.name:d.title+' · '+view.name
+   hero.dataset.art=view.d.id
+   const link=hero.querySelector('.artStage')
+   link.href='#design/'+view.d.id
+   link.setAttribute('aria-label','View '+view.d.title+' design')
+   if(cut)raise(view)
    schedule()
   })
+  if(cut)raise(views[0])
   schedule()
  }
  // Rows of five columns. A wide tile takes two, so rows hold five, four or three designs

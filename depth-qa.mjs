@@ -9,12 +9,15 @@ try{
  page.on('pageerror',err=>{errors.push(err.message);console.error(err)})
  await page.goto('http://127.0.0.1:3111/?prototype')
  for(const id of [4,0,1,2,3]){
-  const img=page.locator('#hero.cutout .displayArt img')
+  const piece=(id+1)%5+15
+  const img=page.locator('#hero.cutout[data-art="'+piece+'"] .displayArt img')
   await img.evaluate(el=>el.decode())
-  assert.equal(await img.getAttribute('src'),'/model-'+id+'.png')
-  const pic=sharp('dist/model-'+id+'.png')
+  assert.equal(await img.getAttribute('src'),'/cut-'+piece+'.webp')
+  const pic=sharp('dist/cut-'+piece+'.webp')
   assert((await pic.metadata()).hasAlpha)
   assert.equal((await pic.stats()).channels[3].min,0)
+  // the 3D product takes the picture's place
+  await page.waitForSelector('.displayArt.live canvas',{timeout:20000})
   await page.click('[aria-label="Next designer"]')
  }
  await page.click('.jump')
@@ -61,5 +64,5 @@ try{
  await page.waitForTimeout(120)
  assert(!await page.evaluate(()=>document.documentElement.classList.contains('lenis')))
  assert.deepEqual(errors,[])
- console.log('5 PNGs, route restoration, 8 views, the palette and smooth wheel passed',mid,end)
+ console.log('5 products in 3D, route restoration, 8 views, the palette and smooth wheel passed',mid,end)
 }finally{await b.close()}

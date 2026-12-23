@@ -2,6 +2,9 @@
 const portraitFor = id => /^[0-4]$/.test(id) ? '/model-'+id+'.png' : ''
 // Sample garments cut out of their photos. "fill" and "hang" are pieces that their photo crops.
 const cutouts={3:'model fill',5:'',6:'',7:'',8:'',9:'fill',10:'hang',11:'hang',12:'fill',13:'',14:'fill'}
+for(let id=15;id<33;id++)cutouts[id]=''
+// Sample products with a full 3D model. The rest are raised from their cut-out in the hero.
+const models={15:'/15.glb',16:'/16.glb',17:'/17.glb',18:'/18.glb',19:'/19.glb'}
 function coverImage(d){
  const portrait=portraitFor(d.id)
  if(!portrait&&!(d.id in cutouts))return {src:d.image,kind:''}

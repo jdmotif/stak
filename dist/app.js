@@ -29,7 +29,9 @@ function spotlight(){
   const order=d=>Math.sin(parseInt(d.artist.slice(0,8),16)+week)
   featured.sort((a,b)=>order(a)-order(b))
  }
- const lineup=prototypeMode?[...featured,...samples.slice(0,4)]:featured.length?featured:[samples[4],...samples.slice(0,4)]
+ // The hero shows products, one from each sample label. Uploaded designs come first.
+ const pieces=samples.filter(d=>models[d.id])
+ const lineup=prototypeMode?[...featured.map(d=>portraitFor(d.id)?pieces[0]:d),...pieces.slice(1)]:featured.length?featured:pieces
  const count=lineup.length
  slide%=count
  discovery.feature(lineup,slide,featured.length&&slide===0,offset=>{
@@ -124,6 +126,9 @@ function renderView(){
   return terms.every(term=>text.includes(term))
  }
  let list=all.filter(d=>(page!=='following'||following.has(d.artist))&&(page!=='saved'||saved.has(d.id))&&(page!=='artist'||d.artist===id)&&(filter==='All'||filter===d.category)&&matches(d)&&matchesSearch(d))
+ // Samples 15 and up were added last, so they lead among the samples.
+ const newer=d=>d.demo?Number(Number(d.id)>14):2
+ list.sort((a,b)=>newer(b)-newer(a))
  rank(list,all)
  const works=new Map()
  if(directory){

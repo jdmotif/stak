@@ -23,7 +23,7 @@ catch(err){
   console.error('Could not reach the accounts database ('+(err.code||err.message)+'). Run npm run setup, then npm start.')
   process.exit(1)
 }
-const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
+const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   const send=(code,value,type='text/plain')=>{
