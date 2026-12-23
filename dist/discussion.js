@@ -1,15 +1,19 @@
 // The discussion under a design.
 function discussionShell(){
- return `<section class="discussion" id="discussion"><div class="split row"><h2 id="discussionTitle" tabindex="-1">Discussion</h2>
- <div class="sorts" role="group" aria-label="Sort comments"><button data-sort="new" aria-pressed="true">Newest</button><button data-sort="top" aria-pressed="false">Most liked</button></div></div>
- <div id="composer"></div><div id="comments" aria-live="polite" aria-busy="true"></div><button class="outline" id="moreComments" hidden>Load more</button></section>`
+ return `<section class="discussion" id="discussion"><div class="talk"><h2 id="discussionTitle" tabindex="-1">Discussion <span class="total" id="commentTotal"></span></h2><div id="composer"></div></div>
+ <div><div class="sorts" role="group" aria-label="Sort comments" hidden><button data-sort="new" aria-pressed="true">Newest</button><button data-sort="top" aria-pressed="false">Most liked</button></div>
+ <div id="comments" aria-live="polite" aria-busy="true"></div><button class="outline" id="moreComments" hidden>Load more</button></div></section>`
 }
 function mountDiscussion(d){
  const root=$('discussion'),list=$('comments'),more=$('moreComments')
  let sort='new',items=[],total=0,turn=0
  const find=id=>items.flatMap(c=>[c,...c.replies]).find(c=>c.id===id)
  const rootOf=id=>items.find(c=>c.id===id||c.replies.some(r=>r.id===id))
- const showTotal=()=>refreshBar({comments:total})
+ const showTotal=()=>{
+  $('commentTotal').textContent=total?compact.format(total):''
+  root.querySelector('.sorts').hidden=!total
+  refreshBar({comments:total})
+ }
 
  function row(c){
   if(c.gone)return `<div class="comment gone" id="c-${c.id}"><p>This comment was removed.</p></div>`
@@ -56,8 +60,8 @@ function mountDiscussion(d){
  }
  // Used for new comments, replies and edits.
  function editor(box,{value='',label,button,submit,cancel}){
-  box.innerHTML=`<form class="composer">${value?'':nameField()}<label><span class="srOnly">${label}</span><textarea name="body" rows="3" maxlength="1000" required placeholder="${label}">${esc(value)}</textarea></label>
-  <p role="alert"></p><div class="row"><button class="primary">${button}</button>${cancel?'<button type="button" class="outline" data-cancel>Cancel</button>':''}<span class="left" aria-hidden="true"></span></div></form>`
+  box.innerHTML=`<form class="composer">${value?'':nameField()}<div class="writeBox"><label><span class="srOnly">${label}</span><textarea name="body" rows="2" maxlength="1000" required placeholder="${label}">${esc(value)}</textarea></label>
+  <div class="row"><span class="left" aria-hidden="true"></span>${cancel?'<button type="button" class="cancel" data-cancel>Cancel</button>':''}<button class="primary">${button}</button></div></div><p role="alert"></p></form>`
   const form=box.firstElementChild,field=form.elements.body,error=form.querySelector('[role=alert]')
   const count=()=>{form.querySelector('.left').textContent=field.value.length>700?1000-field.value.length+' left':''}
   field.oninput=count
