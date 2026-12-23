@@ -9,6 +9,41 @@ const discovery = (() => {
  const decagon='<svg class="decagon" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,2 78.2,11.2 95.7,35.2 95.7,64.8 78.2,88.8 50,98 21.8,88.8 4.3,64.8 4.3,35.2 21.8,11.2"/><path d="M42 58L58 42M45 42H58V55"/></svg>'
  const everything=()=>[...posts,...samples]
  let frame=0, x=0, y=0, index=0
+ // Give every new slide a full reading interval after an interaction.
+ const interval=4500,fadeOut=320
+ let timer,rotate,visible=false,paused=reduced.matches,holding=false
+ function restart(){
+  clearTimeout(timer)
+  hero.classList.remove('leaving')
+  if(!rotate||paused||holding||!visible||document.hidden||hero.hidden)return
+  timer=setTimeout(()=>{
+   if(document.querySelector('dialog[open]')||hero.querySelector(':focus-visible'))return restart()
+   if(reduced.matches)return rotate(1)
+   hero.classList.add('leaving')
+   timer=setTimeout(()=>rotate(1),fadeOut)
+  },reduced.matches?interval:interval-fadeOut)
+ }
+ function playback(){
+  const button=hero.querySelector('.playback')
+  if(!button)return
+  button.setAttribute('aria-label',paused?'Play slideshow':'Pause slideshow')
+  button.innerHTML=icon(paused?'M7 4L20 12L7 20Z':'M8 5V19M16 5V19')
+  hero.querySelector('.controls span').setAttribute('aria-live',paused?'polite':'off')
+  restart()
+ }
+ new IntersectionObserver(([entry])=>{
+  visible=entry.intersectionRatio>=.4
+  restart()
+ },{threshold:.4}).observe(hero)
+ document.addEventListener('visibilitychange',restart)
+ reduced.addEventListener('change',()=>{paused=reduced.matches;playback()})
+ hero.addEventListener('focusin',restart)
+ hero.addEventListener('focusout',restart)
+ hero.addEventListener('pointerdown',()=>{holding=true;restart()})
+ function release(){if(holding){holding=false;restart()}}
+ window.addEventListener('pointerup',release,true)
+ window.addEventListener('pointercancel',release,true)
+ window.addEventListener('blur',release)
  // A sample label shows up to three of its products, each from another category where it can.
  // Uploaded designs show their own photos.
  function viewsOf(d){
@@ -33,12 +68,30 @@ const discovery = (() => {
   if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1200})
   else setTimeout(start,200)
  }
- // The picture stays until the 3D product is ready, and for good where 3D is not available.
- function raise({d,src,model}){
+ // Reveal one representation per slide, even if a model arrives late.
+ let loading
+ async function raise({d,src,model}){
   currentView={d,src,model}
+  loading?.abort()
+  const request=loading=new AbortController()
   const art=hero.querySelector('.displayArt')
   art.classList.remove('live')
-  calmly(()=>import('./stage.js').then(stage=>!hero.hidden&&art.isConnected&&stage.show(art,{model,image:src,light:sceneOf(d)[1]})).catch(()=>{}))
+  art.classList.add('pending')
+  const fallback=()=>{
+   request.abort()
+   if(loading===request)art.classList.remove('pending')
+  }
+  const timeout=setTimeout(fallback,3000)
+  try{
+   const stage=await import('./stage.js')
+   if(hero.hidden||!art.isConnected||request.signal.aborted)return
+   await stage.show(art,{model,image:src,light:sceneOf(d)[1],signal:request.signal})
+  }catch{
+   // Use the still image on devices without WebGL.
+  }finally{
+   clearTimeout(timeout)
+   if(loading===request)art.classList.remove('pending')
+  }
  }
  function feature(lineup,slide,weekly,advance){
   const d=lineup[slide],count=lineup.length
@@ -77,15 +130,19 @@ const discovery = (() => {
    <div class="heroFoot"><button class="jump" aria-label="Explore designs">${icon('M12 3V21M5 14L12 21L19 14')} Explore designs</button>
     <div class="controls" ${count===1?'hidden':''}>
      <span aria-live="polite">${two(slide+1)}<i style="--pct:${100*(slide+1)/count}%"></i>${two(count)}</span>
+     <button class="playback"></button>
      <button aria-label="Previous designer">${icon('M19 12H5M11 6L5 12L11 18')}</button>
      <button aria-label="Next designer">${icon('M5 12H19M13 6L19 12L13 18')}</button>
     </div>
    </div>
   </div>`
-  hero.querySelectorAll('.controls button').forEach((b,i)=>b.onclick=()=>{
+  hero.querySelectorAll('.controls button:not(.playback)').forEach((b,i)=>b.onclick=()=>{
    advance(i?1:-1)
-   hero.querySelectorAll('.controls button')[i]?.focus({preventScroll:true})
+   hero.querySelectorAll('.controls button:not(.playback)')[i]?.focus({preventScroll:true})
   })
+  rotate=count>1?advance:null
+  hero.querySelector('.playback').onclick=()=>{paused=!paused;playback()}
+  playback()
   // Keep the 3D canvas draggable. Swipe elsewhere to change designers.
   let start
   hero.onpointerdown=e=>{
@@ -121,7 +178,16 @@ const discovery = (() => {
   currentView=null
   if(cut)raise(views[0])
   // fetch the neighbors early, so that sliding does not show an empty background
-  if(count>1)calmly(()=>{for(const step of [1,count-1])new Image().src=sceneOf(lineup[(slide+step)%count])[0]})
+  if(count>1)calmly(()=>{
+   for(const step of new Set([1,count-1])){
+    const next=lineup[(slide+step)%count]
+    new Image().src=sceneOf(next)[0]
+    const view=viewsOf(next)[0]
+    new Image().src=view.src
+    if(step===1&&view.model&&!navigator.connection?.saveData)
+     import('./stage.js').then(stage=>stage.prepare(view.model,view.src)).catch(()=>{})
+   }
+  })
   schedule()
  }
  // Rows of five columns. A wide tile takes two, so rows hold five, four or three designs

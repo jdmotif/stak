@@ -33,7 +33,7 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto;background:va
 #hero .displayArt canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:grab;touch-action:pan-y}
 #hero .displayArt canvas:active{cursor:grabbing}
 #hero .displayArt.live canvas{opacity:1}
-#hero .displayArt.live img{visibility:hidden}
+#hero .displayArt.live img,#hero .displayArt.pending img{opacity:0}
 #hero .displayArt img{width:100%;height:100%;object-fit:contain}
 #hero.framed .artStage{inset:5% 8%}
 #hero.framed .displayArt img{clip-path:var(--chamfer)}
@@ -55,7 +55,7 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto;background:va
 @media(prefers-reduced-motion:no-preference){
  #hero .featureCopy,#hero .picker{animation:spotIn .55s var(--ease) both}
  #hero .picker{animation-delay:.08s}
- @keyframes spotIn{from{opacity:0;translate:0 14px}}
+ @keyframes spotIn{from{opacity:0;translate:14px 0}}
 }
 @media(max-width:960px){
  #hero .showcase{grid-template-columns:100%;grid-template-areas:"intro" "copy" "art" "works" "links" "nav";grid-template-rows:auto auto min(79vw,445px) auto auto auto;min-height:0;padding-block:20px 12px}
@@ -65,7 +65,7 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto;background:va
  #hero h1,#hero h1.long{max-width:100%;margin:10px 0;font-size:clamp(40px,12vw,80px);line-height:.95}
  #hero h1.long{font-size:clamp(30px,8vw,60px)}
  #hero .spotCity{display:none}
- #hero .mission{max-width:52ch;margin:0;font-size:14px;line-height:1.35}
+ #hero .mission{min-height:2.7em;max-width:52ch;margin:0;font-size:14px;line-height:1.35}
  #hero .artStage,#hero.framed .artStage{inset:3% 0 1%}
  #hero .picker{margin:0}
  #hero.cutout .picker .spotLabel,#hero .angles small,#hero .angles button[aria-pressed=true]:after{display:none}
@@ -77,7 +77,7 @@ body.discover:has(#hero[hidden])>header{position:relative;top:auto;background:va
  #hero .controls i{width:36px}
  #hero .controls span{gap:6px;margin-right:2px}
 }
-@media(max-width:370px){#hero .controls span{display:none}}
+@media(max-width:420px){#hero .controls span{display:none}}
 
 
 /* Every label's name on a running strip under the hero */
@@ -128,11 +128,14 @@ body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
 @media(prefers-reduced-motion:no-preference){
  #hero .scene .arrive{animation:arrive .9s ease both}
  @keyframes arrive{from{opacity:0;scale:1.04}}
- #hero .displayArt img{animation:rise .7s var(--ease) both}
+ #hero .displayArt:not(.pending){animation:pieceIn .65s cubic-bezier(.22,.61,.36,1) both}
+ #hero.leaving :is(.featureCopy,.picker,.artStage){animation:pieceOut .32s ease-in both}
+ @keyframes pieceOut{from{opacity:1;translate:0 0}to{opacity:0;translate:-12px 0}}
+ @keyframes pieceIn{from{opacity:0;translate:14px 0}to{opacity:1;translate:0 0}}
  .ticker div{animation:roll 60s linear infinite}
  .ticker:is(:hover,:focus-within) div{animation-play-state:paused}
  @keyframes roll{to{translate:-50% 0}}
-  @keyframes rise{from{opacity:0;transform:translateY(36px)}}
+
 }
 @media(max-width:1180px){
  #grid{grid-auto-flow:dense}

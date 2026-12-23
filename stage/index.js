@@ -14,7 +14,7 @@ const cache = new Map()
 let renderer, scene, camera, turntable, box, watcher, visible, running = 0, shown = 0
 let slow = 0, tired = false // devices without fast graphics get a still product that turns by hand
 let rims = []
-let manual = false, product = null, free = false, angle = 0, tilt = 0, spin = 0, speed = 0, enter = 1, last = 0
+let manual = false, product = null, free = false, angle = 0, tilt = 0, spin = 0, speed = 0, last = 0
 const pointer = { x: 0, y: 0, id: null, startX: 0, startY: 0, moved: false }
 
 function setup() {
@@ -105,9 +105,7 @@ function frame(now) {
   const held = pointer.id !== null && pointer.moved
   if (!box?.isConnected || !box.clientWidth) return
   const still = manual || calm.matches || tired
-  if (still) enter = 1
-  else {
-    enter = Math.min(1, enter + step / 0.9)
+  if (!still) {
     if (!held) {
       spin += step
       angle += speed
@@ -118,12 +116,10 @@ function frame(now) {
       tilt += (0 - tilt) * Math.min(1, step * 1.6)
     }
   }
-  const ease = 1 - (1 - enter) ** 3
   const sway = manual ? 0 : still ? 0 : Math.sin(spin * 0.65) * 0.22
-  const limit = free ? angle : Math.max(-1.1, Math.min(1.1, angle + sway))
-  turntable.rotation.set(tilt + 0.04, limit - (1 - ease) * 0.6, 0)
-  turntable.position.y = still ? 0 : Math.sin(spin * 1.1) * 0.025 - (1 - ease) * 0.25
-  turntable.scale.setScalar(0.8 + ease * 0.2)
+  const limit = free ? angle + sway : Math.max(-1.1, Math.min(1.1, angle + sway))
+  turntable.rotation.set(tilt + 0.04, limit, 0)
+  turntable.position.y = still ? 0 : Math.sin(spin * 1.1) * 0.025
   renderer.render(scene, camera)
   if (shown && !document.hidden && (!still || held)) running = requestAnimationFrame(frame)
 }
@@ -244,18 +240,22 @@ async function model(src) {
   group.add(root)
   return group
 }
-export async function show(host, { model: glb, image, inspect = false, light = '#007aff' }) {
-  if (!host.isConnected) return false // a newer slide replaced this one while the script loaded
-  if (!renderer) setup()
-  const ticket = (show.ticket = (show.ticket || 0) + 1),
-    src = glb || image
+// Loading a neighbor must never take ownership of the active canvas.
+export function prepare(glb, image) {
+  const src = glb || image
   if (!cache.has(src)) {
     cache.set(src, glb ? model(glb).catch(() => relief(image)) : relief(image))
     cache.get(src).catch(() => cache.delete(src))
   }
-  const next = await cache.get(src)
+  return cache.get(src)
+}
+export async function show(host, { model: glb, image, inspect = false, light = '#007aff', signal }) {
+  if (!host.isConnected || signal?.aborted) return false
+  if (!renderer) setup()
+  const ticket = (show.ticket = (show.ticket || 0) + 1)
+  const next = await prepare(glb, image)
   if (inspect && !next.userData.fullModel) return false
-  if (ticket !== show.ticket || !host.isConnected) return false
+  if (ticket !== show.ticket || signal?.aborted || !host.isConnected) return false
   watcher.disconnect()
   visible.disconnect()
   box = host
@@ -268,11 +268,14 @@ export async function show(host, { model: glb, image, inspect = false, light = '
   free = !!glb
   angle = 0
   tilt = speed = spin = 0
-  enter = 0
   watcher.observe(box)
   visible.observe(box)
   shown = 1
   resize()
+  // Paint before revealing the shared canvas so the previous garment cannot flash.
+  cancelAnimationFrame(running)
+  last = performance.now()
+  frame(last)
   box.classList.add('live')
   return true
 }
