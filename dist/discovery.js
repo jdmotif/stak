@@ -109,7 +109,7 @@ const discovery = (() => {
   hero.innerHTML=`
   <div class="scene" aria-hidden="true">${before&&before!==backdrop?`<img src="${before}" alt="">`:''}<img class="${before&&before!==backdrop?'arrive':''}" src="${backdrop}" alt=""></div>
   <div class="showcase wrap">
-   <p class="platformIntro"><strong>Discover the artists behind the apparel.</strong> <span>Explore original graphics, license artwork and commission independent designers.</span></p>
+   <p class="platformIntro"><strong>Discover the artists behind the apparel.</strong></p>
    <div class="featureCopy">
     <span class="spotLabel">${weekly?'Designer of the week':'Featured designer'}</span>
     <h1 class="${long?'long':''}">${esc(d.name)}</h1>
