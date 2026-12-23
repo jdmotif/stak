@@ -83,7 +83,7 @@ function ago(at){
 const when=at=>`<time datetime="${new Date(at).toISOString()}" title="${esc(new Date(at).toLocaleString())}">${ago(at)}</time>`
 
 function socialBar(d){
- const button=(kind,shape,label,count=true)=>`<button data-social="${kind}" class="act" aria-label="${label}" title="${label}">${glyph(shape)}${count?'<span class="count">–</span>':''}</button>`
+ const button=(kind,shape,label,count=true)=>`<button data-social="${kind}" class="act" aria-label="${label}" title="${label}">${glyph(shape)}<span class="${count?'count">–':'word">Save'}</span></button>`
  return `<div class="socialBar" id="socialBar" role="group" aria-label="React to this design"><div class="acts">
  ${button('like','heart','Like')}${button('repost','repost','Repost')}${button('comments','comment','Comments')}${button('board','board','Save to moodboard',false)}</div>
  ${ownDesign(d)?`<a class="collabCta" href="#studio/requests">Collaboration requests ${glyph('go')}</a>`:`<button class="collabCta" id="requestCollab">Request collaboration ${glyph('go')}</button>`}</div>`
@@ -110,6 +110,7 @@ function mountSocial(d){
   const kept=mySocial.boards.some(b=>b.designs.includes(d.id))||saved.has(d.id)
   at('board').classList.toggle('kept',kept)
   if($('quickBoard'))$('quickBoard').classList.toggle('kept',kept)
+  at('board').querySelector('.word').textContent=kept?'Saved':'Save'
   at('board').title=kept?'Saved. Change boards':'Save to moodboard'
   at('board').setAttribute('aria-label',at('board').title)
  }
