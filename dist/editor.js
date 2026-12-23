@@ -29,7 +29,7 @@ function contrast(a,b){
 }
 async function customizeStore(){
  const creator=me
- const works=posts.filter(d=>d.artist===creator.artist)
+ const works=storeWorks(creator)
  let record
  try{record=await themeRequest()}catch{alert('Could not load your draft. Please retry.');return}
  if(creator!==me||modal.open)return
@@ -44,7 +44,7 @@ async function customizeStore(){
  <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="primary">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
  <div id="buildError" role="alert"></div>
  <div class="buildGrid"><aside>
- <label>Editing<select id="themeScope"><option value="">Global styles</option>${Object.entries(themeSections).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+ <label>Customize<select id="themeScope"><option value="">Global styles</option>${Object.entries(themeSections).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
  <div class="groups">${groups.map(g=>`<button data-group="${g}">${g}</button>`).join('')}</div>
  <form id="branding"></form>
  <div class="editorFoot"><button id="applyTheme" class="outline">Apply globally</button><button id="resetTheme" class="outline"></button>
@@ -134,8 +134,11 @@ async function customizeStore(){
   const v=resolveStyle(t,scope),local=scope?t.sections[scope]||{}:t.global
   const file=(key,name)=>`<input type="file" name="${name}" data-file="${key}" accept="image/png,image/jpeg,image/webp"><button type="button" class="mini" data-remove="${key}">Remove image</button>`
   if(group==='Brand'){
-   form.innerHTML=`<label>Tagline<input name="tagline" maxlength="95" value="${esc(t.tagline)}"></label>
-   <label>Address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
+   form.innerHTML=`<fieldset class="layoutChoices"><legend>Storefront layout</legend>
+   ${shopLayouts.map(name=>'<button type="button" data-layout="'+name+'" aria-pressed="'+((t.layout||shopLayouts[0])===name)+'"><span aria-hidden="true"></span>'+name+'</button>').join('')}</fieldset>
+   <label>Featured design<select name="spotlight"><option value="">Use profile cover</option>${works.map(w=>'<option value="'+esc(w.id)+'" '+(w.id===t.spotlight?'selected':'')+'>'+esc(w.title)+'</option>').join('')}</select></label>
+   <label>Tagline<input name="tagline" maxlength="95" value="${esc(t.tagline)}"></label>
+   <label>Storefront address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
    <label>Featured collection<select name="collection"><option value="">All designs</option>${opts([...new Set(works.map(d=>d.collection).filter(Boolean))],t.collection)}</select></label>
    <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#f5f5f7':v.PrimaryFill}"></label>
    <label>Font preset<select name="font"><option value="">Choose preset</option>${opts(Object.keys(presets),'')}</select></label>
@@ -182,8 +185,8 @@ async function customizeStore(){
   if(el.dataset.hex&&!/^#[a-f0-9]{6}$/i.test(val)||el.type==='number'&&(!el.value||!el.validity.valid)){el.setAttribute('aria-invalid','true');return}
   el.removeAttribute('aria-invalid')
   mutate(()=>{
-   if(['tagline','slug','collection'].includes(k))t[k]=val
-   else if(k==='accent'){change('PrimaryFill',val);change('PrimaryBorder',val)}
+   if(['tagline','slug','collection','spotlight'].includes(k))t[k]=val
+   else if(k==='accent'){change('PrimaryFill',val);change('PrimaryBorder',val);change('PrimaryText',contrast(val,'#1d1d1f')>contrast(val,'#f5f5f7')?'#1d1d1f':'#f5f5f7')}
    else if(k==='font'){if(val)Object.keys(typeSizes).forEach((role,i)=>{change(role+'Family',presets[val][i]);change(role+'Weight',val==='Modern'&&role!=='body'?700:400)})}
    else change(k,val)
   },el.type==='select-one',['color','range'].includes(el.type)?scope+k:'')
@@ -219,6 +222,12 @@ async function customizeStore(){
  }
  form.onclick=e=>{
   const d=e.target.dataset
+  const layout=e.target.closest('[data-layout]')?.dataset.layout
+  if(layout){
+   mutate(()=>t.layout=layout,true)
+   form.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
+   $('previewScroll').scrollTop=0
+  }
   if(d.clear)mutate(()=>change(d.clear,undefined),true)
   if(d.remove)mutate(()=>{if(d.remove==='banner'){delete t.sections.hero?.image;delete t.sections.hero?.mode}else change(d.remove,'')},true)
   if(d.angle)mutate(()=>change('angle',Number(d.angle)),true)

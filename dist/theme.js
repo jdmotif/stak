@@ -1,3 +1,4 @@
+const shopLayouts=['Showcase','Lookbook','Catalog']
 const themeSections={hero:'Hero',profile:'Profile',featured:'Featured collection',designs:'Design grid',shop:'Digital shop'}
 const fontOptions={'STAK Display':[400],Archivo:[400,700],Anton:[400],Arial:[400,700],Georgia:[400,700],'Courier New':[400,700]}
 const typeSizes={title:[[48,32],[72,44],[96,56]],heading:[[24,22],[32,26],[40,32]],body:[[16,16],[18,16],[20,18]],button:[[14,14],[16,16],[18,16]]}
@@ -45,7 +46,9 @@ function resolveStyle(theme,section){
 }
 function validateTheme(t,owns){
  const object=v=>v&&typeof v==='object'&&!Array.isArray(v)
- if(!object(t)||t.version!==1||!object(t.sections)||!object(t.global)||Object.keys(t).some(k=>!['version','slug','tagline','collection','global','sections'].includes(k)))return false
+ if(!object(t)||t.version!==1||!object(t.sections)||!object(t.global)||Object.keys(t).some(k=>!['version','slug','tagline','collection','layout','spotlight','global','sections'].includes(k)))return false
+ if(t.layout!==undefined&&!shopLayouts.includes(t.layout))return false
+ if(t.spotlight!==undefined&&(typeof t.spotlight!=='string'||!/^[a-zA-Z0-9-]{0,64}$/.test(t.spotlight)))return false
  if(typeof t.slug!=='string'||t.slug.length>40||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.slug)||typeof t.tagline!=='string'||t.tagline.length>95||typeof t.collection!=='string'||t.collection.length>100)return false
  for(const [scope,values] of [['',t.global],...Object.entries(t.sections)]){
   if(!object(values)||scope&&!Object.hasOwn(themeSections,scope))return false

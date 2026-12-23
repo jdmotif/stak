@@ -134,8 +134,8 @@ nav.row a.active{text-decoration:underline 2px var(--blue);text-underline-offset
 /* Browsing controls */
 #browse:not(:has(#browseBar[hidden])){display:grid;grid-template:"head filters bar" auto "more more more" auto/minmax(0,1fr) auto minmax(150px,auto);gap:0 clamp(28px,5vw,96px);align-items:start;padding-block:clamp(44px,5vw,84px) 34px}
 #browse:not(:has(#browseBar[hidden])) #heading{grid-area:head;outline:none}
-#heading>:is(h1,h2):first-child:last-child,#heading:has(.modes) h2{margin:0}
-#heading:has(.modes){display:flex;justify-content:space-between;gap:24px 40px}
+#heading>:is(h1,h2):first-child:last-child,#heading:has(> .modes) h2{margin:0}
+#heading:has(> .modes){display:flex;justify-content:space-between;gap:24px 40px}
 #heading .pageHeading{margin:0}
 body:is([data-page=artist],[data-page=design]) #heading .pageHeading{margin:12px 0}
 .categoryIntro{max-width:52ch;margin-top:18px}
@@ -450,6 +450,13 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
 .footEnd button{font:inherit;text-transform:uppercase;color:var(--white);min-height:32px}
 .footEnd img{margin-left:auto;height:26px;width:auto}
 
+/* Leave room for the search field before the mobile menu takes over. */
+@media(min-width:961px) and (max-width:1180px){
+ body>header:has(.search:not([hidden]))>.row{gap:12px}
+ body>header:has(.search:not([hidden])) nav.row{gap:clamp(12px,1.45vw,17px)}
+ body>header:has(.search:not([hidden])) nav.row a:before,body>header:has(.search:not([hidden])) nav.row a:after{content:none}
+ .search{flex:1;max-width:245px}
+}
 @media(max-width:1180px){
  #grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  .stats{grid-template-columns:repeat(3,1fr)}
@@ -473,8 +480,8 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  #total{text-align:left;max-width:none}
  #resetBrowse{min-height:44px}
  #browse:has(#adjust[aria-expanded=false]) .tools{display:none}
- #heading:has(.modes){flex-direction:column}
- #heading .modes{flex-direction:row;flex-wrap:wrap;gap:0 18px}
+ #heading:has(> .modes){flex-direction:column}
+ #heading > .modes{flex-direction:row;flex-wrap:wrap;gap:0 18px}
  :is(.modes,#filters) button{min-height:44px}
  .tools{margin-top:14px}
  #filters{grid-template-rows:none;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}

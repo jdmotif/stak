@@ -5,7 +5,7 @@ const resources=[
  ['tee-placement.svg','Front Print Guide','Templates','1200 × 900','Use the dashed guides to line up your print on a flat tee. Confirm final measurements with your printer.'],
  ['grey-hoodie.png','Heather Grey Hoodie','Mockups','887 × 887','An AI-generated pullover blank. Add artwork above the pocket in your image editor. Flat PNG.'],
  ['night-shift.svg','Night Shift Palette','Palettes','1200 × 900','Six editable swatches with hex values, from faded charcoal to signal orange.']
-].map(([file,name,group,size,description])=>({file,name,group,size,description,format:file.split('.')[1].toUpperCase()}))
+].map(([file,name,group,size,description])=>({file,name,group,size,description,license:'Sample file · Usage rights not provided',format:file.split('.')[1].toUpperCase()}))
 const assetArrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>'
 function assetCards(items){
  return items.map(x=>`<article>

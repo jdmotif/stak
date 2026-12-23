@@ -14,7 +14,7 @@ function listingFields(form){
  if(!form.has('consent'))throw Error('Confirm the demo terms before publishing.')
  return {name,description,group,license,format,designId:value('designId'),cents:Math.round(Number(value('price'))*100),bytes:original.size}
 }
-function requiresPremium(x){return x.cents>0&&(x.group==="Graphics"||!!x.designId)}
+function requiresPremium(x){return x.cents>0&&x.group==="Graphics"}
 function marketStore(initial,save){
  let rows=initial
  return ({actor,designer,people,action,id,upload,isPremium})=>{

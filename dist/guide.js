@@ -14,7 +14,7 @@ const questions=[
 
 
  ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact'],
- ['Business','Do I need Premium to sell my artwork?','Premium unlocks paid apparel graphics and licenses linked to a portfolio design. You can publish free graphics and sell standalone mockups, templates, palettes and textures on Free. The $9.99 USD monthly plan is a simulation. No money changes hands.']
+ ['Business','Do I need Premium to sell my artwork?','Premium unlocks paid apparel graphics. Free includes free graphics and sales of mockups, templates, palettes and textures, even when linked to a design. The $9.99 USD monthly plan is a simulation. No money changes hands.']
 ]
 const info={
  faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and assets and partnering with STAK.'},

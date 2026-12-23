@@ -37,24 +37,32 @@ function styleStore(root,t){
   for(const k of ['align','mobileAlign'])set(k,v[k].toLowerCase())
  }
 }
-function storefrontHero(p,works,t){
+function storeWorks(p){
+ return [...posts,...samples].filter(d=>d.artist===p.artist)
+}
+function storeCover(p,works,t){
+ return works.find(d=>d.id===t.spotlight)||works.find(d=>d.id===p.cover)||works[0]
+}
+function storefrontHero(p,works,t,compact=false){
  const v=resolveStyle(t,'hero')
- const cover=works.find(d=>d.id===p.cover)||works[0]
- const image=!t.sections.hero?.mode&&!t.global.mode&&!t.global.base&&!t.sections.hero?.base&&cover?.image
+ const cover=storeCover(p,works,t)
+ const image=v.mode!=='Image'&&cover?.image
  const product=image?coverImage(cover):{}
+ const layout=t.layout||'Showcase'
+ const featured=cover&&!compact?'<a class="storePiece" href="#design/'+cover.id+'"><span>'+esc(cover.title)+'</span> ↗</a>':''
  const initials=p.name.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('')
- return `<div class="brandHero${product.kind==='cut '?' productProfile':''}" data-region="hero">
+ return `<div class="brandHero${product.kind==='cut '?' productProfile':''}" data-layout="${layout}" data-region="hero">
  ${image?`<img src="${esc(product.kind==='cut '?product.src:image)}" alt="" style="object-position:50% 45%">`:''}
  <div class="brandContent"><div class="brandLine"><div class="brandLogo">${v.logo?`<img src="${esc(mediaURL(v.logo))}" alt="${esc(v.alt===p.name?'':v.alt)}">`:esc(initials)}</div></div>
  <small>${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
- <h1>${esc(p.name)}</h1><p>${esc(t.tagline)}</p></div></div>`
+ <h1>${esc(p.name)}</h1><p>${esc(t.tagline)}</p></div>${featured}</div>`
 }
 function studioStorefront(){
  const t=themeFor(me)
- return `<section class="shopSetup"><div><small>Included in Free</small><h2>Custom storefront</h2><p>Customize your brand, preview layouts and publish when ready.</p>
+ return `<section class="shopSetup"><div><small>Included in Free</small><h2>Custom storefront</h2><p>Choose a layout, feature a design and make the page your own.</p>
  <div class="row"><button id="customizeStore" class="primary">Customize storefront</button>
  <a class="outline row" href="${prototypeMode||shops.has(me.artist)?'#store/'+t.slug:'#artist/'+me.artist}">View storefront ↗</a></div></div>
- <div class="storeCanvas" id="studioThumb">${storefrontHero(me,posts.filter(d=>d.mine),t)}</div></section>`
+ <div class="storeCanvas" id="studioThumb">${storefrontHero(me,storeWorks(me),t,true)}</div></section>`
 }
 function workCards(works,preview=false){
  return works.map(d=>`<article data-post="${d.id}">${coverLink(d)}${preview?'':saveButton(d)}<strong><a href="#design/${d.id}">${esc(d.title)}</a></strong><p>${esc(d.category)}</p></article>`).join('')||'<p>No designs published yet.</p>'
@@ -63,14 +71,15 @@ function storeMarkup(p,works,t,preview=false){
  const own=!preview&&me?.artist===p.artist
  const collections=[...new Set(works.map(d=>d.collection).filter(Boolean))]
  const c=collections.includes(t.collection)?t.collection:''
- return `<section class="storefront storeCanvas">
+ return `<section class="storefront storeCanvas" data-layout="${t.layout||'Showcase'}">
  <div class="identity brandIdentity">${storefrontHero(p,works,t)}</div>
  <section data-region="profile"><div class="shopBar row"><div class="shopBio"><p>${esc(p.bio||'')}</p>${p.available?'<p class="availability">Open for commissions</p>':''}</div>
- <div class="row">${own?'<button id="customizeStore" class="primary">Customize storefront</button><a class="outline row" href="#studio">My studio</a>':`<button ${preview?'':'id="shopFollow"'} class="primary">+ Follow</button>`}
- ${p.link||preview?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
- ${socialLinks(p)}</section>
+ <div class="row">${own?'<button id="customizeStore" class="primary">Customize storefront</button><a class="outline row" href="#studio">My studio</a>':`<button ${preview?'':'id="shopFollow"'} class="primary">+ Follow</button>${p.available&&works.length?'<button class="outline" data-inquire>Request collaboration</button>':''}`}
+ ${p.link?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
+ <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Copy link ↗</button>'}</div></section>
  <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>
- <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Store collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div></div>
+ <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Store collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
+ <div class="storeChoices" aria-label="Collections" role="group">${['',...collections].map(name=>'<button data-collection="'+esc(name)+'" aria-pressed="'+(name===c)+'">'+esc(name||'All designs')+' <span>'+works.filter(d=>!name||d.collection===name).length+'</span></button>').join('')}</div></div>
  <div data-region="designs"><div class="related">${workCards(works.filter(d=>!c||d.collection===c),preview)}</div></div>
  <div data-region="shop" ${preview?'':'hidden'}><h2>Digital assets</h2>${preview?'<button class="primary">View asset</button>':''}</div>
  ${preview?'':'<div data-region="designs" class="storeReposts" hidden><div class="related"></div></div>'}</section>`
@@ -81,6 +90,22 @@ function showStorefront(p,all){
  document.title=p.name+' | STAK Storefront'
  root.innerHTML=storeMarkup(p,works,t)
  styleStore(root.firstElementChild,t)
+ const share=root.querySelector('.shareStore')
+ share.onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);share.textContent='Link copied'}
+  catch{prompt('Storefront link',location.href)}
+ }
+ const inquire=root.querySelector('[data-inquire]')
+ if(inquire)inquire.onclick=()=>{
+  const featured=storeCover(p,works,t)
+  const choices=[featured,...works.filter(w=>w!==featured)]
+  if(choices.length===1)return openCollab(featured)
+  openSheet('Choose a design','<p>Which piece should '+esc(p.name)+' use as a reference?</p><div class="referenceGrid">'+choices.map((w,i)=>'<button data-reference="'+i+'"><img loading="lazy" src="'+esc(coverImage(w).src)+'" alt="">'+esc(w.title)+'</button>').join('')+'</div>')
+  modal.querySelector('.referenceGrid').onclick=e=>{
+   const button=e.target.closest('button')
+   if(button)openCollab(choices[Number(button.dataset.reference)])
+  }
+ }
  if(own)$('customizeStore').onclick=customizeStore
  else{
   const follow=$('shopFollow')
@@ -93,11 +118,18 @@ function showStorefront(p,all){
   }
  }
  const grid=root.querySelector('[data-region=designs]'),line=root.querySelector('.collectionLine')
- const select=line.querySelector('select')
+ const select=line.querySelector('select'),choices=root.querySelector('.storeChoices')
+ choices.onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  select.value=button.dataset.collection
+  select.onchange()
+ }
  function observe(){observer.disconnect();grid.querySelectorAll('article').forEach(el=>observer.observe(el))}
  observe()
  select.onchange=()=>{
   const c=select.value
+  for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.collection===c))
   line.querySelector('h2').textContent=c?(c===t.collection?'Featured · ':'')+c:'All designs'
   grid.firstElementChild.innerHTML=workCards(works.filter(d=>!c||d.collection===c))
   observe()
@@ -106,11 +138,14 @@ function showStorefront(p,all){
  root.querySelector('.shopNav').onclick=async e=>{
   if(!e.target.dataset.shop)return
   const tab=e.target.dataset.shop,shop=tab==='files',shared=root.querySelector('.storeReposts')
-  grid.hidden=line.hidden=tab!=='designs';files.hidden=!shop;shared.hidden=tab!=='reposts'
+  grid.hidden=line.hidden=choices.hidden=tab!=='designs';files.hidden=!shop;shared.hidden=tab!=='reposts'
   if(tab==='reposts')showReposts(shared.firstElementChild,p.artist)
   root.querySelectorAll('[data-shop]').forEach(b=>b.setAttribute('aria-pressed',b===e.target))
   if(shop){
-   const rows=(await marketRequest()).filter(x=>x.artist===p.artist&&x.active)
+   files.textContent='Loading digital assets…'
+   let rows
+   try{rows=(await marketRequest()).filter(x=>x.artist===p.artist&&x.active)}
+   catch{files.textContent='Could not load assets. Select Digital assets to retry.';return}
    files.innerHTML='<h2>Digital assets</h2>'+(own?'<button id="addShopFile" class="primary">List an asset</button>':'')+'<div id="assetGrid">'+(saleCards(rows)||'<p>No digital assets published yet.</p>')+'</div>'
    if(own)files.querySelector('button').onclick=()=>sellAsset()
   }

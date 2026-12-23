@@ -14,7 +14,7 @@ const cache = new Map()
 let renderer, scene, camera, turntable, box, watcher, visible, running = 0, shown = 0
 let slow = 0, tired = false // devices without fast graphics get a still product that turns by hand
 let rims = []
-let product = null, free = false, angle = 0, tilt = 0, spin = 0, speed = 0, enter = 1, last = 0
+let manual = false, product = null, free = false, angle = 0, tilt = 0, spin = 0, speed = 0, enter = 1, last = 0
 const pointer = { x: 0, y: 0, id: null, startX: 0, startY: 0, moved: false }
 
 function setup() {
@@ -103,7 +103,8 @@ function frame(now) {
   }
   last = now
   const held = pointer.id !== null && pointer.moved
-  const still = calm.matches || tired
+  if (!box?.isConnected || !box.clientWidth) return
+  const still = manual || calm.matches || tired
   if (still) enter = 1
   else {
     enter = Math.min(1, enter + step / 0.9)
@@ -111,16 +112,16 @@ function frame(now) {
       spin += step
       angle += speed
       speed *= 0.93
-      // slow past the print, quicker past the back
-      if (free) angle += step * (0.26 + 0.7 * (1 - Math.cos(angle)))
-      else angle += (0 - angle) * Math.min(1, step * 1.6)
+      // Return to the nearest front view after a drag.
+      const front = Math.round(angle / (2 * Math.PI)) * 2 * Math.PI
+      angle += (front - angle) * Math.min(1, step * 1.6)
       tilt += (0 - tilt) * Math.min(1, step * 1.6)
     }
   }
   const ease = 1 - (1 - enter) ** 3
-  const sway = still ? -0.32 : free ? 0 : Math.sin(spin * 0.8 - 0.8) * 0.5
+  const sway = manual ? 0 : still ? 0 : Math.sin(spin * 0.65) * 0.22
   const limit = free ? angle : Math.max(-1.1, Math.min(1.1, angle + sway))
-  turntable.rotation.set(tilt + 0.04, limit - (1 - ease) * 2.2, 0)
+  turntable.rotation.set(tilt + 0.04, limit - (1 - ease) * 0.6, 0)
   turntable.position.y = still ? 0 : Math.sin(spin * 1.1) * 0.025 - (1 - ease) * 0.25
   turntable.scale.setScalar(0.8 + ease * 0.2)
   renderer.render(scene, camera)
@@ -239,10 +240,11 @@ async function model(src) {
     }
   })
   const group = new Group()
+  group.userData.fullModel = true
   group.add(root)
   return group
 }
-export async function show(host, { model: glb, image, light = '#007aff' }) {
+export async function show(host, { model: glb, image, inspect = false, light = '#007aff' }) {
   if (!host.isConnected) return false // a newer slide replaced this one while the script loaded
   if (!renderer) setup()
   const ticket = (show.ticket = (show.ticket || 0) + 1),
@@ -252,6 +254,7 @@ export async function show(host, { model: glb, image, light = '#007aff' }) {
     cache.get(src).catch(() => cache.delete(src))
   }
   const next = await cache.get(src)
+  if (inspect && !next.userData.fullModel) return false
   if (ticket !== show.ticket || !host.isConnected) return false
   watcher.disconnect()
   visible.disconnect()
@@ -261,8 +264,9 @@ export async function show(host, { model: glb, image, light = '#007aff' }) {
   turntable.clear()
   turntable.add(next)
   product = next
+  manual = inspect
   free = !!glb
-  angle = free ? -0.45 : 0
+  angle = 0
   tilt = speed = spin = 0
   enter = 0
   watcher.observe(box)
@@ -271,4 +275,11 @@ export async function show(host, { model: glb, image, light = '#007aff' }) {
   resize()
   box.classList.add('live')
   return true
+}
+
+export function turn(host, step) {
+  if (box !== host || !manual) return
+  angle = step ? angle + step * Math.PI / 4 : 0
+  tilt = 0
+  wake()
 }

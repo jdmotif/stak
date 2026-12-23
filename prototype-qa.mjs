@@ -8,7 +8,7 @@ for(const width of [1280,390]){
  const requests=[]
  page.on('request',r=>{if(r.url().includes('/api/'))requests.push(r.url())})
  page.on('pageerror',console.error)
- await page.goto('http://127.0.0.1:3111/?prototype')
+ await page.goto((process.env.STAK_URL||'http://127.0.0.1:3111')+'/?prototype')
  await page.click('#creator')
  const saves=()=>page.locator('.stats strong').nth(3).innerText().then(Number)
  const initial=await saves()

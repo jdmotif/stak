@@ -31,7 +31,7 @@ document.addEventListener('click',e=>{
  if(out&&out.textContent.includes('Visit'))track('click',out.dataset.out)
 })
 function matches(d){
- return Object.entries(options).every(([k,v])=>!v||d[k]===v)
+ return Object.entries(options).every(([k,v])=>!v||(k==='licensed'?curation.hasLicense(d):d[k]===v))
 }
 function refine(all,page,id){
  const source=page==='artist'?all.filter(d=>d.artist===id):all
@@ -42,24 +42,10 @@ function refine(all,page,id){
   const values=[...new Set(source.map(d=>d[k]).filter(Boolean))].sort()
   return `<select aria-label="${label}" data-key="${k}"><option value="">${label}</option>${values.map(v=>`<option value="${esc(v)}" ${options[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`
  }).join('')+(page==='artist'?'':`<button class="outline" id="available" aria-pressed="${!!options.available}">Open for commissions</button>`)+
- (hint?`<p>${hint}</p>`:'')
+ (page==='explore'?curation.licenseButton():'')+(hint&&page!=='explore'?`<p>${hint}</p>`:'')
  $('refine').onchange=e=>{const key=e.target.dataset.key;options[key]=e.target.value;render();$('refine').querySelector('[data-key="'+key+'"]').focus({preventScroll:true})}
+ if(page==='explore')curation.bindLicense()
  if($('available'))$('available').onclick=()=>{options.available=!options.available;render();$('available').focus({preventScroll:true})}
-}
-function rank(list,all){
- const i=$('sort').selectedIndex
- if(i<3)return
- const liked=all.filter(d=>saved.has(d.id)||following.has(d.artist))
- function score(d){
-  if(i===3)return d.score||0
-  if(i===4)return -(d.reach||0)
-  return liked.reduce((n,x)=>n+Number(x.category===d.category)+2*Number(x.style===d.style)+3*Number(x.artist===d.artist),0)
- }
- list.sort((a,b)=>Number(!!a.demo)-Number(!!b.demo)||score(b)-score(a))
- if(i===4){
-  const first=list.filter((d,j)=>list.findIndex(x=>x.artist===d.artist)===j)
-  list.splice(0,list.length,...first)
- }
 }
 function editProfile(after){
  const field=(k,label,max=150,type='text')=>`<label>${label}<input type="${type}" name="${k}" maxlength="${max}" value="${esc(me?.[k]||'')}" ${k==='name'?'required':''}></label>`
@@ -90,12 +76,30 @@ function showStudio(section){
  <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
  <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
- <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a><a href="/canvas.html" class="outline row">Visual page builder ↗</a></div>
+ <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a></div>
  ${me?studioStorefront():''}
  ${planPanel()}
  <section id="requests"></section>
  <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
  <div id="report">Loading activity…</div>`
+ const navigation=document.createElement('div')
+ navigation.className='studioIndex'
+ navigation.setAttribute('role','navigation')
+ navigation.setAttribute('aria-label','Studio sections')
+ const sections=[['Profile','.panel'],['Storefront','.shopSetup'],['Membership','.planPanel'],['Requests','#requests'],['Analytics','.split']]
+ for(const [label,selector] of sections){
+  const area=$('heading').querySelector(':scope > '+selector)
+  if(!area)continue
+  const jump=document.createElement('button')
+  jump.textContent=label
+  jump.onclick=()=>{
+   area.tabIndex=-1
+   area.focus({preventScroll:true})
+   siteDepth.go(area)
+  }
+  navigation.append(jump)
+ }
+ $('heading').append(navigation)
  $('edit').onclick=()=>editProfile()
  if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
@@ -112,7 +116,7 @@ function showStudio(section){
   const metrics={visit:'Profile visits',impression:'Impressions',open:'Design opens',save:'Saves',follow:'Follows',click:'Store clicks'}
   const days=dates.map(date=>sum('impression',rows.filter(e=>e.date===date)))
   const peak=Math.max(1,...days)
-  const designs=posts.filter(d=>d.mine).map(d=>{
+  const designs=(prototypeMode?storeWorks(demoProfile):posts.filter(d=>d.mine)).map(d=>{
    const hits=rows.filter(e=>e.id===d.id)
    return {...d,opens:sum('open',hits),views:sum('impression',hits),saves:sum('save',hits)}
   }).sort((a,b)=>b.opens-a.opens||b.saves-a.saves||b.views-a.views)

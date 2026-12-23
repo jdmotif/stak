@@ -25,6 +25,7 @@ function productHTML(item,items,escape,preview=false,confirming=false){
  ${x.mine?`<button id="toggleSale" class="outline">${x.paused?'Restore Premium':x.active?'Unlist':'Relist'}</button>`:''}
  <p role="alert"></p>
  <dl>${details.map(([label,value])=>`<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+ ${x.designId&&x.group==='Graphics'?`<a class="outline row" href="${preview?'#design/':'/designs/'}${escape(x.designId)}">View original design ↗</a>`:''}
  <h3>About this asset</h3><p class="bio">${escape(x.description)}</p>
  </div></section>
  <h2>More assets</h2><div class="assetMore">${more.map(r=>`<a href="${assetHref(r)}"><div class="assetArt" data-preview="${r.file||''}"><img loading="lazy" src="${image(r)}" alt="${escape(r.name)}"><span>${r.format}</span></div><strong>${escape(r.name)}</strong><p>${escape(r.group)} · ${r.cents?'$'+(r.cents/100).toFixed(2):'Free'}</p></a>`).join('')}</div>`

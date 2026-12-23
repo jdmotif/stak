@@ -55,7 +55,7 @@ async function designOffers(d){
  let rows
  try{rows=await marketRequest()}catch{root.textContent='Licensing options unavailable.';return}
  if(!root.isConnected)return
- const offers=rows.filter(x=>x.designId===d.id&&x.artist===d.artist&&(x.active||x.owned||x.mine))
+ const offers=rows.filter(x=>x.group==="Graphics"&&x.designId===d.id&&x.artist===d.artist&&(x.active||x.owned||x.mine))
  if(!offers.length&&!d.mine)return
  root.innerHTML=`<small>Digital artwork</small>${offers.map(x=>`<a class="outline row" href="${assetHref(x)}">${esc(x.license)} · ${x.paused?'Paused':x.owned?'Download':usd(x.cents)} ↗</a>`).join('')}
  ${d.mine?`<button class="primary" id="licenseDesign">${premiumActive()?'List a design license':'Sell this graphic · Premium'}</button>`:''}`

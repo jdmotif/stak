@@ -25,6 +25,7 @@ const discovery = (() => {
  }
  const plain=['/street.webp','#007aff']
  const sceneOf=d=>models[d.id]?scenes[d.artist]:plain
+ let currentView
  let backdrop=''
  // The page itself comes first, then the 3D code.
  function calmly(start){
@@ -34,9 +35,10 @@ const discovery = (() => {
  }
  // The picture stays until the 3D product is ready, and for good where 3D is not available.
  function raise({d,src,model}){
+  currentView={d,src,model}
   const art=hero.querySelector('.displayArt')
   art.classList.remove('live')
-  calmly(()=>import('./stage.js').then(stage=>stage.show(art,{model,image:src,light:sceneOf(d)[1]})).catch(()=>{}))
+  calmly(()=>import('./stage.js').then(stage=>!hero.hidden&&art.isConnected&&stage.show(art,{model,image:src,light:sceneOf(d)[1]})).catch(()=>{}))
  }
  function feature(lineup,slide,weekly,advance){
   const d=lineup[slide],count=lineup.length
@@ -46,31 +48,33 @@ const discovery = (() => {
   hero.dataset.art=d.id
   const words=d.name.trim().split(/\s+/)
   const long=words.some(s=>s.length>9)||d.name.length>18
-  const works=everything().filter(w=>w.artist===d.artist).length
-  const coming=[1,2].slice(0,count-1).map(step=>[step,lineup[(slide+step)%count]])
+  const story=(d.bio||d.description||[d.style,d.collection,d.category].filter(Boolean).join(' / ')).trim()
+  const intro=story.match(/^.{1,115}?[.!?](?=\s|$)/)?.[0] || (story.length>115?story.slice(0,112).replace(/\s+\S*$/,'')+'…':story)
+  hero.style.setProperty('--rim',sceneOf(d)[1])
   const before=backdrop
   backdrop=sceneOf(d)[0]
   hero.innerHTML=`
   <div class="scene" aria-hidden="true">${before&&before!==backdrop?`<img src="${before}" alt="">`:''}<img class="${before&&before!==backdrop?'arrive':''}" src="${backdrop}" alt=""></div>
-  <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
-   <div class="displayArt"><img fetchpriority="high" src="${esc(views[0].src)}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
-  </a>
   <div class="showcase wrap">
+   <p class="platformIntro"><strong>Discover the artists behind the apparel.</strong> <span>Explore original graphics, license artwork and commission independent designers.</span></p>
    <div class="featureCopy">
-    <span class="tag">${weekly?'Designer of the week':'Featured designer'}</span>
+    <span class="spotLabel">${weekly?'Designer of the week':'Featured designer'}</span>
     <h1 class="${long?'long':''}">${esc(d.name)}</h1>
-    <dl class="picker">
-     ${d.city?`<div><dt>Based in</dt><dd>${esc(d.city)}</dd></div>`:''}
-     ${cut?'':`<div><dt>Design</dt><dd>${esc(d.title)}</dd></div>`}
-     ${views.length>1?`<div><dt>${cut?'Designs':'View'}</dt><dd class="angles" role="group" aria-label="${cut?'Designs by '+esc(d.name):esc(d.title)+' views'}">${views.map(({name},i)=>`<button aria-pressed="${i===0}" data-angle="${i}">${esc(name)}</button>`).join('')}</dd></div>`:''}
-    </dl>
-    <a class="pill" href="#artist/${d.artist}">${decagon}<span>View designer<b>${works} design${works===1?'':'s'}</b></span></a>
+    ${d.city?`<div class="spotCity">${esc(d.city)}</div>`:''}
+    <p class="mission">${esc(intro)}</p>
    </div>
-   <div class="upNext">${coming.map(([step,next])=>{
-    const {src,kind}=coverImage(next)
-    return `<button data-step="${step}" aria-label="Show ${esc(next.name)}"><img class="${kind}" src="${esc(src)}" alt=""></button>`
-   }).join('')}</div>
-   <div class="heroFoot"><button class="jump">Explore designs</button>
+   <div class="spotActions">
+    <a class="viewPiece" href="#design/${d.id}">View design ${icon('M5 19L19 5M6 5H19V18')}</a>
+    <a class="pill" href="#artist/${d.artist}">View storefront</a>
+   </div>
+   <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
+    <div class="displayArt"><img fetchpriority="high" src="${esc(views[0].src)}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
+   </a>
+   <div class="picker">
+    <div class="spotLabel">${cut?'Selected work':esc(d.title)}</div>
+    <div class="angles" role="group" aria-label="${cut?'Designs by '+esc(d.name):esc(d.title)+' views'}">${views.map(({name},i)=>`<button aria-pressed="${i===0}" data-angle="${i}"><small>${two(i+1)}</small>${esc(name)}</button>`).join('')}</div>
+   </div>
+   <div class="heroFoot"><button class="jump" aria-label="Explore designs">${icon('M12 3V21M5 14L12 21L19 14')} Explore designs</button>
     <div class="controls" ${count===1?'hidden':''}>
      <span aria-live="polite">${two(slide+1)}<i style="--pct:${100*(slide+1)/count}%"></i>${two(count)}</span>
      <button aria-label="Previous designer">${icon('M19 12H5M11 6L5 12L11 18')}</button>
@@ -82,10 +86,18 @@ const discovery = (() => {
    advance(i?1:-1)
    hero.querySelectorAll('.controls button')[i]?.focus({preventScroll:true})
   })
-  hero.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
-   advance(Number(b.dataset.step))
-   hero.querySelector('[data-step]')?.focus({preventScroll:true})
-  })
+  // Keep the 3D canvas draggable. Swipe elsewhere to change designers.
+  let start
+  hero.onpointerdown=e=>{
+   start=count>1&&e.pointerType==='touch'&&e.isPrimary&&!e.target.closest('canvas')?e:null
+  }
+  hero.onpointercancel=()=>{start=null}
+  hero.onpointerup=e=>{
+   if(!start||start.pointerId!==e.pointerId)return
+   const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY
+   start=null
+   if(Math.abs(dx)>55&&Math.abs(dx)>2*Math.abs(dy))advance(dx<0?1:-1)
+  }
   hero.querySelector('.jump').onclick=()=>{
    const dest=document.getElementById('heading')
    dest.tabIndex=-1;dest.focus({preventScroll:true})
@@ -101,11 +113,12 @@ const discovery = (() => {
    img.alt=cut?view.name+' by '+d.name:d.title+' · '+view.name
    hero.dataset.art=view.d.id
    const link=hero.querySelector('.artStage')
-   link.href='#design/'+view.d.id
+   hero.querySelector('.viewPiece').href=link.href='#design/'+view.d.id
    link.setAttribute('aria-label','View '+view.d.title+' design')
    if(cut)raise(view)
    schedule()
   })
+  currentView=null
   if(cut)raise(views[0])
   // fetch the neighbors early, so that sliding does not show an empty background
   if(count>1)calmly(()=>{for(const step of [1,count-1])new Image().src=sceneOf(lineup[(slide+step)%count])[0]})
@@ -114,6 +127,13 @@ const discovery = (() => {
  // Rows of five columns. A wide tile takes two, so rows hold five, four or three designs
  // and the grid ends on a full row whenever there are enough designs.
  function layout(cards){
+  if(innerWidth<=1180){
+   const columns=innerWidth<=800?2:innerWidth<=960?3:4
+   const extra=(columns-cards.length%columns)%columns
+   const wide=extra===0&&cards.length>=8?columns:extra
+   for(let i=0;i<wide;i++)widen(cards[Math.floor(i*cards.length/wide)])
+   return
+  }
   let left=cards.length
   const rows=[]
   while(left>0){
@@ -151,15 +171,22 @@ const discovery = (() => {
   }).join('')}</div>
   <p>Independent designers show their work here, sell their files and take commissions.</p>
   <p>${all.length} designs<br>from ${labels} label${labels===1?'':'s'}</p>
-  <h2>Original graphics<br>Independent labels<br>One place to look</h2>`
+  <h2>Original graphics<br>Independent labels<br>One place to look</h2><a class="joinStudio primary" href="#studio">Create a free storefront ↗</a>`
  }
  function refresh(show){
   document.body.classList.toggle('discover',show)
   look.hidden=!show||hero.hidden||filter!=='All'||Object.values(options).some(Boolean)||!everything().some(d=>d.id==='4')
   if(!look.hidden)closing()
   document.querySelector('.ticker')?.remove()
-  if(show&&!hero.hidden)ticker()
-  if(show)layout([...grid.querySelectorAll('article')])
+  if(show&&!hero.hidden){
+   ticker()
+   if(currentView&&!hero.querySelector('canvas'))raise(currentView)
+  }
+  if(show){
+   const cards=[...grid.querySelectorAll('article')]
+   if(!look.hidden&&$('sort').selectedIndex===0)homepageEdits(cards,everything(),layout)
+   else layout(cards)
+  }
   schedule()
  }
  function paint(){
@@ -170,7 +197,8 @@ const discovery = (() => {
   const still=reduced.matches,progress=still?0:Math.min(1,Math.max(0,-rect.top/(rect.height||1)))
   const a=still?0:x,b=still?0:y
   // The figure drifts slightly with the pointer and the scroll.
-  hero.querySelector('.displayArt').style.transform=`translate3d(${a*8}px,${progress*6+Math.max(0,b)*.6}%,0)`
+  hero.querySelector('.scene').style.transform='translateY('+progress*12+'%)'
+  hero.querySelector('.displayArt').style.transform=`translate3d(${a*8}px,${progress*4+b*.7}%,0) scale(${1-progress*.09})`
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
  hero.addEventListener('pointermove',ev=>{
@@ -180,6 +208,16 @@ const discovery = (() => {
  })
  hero.addEventListener('pointerleave',()=>{x=y=0;schedule()})
  window.addEventListener('scroll',()=>{if(!reduced.matches&&!hero.hidden)schedule()},{passive:true})
+ for(const width of [800,960,1180])matchMedia('(max-width:'+width+'px)').addEventListener('change',()=>{
+  if(!document.body.classList.contains('discover'))return
+  const cards=[...grid.querySelectorAll('article')]
+  for(const card of cards){
+   card.classList.remove('wide')
+   card.querySelector('.wideGo')?.remove()
+  }
+  if(grid.querySelector('.homeEdit'))[cards.slice(0,8),cards.slice(8,16),cards.slice(16)].forEach(layout)
+  else layout(cards)
+ })
  window.addEventListener('resize',schedule)
  reduced.addEventListener('change',schedule)
  return {feature,refresh}

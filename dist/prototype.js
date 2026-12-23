@@ -8,8 +8,9 @@ const demoProfile={
 let designerView=false
 const demoEvents=new Map()
 function demoTrack(kind,id){
- if(designerView||!(id==='4'||posts.some(d=>d.id===id)))return
- demoEvents.set(kind+id,{kind,id,date:new Date().toISOString().slice(0,10),count:1,country:''})
+ if(designerView||!(id===demoProfile.artist||storeWorks(demoProfile).some(d=>d.id===id)))return
+ const date=new Date().toISOString().slice(0,10)
+ demoEvents.set(date+kind+id,{kind,id,date,count:1,country:''})
 }
 function changeView(designer){
  assetSection="browse";designerView=designer

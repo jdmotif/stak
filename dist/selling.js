@@ -1,6 +1,7 @@
 let assetSection='browse'
 const demoFiles=new Map([['speed',{preview:'/speed-mark.svg',file:'/speed-mark.svg'}]])
-const testShop=marketStore([{id:'speed',name:'Speed Mark',format:'SVG',bytes:660,artist:'1',active:true,group:'Graphics',license:'Commercial use',cents:1200,description:'Editable orbit and lightning artwork for racing-inspired prints. Sample listing for demo checkout.',seller:'sample',orders:[]}],()=>{})
+const testShop=marketStore([
+ {id:'speed',name:'Speed Mark',format:'SVG',bytes:660,artist:'1',active:true,group:'Graphics',license:'Commercial use',cents:1200,description:'Editable orbit and lightning artwork for racing-inspired prints. Sample listing for demo checkout.',seller:'sample',orders:[]}],()=>{})
 const usd=cents=>cents?'$'+(cents/100).toFixed(2):'Free'
 function assetURL(x,preview=false){
  if(prototypeMode)return demoFiles.get(x.id)[preview?'preview':'file']
@@ -45,8 +46,8 @@ function sellAsset(design=null){
  <label>Listing title<input required name="name" maxlength="70" placeholder="Vintage wash texture pack"></label>
  <div class="saleFields"><label>Category<select name="group">${assetGroups.map(g=>'<option>'+g+'</option>').join('')}</select></label>
  <label>Price in USD · 0 for free<input required type="number" name="price" min="0" max="9999.99" step="0.01" placeholder="12.00"></label></div>
- <label>Portfolio design (optional)<select name="designId"><option value="">Standalone asset</option>${posts.filter(d=>d.mine).map(d=>`<option value="${d.id}">${esc(d.title)}</option>`).join('')}</select></label>
- <div id="premiumGate"><p>Premium is required for paid graphics and licenses linked to a design. Other asset sales are included in Free.</p><button class="outline" type="button" id="upgradeListing">Upgrade · $9.99 USD</button></div>
+ <label>Portfolio design (optional)<select name="designId"><option value="">Standalone asset</option>${(prototypeMode&&me?storeWorks(me):posts.filter(d=>d.mine)).map(d=>`<option value="${d.id}">${esc(d.title)}</option>`).join('')}</select></label>
+ <div id="premiumGate"><p>Premium is required for paid apparel graphics. Other asset sales are included in Free.</p><button class="outline" type="button" id="upgradeListing">Upgrade · $9.99 USD</button></div>
  <label>License<select name="license">${assetLicenses.map(l=>'<option>'+l+'</option>').join('')}</select></label>
  <label>Description and usage terms<textarea required name="description" rows="3" maxlength="700" placeholder="What’s included, required software and how buyers can use it"></textarea></label>
  <label>Public preview · PNG, JPG or WebP up to 5 MB<input required name="preview" type="file" accept="image/png,image/jpeg,image/webp"></label>

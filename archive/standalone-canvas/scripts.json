@@ -1,0 +1,4 @@
+{
+  "build:canvas": "node canvas/vendor.mjs && tsc -p canvas && esbuild canvas/app.ts --bundle --target=es2022 --minify --outfile=dist/canvas.js",
+  "test:canvas": "node canvas-qa.mjs"
+}

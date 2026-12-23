@@ -1,13 +1,14 @@
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
+const url=process.env.STAK_URL||'http://127.0.0.1:3111'
 const browser=await chromium.launch({channel:'msedge'})
 try{
  const page=await browser.newPage()
  const errs=[]
  page.on('pageerror',err=>{console.error(err.message);errs.push(err)})
  page.setDefaultTimeout(4500)
- await page.goto('http://127.0.0.1:3111/')
+ await page.goto(url+'/')
  const shot=async(name,w)=>sharp(await page.screenshot()).resize(w).png().toFile('data/'+name+'.png')
  await page.waitForSelector('.displayArt')
  await page.waitForTimeout(800)
@@ -17,7 +18,7 @@ try{
   await shot('home'+width,Math.min(width,1000))
   assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
  }
- await page.goto('http://127.0.0.1:3111/?prototype')
+ await page.goto(url+'/?prototype')
  await page.waitForSelector('#hero[data-art="15"]')
  await page.waitForSelector('.displayArt.live',{timeout:20000})
  // turning the product does not open its page
@@ -31,6 +32,7 @@ try{
  await shot('model',850)
  await page.click('[data-angle="2"]')
  await page.waitForSelector('#hero[data-art="29"] .displayArt.live')
+ assert.equal(await page.getAttribute('.viewPiece','href'),'#design/29')
  await page.click('.artStage')
  await page.waitForURL('**#design/29')
  await page.waitForSelector('.photos [data-photo="0"]')
