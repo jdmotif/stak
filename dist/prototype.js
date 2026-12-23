@@ -5,6 +5,7 @@ const demoProfile={
  bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.',
  link:'',social:'',cover:'4'
 }
+const demoAccount={email:'hello@riotsupply.example',name:'',passwordChanged:null}
 let designerView=false
 const demoEvents=new Map()
 function demoTrack(kind,id){
@@ -17,6 +18,7 @@ function changeView(designer){
  me=designer?demoProfile:null
  for(const d of posts)d.mine=designer
  demoSocial.refresh()
+ setAccount({enabled:true,email:null,...(designer&&demoAccount)})
  for(const b of document.querySelectorAll('#demoBar button'))b.setAttribute('aria-pressed',String((b.id==='creator')===designer))
  $('demoHint').textContent=designer?'Customize your free storefront or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
 }
@@ -41,6 +43,18 @@ function beginDemo(){
  $('creator').onclick=()=>switchTo(true)
  demoSocial.begin()
  changeView(location.hash==='#studio')
+}
+// The account page works in the preview too. It never keeps a password.
+function demoAccountAction({action,name,email,newPassword,...changes}){
+ if(action==='logout'){changeView(false);return {}}
+ if(action==='details'){
+  if(name!==undefined)demoAccount.name=name.trim()
+  else demoRequest('POST',{...demoProfile,...changes},'/api/profile')
+ }
+ if(action==='email')demoAccount.email=email.trim().toLowerCase()
+ if(action==='password'&&newPassword)demoAccount.passwordChanged=new Date().toISOString()
+ setAccount({enabled:true,...demoAccount})
+ return {ended:0}
 }
 function demoRequest(method,body,path){
  if(method==='GET')beginDemo()

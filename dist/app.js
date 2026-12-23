@@ -81,7 +81,7 @@ function renderView(){
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
- const studio=storefront||['studio','contact','about','faq','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','contact','about','faq','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -97,6 +97,7 @@ function renderView(){
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='design')return listing(id,all)
  if(page==='board')return showBoard(id)
+ if(page==='account'){observer.disconnect();return showAccount()}
  if(studio)return showStudio(id)
  const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'

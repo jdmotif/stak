@@ -1,6 +1,7 @@
 import pg from 'pg'
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto'
 import {promisify} from 'node:util'
+import {place} from './studio.mjs'
 
 const derive=promisify(scrypt)
 const cost={N:2**17,r:8,p:1,maxmem:2**28}
@@ -27,6 +28,10 @@ export async function prepareAccounts(){
    account uuid not null references accounts(id) on delete cascade,
    expires timestamptz not null
   );
+  alter table accounts add column if not exists name text not null default '';
+  alter table accounts add column if not exists city text not null default '';
+  alter table accounts add column if not exists country text not null default '';
+  alter table accounts add column if not exists password_changed timestamptz;
   delete from sessions where expires<now();`)
 }
 const digest=token=>createHash('sha256').update(token).digest('hex')
@@ -47,8 +52,11 @@ export async function identify(req){
  const token=cookies.match(/(?:^|; )stak_session=([\w-]{43})(?:;|$)/)?.[1]
  if(!pool)return {owner}
  if(token){
-  const {rows}=await pool.query('select a.owner,a.email from sessions s join accounts a on a.id=s.account where s.token=$1 and s.expires>now()',[digest(token)])
-  if(rows[0])return {...rows[0],token}
+  const {rows}=await pool.query('select a.id,a.owner,a.email,a.name,a.city,a.country,a.password_changed from sessions s join accounts a on a.id=s.account where s.token=$1 and s.expires>now()',[digest(token)])
+  if(rows[0]){
+   const {id,owner,email,password_changed,...details}=rows[0]
+   return {id,owner,email,token,details:{...details,passwordChanged:password_changed}}
+  }
  }
  // Once an account owns a profile, the old browser cookie no longer opens it.
  if(owner&&(await pool.query('select 1 from accounts where owner::text=$1',[owner])).rowCount)return {}
@@ -67,7 +75,52 @@ function limited(key){
  attempts.set(key,entry)
  return entry.count>attemptLimit
 }
-export async function accountRequest(req,res,send,visitor,input){
+const badEmail=email=>email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+const cleanEmail=value=>typeof value==='string'?value.trim().toLowerCase():''
+// Everything the account page can change. The person is already logged in here.
+async function changeAccount(input,visitor,designs,send){
+ const {action}=input
+ const done=(result={})=>send(200,JSON.stringify(result),'application/json')
+ const others=async()=>(await pool.query('delete from sessions where account=$1 and token<>$2 and expires>now()',[visitor.id,digest(visitor.token)])).rowCount
+ if(action==='logoutOthers')return done({ended:await others()})
+ if(action==='details'){
+  const next={}
+  for(const [key,max] of Object.entries({name:100,city:60,country:50}))if(key in input){
+   if(typeof input[key]!=='string'||input[key].trim().length>max)return send(400,'Use up to '+max+' characters.')
+   next[key]=input[key].trim()
+  }
+  const problem=place(visitor.owner,next,designs)
+  if(problem)return send(400,problem)
+  const {name,city,country}={...visitor.details,...next}
+  await pool.query('update accounts set name=$2,city=$3,country=$4 where id=$1',[visitor.id,name,city,country])
+  return done()
+ }
+ // A borrowed or forgotten open session is not enough to take over the account.
+ const key='confirm '+visitor.id
+ if(limited(key))return send(429,'Too many attempts. Try again in 15 minutes.')
+ const current=typeof input.password==='string'?input.password:''
+ const {rows:[row]}=await pool.query('select password from accounts where id=$1',[visitor.id])
+ if(current.length>200||!await verify(current,row.password))return send(403,'That is not your current password.')
+ attempts.delete(key)
+ if(action==='email'){
+  const email=cleanEmail(input.email)
+  if(badEmail(email))return send(400,'Enter a valid email.')
+  if(email===visitor.email)return send(400,'This is already your email.')
+  try{await pool.query('update accounts set email=$2 where id=$1',[visitor.id,email])}
+  catch(err){
+   if(err.code!=='23505')throw err
+   return send(409,'Another account already uses this email.')
+  }
+  return done()
+ }
+ const next=typeof input.newPassword==='string'?input.newPassword:''
+ if(next.length<10)return send(400,'Use a password of at least 10 characters.')
+ if(next.length>200)return send(400,'Use a password under 200 characters.')
+ if(next===current)return send(400,'Choose a password that is different from your current one.')
+ await pool.query('update accounts set password=$2,password_changed=now() where id=$1',[visitor.id,await hash(next)])
+ return done({ended:await others()})
+}
+export async function accountRequest(req,res,send,visitor,input,designs){
  if(!pool)return send(503,'Accounts are not set up. Run npm run setup, then restart STAK.')
  if(req.method!=='POST')return send(405,'POST required')
  const secure=process.env.SITE_URL?.startsWith('https:')?'; Secure':''
@@ -78,11 +131,15 @@ export async function accountRequest(req,res,send,visitor,input){
   cookie('',0)
   return send(204,'')
  }
+ if(['details','email','password','logoutOthers'].includes(action)){
+  if(!visitor.email)return send(401,'Your login has ended. Log in again to make changes.')
+  return changeAccount(input,visitor,designs,send)
+ }
  if(!['signup','login'].includes(action))return send(400,'Unknown action.')
  if(visitor.email)return send(409,'You are already logged in.')
- const email=typeof input.email==='string'?input.email.trim().toLowerCase():''
+ const email=cleanEmail(input.email)
  const password=typeof input.password==='string'?input.password:''
- if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(400,'Enter a valid email.')
+ if(badEmail(email))return send(400,'Enter a valid email.')
  if(password.length>200)return send(400,'Use a password under 200 characters.')
  let account
  if(action==='signup'){
