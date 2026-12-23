@@ -39,13 +39,14 @@ function showAccount(){
  }
  const group=(title,about,body)=>`<section class="accountGroup"><div><h2>${title}</h2><p>${about}</p></div><div>${body}</div></section>`
  heading.innerHTML=`<div class="accountPage"><h1 class="pageHeading">Your account</h1>
- ${group('Personal info','Who you are and where you are based.',line('name')+line('country')+line('city'))}
+ ${group('Personal info','Who you are and where you are based.',`<div class="accountRow" data-setting="picture"></div>`+line('name')+line('country')+line('city'))}
  ${group('Login','What you use to get into STAK.',line('email')+line('password'))}
  ${group('Designer profile','The page other people see.',`<div class="accountRow"><h3>Profile</h3><div class="settingValue"><strong class="${me?'':'unset'}">${esc(me?.name||'Not created yet')}</strong><p>Label name, story, links and commissions</p></div><button class="outline" id="accountProfile" aria-label="${me?'Edit':'Create'} designer profile">${me?'Edit':'Create'}</button></div>`)}
  ${group('Log out','Your designs and moodboards stay saved.',`<div class="accountRow"><h3>This device</h3><div class="settingValue"><p>You will need your password to come back.</p></div><button class="outline" id="logout">Log out</button></div>
  <div class="accountRow"><h3>Other devices</h3><div class="settingValue"><p>Use this if you logged in on a device you no longer have.</p></div><button class="outline" id="logoutOthers" aria-label="Log out other devices">Log out</button></div>`)}</div>`
  const row=key=>heading.querySelector(`[data-setting=${key}]`)
  function close(key,focus=true){
+  if(key==='picture')return showPicture(focus)
   const old=row(key)
   old.outerHTML=line(key)
   row(key).querySelector('[data-edit]').onclick=()=>open(key)
@@ -78,18 +79,91 @@ function showAccount(){
     showAccount()
     row(key).querySelector('[data-edit]').focus({preventScroll:true})
     toast(item.done||item.label+(item.action?' changed. Your other devices are logged out.':' saved.'))
-   }catch(err){problem.textContent=err instanceof TypeError?'Could not reach STAK. Check your connection and try again.':err.message}
+   }catch(err){problem.textContent=unreachable(err)}
    finally{button.disabled=false}
   }
+ }
+ const unreachable=err=>err instanceof TypeError?'Could not reach STAK. Check your connection and try again.':err.message
+ // The picture opens the file picker straight away, then a square to place it in.
+ function showPicture(focus){
+  const area=row('picture')
+  area.classList.remove('editing')
+  area.innerHTML=`<h3>Picture</h3><div class="settingValue pictureValue">${portrait({picture:account.picture,name:me?.name||account.name||account.email})}<p>Shown on your profile, designs and comments. JPG, PNG or WebP.</p></div>
+  <div class="pictureActs"><label class="outline">${account.picture?'Change':'Add'}<input type="file" id="pictureFile" class="srOnly" accept="image/jpeg,image/png,image/webp" aria-label="${account.picture?'Change':'Add'} profile picture"></label>${account.picture?'<button class="outline" id="pictureRemove" aria-label="Remove profile picture">Remove</button>':''}</div>`
+  const input=$('pictureFile')
+  if(focus)input.focus({preventScroll:true})
+  input.onchange=async()=>{
+   const file=input.files[0]
+   input.value=''
+   if(!file)return
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type))return toast('Choose a JPG, PNG or WebP picture.')
+   try{placePicture(await createImageBitmap(file))}
+   catch{toast('This picture could not be read. Try another one.')}
+  }
+  if($('pictureRemove'))$('pictureRemove').onclick=e=>leave(e.currentTarget,{action:'picture',photo:null},()=>{showAccount();$('pictureFile').focus({preventScroll:true});toast('Picture removed.')})
+ }
+ function placePicture(bitmap){
+  const other=heading.querySelector('.accountRow.editing')
+  if(other)close(other.dataset.setting,false)
+  const area=row('picture'),size=512
+  area.classList.add('editing')
+  area.innerHTML=`<h3>Picture</h3><form><canvas class="pictureCrop" width="${size}" height="${size}" tabindex="0" role="img" aria-label="Your picture. Drag it or use the arrow keys to move it."></canvas>
+  <p>Drag the picture to place it.</p><label>Zoom<input type="range" id="pictureZoom" min="1" max="4" step="0.01" value="1"></label>
+  <p role="alert" class="problem"></p><div class="row"><button class="primary">Save picture</button><button type="button" class="outline" data-cancel>Cancel</button></div></form>`
+  const canvas=area.querySelector('canvas'),pen=canvas.getContext('2d'),zoom=$('pictureZoom'),form=area.querySelector('form')
+  // The point of the picture that sits in the middle, from 0 to 1.
+  let x=.5,y=.5
+  const scale=()=>size/Math.min(bitmap.width,bitmap.height)*zoom.value
+  function draw(){
+   const w=bitmap.width*scale(),h=bitmap.height*scale()
+   x=Math.min(1-size/2/w,Math.max(size/2/w,x))
+   y=Math.min(1-size/2/h,Math.max(size/2/h,y))
+   pen.fillStyle='#f5f5f7'
+   pen.fillRect(0,0,size,size)
+   pen.drawImage(bitmap,size/2-x*w,size/2-y*h,w,h)
+  }
+  const move=(dx,dy)=>{x-=dx/(bitmap.width*scale());y-=dy/(bitmap.height*scale());draw()}
+  zoom.oninput=draw
+  let from
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);from=[e.clientX,e.clientY]}
+  canvas.onpointermove=e=>{
+   if(!canvas.hasPointerCapture(e.pointerId))return
+   const ratio=size/canvas.clientWidth
+   move((e.clientX-from[0])*ratio,(e.clientY-from[1])*ratio)
+   from=[e.clientX,e.clientY]
+  }
+  canvas.onkeydown=e=>{
+   const step={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key]
+   if(step){e.preventDefault();move(...step)}
+  }
+  area.querySelector('[data-cancel]').onclick=()=>close('picture')
+  form.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close('picture')}}
+  form.onsubmit=async e=>{
+   e.preventDefault()
+   const button=form.querySelector('.primary')
+   button.disabled=true
+   try{
+    await accountAction({action:'picture',photo:canvas.toDataURL('image/jpeg',.92)})
+    if(routeKey()!=='account')return
+    showAccount()
+    $('pictureFile').focus({preventScroll:true})
+    toast('Picture saved.')
+   }catch(err){form.querySelector('.problem').textContent=unreachable(err)}
+   finally{button.disabled=false}
+  }
+  draw()
+  form.querySelector('.primary').focus({preventScroll:true})
+  area.scrollIntoView({block:'nearest'})
  }
  for(const button of heading.querySelectorAll('[data-edit]'))button.onclick=()=>open(button.closest('.accountRow').dataset.setting)
  $('accountProfile').onclick=()=>editProfile()
  const leave=async(button,body,after)=>{
   button.disabled=true
   try{after(await accountAction(body))}
-  catch(err){toast(err instanceof TypeError?'Could not reach STAK. Check your connection and try again.':err.message)}
+  catch(err){toast(unreachable(err))}
   finally{button.disabled=false}
  }
  $('logout').onclick=e=>leave(e.currentTarget,{action:'logout'},()=>{location.hash='explore'})
  $('logoutOthers').onclick=e=>leave(e.currentTarget,{action:'logoutOthers'},({ended})=>toast(ended?'Logged out '+plural(ended,'other device')+'.':'You are not logged in anywhere else.'))
+ showPicture()
 }

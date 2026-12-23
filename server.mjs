@@ -1,7 +1,7 @@
 import {readTheme,saveTheme,storefronts} from './themes.mjs'
 import {market} from './market.mjs'
 import {membership,changePlan} from './premium.mjs'
-import {gallery,analytics,lookup,edit,record,taken,profiles} from './studio.mjs'
+import {gallery,analytics,lookup,edit,pictureOf,record,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
@@ -123,7 +123,7 @@ const server=http.createServer(async(req,res)=>{
         commit([{...profile,id,image:images[0],images,owner,title,category,style,collection,description,created:Date.now()},...designs.map(d=>d.owner===owner?{...d,...profile}:d)])
       }else return send(405,'Unsupported method')
     }
-    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,designs),account:{enabled:accountsEnabled,email:visitor.email||null,...visitor.details}}),'application/json')
+    send(200,JSON.stringify({...gallery(owner,designs),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,designs),account:{enabled:accountsEnabled,email:visitor.email||null,...visitor.details,picture:visitor.email?pictureOf(owner):''}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
 })
 // A large original can take longer than Node's five minutes on a slow connection. Stalled ones still close.

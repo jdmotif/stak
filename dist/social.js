@@ -69,7 +69,7 @@ function needsLogin(reason,after){
  return true
 }
 function avatar(by){
- const face=`<b class="face" aria-hidden="true">${esc([...by.name][0]||'?')}</b>`
+ const face=portrait(by)
  return by.artist?`<a href="#artist/${by.artist}" tabindex="-1" aria-hidden="true">${face}</a>`:face
 }
 function ago(at){

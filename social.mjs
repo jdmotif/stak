@@ -3,7 +3,7 @@ import './dist/catalog.js'
 import {DatabaseSync} from 'node:sqlite'
 import {mkdirSync} from 'node:fs'
 import {accountsEnabled} from './accounts.mjs'
-import {lookup,profiles,publicProfile,taken} from './studio.mjs'
+import {lookup,pictureOf,profiles,publicProfile,taken} from './studio.mjs'
 
 mkdirSync('data',{recursive:true})
 const db=new DatabaseSync('data/social.db')
@@ -33,7 +33,7 @@ function contextOf(visitor,designs){
  const by=new Map(designs.map(d=>[d.id,d]))
  const person=owner=>publicProfile(lookup(owner)||designs.find(d=>d.owner===owner),null)
  return {actor:visitor.owner,signedIn:!!visitor.owner&&(!accountsEnabled||!!visitor.email),directory:{
-  design:id=>by.get(id)||samples.get(id),person,
+  design:id=>by.get(id)||samples.get(id),person,picture:pictureOf,
   owner:artist=>(profiles.find(p=>p.artist===artist)||designs.find(d=>d.artist===artist))?.owner,
   owned:owner=>designs.filter(d=>d.owner===owner),
   taken:(owner,name)=>taken(owner,name,designs)

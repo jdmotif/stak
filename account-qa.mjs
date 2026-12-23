@@ -120,6 +120,31 @@ try{
  assert.equal(JSON.parse(open).profiles.find(x=>x.name===label).country,'Canada')
  assert(!open.includes('Reyes')&&!open.includes(email))
 
+ // A picture is placed in a square, then shows next to the name everywhere. The old file goes when it changes.
+ const pictures=async()=>JSON.parse(await (await fetch(url+'api/designs')).text()).profiles.find(x=>x.name===label).picture
+ await p.setInputFiles('#pictureFile','dist/4.webp')
+ await p.locator('#pictureZoom').fill('2')
+ await p.focus('.pictureCrop')
+ await p.keyboard.press('ArrowLeft')
+ await p.click('.accountRow.editing .primary')
+ await p.waitForSelector('.pictureValue img')
+ const firstPicture=await pictures()
+ assert.equal((await fetch(url.slice(0,-1)+firstPicture)).headers.get('content-type'),'image/webp')
+ await p.setInputFiles('#pictureFile','dist/5.webp')
+ await p.click('.accountRow.editing .primary')
+ await p.waitForSelector('.pictureValue img:not([src="'+firstPicture+'"])')
+ const secondPicture=await pictures()
+ assert.notEqual(secondPicture,firstPicture)
+ assert.equal((await fetch(url.slice(0,-1)+firstPicture)).status,404)
+ await p.goto(url+'designs/17')
+ await p.fill('.composer textarea','Nice lettering')
+ await p.click('.composer .primary')
+ await p.waitForSelector('.comment .face img[src="'+secondPicture+'"]')
+ await p.goto(url+'#account')
+ await p.click('#pictureRemove')
+ await p.waitForSelector('.pictureValue .face:not(:has(img))')
+ assert.equal(await pictures(),'')
+
  // Email and password need the current password.
  const moved='moved-'+email,changed='a new secret '+stamp
  await edit(p,'email')
@@ -134,6 +159,8 @@ try{
  assert.equal((await post({action:'email',email:moved,password},cookie)).status,400)
  assert.equal((await post({action:'password',password,newPassword:'short'},cookie)).status,400)
  assert.equal((await post({action:'details',country:'x'.repeat(51)},cookie)).status,400)
+ assert.equal((await post({action:'picture',photo:'data:image/png;base64,bm9wZQ=='},cookie)).status,400)
+ assert.equal((await post({action:'picture',photo:null})).status,401)
  assert.equal((await post({action:'details',name:'Nobody'})).status,401)
  await edit(p,'email')
  await p.fill('.accountRow [name=email]',email)
