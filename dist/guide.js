@@ -2,14 +2,14 @@ const answerKeys=['what-is-stak','shopping','commissions','discovery','publish',
 const questions=[
  ['Discovery','What is STAK?','STAK is a discovery platform for independent apparel designers. Browse streetwear collections, follow designers and find people who are open to commissions.','About STAK','/about'],
  ['Discovery','Can I buy clothing directly on STAK?','STAK does not process orders. Use Visit store on a design or profile when the designer provides a link. Check sizing, shipping and returns with the seller before buying.'],
- ['Discovery','How do I find a designer for a commission?','Open the designer directory and select Open for commissions. Filter by country or aesthetic, then check the designer’s portfolio and social profiles. Include your brief, budget and timeline when you reach out.','Browse designers','/designers'],
+ ['Discovery','How do I find a designer for a commission?','Open the designer directory and select Open for commissions. Filter by country or aesthetic, then check the designer’s portfolio and social profiles. Include your brief, budget and timeline when you reach out. Request collaboration on a design page sends your brief straight to its designer.','Browse designers','/designers'],
  ['Discovery','How do Trending and Underground Picks work?','Trending ranks work by design opens and saves over the last seven days. Underground Picks shows one design per creator, starting with pieces that have received fewer impressions.'],
- ['Designers','How do I publish my first design?','Open My studio to create a designer profile, then choose Upload. Add a title, garment type and photo. Use the design story to explain your artwork, fabric or print process. Published work is visible to other visitors.'],
- ['Designers','Which images can I upload?','Upload one JPG, PNG or WebP per design, up to 8 MB and 40 megapixels. Show the complete garment in the center of the image. STAK creates close-up views from the same photo.'],
+ ['Designers','How do I publish my first design?','Open My studio to create a designer profile, then choose Upload. Add a title, garment type and up to eight images. Use the design story to explain your artwork, fabric or print process. Published work is visible to other visitors.'],
+ ['Designers','Which images can I upload?','Upload up to eight JPG, PNG or WebP images per design, each up to 8 MB and 40 megapixels and 30 MB in total. The first image is the cover, so show the complete garment there. Add close-ups, the back or on-body photos to fill the gallery on the design’s page.'],
  ['Designers','Where can I add my store and social links?','Go to My studio and edit your profile. Add your store or portfolio and up to five HTTPS social links. They appear on your profile and individual design pages.'],
- ['Designers','Can I manage my profile on a different device?','Profile access currently depends on a cookie in the browser you used to create it. Use the same browser and device to manage your work. Clearing cookies can remove access.'],
+ ['Designers','Can I manage my profile on a different device?','Yes, with an account. Create one from My studio in the browser that holds your profile, then log in on your other device. Without an account, only the original browser can manage the profile and clearing its cookies can remove access.'],
  ['Ratings','How do I rate a design or asset?','Open the design or asset page and select one to five stars. Your rating contributes to the public average. Creators cannot rate their own work.'],
- ['Ratings','Are saved designs public?','Saved designs and followed designers stay in your browser. Clearing browser storage can erase those selections.'],
+ ['Ratings','Are saved designs public?','Only if you share them. Saved designs is always private, and a moodboard is private until you make it public. Anyone with the link can open a public board. Designs you save without logging in, and the designers you follow, stay in your browser.'],
  ['Ratings','Can I update or remove a rating?','Use the same browser to choose a different star or select Remove rating. Changing your score replaces your previous rating.'],
 
 
@@ -25,14 +25,14 @@ function guideHTML(key,preview=false){
  if(key==='about')return `<section class="guide about"><small>Independent apparel design</small><h1>About STAK</h1>
  <p>${info.about.description}</p>
  <h2>Find the person behind the print</h2><p>Each design links back to a portfolio. Browse by garment, aesthetic or country, then look for designers who are open to commissions. Store links take you to the designer’s own site.</p>
- <a class="orange row" href="${href('/designers')}">Meet the designers ↗</a>
+ <a class="primary row" href="${href('/designers')}">Meet the designers</a>
  <h2>How discovery works</h2><p>Trending weighs saves more heavily than design opens over seven days. Underground Picks gives less-seen work a turn, with one result per designer. For you uses the pieces you save and the designers you follow.</p>
  <h2>Who creates the work?</h2><p>Designers supply their own images, stories and links. The fictional sample labels and AI-generated examples illustrate how a portfolio looks. The prototype uses simulated activity and resets on refresh.</p>
- <div class="row"><a href="${href('/faq')}">Read the FAQ ↗</a><a href="${href('/contact')}">Business inquiries ↗</a></div></section>`
- return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions<span>.</span></h1>
+ <div class="row"><a href="${href('/faq')}">Read the FAQ</a><a href="${href('/contact')}">Business inquiries</a></div></section>`
+ return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions</h1>
  <div class="guideLayout"><aside><label for="ask">Search the FAQ</label><input id="ask" type="search" placeholder="Try “commissions”" autocomplete="off">
- <p id="found" role="status"></p><a href="${href('/contact')}">Business inquiries ↗</a></aside>
- <div>${[...new Set(questions.map(q=>q[0]))].map(group=>`<section class="questionGroup"><h2>${group}</h2>${questions.filter(q=>q[0]===group).map(([,q,a,label,path])=>`<details data-key="${answerKeys[questions.findIndex(item=>item[1]===q)]}"><summary>${q}</summary><p>${a}</p>${path?`<a href="${href(path)}">${label} ↗</a>`:''}<a class="permalink" href="/faq?answer=${answerKeys[questions.findIndex(item=>item[1]===q)]}" aria-label="Link to ${q}">Link to answer ↗</a></details>`).join('')}</section>`).join('')}</div></div></section>`
+ <p id="found" role="status"></p><a href="${href('/contact')}">Business inquiries</a></aside>
+ <div>${[...new Set(questions.map(q=>q[0]))].map(group=>`<section class="questionGroup"><h2>${group}</h2>${questions.filter(q=>q[0]===group).map(([,q,a,label,path])=>`<details data-key="${answerKeys[questions.findIndex(item=>item[1]===q)]}"><summary>${q}</summary><p>${a}</p>${path?`<a href="${href(path)}">${label}</a>`:''}<a class="permalink" href="/faq?answer=${answerKeys[questions.findIndex(item=>item[1]===q)]}" aria-label="Link to ${q}">Link to answer</a></details>`).join('')}</section>`).join('')}</div></div></section>`
 }
 function showGuide(key){
  document.getElementById('heading').innerHTML=guideHTML(key,prototypeMode)

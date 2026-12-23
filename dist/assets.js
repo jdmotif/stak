@@ -15,8 +15,8 @@ function assetCards(items){
 }
 function assetsHTML(){
  return `<section class="library">
- <div class="assetHero"><small>✳ Designer marketplace</small><h1>STAK <span>Assets</span></h1>
- <p>Find original files from independent designers or sell your own mockups, graphics and templates.</p><button id="sellAsset" class="orange">＋ Sell an asset</button></div>
+ <div class="assetHero"><small>Designer marketplace</small><h1>STAK <span>Assets</span></h1>
+ <p>Find original files from independent designers or sell your own mockups, graphics and templates.</p><button id="sellAsset" class="primary">＋ Sell an asset</button></div>
  <div class="marketTabs row"><button data-section="browse">Marketplace</button><button data-section="owned">My purchases</button><button data-section="selling">My listings</button></div><p id="marketNotice" role="status">Demo checkout · USD · No real charges or payouts</p><div class="assetTools row"><div class="modes row">${['All',...new Set(resources.map(x=>x.group))].map(group=>`<button data-group="${group}" aria-pressed="${group==='All'}">${group}</button>`).join('')}</div>
  <input id="assetSearch" type="search" aria-label="Search assets" placeholder="Search assets…">
  <select aria-label="File format" id="assetFormat"><option value="">All formats</option><option>SVG</option><option>PNG</option><option>JPG</option><option>PSD</option><option>AI</option><option>EPS</option><option>PDF</option><option>ZIP</option><option>WEBP</option></select><select id="priceFilter" aria-label="Price"><option value="">All prices</option><option>Free</option><option>Paid</option></select></div>

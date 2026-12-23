@@ -34,7 +34,7 @@ function saleCards(rows){
 function sellAsset(design=null){
  if(prototypeMode&&!designerView){changeView(true);showAssets()}
  if(!me){
-  modal.innerHTML='<h2>Create a designer profile</h2><p>Your label and profile will appear on your asset listings.</p><div class="row"><button id="createSeller" class="orange">Create profile</button><button class="outline" id="cancelSale">Cancel</button></div>'
+  modal.innerHTML='<h2>Create a designer profile</h2><p>Your label and profile will appear on your asset listings.</p><div class="row"><button id="createSeller" class="primary">Create profile</button><button class="outline" id="cancelSale">Cancel</button></div>'
   $('createSeller').onclick=()=>{modal.close();editProfile(()=>sellAsset())}
   $('cancelSale').onclick=()=>modal.close()
   modal.showModal()
@@ -53,7 +53,7 @@ function sellAsset(design=null){
  <label>Original file · up to 50 MB<input required name="original" type="file" accept=".png,.jpg,.jpeg,.svg,.psd,.ai,.eps,.zip,.pdf,.webp"></label>
  <p>PNG, JPG, SVG, PSD, AI, EPS, ZIP, PDF or WebP. Use a separate preview for paid work.</p>
  <label class="row consent"><input required type="checkbox" name="consent">I can distribute this file and understand that demo buyers can download it without paying. No money changes hands.</label>
- <p role="alert"></p><div class="row"><button class="orange">Publish demo listing</button><button class="outline" type="button" id="cancelSale">Cancel</button></div></form>`
+ <p role="alert"></p><div class="row"><button class="primary">Publish demo listing</button><button class="outline" type="button" id="cancelSale">Cancel</button></div></form>`
  modal.showModal()
  modal.scrollTop=0
  const fields=$('assetForm').elements
@@ -69,7 +69,7 @@ function sellAsset(design=null){
  function checkPlan(){
   const blocked=requiresPremium({cents:Number(fields.price.value)*100,group:fields.group.value,designId:fields.designId.value})&&!premiumActive()
   $('premiumGate').hidden=!blocked
-  $('assetForm').querySelector('button.orange').disabled=blocked
+  $('assetForm').querySelector('button.primary').disabled=blocked
  }
  $('assetForm').oninput=checkPlan
  $('upgradeListing').onclick=()=>openPlan(checkPlan)
@@ -77,7 +77,7 @@ function sellAsset(design=null){
  $('cancelSale').onclick=()=>modal.close()
  $('assetForm').onsubmit=async e=>{
   e.preventDefault()
-  const form=e.target,submit=form.querySelector('button.orange'),error=form.querySelector('[role=alert]')
+  const form=e.target,submit=form.querySelector('button.primary'),error=form.querySelector('[role=alert]')
   submit.disabled=true
   try{
    const data=new FormData(form)

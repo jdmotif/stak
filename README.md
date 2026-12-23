@@ -1,6 +1,50 @@
 # STAK local operation
 
-Run npm ci and npm start with Node 24. The local site listens at http://127.0.0.1:3111.
+Install Node 24 and Docker Desktop, and start Docker. Then run:
+
+    npm ci
+    npm run setup
+    npm start
+
+The local site listens at http://127.0.0.1:3111. Setup is only needed once and is safe to repeat. It creates .env, starts the accounts database in Docker and adds a test account:
+
+- Email: test@stak.example
+- Password: stak-test-1234
+
+## Accounts
+
+Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs, listings and orders stay in files under data. Signing up keeps the profile already made in that browser. Logging in to an existing account does not merge a profile or orders made while logged out.
+
+After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
+
+Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser and logout. It needs Edge, or set BROWSER to chrome.
+
+There is no password reset or email verification yet, because STAK cannot send email. The test password is public and the database password is a local default. Use a separate database with its own password for any public site.
+
+## Design
+
+The interface uses #F5F5F7, #1D1D1F and #AAAAAA, with #007AFF for accents. They are set at the top of dist/style.css, and everything else is one of them at reduced opacity. node depth-qa.mjs fails if another color appears. Pictures always show in full color.
+
+Every input type="color" opens the STAK picker in dist/color.js and dist/color.css, on the site and in Canvas. node color-qa.mjs tests it.
+
+node make-assets.mjs redraws the generated pattern files and the barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
+
+The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT license) and npm run build:stage bundles it into dist/stage.js, which loads only on the home page. dist/15.glb to dist/19.glb are full 3D models, listed in models in dist/depth.js. Other sample products are raised from their dist/cut-*.webp picture. Without WebGL the hero shows the picture. Behind the product, dist/scene-0.webp to dist/scene-4.webp give each sample label its own place (scenes in dist/discovery.js, by artist number, with the matching light color). Uploaded designs get dist/street.webp. Samples 15 to 32, the 3D models and the five scenes were generated with Runway for STAK.
+
+## Social features
+
+Design pages have likes, reposts, comments, moodboards and collaboration requests. There is no feed. Every visitor can read, and reacting needs a login. Without DATABASE_URL the browser cookie identifies the person, as in the rest of STAK.
+
+- dist/social-core.js holds every rule: who may do what, text cleaning, limits, notifications and analytics. social.mjs runs it on the server behind /api/social and keeps the rows in data/social.db (SQLite, built into Node). The prototype runs the same rules in memory with the sample people in dist/social-demo.js, which the server never loads.
+- The screens are dist/social.js (bar, reposts, notifications), dist/discussion.js, dist/boards.js and dist/requests.js, styled in dist/social.css.
+- Designers can't like or repost their own work, and each person counts once. Analytics leave out the designer's own activity and show counts only. Total saves count people, not boards.
+- The bookmark on cards saves to a private board called Saved designs. Someone who is logged out saves in their browser, and those saves move to the account at login. The browser keeps a copy under stakSavedBackup.
+- Private boards return 404 to everyone else. Public boards have a link under /boards and are not indexed by search engines.
+- A request's contact email is visible only to the designer it was sent to, and no longer after it is withdrawn or declined. Requests to sample labels are refused because nobody would read them.
+- npm run reports lists reported comments. Add remove or keep and the comment's id to act on one. This works while STAK runs.
+- Limits per person: 80 reactions and 6 comments a minute, 5 requests an hour. They reset when the server restarts. Add a limit per IP address at the reverse proxy before going public, because anyone can create several accounts.
+
+Run node social-qa.mjs (npm run test:social) for the automated checks. Back up data/social.db with the rest of data. If STAK is running, copy social.db-wal and social.db-shm along with it.
 
 ## Business inquiries
 
@@ -10,7 +54,7 @@ The contact form appends one JSON record per submission in data/inquiries.jsonl.
 
 Use the Node server behind an HTTPS reverse proxy with persistent storage for data. The old static-only hosting configuration cannot run SEO routes, uploads or contact submissions. Set SITE_URL to the final HTTPS origin and PORT to the loopback port before starting. Check /robots.txt and /sitemap.xml against the final domain. The sitemap only includes populated categories, uploaded designs and their designers alongside the home, directory and contact pages.
 
-Set up public moderation, abuse controls and a privacy and retention policy before accepting public submissions. Profile ownership currently depends on a browser cookie. Plan account recovery before onboarding designers.
+Set up public moderation, abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers. Profiles made without an account still depend on a browser cookie.
 
 Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run node prototype-qa.mjs against the running preview to verify the demo.
 

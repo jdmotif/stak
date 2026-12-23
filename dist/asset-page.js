@@ -16,11 +16,11 @@ function productHTML(item,items,escape,preview=false,confirming=false){
  <section class="listing product">
  <button class="assetArt assetZoom" data-preview="${x.file||''}" aria-label="Enlarge preview"><img fetchpriority="high" src="${image(x)}" alt="${escape(x.name)} by ${escape(creator)}"><span>${x.format}</span><b>↗ Full preview</b></button>
  <div class="summary saleDetails">
- <small>✳ ${escape(x.group)} / Digital asset</small>
+ <small>${escape(x.group)} / Digital asset</small>
  <h1>${escape(x.name)}</h1><div id="rating"></div>
  <a class="maker row" href="${profile}"><b>${escape(creator[0])}</b><div>Created by<strong>${escape(creator)} ↗</strong></div></a>
  <div class="priceLine row"><b>${price}</b>${x.owned?'Demo purchase complete':x.mine?(x.paused?'Premium paused':x.active?'Published':'Unlisted'):x.cents?'Demo checkout':'Instant download'}</div>
- ${accessible?`<a class="orange row" href="${original}" download="${x.file||'STAK-'+x.id+'.'+x.format.toLowerCase()}">↓ Download ${x.format}</a>`:`<button id="buyAsset" class="orange">${confirming?'Confirm demo purchase':'Demo checkout →'}</button>`}
+ ${accessible?`<a class="primary row" href="${original}" download="${x.file||'STAK-'+x.id+'.'+x.format.toLowerCase()}">↓ Download ${x.format}</a>`:`<button id="buyAsset" class="primary">${confirming?'Confirm demo purchase':'Demo checkout →'}</button>`}
  ${x.cents&&!accessible?'<p class="demoNote">'+(confirming?'Confirm to unlock the original in My purchases. You pay $0.':'Simulation only. No charges or payouts.')+'</p>':''}
  ${x.mine?`<button id="toggleSale" class="outline">${x.paused?'Restore Premium':x.active?'Unlist':'Relist'}</button>`:''}
  <p role="alert"></p>

@@ -34,14 +34,14 @@ async function customizeStore(){
  try{record=await themeRequest()}catch{alert('Could not load your draft. Please retry.');return}
  if(creator!==me||modal.open)return
  const initial=record.draft||record.published||themeFor(creator)
- let t=structuredClone(initial),saved=JSON.stringify(initial),scope='',group='Brand',busy=false,device=innerWidth<=640?390:innerWidth<=900?768:1024,history=[],future=[],state='Normal'
+ let t=structuredClone(initial),saved=JSON.stringify(initial),scope='',group='Brand',busy=false,device=innerWidth<=640?390:innerWidth<=900?768:1024,history=[],future=[],state='Normal',lastKey='',lastAt=0
  const groups=['Brand',...Object.keys(fieldsByGroup)]
  const opts=(values,selected)=>values.map(v=>`<option value="${esc(v)}" ${String(v)===String(selected)?'selected':''}>${esc(v)}</option>`).join('')
  modal.innerHTML=`<section class="builder">
  <div class="buildTop row"><div><small>Free · ${prototypeMode?'Prototype':'My studio'}</small><h2>Storefront</h2></div>
  <span id="saveState" role="status"></span>
  <button id="undoTheme" class="outline">Undo</button><button id="redoTheme" class="outline">Redo</button>
- <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="orange">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
+ <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="primary">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
  <div id="buildError" role="alert"></div>
  <div class="buildGrid"><aside>
  <label>Editing<select id="themeScope"><option value="">Global styles</option>${Object.entries(themeSections).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -70,6 +70,7 @@ async function customizeStore(){
  window.addEventListener('beforeunload',leave)
  guardTheme=()=>!busy&&(!dirty()||confirm('Discard unsaved storefront edits?'))
  guardTheme.url=location.href
+ window.stakColors=()=>JSON.stringify([t.global,t.sections]).match(/#[0-9a-f]{6}/gi)||[]
  modal.oncancel=e=>{if(!guardTheme())e.preventDefault()}
  const resize=()=>{
   const scale=Math.min(1,$('previewScroll').clientWidth/device)
@@ -79,16 +80,19 @@ async function customizeStore(){
  watcher.observe($('previewScroll'))
  modal.addEventListener('close',()=>{
   if(!modal.open&&modal.contains(preview))modal.replaceChildren()
-  guardTheme=null;modal.oncancel=null;watcher.disconnect();window.removeEventListener('beforeunload',leave)
+  guardTheme=null;window.stakColors=null;modal.oncancel=null;watcher.disconnect();window.removeEventListener('beforeunload',leave)
  },{once:true})
  $('exitTheme').onclick=()=>{if(guardTheme())modal.close()}
  let weightNote=''
- function mutate(fn,redraw=false){
+ // a drag on one control sends many changes; they count as one undo step
+ function mutate(fn,redraw=false,key=''){
   if(busy)return
+  const again=key&&key===lastKey&&Date.now()-lastAt<700&&history.length
+  lastKey=key;lastAt=Date.now()
   const old=structuredClone(t)
   weightNote=''
   fn()
-  if(JSON.stringify(old)!==JSON.stringify(t)){history.push(old);if(history.length>80)history.shift();future=[]}
+  if(JSON.stringify(old)!==JSON.stringify(t)){if(!again)history.push(old);if(history.length>80)history.shift();future=[]}
   error.textContent=''
   if(redraw)controls()
   paint()
@@ -133,7 +137,7 @@ async function customizeStore(){
    form.innerHTML=`<label>Tagline<input name="tagline" maxlength="95" value="${esc(t.tagline)}"></label>
    <label>Address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
    <label>Featured collection<select name="collection"><option value="">All designs</option>${opts([...new Set(works.map(d=>d.collection).filter(Boolean))],t.collection)}</select></label>
-   <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#ff672e':v.PrimaryFill}"></label>
+   <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#f5f5f7':v.PrimaryFill}"></label>
    <label>Font preset<select name="font"><option value="">Choose preset</option>${opts(Object.keys(presets),'')}</select></label>
    <label>Logo · 5 MB max${file('logo','logo')}</label>
    <label>Hero banner · 5 MB max${file('banner','banner')}</label>`
@@ -145,7 +149,7 @@ async function customizeStore(){
    if(type==='media')control=file(k,k)
    else if(type==='check')control=`<input type="checkbox" name="${k}" ${value?'checked':''}>`
    else if(type==='text')control=`<input name="${k}" maxlength="100" value="${esc(value)}">`
-   else if(type==='color'||type==='paint')control=`<div class="row"><input type="color" name="${k}" value="${value==='transparent'?'#000000':value}"><input aria-label="${label} hex" data-hex="${k}" value="${value}" maxlength="11"></div>${type==='paint'?`<button type="button" data-transparent="${k}" class="mini">Transparent</button>`:''}`
+   else if(type==='color'||type==='paint')control=`<div class="row"><input type="color" class="${value==='transparent'?'none':''}" name="${k}" value="${value==='transparent'?'#000000':value}"><input aria-label="${label} hex" data-hex="${k}" value="${value}" maxlength="11"></div>${type==='paint'?`<button type="button" data-transparent="${k}" class="mini">Transparent</button>`:''}`
    else if(typeof base==='number'&&!choice)control=`<div class="row"><input type="range" name="${k}" min="${type[0]}" max="${type[1]}" value="${value}"><input type="number" aria-label="${label} value" data-number="${k}" min="${type[0]}" max="${type[1]}" value="${value}"></div>`
    else control=`<select name="${k}">${opts(choice?fontOptions[v[k.replace('Weight','Family')]]:type,value)}</select>`
    const custom=Object.hasOwn(local,k)
@@ -182,12 +186,13 @@ async function customizeStore(){
    else if(k==='accent'){change('PrimaryFill',val);change('PrimaryBorder',val)}
    else if(k==='font'){if(val)Object.keys(typeSizes).forEach((role,i)=>{change(role+'Family',presets[val][i]);change(role+'Weight',val==='Modern'&&role!=='body'?700:400)})}
    else change(k,val)
-  },el.type==='select-one')
+  },el.type==='select-one',['color','range'].includes(el.type)?scope+k:'')
   const box=el.closest('.setting')
   if(box){
    const reset=box.querySelector('[data-clear]')
    reset.disabled=false;reset.textContent=scope?'Custom · Use global':'Custom · Reset'
    for(const input of box.querySelectorAll('input'))if(input!==el)input.value=val
+   box.querySelector('[type=color]')?.classList.remove('none')
   }
  }
  form.onchange=async e=>{
@@ -223,7 +228,7 @@ async function customizeStore(){
  }
  $('device').onchange=e=>{device=Number(e.target.value);resize()}
  $('buttonState').onchange=e=>{state=e.target.value;paint()}
- function step(from,to){if(!from.length)return;to.push(t);t=from.pop();controls();paint()}
+ function step(from,to){if(!from.length)return;lastKey='';to.push(t);t=from.pop();controls();paint()}
  $('undoTheme').onclick=()=>step(history,future)
  $('redoTheme').onclick=()=>step(future,history)
  $('resetTheme').onclick=()=>mutate(()=>{if(scope)delete t.sections[scope];else t.global={}},true)
@@ -231,7 +236,7 @@ async function customizeStore(){
  $('applyTheme').onclick=()=>{
   const keys=Object.keys(fieldsByGroup[group]),v=resolveStyle(t,scope)
   const promptBox=document.createElement('dialog')
-  promptBox.innerHTML=`<h2>Apply ${group} globally?</h2><p>Updates inherited values in ${group==='Logo'?'Hero':Object.values(themeSections).join(', ')}.</p><form method="dialog"><label class="row"><input type="checkbox">Replace existing overrides in this group</label><div class="row"><button value="apply" class="orange">Apply globally</button><button class="outline">Cancel</button></div></form>`
+  promptBox.innerHTML=`<h2>Apply ${group} globally?</h2><p>Updates inherited values in ${group==='Logo'?'Hero':Object.values(themeSections).join(', ')}.</p><form method="dialog"><label class="row"><input type="checkbox">Replace existing overrides in this group</label><div class="row"><button value="apply" class="primary">Apply globally</button><button class="outline">Cancel</button></div></form>`
   document.body.append(promptBox)
   promptBox.onclose=()=>{
    if(promptBox.returnValue==='apply')mutate(()=>{for(const k of keys){t.global[k]=v[k];if(promptBox.querySelector('input').checked)for(const obj of Object.values(t.sections))delete obj[k]}},true)

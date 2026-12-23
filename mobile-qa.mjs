@@ -25,7 +25,7 @@ try{
    assert(await page.locator('[data-key=country]').evaluate(el=>el===document.activeElement))
    await check('expanded filters')
    await page.click('#resetBrowse')
-   assert.equal(await page.locator('#grid article').count(),15)
+   assert.equal(await page.locator('#grid article').count(),28)
    await page.click('#adjust')
   }
   if(width<=960){

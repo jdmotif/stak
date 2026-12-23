@@ -2,7 +2,7 @@ const prototypeMode=new URLSearchParams(location.search).has('prototype')
 const preferences=prototypeMode?{}:localStorage
 const demoProfile={
  artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',available:true,
- bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a greyhound sketch on the back of a race ticket.',
+ bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.',
  link:'',social:'',cover:'4'
 }
 let designerView=false
@@ -26,16 +26,18 @@ function changeView(designer){
  assetSection="browse";designerView=designer
  me=designer?demoProfile:null
  for(const d of posts)d.mine=designer
+ demoSocial.refresh()
  for(const b of document.querySelectorAll('#demoBar button'))b.setAttribute('aria-pressed',String((b.id==='creator')===designer))
  $('demoHint').textContent=designer?'Customize your free storefront or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
 }
 function beginDemo(){
  const stories=['I draw gothic lettering and skeletons for washed cotton tees in Berlin.','My linework starts with a brush and blue ink in Kyoto.','I screen print thorn motifs by hand on heavyweight fleece in London.','I embroider wildflowers from the trails around Portland.']
- samples.slice(0,4).forEach((d,i)=>Object.assign(d,{bio:stories[i],available:i%2===0,score:[7,12,8,2][i],reach:[17,25,11,3][i]}))
- posts=[{...samples.splice(4,1)[0],...demoProfile,demo:false,score:10,reach:19}]
- for(const d of samples.slice(4)){
-  const {bio,available}=d.artist===demoProfile.artist?demoProfile:samples[Number(d.artist)]
-  Object.assign(d,{bio,available})
+ const popular={0:[7,17],17:[12,25],2:[8,11],3:[2,3]}
+ posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false,score:10,reach:19}]
+ for(const d of samples){
+  const {bio,available}=d.artist===demoProfile.artist?demoProfile:{bio:stories[d.artist],available:d.artist%2===0}
+  const [score=0,reach=0]=popular[d.id]||[]
+  Object.assign(d,{bio,available,score,reach})
  }
  profiles=[demoProfile]
  const bar=document.createElement('aside')
@@ -49,6 +51,7 @@ function beginDemo(){
  }
  $('visitor').onclick=()=>switchTo(false)
  $('creator').onclick=()=>switchTo(true)
+ demoSocial.begin()
  changeView(location.hash==='#studio')
 }
 function demoRequest(method,body,path){
@@ -62,9 +65,11 @@ function demoRequest(method,body,path){
   for(const d of samples)if(d.artist===demoProfile.artist)Object.assign(d,demoProfile)
  }else if(method==='DELETE'){
   posts=posts.filter(d=>d.id!==body.id)
+  demoSocial.forget(body.id)
  }else{
-  if(!/^data:image\/(png|jpeg|webp);base64,/.test(body.photo))throw Error('Choose a JPG, PNG or WebP file.')
-  posts.unshift({...body,...demoProfile,id:crypto.randomUUID(),image:body.photo,mine:true})
+  const {photos,...fields}=body
+  if(!photos.every(photo=>/^data:image\/(png|jpeg|webp);base64,/.test(photo)))throw Error('Choose a JPG, PNG or WebP file.')
+  posts.unshift({...fields,...demoProfile,id:crypto.randomUUID(),image:photos[0],images:photos,mine:true})
  }
  online=true
  slide=0

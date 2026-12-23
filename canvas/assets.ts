@@ -89,19 +89,19 @@ export async function ingest(file: File): Promise<Asset> {
   return { id, name: file.name, folder: '', mime, hash, alt: '' }
 }
 export const templates = [
-  ['Streetwear', 'BURN UNIT', 'Drop 01 / Racing division', '#ff6229', '#181715', '4', '0', '2'],
+  ['Streetwear', 'BURN UNIT', 'Drop 01 / Racing division', '#f5f5f7', '#1d1d1f', '4', '0', '2'],
   ['Graphic portfolio', 'Forma', 'Identities & printed matter', '#f1eee5', '#232323', '0', '2', '3'],
-  ['Creative agency', 'Offset', 'Strategy, concepts, campaigns', '#daff36', '#151515', '1', '4', '3'],
-  ['Brand studio', 'Sign Office', 'Independent identity practice', '#c3cbff', '#162451', '3', '0', '1'],
-  ['Photography', 'Daylight', 'A photographic index', '#151515', '#ffffff', '0', '1', '3'],
+  ['Creative agency', 'Offset', 'Strategy, concepts, campaigns', '#daff36', '#151515', '21', '4', '3'],
+  ['Brand studio', 'Sign Office', 'Independent identity practice', '#c3cbff', '#162451', '3', '0', '21'],
+  ['Photography', 'Daylight', 'A photographic index', '#151515', '#ffffff', '0', '21', '3'],
   ['Fashion', 'OBJECTS', 'Collection no. 08', '#e4ded2', '#362e2c', '2', '3', '0'],
-  ['Product launch', 'FLIGHT', 'Limited series / 01', '#151515', '#ff5e19', '4', '1', '2'],
-  ['Freelancer', 'Kai Bell', 'Freelance illustrator', '#ffb9cf', '#321943', '1', '0', '3'],
+  ['Product launch', 'FLIGHT', 'Limited series / 01', '#151515', '#ff5e19', '4', '21', '2'],
+  ['Freelancer', 'Kai Bell', 'Freelance illustrator', '#ffb9cf', '#321943', '21', '0', '3'],
   ['Digital product', 'Press kit', 'Textures for print', '#c8f5db', '#141414', '0', '3', '2'],
-  ['Art direction', 'Field Notes', 'Visual research and art direction', '#f7f5ef', '#252524', '3', '2', '1'],
-  ['Personal brand', 'Ren Ito', 'Designer and maker', '#292043', '#f4e3fe', '1', '4', '0'],
-  ['Shop', 'EDITION', 'Seasonal objects', '#e3e3e1', '#151515', '2', '4', '1'],
-  ['Editorial', 'Volume 05', 'Independent journal of graphic arts', '#efe9da', '#722319', '0', '1', '4'],
+  ['Art direction', 'Field Notes', 'Visual research and art direction', '#f7f5ef', '#252524', '3', '2', '21'],
+  ['Personal brand', 'Ren Ito', 'Designer and maker', '#292043', '#f4e3fe', '21', '4', '0'],
+  ['Shop', 'EDITION', 'Seasonal objects', '#e3e3e1', '#151515', '2', '4', '21'],
+  ['Editorial', 'Volume 05', 'Independent journal of graphic arts', '#efe9da', '#722319', '0', '21', '4'],
   ['Event', 'Split Fest', 'Live print and design festival', '#2732ec', '#ffffff', '4', '2', '3'],
 ]
 export async function starter(p: Project, index: number) {
@@ -118,7 +118,7 @@ export async function starter(p: Project, index: number) {
       (
         {
           0: 'Illustrated angel tee',
-          1: 'Dragon print shirt',
+          21: 'Koi print jersey',
           2: 'Graphic hoodie',
           3: 'Flower embroidered cap',
           4: 'Racing graphic tee',

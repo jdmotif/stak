@@ -13,6 +13,7 @@ const publicPath=key=>{
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
  if(['designers','contact','about','faq','assets'].includes(section))return '/'+section
+ if(section==='board')return '/boards/'+id
  if(section==='category')return '/apparel/'+id
  if(section==='design'||section==='artist')return (section==='artist'?'/designers/':'/designs/')+id
  return '/#'+key
@@ -22,6 +23,7 @@ function pageKey(path){
  if(part==='assets'&&id)return 'asset/'+id
  if(part==='designers'&&id)return 'artist/'+id
  if(part==='designs')return 'design/'+id
+ if(part==='boards')return 'board/'+id
  if(part==='apparel')return 'category/'+id
  return part||'explore'
 }
@@ -41,6 +43,12 @@ function metadata(key,items,people,origin,preview=false,asset){
   list=[]
   index=asset.active!==false
   subject={'@type':'CreativeWork',name:heading,creator:{'@type':'Organization',name:asset.creator||'STAK'}}
+ }else if(type==='board'&&asset){
+  heading=asset.name
+  title=heading+' — Moodboard by '+asset.by.name+' | STAK'
+  description='A moodboard of '+asset.designs.length+' independent apparel design'+(asset.designs.length===1?'':'s')+', collected on STAK by '+asset.by.name+'.'
+  list=asset.designs.map(key=>items.find(d=>d.id===key)).filter(Boolean)
+  index=false
  }else if(type==='assets'){
   heading='STAK Assets'
   title='STAK Assets | Streetwear mockups, graphics and templates'
@@ -83,7 +91,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  }else if(type!=='explore')index=false
  const path=publicPath(key),url=origin+path
  const cover=list.find(d=>d.id===d.cover)||list[0]||{image:'4.webp'}
- const image=asset?origin+(asset.file?'/'+asset.file:'/api/market?id='+asset.id+'&preview=1'):type==='assets'?origin+'/assets-hero.webp':origin+'/'+cover.image.replace(/^\//,'')
+ const image=type==='asset'&&asset?origin+(asset.file?'/'+asset.file:'/api/market?id='+asset.id+'&preview=1'):type==='assets'?origin+'/assets-hero.webp':origin+'/'+cover.image.replace(/^\//,'')
  const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage'}[type]||'CollectionPage'
  const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
  if(subject)schema.mainEntity={...subject,image,url}

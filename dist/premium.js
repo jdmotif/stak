@@ -4,10 +4,10 @@ function premiumActive(){
  return currentPlan.premium&&currentPlan.until>Date.now()
 }
 function planPanel(){
- return `<section class="planPanel"><div><small>✳ Creator plan · ${premiumActive()?'Premium':'Free'}</small>
+ return `<section class="planPanel"><div><small>Creator plan · ${premiumActive()?'Premium':'Free'}</small>
  <h2>${premiumActive()?'STAK Premium':'Sell your artwork'}</h2>
  <p>${premiumActive()?'Demo access ends '+new Date(currentPlan.until).toLocaleDateString()+'. No automatic renewal.':'Keep your portfolio free. Upgrade to sell graphic licenses from your design pages.'}</p></div>
- <button class="orange" id="planButton">${premiumActive()?'Manage plan':'Premium · '+premiumPrice+' USD / month'}</button></section>`
+ <button class="primary" id="planButton">${premiumActive()?'Manage plan':'Premium · '+premiumPrice+' USD / month'}</button></section>`
 }
 async function setDemoPlan(action){
  if(prototypeMode){
@@ -27,7 +27,7 @@ function openPlan(after=render){
  const box=document.createElement('dialog')
  box.className='membership'
  document.body.append(box)
- box.innerHTML=`<small>✳ STAK / Creator plans</small>
+ box.innerHTML=`<small>STAK / Creator plans</small>
  <h2>STAK <em>Premium</em></h2>
  <p>List your original graphics for licensing directly on your apparel designs.</p>
  <div class="tiers">
@@ -36,7 +36,7 @@ function openPlan(after=render){
  </div>
  <p>${active?'Ending Premium pauses paid graphics immediately. Previous buyers keep their downloads.':'Demo only. You pay $0 today. There is no automatic renewal. Paid graphics pause after 30 days.'}</p>
  <p role="alert"></p>
- <div class="row"><button id="confirmPlan" class="orange">${active?'End demo Premium':'Activate demo Premium'}</button><button class="outline" id="dismissPlan">${active?'Keep Premium':'Stay free'}</button></div>`
+ <div class="row"><button id="confirmPlan" class="primary">${active?'End demo Premium':'Activate demo Premium'}</button><button class="outline" id="dismissPlan">${active?'Keep Premium':'Stay free'}</button></div>`
  box.onclose=()=>box.remove()
  box.querySelector('#dismissPlan').onclick=()=>box.close()
  box.querySelector('#confirmPlan').onclick=async e=>{
@@ -58,6 +58,6 @@ async function designOffers(d){
  const offers=rows.filter(x=>x.designId===d.id&&x.artist===d.artist&&(x.active||x.owned||x.mine))
  if(!offers.length&&!d.mine)return
  root.innerHTML=`<small>Digital artwork</small>${offers.map(x=>`<a class="outline row" href="${assetHref(x)}">${esc(x.license)} · ${x.paused?'Paused':x.owned?'Download':usd(x.cents)} ↗</a>`).join('')}
- ${d.mine?`<button class="orange" id="licenseDesign">${premiumActive()?'List a design license':'Sell this graphic · Premium'}</button>`:''}`
+ ${d.mine?`<button class="primary" id="licenseDesign">${premiumActive()?'List a design license':'Sell this graphic · Premium'}</button>`:''}`
  if(d.mine)$('licenseDesign').onclick=()=>premiumActive()?sellAsset(d):openPlan(()=>sellAsset(d))
 }

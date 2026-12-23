@@ -18,11 +18,11 @@ function observeCards(){
 function identity(p,all){
  const cover=all.find(d=>d.id===p.cover)||all.find(d=>d.artist===p.artist)
  const external=(url,label)=>url?`<a class="outline" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-out="${p.artist}">${label} ↗</a>`:''
- return `<section class="identity panel">${cover?`<img src="${portraitFor(cover.id)||cover.image}" alt="${esc(cover.title)}">`:''}<div>
+ return `<section class="identity panel">${cover?`<img src="${cover.image}" alt="${esc(cover.title)}">`:''}<div>
  <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}${p.available?' · Open for commissions':''}</small>
  <h1 class="pageHeading">${esc(p.name)}</h1><p>${esc([...new Set([p.city,p.country])].filter(Boolean).join(' · '))}</p>
  <p class="bio">${esc(p.bio||'')}</p><div class="row">
- ${p.mine?'<a class="orange" href="#studio">My studio</a>':`<button class="orange" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
+ ${p.mine?'<a class="primary" href="#studio">My studio</a>':`<button class="primary" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
  ${external(p.link,'Visit store')}
  <button class="outline" id="share">Copy profile link</button></div>${socialLinks(p)}</div></section>`
 }
@@ -73,7 +73,7 @@ function editProfile(after){
  <label>Featured design<select name="cover"><option value="">Latest upload</option>${posts.filter(d=>d.mine).map(d=>`<option value="${d.id}" ${d.id===me?.cover?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>
  <label class="row"><input type="checkbox" name="available" ${me?.available?'checked':''}>Open for commissions</label>
  <p>${prototypeMode?'Your changes stay in this preview.':'These details are public. Your country also contributes to audience statistics when you visit a profile.'}</p>
- <p id="message" role="alert"></p><div class="row"><button class="orange">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
+ <p id="message" role="alert"></p><div class="row"><button class="primary">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.showModal()
  $('cancel').onclick=()=>modal.close()
  modal.querySelector('form').onsubmit=async e=>{
@@ -84,22 +84,25 @@ function editProfile(after){
   }catch(err){$('message').textContent=err.message}
  }
 }
-function showStudio(){
+function showStudio(section){
  observer.disconnect()
  $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
- <p>${prototypeMode?'You’re editing a sample label. Refresh to reset this preview.':online?'This browser manages your profile. Clearing its cookies removes your access.':'Connect to the local STAK server to use your studio.'}</p>
- <div class="row"><button class="orange" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
- ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}</div></section>
+ <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
+ <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
+ ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a><a href="/canvas.html" class="outline row">Visual page builder ↗</a></div>
  ${me?studioStorefront():''}
  ${planPanel()}
+ <section id="requests"></section>
  <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
  <div id="report">Loading activity…</div>`
  $('edit').onclick=()=>editProfile()
+ if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
  $('planButton').onclick=()=>openPlan()
  $('manageAssets').onclick=()=>{assetSection='selling'}
  $('range').onchange=e=>{period=Number(e.target.value);render()}
+ mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})
  const report=$('report')
  const activity=prototypeMode?demoReport():fetch('/api/analytics').then(r=>r.json())
  activity.then(data=>{
@@ -116,6 +119,7 @@ function showStudio(){
   const audience=new Map()
   for(const e of rows)if(e.kind==='visit')audience.set(e.country,(audience.get(e.country)||0)+e.count)
   report.innerHTML=`<div class="stats">${Object.entries(metrics).map(([k,label])=>`<div>${label}<strong>${sum(k)}</strong></div>`).join('')}</div>
+  <div id="engagement"><p role="status">Loading engagement…</p></div>
   <div class="panel"><small>Daily impressions</small>
   <div class="chart">${days.map((n,i)=>`<div title="${dates[i]} · ${n}" style="height:${100*n/peak}%"></div>`).join('')}</div>
   <div class="row split"><p>${dates[0]}</p><p>Today · UTC</p></div></div>
@@ -123,6 +127,7 @@ function showStudio(){
   ${designs.length?`<table><thead><tr><th>Design</th><th>Seen</th><th>Opens</th><th>Saves</th></tr></thead><tbody>${designs.map(d=>`<tr><td><a href="#design/${d.id}">${esc(d.title)} ↗</a></td><td>${d.views}</td><td>${d.opens}</td><td>${d.saves}</td></tr>`).join('')}</tbody></table>`:'<p>Upload a design to start tracking its reach.</p>'}</div>
   <div class="panel"><small>Profile visits by country</small>${[...audience].sort((a,b)=>b[1]-a[1]).map(([country,n])=>`<p>${esc(country||'Undisclosed')} · ${n}</p>`).join('')||'<p>No profile visits in this period.</p>'}</div>
   <p>Each action counts once per browser, item and UTC day. Your own activity is excluded. Saves and follows count actions, including those later undone.</p>`
+  mountEngagement(report.querySelector('#engagement'),period,sum('open'))
  }).catch(()=>report.textContent='Analytics unavailable. Check your server connection.')
 }
 

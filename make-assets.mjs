@@ -21,3 +21,12 @@ const dots=repeat(65,y=>repeat(83,x=>{
  return `<circle cx="${x*25+(y%2)*12}" cy="${y*25}" r="${r.toFixed(2)}"/>`
 }))
 await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1536" fill="#141414">${dots}</svg>`)).png().toFile('dist/halftone.png')
+
+// Code 39 barcode that reads STAK, for the page foot.
+const code39={'*':'nwnnwnwnn',S:'nnwnnnwwn',T:'nnnnwnwwn',A:'wnnnnwnnw',K:'wnnnnnnww'}
+let left=0,bars=''
+for(const letter of '*STAK*'){
+ ;[...code39[letter]].forEach((size,i)=>{const width=size==='w'?5:2;if(i%2===0)bars+=`<path d="M${left} 0h${width}v40h-${width}z"/>`;left+=width})
+ left+=2
+}
+svg('barcode',left-2,40,`<g fill="#f5f5f7">${bars}</g>`)

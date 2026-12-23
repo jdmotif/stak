@@ -477,9 +477,9 @@ function hook(d: Document) {
 function initFrame() {
   const d = doc()
   d.head.innerHTML = `<style id="design"></style><style>
- body{min-height:100vh}[data-empty]{min-height:52px!important;border:1px dashed #8888}*{animation-play-state:paused!important}[data-node]{cursor:pointer}[data-node]:hover{outline:2px solid #ff682d88;outline-offset:-2px}[data-node].chosen{outline:3px solid #ff682d!important;outline-offset:-3px}[contenteditable]{cursor:text}.blank{padding:18vh 5vw;text-align:center;border:2px dashed #aaa;margin:6vw;font:600 36px Arial}.blank small{font:20px Arial;color:#666}
- [data-ui]{position:absolute;z-index:2147483647;background:#ff682d;color:#181818;font:600 15px Arial;display:flex;align-items:center;border-radius:4px}[data-ui=tools] span{max-width:100px;white-space:nowrap;overflow:hidden;padding:0 6px}[data-ui] button{padding:6px;border:0;background:none}[data-ui] svg{width:16px;height:16px}[data-ui=resize]{width:14px;height:14px;border:2px solid white;cursor:nwse-resize}
- [data-drop=inside]{box-shadow:inset 0 0 0 5px #378bff!important}[data-drop=before]{border-top:5px solid #378bff!important}[data-drop=after]{border-bottom:5px solid #378bff!important}.grid:after,.rulers:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2147483645;background:repeating-linear-gradient(90deg,#ff643312 0 calc(var(--guide) - 14px),transparent calc(var(--guide) - 14px) var(--guide))}.rulers:before{background:repeating-linear-gradient(90deg,#888 0 1px,transparent 1px 10px) top left/100% 9px no-repeat,repeating-linear-gradient(0deg,#888 0 1px,transparent 1px 10px) top left/9px 100% no-repeat}
+ body{min-height:100vh}[data-empty]{min-height:52px!important;border:1px dashed #8888}*{animation-play-state:paused!important}[data-node]{cursor:pointer}[data-node]:hover{outline:1px solid #1d1d1f;outline-offset:-2px;box-shadow:inset 0 0 0 1px #f5f5f7}[data-node].chosen{outline:2px solid #1d1d1f!important;outline-offset:-4px;box-shadow:inset 0 0 0 2px #f5f5f7,inset 0 0 0 6px #f5f5f7!important}[contenteditable]{cursor:text}.blank{padding:18vh 5vw;text-align:center;border:2px dashed #aaa;margin:6vw;font:600 36px Arial}.blank small{font:20px Arial;color:#666}
+ [data-ui]{position:absolute;z-index:2147483647;background:#1d1d1f;color:#f5f5f7;font:600 15px Arial;display:flex;align-items:center;border-radius:4px}[data-ui=tools] span{max-width:100px;white-space:nowrap;overflow:hidden;padding:0 6px}[data-ui] button{color:inherit;padding:6px;border:0;background:none}[data-ui] svg{width:16px;height:16px}[data-ui=resize]{width:14px;height:14px;border:2px solid white;cursor:nwse-resize}
+ [data-drop=inside]{box-shadow:inset 0 0 0 5px #aaaaaa!important}[data-drop=before]{border-top:5px solid #aaaaaa!important}[data-drop=after]{border-bottom:5px solid #aaaaaa!important}.grid:after,.rulers:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2147483645;background:repeating-linear-gradient(90deg,#aaaaaa22 0 calc(var(--guide) - 14px),transparent calc(var(--guide) - 14px) var(--guide))}.rulers:before{background:repeating-linear-gradient(90deg,#888 0 1px,transparent 1px 10px) top left/100% 9px no-repeat,repeating-linear-gradient(0deg,#888 0 1px,transparent 1px 10px) top left/9px 100% no-repeat}
  </style>`
   hook(d)
   d.onkeyup = (ev) => {
@@ -703,6 +703,19 @@ function keys(ev: KeyboardEvent) {
       )
     } else void run(step > 0 ? 'Down' : 'Up')
   }
+}
+function gradient() {
+  const val = (id: string) => $<HTMLInputElement>(id).value,
+    t = val('gradType')
+  return (
+    t +
+    '-gradient(' +
+    (t === 'radial' ? '' : (t === 'conic' ? 'from ' : '') + val('angle') + 'deg,') +
+    val('start') +
+    ',' +
+    val('end') +
+    ')'
+  )
 }
 function setField(el: HTMLInputElement) {
   const [group, key] = el.dataset.field!.split(':'),
@@ -1117,30 +1130,24 @@ async function run(action: string) {
   if (a === 'Gradient' || a === 'TextGradient') {
     popup(
       'Gradient',
-      `<div class="stack"><select id="gradType"><option>linear</option><option>radial</option><option>conic</option></select><input id="start" type="color" value="#fc5822"><input id="end" type="color" value="#ffdd99"><input id="angle" aria-label="Angle" type="range" min="0" max="360">${btn('gradient:' + a, 'Apply')}</div>`,
+      `<div class="stack"><select id="gradType"><option>linear</option><option>radial</option><option>conic</option></select><div id="gradView"></div><div class="row"><label class="grow"><span>Start</span><input id="start" type="color" value="#007aff"></label><label class="grow"><span>End</span><input id="end" type="color" value="#f5f5f7"></label></div><label><span>Angle</span><input id="angle" type="range" min="0" max="360" value="90"></label>${btn('gradient:' + a, 'Apply')}</div>`,
     )
+    const view = () => ($('gradView').style.background = gradient())
+    $('gradType').parentElement!.oninput = view
+    view()
     return
   }
   mutate(() => {
     const s = styleOf(n)
     if (a === 'gradient') {
-      const val = (id: string) => $<HTMLInputElement>(id).value,
-        t = val('gradType')
-      s.background =
-        t +
-        '-gradient(' +
-        (t === 'radial' ? '' : (t === 'conic' ? 'from ' : '') + val('angle') + 'deg,') +
-        val('start') +
-        ',' +
-        val('end') +
-        ')'
+      s.background = gradient()
       if (key === 'TextGradient') {
         s['background-clip'] = 'text'
         s.color = 'transparent'
       }
       modal.close()
     }
-    if (a === 'Glass') Object.assign(s, { background: '#ffffff36', 'backdrop-filter': 'blur(16px)' })
+    if (a === 'Glass') Object.assign(s, { background: '#f5f5f736', 'backdrop-filter': 'blur(16px)' })
     if (a === 'Circle') s['clip-path'] = 'circle(48%)'
     if (a === 'Pattern') s.background = 'radial-gradient(currentColor 1px, transparent 1px) 0 0/14px 14px'
     if (a === 'HideHere') {
@@ -1183,8 +1190,14 @@ document.oninput = (ev) => {
       n = locate(pg.blocks, id)?.node
     if (n && !n.locked) mutate(() => (n.props[el.dataset.time!] = el.value), id + el.dataset.time, true)
   }
-  if (el.dataset.field) setField(el)
+  if (el.dataset.field) {
+    setField(el)
+    // a color has a swatch and a text box, which follow each other
+    for (const twin of el.closest('label')?.querySelectorAll<HTMLInputElement>('input[data-field]') || [])
+      if (twin !== el && (twin.type !== 'color' || /^#[a-f0-9]{6}$/i.test(el.value))) twin.value = el.value
+  }
 }
+;(window as any).stakColors = () => JSON.stringify([p.tokens, p.pages]).match(/#[0-9a-f]{6}\b/gi) || []
 document.onchange = (ev) => {
   const el = ev.target as HTMLInputElement
   if (el.dataset.time) {

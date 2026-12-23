@@ -20,7 +20,7 @@ let posts=[],slide=0,filter='All',online=false
 const following=new Set(JSON.parse(preferences.stakFollowing||'[]'))
 const saved=new Set(JSON.parse(preferences.stakSaved||'[]'))
 const modal=$('modal')
-const by=d=>`<a class="by" href="#artist/${d.artist}"><i>${esc(d.name[0].toUpperCase())}</i>${esc(d.name)}${d.verified?" ✓":""}</a>`
+const by=d=>`<a class="by" href="#artist/${d.artist}">${esc(d.name)}${d.verified?" ✓":""}</a>`
 const saveButton=(d,full=false)=>`<button class="${full?'outline':'round'} ${saved.has(d.id)?'marked':''}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}" aria-label="Save design">${bookmark}${full?(saved.has(d.id)?'Saved':'Save'):''}</button>`
 function spotlight(){
  const featured=posts.filter((d,i)=>posts.findIndex(x=>x.artist===d.artist)===i).map(d=>posts.find(x=>x.id===d.cover)||d)
@@ -29,11 +29,12 @@ function spotlight(){
   const order=d=>Math.sin(parseInt(d.artist.slice(0,8),16)+week)
   featured.sort((a,b)=>order(a)-order(b))
  }
- const lineup=prototypeMode?[...featured,...samples.slice(0,4)]:featured.length?featured:[samples[4],...samples.slice(0,4)]
+ // The hero shows products, one from each sample label. Uploaded designs come first.
+ const pieces=samples.filter(d=>models[d.id])
+ const lineup=prototypeMode?[...featured.map(d=>d.id==='4'?pieces[0]:d),...pieces.slice(1)]:featured.length?featured:pieces
  const count=lineup.length
  slide%=count
- const d=lineup[slide]
- discovery.feature(d,slide,count,featured.length&&slide===0,offset=>{
+ discovery.feature(lineup,slide,featured.length&&slide===0,offset=>{
   slide=(slide+offset+count)%count
   spotlight()
   updatePage()
@@ -44,7 +45,7 @@ function searchable(value){
    .replace(/\b(?:t[- ]?shirts?|tees?)\b/g,'tshirt').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 }
 function portfolio(d,works){
- const preview=works.filter(w=>w.id!==d.id||portraitFor(d.id)).slice(0,3)
+ const preview=works.filter(w=>w.id!==d.id).slice(0,3)
  return '<p>'+esc(d.city)+(d.available?' · Open for work':'')+'</p>'+
    '<div class="pieces">'+preview.map(w=>'<a href="#design/'+w.id+'" title="'+esc(w.title)+'"><img loading="lazy" src="'+esc(w.image)+'" alt="'+esc(w.title)+'"></a>').join('')+'</div>'
 }
@@ -74,12 +75,13 @@ function renderView(){
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
  const directory=page==='designers'
- document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===(page==='asset'?'assets':page)))
+ document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved'}[page]||page)))
+ $('boards').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
  const studio=storefront||['studio','contact','about','faq','assets','asset'].includes(page)
- for(const el of document.querySelectorAll('.tools,#refine,#grid,.search,#browseBar'))el.hidden=studio||page==='design'
+ for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
   const storeId=prototypeMode?(id===storeSettings.slug?'4':null):[...shops].find(([,theme])=>theme.slug===id)?.[0]
@@ -93,8 +95,9 @@ function renderView(){
  if(page==='contact'){observer.disconnect();$('heading').innerHTML='';return}
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='design')return listing(id,all)
- if(studio)return showStudio()
- const title=page==='following'?'Following':directory?'Designers':page==='saved'?'Saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':'Explore designs'
+ if(page==='board')return showBoard(id)
+ if(studio)return showStudio(id)
+ const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
  if(page==='category')$('heading').innerHTML='<h1 class="pageHeading">'+esc(filter)+'</h1><p class="categoryIntro">'+esc(categoryCopy[filter]||'')+'</p>'
  if(page==='designers')$('heading').innerHTML='<h1 class="pageHeading">Independent apparel designers</h1>'
@@ -125,6 +128,9 @@ function renderView(){
   return terms.every(term=>text.includes(term))
  }
  let list=all.filter(d=>(page!=='following'||following.has(d.artist))&&(page!=='saved'||saved.has(d.id))&&(page!=='artist'||d.artist===id)&&(filter==='All'||filter===d.category)&&matches(d)&&matchesSearch(d))
+ // Samples 15 and up were added last, so they lead among the samples.
+ const newer=d=>d.demo?Number(Number(d.id)>14):2
+ list.sort((a,b)=>newer(b)-newer(a))
  rank(list,all)
  const works=new Map()
  if(directory){
@@ -143,9 +149,11 @@ function renderView(){
  const key=directory?'name':'title'
  if($('sort').selectedIndex===1)list.sort((a,b)=>a[key].localeCompare(b[key]))
  if($('sort').selectedIndex===2)list.reverse()
- $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}"><a class="cover" href="#${directory?'artist/'+d.artist:'design/'+d.id}"><img loading="lazy" src="${directory&&portraitFor(d.id)||d.image}" alt="${esc(d.title)} by ${esc(d.name)}"></a>
- ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
+ $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}">${coverLink(d,'#'+(directory?'artist/'+d.artist:'design/'+d.id))}
+ ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):'<p class="kind">'+esc(d.category)+(d.style?' / '+esc(d.style):'')+'</p>'+by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
  observeCards()
+ if(page==='saved')boardShelf()
+ if(page==='artist'&&profile)profileTabs(id)
  if(prototypeMode&&$("share"))$("share").hidden=true
 
 }
@@ -154,9 +162,10 @@ function route(){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
- if(prototypeMode&&section==='studio')changeView(true)
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
  modal.close()
+ profileTab='designs'
  const restore=listingOpen&&'#'+routeKey()===previous
  if(section!=='asset'&&section!=='assets')assetFilters=null
  if(section==='design'){
@@ -192,9 +201,8 @@ $('query').oninput=$('sort').onchange=render
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-save]')
  if(button){
- const id=button.dataset.save
- if(saved.has(id))saved.delete(id);else {saved.add(id);track('save',id)}
- preferences.stakSaved=JSON.stringify([...saved]);render()
+  e.preventDefault()
+  toggleSave(button.dataset.save)
  }
  if(e.target.closest('a')?.hash==='#explore'&&location.hash==='#explore')route()
 })
@@ -202,38 +210,11 @@ async function api(method,body,path='/api/designs'){
  if(prototypeMode)return demoRequest(method,body,path)
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
- const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;online=true;slide=0;spotlight()
+ const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
 }
-$('upload').onclick=()=>{
- if(prototypeMode)changeView(true)
-
- modal.innerHTML=`<h2>Upload design</h2><p>${prototypeMode?'Demo only. Refreshing clears your changes.':online?'Your profile is managed from this browser. Profile changes apply to all your designs.':'Start the local server with npm start and open http://127.0.0.1:3111 to publish.'}</p>
- <form><label>Apparel image · JPG, PNG or WebP up to 8 MB<input type="file" accept="image/jpeg,image/png,image/webp" id="photo" required></label>
- <label>Design title<input required name="title" maxlength="60"></label>
- <label>Design story (optional)<textarea name="description" rows="3" maxlength="600" placeholder="Describe the artwork, fabric, fit or print process."></textarea></label>
- <label>Category<select name="category">${categories.slice(1).map(c=>'<option>'+c+'</option>').join('')}</select></label>
- <label>Aesthetic<select name="style">${styles.map(s=>'<option>'+s+'</option>').join('')}</select></label>
- <label>Collection or seasonal drop<input name="collection" maxlength="60" list="drops"></label><datalist id="drops">${[...new Set(posts.filter(p=>p.mine&&p.collection).map(p=>p.collection))].map(c=>'<option>'+esc(c)+'</option>').join('')}</datalist>
- <fieldset ${me?'hidden':''}><label>Designer or label<input required name="name" maxlength="42" value="${esc(me?.name||'')}"></label>
- <label>Location (optional)<input name="city" maxlength="60" value="${esc(me?.city||'')}"></label>
- <label>Portfolio or shop (optional)<input type="url" name="link" maxlength="150" placeholder="https://" value="${esc(me?.link||'')}"></label>
- </fieldset><p id="message" role="alert"></p><div class="row"><button class="orange" id="publish" ${online?'':'disabled' }>${prototypeMode?"Add to demo":"Publish design"}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
- $('cancel').onclick=()=>modal.close()
- modal.showModal()
- modal.querySelector('form').onsubmit=async e=>{
-  e.preventDefault()
-  const file=$('photo').files[0],fields=Object.fromEntries(new FormData(e.target))
-  const button=$('publish'),message=$('message')
-  button.disabled=true
-  try{
-    if(file.size>8000000)throw Error('Choose an image under 8 MB.')
-    const photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})
-    await api('POST',{...fields,photo})
-    modal.close();location.hash='artist/'+me.artist;route()
-  }catch(err){message.textContent=err.message}finally{button.disabled=false}
- }
-}
-spotlight()
+$('upload').onclick=openUpload
+// The prototype fills the hero itself, with its own first label.
+if(!prototypeMode)spotlight()
 api('GET').catch(()=>{}).finally(route)
 
 
