@@ -21,16 +21,19 @@ const siteDepth=(()=>{
   smooth=null
   if(!reduce.matches && precise.matches && window.Lenis){
    smooth=new Lenis({
-    lerp:.21,autoRaf:true,syncTouch:false,
-    prevent:el=>el.matches?.('dialog,#notices,textarea,select,[contenteditable],#primary,.modes,#filters'),
-    virtualScroll:({event})=>!event.ctrlKey&&!event.shiftKey&&!document.querySelector('dialog[open]')
+    // A lower number glides longer. At .21 the page lurched with every notch of the wheel.
+    lerp:.1,autoRaf:true,syncTouch:false,
+    // Only what really scrolls by itself. Elsewhere the browser and the glide would pull the page back and forth.
+    prevent:el=>el.matches?.('dialog,#notices,option')||el.matches?.('textarea,[contenteditable],#primary')&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY),
+    // Sideways swipes stay with the browser, for the filter rows and the picture reel.
+    virtualScroll:({event,deltaX,deltaY})=>!event.ctrlKey&&!event.shiftKey&&Math.abs(deltaX)<=Math.abs(deltaY)&&!document.querySelector('dialog[open]')
    })
   }
  }
  // Height of the bar that stays on top, so targets don't land under it
  const pad=()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0
  function go(to){
-  if(smooth){smooth.resize();smooth.scrollTo(to,{duration:.56,easing:t=>1-(1-t)**4})}
+  if(smooth){smooth.resize();smooth.scrollTo(to,{duration:.8,easing:t=>t<.5?4*t**3:1-(2-2*t)**3/2})}
   else window.scrollTo({top:typeof to==='number'?to:to.getBoundingClientRect().top+scrollY-pad(),behavior:reduce.matches?'instant':'smooth'})
  }
  function route(top){

@@ -21,7 +21,7 @@ try{
   await page.click('[aria-label="Next designer"]')
  }
  await page.click('.jump')
- await page.waitForTimeout(720)
+ await page.waitForTimeout(1000)
  const y=await page.evaluate(()=>scrollY)
  assert(y>280)
  await page.locator('#grid .cover').first().click()
@@ -57,9 +57,17 @@ try{
  await page.mouse.wheel(0,460)
  await page.waitForTimeout(85)
  const mid=await page.evaluate(()=>scrollY)
- await page.waitForTimeout(550)
+ await page.waitForTimeout(1100)
  const end=await page.evaluate(()=>scrollY)
  assert(mid>0&&mid<end&&Math.abs(end-460)<3,[mid,end].join('/'))
+ // Rolling the wheel over the filters keeps gliding one way.
+ await page.locator('#filters').hover()
+ await page.waitForTimeout(1100)
+ await page.evaluate(()=>{window.path=[];const note=()=>{path.push(scrollY);requestAnimationFrame(note)};note()})
+ for(let i=0;i<3;i++){await page.mouse.wheel(0,20);await page.waitForTimeout(100)}
+ await page.waitForTimeout(900)
+ const path=await page.evaluate(()=>window.path)
+ assert(path.at(-1)>path[0]&&path.every((at,i)=>!i||at>=path[i-1]),'the page jumped back over the filters')
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.waitForTimeout(120)
  assert(!await page.evaluate(()=>document.documentElement.classList.contains('lenis')))
