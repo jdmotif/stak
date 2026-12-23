@@ -18,8 +18,7 @@ function listing(id,all){
  <div class="listingNav row">${back}<div class="row">
  ${!prototypeMode||d.id.length<3?'<button id="copyDesign" class="outline">Copy link</button>':''}</div></div>
  <section class="listing">
- <div class="artwork">${models[id]?modelControls():''}${photoGallery(d,photos)}
- ${ownDesign(d)?'':'<div class="quickActions"><button id="quickBoard" aria-label="Choose moodboard">'+bookmark+'</button><button id="quickCollab">Request collaboration '+glyph('go')+'</button></div>'}</div>
+ <div class="artwork">${models[id]?modelControls():''}${photoGallery(d,photos)}</div>
  <div class="summary">
  <small>${icon(garments[categories.indexOf(d.category)])} ${esc(d.category)}</small>
  <h1>${esc(d.title)}</h1>
