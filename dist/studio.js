@@ -104,7 +104,7 @@ function showStudio(section){
  $('range').onchange=e=>{period=Number(e.target.value);render()}
  mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})
  const report=$('report')
- const activity=prototypeMode?demoReport():fetch('/api/analytics').then(r=>r.json())
+ const activity=prototypeMode?Promise.resolve([...demoEvents.values()]):fetch('/api/analytics').then(r=>r.json())
  activity.then(data=>{
   const dates=Array.from({length:period},(_,i)=>new Date(Date.now()-(period-i-1)*86400000).toISOString().slice(0,10))
   const rows=data.filter(e=>dates.includes(e.date))

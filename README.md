@@ -35,7 +35,7 @@ The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT
 
 Design pages have likes, reposts, comments, moodboards and collaboration requests. There is no feed. Every visitor can read, and reacting needs a login. Without DATABASE_URL the browser cookie identifies the person, as in the rest of STAK.
 
-- dist/social-core.js holds every rule: who may do what, text cleaning, limits, notifications and analytics. social.mjs runs it on the server behind /api/social and keeps the rows in data/social.db (SQLite, built into Node). The prototype runs the same rules in memory with the sample people in dist/social-demo.js, which the server never loads.
+- dist/social-core.js holds every rule: who may do what, text cleaning, limits, notifications and analytics. social.mjs runs it on the server behind /api/social and keeps the rows in data/social.db (SQLite, built into Node). The prototype runs the same rules in memory through dist/social-demo.js, which the server never loads. It starts empty: no likes, reposts, saves, comments, boards, requests, notifications or analytics until the person makes some.
 - The screens are dist/social.js (bar, reposts, notifications), dist/discussion.js, dist/boards.js and dist/requests.js, styled in dist/social.css.
 - Designers can't like or repost their own work, and each person counts once. Analytics leave out the designer's own activity and show counts only. Total saves count people, not boards.
 - The bookmark on cards saves to a private board called Saved designs. Someone who is logged out saves in their browser, and those saves move to the account at login. The browser keeps a copy under stakSavedBackup.

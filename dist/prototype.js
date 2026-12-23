@@ -11,17 +11,6 @@ function demoTrack(kind,id){
  if(designerView||!(id==='4'||posts.some(d=>d.id===id)))return
  demoEvents.set(kind+id,{kind,id,date:new Date().toISOString().slice(0,10),count:1,country:''})
 }
-function demoReport(){
- const rows=[...demoEvents.values()]
- for(let i=0;i<90;i++){
-  const date=new Date(Date.now()-86400000*i).toISOString().slice(0,10)
-  const n=65+(i*53+23)%90
-  for(const [kind,factor] of Object.entries({visit:.32,impression:1,open:.43,save:.11,follow:.05,click:.07})){
-   rows.push({date,id:'4',kind,count:Math.floor(n*factor),country:['USA','Canada','France','Japan'][i%4]})
-  }
- }
- return Promise.resolve(rows)
-}
 function changeView(designer){
  assetSection="browse";designerView=designer
  me=designer?demoProfile:null
@@ -32,12 +21,10 @@ function changeView(designer){
 }
 function beginDemo(){
  const stories=['I draw gothic lettering and skeletons for washed cotton tees in Berlin.','My linework starts with a brush and blue ink in Kyoto.','I screen print thorn motifs by hand on heavyweight fleece in London.','I embroider wildflowers from the trails around Portland.']
- const popular={0:[7,17],17:[12,25],2:[8,11],3:[2,3]}
- posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false,score:10,reach:19}]
+ posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false}]
  for(const d of samples){
   const {bio,available}=d.artist===demoProfile.artist?demoProfile:{bio:stories[d.artist],available:d.artist%2===0}
-  const [score=0,reach=0]=popular[d.id]||[]
-  Object.assign(d,{bio,available,score,reach})
+  Object.assign(d,{bio,available})
  }
  profiles=[demoProfile]
  const bar=document.createElement('aside')
