@@ -24,7 +24,7 @@ export function contact(owner,input,send){
  last.set(owner,Date.now())
  send(201,'Inquiry received.')
 }
-export function webPage(req,res,path,send,designs,profiles,actor,board){
+export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
  if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
   res.writeHead(301,{Location:path==='/index.html'?'/':'/'+path.slice(1,-1).replace(/^\/+/, '')});res.end();return true
@@ -32,7 +32,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
  if(path==='/robots.txt'){
   send(200,'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n');return true
  }
- const publicPaths=['/','/assets','/about','/faq','/contact','/designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
+ const publicPaths=['/','/assets','/about','/faq','/contact','/designers','/briefs',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
  const {assetKey,productHTML}=globalThis.assetPages
  const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
@@ -43,9 +43,9 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
   send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+urls.join('')+'</urlset>','application/xml');return true
  }
  const items=[...designs.map(d=>({...d,...profiles.find(p=>p.owner===d.owner)})),...globalThis.catalog.samples]
- if(!asset&&!board&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id||path==='/designers/'+d.artist)&&!profiles.some(p=>path==='/designers/'+p.artist))return false
+ if(!asset&&!shared&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id||path==='/designers/'+d.artist)&&!profiles.some(p=>path==='/designers/'+p.artist))return false
  const key=pageKey(path)
- const m=metadata(key,items,profiles,origin,preview,board||asset)
+ const m=metadata(key,items,profiles,origin,preview,shared||asset)
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
  const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="/designers/'+d.artist+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData

@@ -1,4 +1,4 @@
-const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ratings','saves','update-rating','business']
+const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ratings','saves','update-rating','business','briefs']
 const questions=[
  ['Discovery','What is STAK?','STAK is a discovery platform for independent apparel designers. Browse streetwear collections, follow designers and find people who are open to commissions.','About STAK','/about'],
  ['Discovery','Can I buy clothing directly on STAK?','STAK does not process orders. Use Visit store on a design or profile when the designer provides a link. Check sizing, shipping and returns with the seller before buying.'],
@@ -13,7 +13,8 @@ const questions=[
  ['Ratings','Can I update or remove a rating?','Use the same browser to choose a different star or select Remove rating. Changing your score replaces your previous rating.'],
 
 
- ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact']
+ ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact'],
+ ['Business','How do briefs work?','A brand posts what it needs, with a budget and a deadline. Designers with at least one design on STAK reply with a message, examples of their work and a contact email. Only the brand sees the replies. STAK does not handle payments, so agree on the price and pay each other directly.','See open briefs','/briefs']
 ]
 const info={
  faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and assets and partnering with STAK.'},

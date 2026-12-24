@@ -25,14 +25,14 @@ function updatePage(asset){
  document.getElementById('trail').innerHTML=crumbsHTML(meta.crumbs,esc)
  document.head.querySelectorAll('title,link[rel="canonical"],meta[name="description"],meta[name="robots"],meta[property^="og:"],meta[name^="twitter:"],script[type="application/ld+json"]').forEach(el=>el.remove())
  document.head.insertAdjacentHTML('beforeend',tags(meta,esc))
- for(const a of document.querySelectorAll('a[href^="#design/"],a[href^="#artist/"],a[href="#designers"],a[href="#explore"],a[href^="#category/"],a[href^="#board/"]')){
+ for(const a of document.querySelectorAll('a[href^="#design/"],a[href^="#artist/"],a[href="#designers"],a[href="#explore"],a[href^="#category/"],a[href^="#board/"],a[href="#briefs"],a[href^="#brief/"]')){
   a.setAttribute('href',publicPath(a.hash.slice(1)))
  }
 }
 if(!prototypeMode)document.addEventListener('click',e=>{
  const a=e.target.closest('a')
  if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||a.target||a.origin!==location.origin||a.search||a.hash)return
- if(!/^\/(?:designs\/|designers(?:\/|$)|boards\/|apparel\/|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
+ if(!/^\/(?:designs\/|designers(?:\/|$)|briefs(?:\/|$)|boards\/|apparel\/|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
  e.preventDefault()
  history.pushState(null,'',a.pathname)
  route()

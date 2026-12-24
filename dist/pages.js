@@ -12,8 +12,9 @@ const publicPath=key=>{
  const [section,id]=key.split('/')
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
- if(['designers','contact','about','faq','assets'].includes(section))return '/'+section
+ if(['designers','briefs','contact','about','faq','assets'].includes(section))return '/'+section
  if(section==='board')return '/boards/'+id
+ if(section==='brief')return '/briefs/'+id
  if(section==='category')return '/apparel/'+id
  if(section==='design'||section==='artist')return (section==='artist'?'/designers/':'/designs/')+id
  return '/#'+key
@@ -24,6 +25,7 @@ function pageKey(path){
  if(part==='designers'&&id)return 'artist/'+id
  if(part==='designs')return 'design/'+id
  if(part==='boards')return 'board/'+id
+ if(part==='briefs'&&id)return 'brief/'+id
  if(part==='apparel')return 'category/'+id
  return part||'explore'
 }
@@ -49,6 +51,17 @@ function metadata(key,items,people,origin,preview=false,asset){
   description='A moodboard of '+asset.designs.length+' independent apparel design'+(asset.designs.length===1?'':'s')+', collected on STAK by '+asset.by.name+'.'
   list=asset.designs.map(key=>items.find(d=>d.id===key)).filter(Boolean)
   index=false
+ }else if(type==='brief'&&asset){
+  heading=asset.title
+  title=heading+' — Brief by '+asset.brand+' | STAK'
+  description=asset.description
+  list=[]
+  index=false
+ }else if(type==='briefs'){
+  heading='Briefs'
+  title='Briefs from brands for apparel designers | STAK'
+  description='Brands post the apparel artwork they need, with a budget and a deadline. Independent designers reply with their portfolio.'
+  list=[]
  }else if(type==='assets'){
   heading='STAK Assets'
   title='STAK Assets | Streetwear mockups, graphics and templates'
@@ -106,6 +119,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  if(type!=='explore'&&!path.includes('#')){
   crumbs.push(['STAK','/'])
   if(type==='asset')crumbs.push(['STAK Assets','/assets'])
+  if(type==='brief')crumbs.push(['Briefs','/briefs'])
   if(type==='artist')crumbs.push(['Designers','/designers'])
   if(type==='design'&&design)crumbs.push([design.category,'/apparel/'+design.category.toLowerCase()])
   crumbs.push([{faq:'FAQ',contact:'Contact',designers:'Designers'}[type]||heading,path])

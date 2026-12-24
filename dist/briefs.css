@@ -1,0 +1,59 @@
+/* Briefs from brands: a plain list between lines, like the admin and the discussion. */
+.briefsPage,.briefPage{padding-block:clamp(28px,4vw,60px) 20px}
+.briefsTop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px 40px;flex-wrap:wrap}
+.briefsTop p{max-width:52ch;margin-top:18px;font-size:18px}
+.briefsPage .shopNav{margin-top:26px;overflow-x:auto;scrollbar-width:none}
+.briefsPage .shopNav a{padding:12px 0;font:500 12px/1.4 var(--mono);text-transform:uppercase;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.briefsPage .shopNav a:hover{color:var(--ink)}
+.briefsPage .shopNav [aria-current]{color:var(--ink);border-color:var(--blue);font-weight:700}
+#briefTools{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;margin-top:24px;color:var(--soft)}
+#briefStatus{margin-top:28px;font-size:18px}
+#briefStatus:empty{display:none}
+#moreBriefs{margin-top:20px}
+.briefList,.briefReplies ul{list-style:none;margin:24px 0 0;padding:0}
+.briefList li{border-top:1px solid var(--line)}
+.briefList li:last-child{border-bottom:1px solid var(--line)}
+.briefList li>a{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.7fr);gap:14px clamp(24px,5vw,88px);align-items:center;padding-block:24px}
+.briefList h2{margin:6px 0 8px;font-size:clamp(28px,2.6vw,42px);line-height:1}
+.briefList a:hover h2{text-decoration:underline 3px var(--blue);text-underline-offset:6px}
+.briefList .state{translate:0 -4px}
+.briefTeaser{max-width:68ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.briefList dl{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.briefPage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:28px clamp(28px,5vw,88px);align-items:start;padding-top:16px}
+#heading .briefPage .pageHeading{margin:16px 0 18px;font-size:clamp(40px,4.6vw,76px)}
+.briefBy strong{display:inline;color:var(--ink)}
+.briefPage .said{margin:26px 0 20px;font-size:18px}
+.briefPage .hiddenNote{margin-top:18px}
+.briefPage .summary dl{margin-top:0}
+.briefPage .summary p{margin-top:14px;font-size:14px}
+.briefPage .summary .briefNote{color:var(--ink);font-size:16px}
+.briefActs{display:flex;flex-wrap:wrap;gap:8px}
+.briefReplies{border-top:1px solid var(--line);margin-top:28px}
+.briefReplies h2{margin:28px 0 0}
+.briefReplies h2+p{margin-top:16px}
+.briefReplies li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:start;padding-block:22px}
+.briefReplies li:has(.briefWho){grid-template-columns:220px minmax(0,1fr) auto}
+.briefReplies li+li{border-top:1px solid var(--line)}
+.briefWho{display:flex;align-items:center;gap:14px;min-width:0}
+.briefWho p{font-size:14px}
+.briefWho strong a:hover{text-decoration:underline;text-underline-offset:4px}
+.briefWork{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.briefWork a{width:96px;height:120px;overflow:hidden;background:var(--tint)}
+.briefWork img{width:100%;height:100%;object-fit:cover}
+.sheet .briefNoteLine{margin-top:16px}
+.sheet fieldset:has(.briefPicks){margin-top:18px}
+.sheet fieldset:has(.briefPicks) legend{padding:0;font-weight:500}
+.briefPicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px;max-height:300px;overflow:auto;padding:3px}
+.briefPicks label{position:relative;margin:0;aspect-ratio:4/5;overflow:hidden;background:var(--tint);cursor:pointer}
+.briefPicks input{position:absolute;inset:0;width:100%!important;height:100%;margin:0!important;opacity:0;cursor:pointer}
+.briefPicks img{width:100%;height:100%;object-fit:cover}
+.briefPicks i{position:absolute;right:6px;bottom:6px;display:none;place-items:center;width:28px;height:28px;border-radius:4px;background:var(--blue);color:var(--white);pointer-events:none}
+.briefPicks label:has(:checked){outline:3px solid var(--blue);outline-offset:-3px}
+.briefPicks label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:0}
+.briefPicks :checked~i{display:grid}
+@media(max-width:960px){
+ .briefPage,.briefList li>a{grid-template-columns:minmax(0,1fr)}
+ .briefReplies li:is(li,:has(.briefWho)){grid-template-columns:minmax(0,1fr)}
+ .briefReplies li>:is(a,button){justify-self:start}
+}
+@media(max-width:560px){.briefList dl{gap:12px}.briefList dd{font-size:15px}}

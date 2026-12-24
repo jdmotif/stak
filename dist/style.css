@@ -450,7 +450,7 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  #primary a.active{text-decoration:none}
  #primary a.active:after{transform:skewX(-32deg)}
  #primary a:not(.active):hover:after{background:var(--steel);transform:skewX(-32deg)}
- body>header .search{position:relative;flex:0 1 clamp(150px,20vw,320px);min-width:136px;width:auto;border:0;margin-inline:16px 10px}
+ body>header .search{position:relative;flex:0 1 clamp(150px,20vw,320px);min-width:84px;width:auto;border:0;margin-inline:16px 10px}
  body>header .search svg{position:absolute;left:12px;pointer-events:none;color:var(--soft)}
  body>header .search input{height:40px;padding:0 12px 0 38px;border-radius:6px;background:var(--well);text-overflow:ellipsis;transition:background-color .18s,box-shadow .18s}
  body>header .search input:hover{background:#aaaaaa3d}
@@ -465,7 +465,7 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
 @media(min-width:961px) and (max-width:1180px){
  body>header .logo{font-size:30px;margin-right:16px}
  body>header .logo svg{width:28px;height:25px}
- #primary{gap:12px}
+ #primary{gap:10px}
  #primary a{font-size:16px}
  body>header .search{margin-inline:12px 4px}
  #upload{margin-left:6px;padding-inline:12px}

@@ -103,7 +103,7 @@ const faq=JSON.parse(await audit.locator('script[type="application/ld+json"]').t
 assert.equal(faq['@type'],'FAQPage')
 assert.equal(faq.breadcrumb.itemListElement.length,2)
 assert.deepEqual(await audit.locator('details p').allTextContents(),faq.mainEntity.map(q=>q.acceptedAnswer.text))
-assert.equal(await audit.locator('details').count(),12)
+assert.equal(await audit.locator('details').count(),13)
 await audit.goto(url+'faq?answer=images')
 assert.equal(await audit.locator('details[open]').getAttribute('data-key'),'images')
 assert.equal(await audit.locator('[rel=canonical]').getAttribute('href'),url+'faq')
