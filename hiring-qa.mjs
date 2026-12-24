@@ -80,18 +80,17 @@ try{
  await p.tap('#closeSheet')
  await p.tap('.platformActs a')
  await p.waitForURL('**/designers')
- await p.waitForSelector('.designerCard')
- // Real designers come first and samples are apart, without a status.
- assert.equal(await p.innerText('#total').then(s=>s.toLowerCase()),'3 designers · 5 samples')
- const order=await p.locator('#grid>*').evaluateAll(all=>all.map(el=>el.className==='sampleSplit'?'|':el.querySelector('.sampleMark')?'s':'r').join(''))
- assert.equal(order,'rrr|sssss')
- assert.equal(await p.locator('.designerCard:has(.sampleMark) .availability').count(),0)
- await p.tap('#available')
- assert.deepEqual((await p.locator('.designerCard h2').allInnerTexts()).map(s=>s.toLowerCase()).sort(),['ada prints','bo works'])
+ await p.waitForSelector('.talentCard')
+ // Real designers come first and samples are apart, without a status and without a request button.
+ assert.equal(await p.innerText('#findTotal').then(s=>s.toLowerCase()),'3 designers · 5 samples')
+ assert.deepEqual([await p.locator('.findResults>.findGrid .talentCard').count(),await p.locator('.findSamples .talentCard .sampleMark').count()],[3,5])
+ assert.equal(await p.locator('.talentCard:has(.sampleMark) :is(.availability,[data-collab])').count(),0)
+ await p.tap('[data-tab=available]')
+ assert.deepEqual((await p.locator('.talentCard h3').allInnerTexts()).map(s=>s.toLowerCase()).sort(),['ada prints','bo works'])
  assert.equal(await p.locator('.sampleSplit').count(),0)
- const card=p.locator('.designerCard',{hasText:/ada prints/i})
- for(const part of ['.face','.cardWho p','.availability.open','.cardSkills','.cover img'])assert(await card.locator(part).first().isVisible(),part)
- await card.locator('.outline').tap()
+ const card=p.locator('.talentCard',{hasText:/ada prints/i})
+ for(const part of ['.talentWho p','.availability.open','.talentTags','.talentMain img','[data-collab]'])assert(await card.locator(part).first().isVisible(),part)
+ await card.locator('.talentOpen').tap()
  await p.waitForSelector('#heading [data-inquire]')
  assert(await p.isVisible('.hireLine .availability.open'))
  // The copy at the bottom shows only once the first button is off screen.
@@ -102,7 +101,7 @@ try{
  assert.equal(await p.locator('.collabForm [name=design]').count(),4)
  await p.fill('[name=displayName]','Phone Brand')
  await p.fill('.collabForm [name=title]','Capsule prints')
- await p.selectOption('.collabForm [name=kind]','Collection development')
+ await p.selectOption('.collabForm [name=kind]','Full collection design')
  await p.fill('.collabForm [name=description]','Three hoodies')
  await p.locator('.collabForm [name=design]').nth(1).check()
  await p.fill('.collabForm [name=budget]','900')
@@ -148,20 +147,28 @@ try{
  await v.keyboard.press('Tab');await v.keyboard.press('Enter')
  await v.waitForSelector('.collabForm [name=brand]')
  await v.keyboard.press('Escape')
+ // The styles next to the title open the directory with that filter.
+ await v.waitForSelector('#hireStyles a')
+ const style=await v.locator('#hireStyles strong').first().textContent()
+ await v.click('#hireStyles a >> nth=0')
+ await v.waitForSelector('.findChips .chip')
+ assert.equal((await v.innerText('.findChips .chip')).trim(),style)
+ await v.goto(url)
+ await v.waitForSelector('#hero h2')
  // Searching hides the hiring section along with the banner.
  await v.fill('#query','hoodie')
  assert(!await v.isVisible('#hire'))
  // Every size: nothing runs off the page and nothing in the bar overlaps.
  for(const page of [v,d])for(const path of ['/','/designers','/designers/'+me.artist,'/designers/0','/designs/'+design]){
   await page.goto(url+path)
-  await page.waitForSelector('#hero h2:visible,.designerCard,[data-inquire],#customizeStore,.identity,.listing')
+  await page.waitForSelector('#hero h2:visible,.talentCard,[data-inquire],#customizeStore,.identity,.listing')
   for(const width of [320,375,390,430,768,961,1024,1280,1440,1920]){
    await page.setViewportSize({width,height:850})
    const bad=await page.evaluate(()=>{
     const wrong=[],seen=[...document.querySelectorAll('header .logo,#primary>a,header .search,#saved,#bell,#headerBrief,#upload,#menuToggle')].filter(el=>el.offsetWidth).map(el=>el.getBoundingClientRect())
     if(document.documentElement.scrollWidth>innerWidth)wrong.push('page')
     seen.forEach((a,i)=>{if(a.right>innerWidth)wrong.push('bar');for(const c of seen.slice(i+1))if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)wrong.push('overlap')})
-    for(const el of document.querySelectorAll('.platformActs>*,.hireCopy .primary,.designerCard>.outline'))if(el.scrollWidth>el.clientWidth+1)wrong.push(el.textContent)
+    for(const el of document.querySelectorAll('.platformActs>*,.hireCopy .primary,#hireStyles a,.talentActs>*,.findBar button'))if(el.scrollWidth>el.clientWidth+1)wrong.push(el.textContent)
     return wrong
    })
    assert.deepEqual(bad,[],path+' at '+width)

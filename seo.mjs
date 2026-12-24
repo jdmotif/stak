@@ -8,6 +8,8 @@ import './dist/assets.js'
 import './dist/join.js'
 import './dist/protect.js'
 import './dist/pages.js'
+import './dist/availability.js'
+import {directoryStats} from './directory.mjs'
 import {readFileSync,appendFileSync,readdirSync,statSync} from 'node:fs'
 import {randomUUID,createHash} from 'node:crypto'
 const {metadata,tags,publicPath,pageKey,categoryCopy}=globalThis.sitePages
@@ -38,6 +40,17 @@ export function siteVersion(){
  }
  return hash.digest('hex').slice(0,16)
 }
+// The directory without JavaScript: the same filters as in the browser, with links to every portfolio.
+function directoryHTML(query,designs,profiles){
+ const {records,read,browse,active}=globalThis.talent,state=read(query)
+ const all=records({profiles,designs:[...designs,...globalThis.catalog.samples],stats:directoryStats(designs),stateOf:globalThis.designerAvailability.availabilityOf,addressOf:artist=>addressBook.current.get(artist)||''})
+ const found=browse(all.filter(r=>!r.sample),state),samples=browse(all.filter(r=>r.sample),state)
+ const card=(r,i)=>{
+  const d=r.works[0]
+  return '<article><a class="cover" href="'+publicPath('artist/'+r.artist)+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><h2><a href="'+publicPath('artist/'+r.artist)+'">'+escape(r.name)+'</a></h2><p>'+escape([r.sample?'Sample designer':globalThis.designerAvailability.availabilityStates[r.state],r.place,...r.tags].filter(Boolean).join(' · '))+'</p></article>'
+ }
+ return (found.length||!active(state)?'':'<p>No designers match these filters. <a href="/designers">See all designers</a></p>')+[...found,...(found.length<12?samples:[])].map(card).join('')
+}
 export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
  if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
@@ -66,7 +79,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const key=person?'artist/'+artist:pageKey(path)
  const m=metadata(key,items,profiles,origin,preview,shared||asset)
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
- const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
+ const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
  let body=asset?productHTML(asset,assets,escape):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')

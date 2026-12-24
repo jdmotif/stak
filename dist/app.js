@@ -69,14 +69,14 @@ function renderView(){
  const all=[...posts,...samples],profile=profiles.find(p=>p.artist===id)||all.find(d=>d.artist===id)
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
- const directory=page==='designers'
  document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs'}[page]||page)))
  $('discoveryNote').hidden=true
  $('boards').hidden=true
+ $('shortlists').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
- const studio=storefront||['studio','account','admin','claim','briefs','brief','contact','about','faq','for-designers','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','contact','about','faq','for-designers','designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -92,6 +92,7 @@ function renderView(){
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='for-designers'){observer.disconnect();return showJoin()}
  if(page==='design')return listing(id,all)
+ if(page==='designers')return finder.show()
  if(page==='board')return showBoard(id)
  if(page==='account'){observer.disconnect();return showAccount()}
  if(page==='admin'){observer.disconnect();return showAdmin()}
@@ -99,10 +100,9 @@ function renderView(){
  if(page==='brief'){observer.disconnect();return showBrief(id)}
  if(page==='claim'){observer.disconnect();return showClaim(id)}
  if(studio)return showStudio(id)
- const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
+ const title=page==='following'?'Following':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
  if(page==='category')$('heading').innerHTML='<h1 class="pageHeading">'+esc(filter)+'</h1><p class="categoryIntro">'+esc(categoryCopy[filter]||'')+'</p>'
- if(directory)$('heading').innerHTML=directoryHeading()
  if(page==='explore'){
   const modes=document.createElement('div')
   modes.className='row modes'
@@ -115,46 +115,29 @@ function renderView(){
   }
   $('heading').append(modes)
  }
- if($('follow'))$('follow').onclick=()=>{
-  if(following.has(id))following.delete(id);else {following.add(id);track('follow',id)}
-  preferences.stakFollowing=JSON.stringify([...following])
-  render()
- }
  if($('share'))$('share').onclick=()=>shareProfile(profile,all.filter(d=>d.artist===id))
  $('filters').innerHTML=categories.map((c,i)=>`<button aria-pressed="${filter===c}" class="${filter===c?'active':''}">${icon(garments[i])}${c}</button>`).join('')
  refine(all,page,id)
  const terms=searchable(q).split(' ')
  const matchesSearch=d=>{
   if(!q)return true
-  const text=searchable([d.name,d.title,d.category,d.city,d.style,d.collection,d.country,directory?d.bio:'',d.description].join(' '))
+  const text=searchable([d.name,d.title,d.category,d.city,d.style,d.collection,d.country,d.description].join(' '))
   return terms.every(term=>text.includes(term))
  }
- let list=all.filter(d=>(page!=='following'||following.has(d.artist))&&(page!=='saved'||saved.has(d.id))&&(page!=='artist'||d.artist===id)&&(filter==='All'||filter===d.category)&&matches(d)&&matchesSearch(d))
+ const list=all.filter(d=>(page!=='following'||following.has(d.artist))&&(page!=='saved'||saved.has(d.id))&&(page!=='artist'||d.artist===id)&&(filter==='All'||filter===d.category)&&matches(d)&&matchesSearch(d))
  // Samples 15 and up were added last, so they lead among the samples.
  const newer=d=>d.demo?Number(Number(d.id)>14):2
  list.sort((a,b)=>newer(b)-newer(a))
  const ranked=curation.order(list,all)
  if(page==='explore')curation.note(ranked,all)
- const works=new Map()
- if(directory){
-  for(const d of all){
-   if(!works.has(d.artist))works.set(d.artist,[])
-   works.get(d.artist).push(d)
-  }
-  const seen=new Set()
-  list=list.filter(d=>!seen.has(d.artist)&&seen.add(d.artist))
- }
  const applied=Object.values(options).filter(Boolean).length+Number(filter!=='All'&&page!=='category')
- // Samples are not people you can hire, so they are counted apart.
- const fictional=directory?list.filter(isSample).length:0,found=list.length-fictional
- $('total').textContent=(directory?plural(found,'designer')+(fictional?' · '+plural(fictional,'sample'):''):plural(found,'design'))+(q?' matching “'+$('query').value.trim()+'”':'')
+ $('total').textContent=plural(list.length,'design')+(q?' matching “'+$('query').value.trim()+'”':'')
  $('adjust').querySelector('span').textContent='Filters'+(applied?' ('+applied+')':'')
  $('resetBrowse').hidden=!q&&!applied&&$('sort').selectedIndex===0
  $('resetBrowse').textContent=q?'Clear search & filters':'Reset'
- const key=directory?'name':'title'
- if($('sort').selectedIndex===1)list.sort((a,b)=>a[key].localeCompare(b[key]))
+ if($('sort').selectedIndex===1)list.sort((a,b)=>a.title.localeCompare(b.title))
  if($('sort').selectedIndex===2)list.reverse()
- $('grid').innerHTML=directory?directoryCards(list,works):list.map(d=>`<article data-post="${d.id}">${coverLink(d)}
+ $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}">${coverLink(d)}
  ${saveButton(d)}<strong><a href="#design/${d.id}">${esc(d.title)}</a></strong><p class="kind">${esc(d.category)}${d.style?' / '+esc(d.style):''}</p>${by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
  if(!list.length&&options.licensed){
   $('grid').innerHTML='<div class="licenseEmpty"><h3>No free artwork here yet</h3><p>Looking for custom work? Browse designers who are available and request a collaboration, or post a brief.</p><button class="outline">Show available designers</button></div>'
@@ -169,7 +152,7 @@ function renderView(){
   }
  }
  observeCards()
- if(page==='saved')boardShelf()
+ if(page==='saved'){boardShelf();designerShelf()}
  if(page==='artist'&&profile)profileTabs(id)
  if(page==='artist'&&profile&&!profile.mine)mountInquire(profile)
  if(page==='artist'&&profile&&!profile.mine&&!profile.demo)addReport($('share')?.parentElement,'profile',id,profile.name)
@@ -184,7 +167,7 @@ function rememberBrowse(){
   sort:$('sort').selectedIndex,expanded:$('adjust').getAttribute('aria-expanded'),
   collection:document.querySelector('.storefront .collectionLine select')?.value,
   tab:document.querySelector('.storefront [data-shop][aria-pressed=true]')?.dataset.shop,
-  assetSection,assetFilters,origin:listingOpen?listingOrigin:null}
+  assetSection,assetFilters,shown:finder.shown(),origin:listingOpen?listingOrigin:null}
  history.replaceState({...history.state,stakBrowse:currentViewState},'')
 }
 document.addEventListener('click',e=>{
@@ -194,7 +177,7 @@ function route(event){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey())+(section==='designers'&&location.hash.includes('?')?location.hash.slice(location.hash.indexOf('?')):''))
  // Older links and former addresses show the current one.
  else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
@@ -203,12 +186,13 @@ function route(event){
  const key=routeKey()
  const entry=event?.type==='popstate'?event.state?.stakBrowse:null
  const snapshot=entry?.key===key?entry:listingOpen&&listingOrigin?.key===key?listingOrigin:null
- const restore=!!snapshot||listingOpen&&'#'+key===previous
+ const restore=!!snapshot||listingOpen&&'#'+key===previous.split('?')[0]
  if(snapshot){
   options={...snapshot.options};filter=snapshot.filter
   $('query').value=snapshot.query
   $('sort').selectedIndex=snapshot.sort
   $('adjust').setAttribute('aria-expanded',snapshot.expanded)
+  finder.restore(snapshot.shown)
   if(section==='assets'){assetSection=snapshot.assetSection;assetFilters=snapshot.assetFilters}
  }
  if(section!=='asset'&&section!=='assets')assetFilters=null
@@ -218,7 +202,7 @@ function route(event){
    previous='#'+listingOrigin.key
    returnY=listingOrigin.y
   }else if(!listingOpen){
-   listingOrigin=currentViewState?.key===previous.slice(1)?currentViewState:null
+   listingOrigin=currentViewState?.key===previous.slice(1).split('?')[0]?currentViewState:null
    returnY=listingOrigin?.y??scrollY
   }
   listingOpen=true
@@ -231,7 +215,7 @@ function route(event){
    $('adjust').setAttribute('aria-expanded','false')
    options={};$('sort').selectedIndex=0;filter='All';$('query').value=''
   }
-  previous='#'+routeKey()
+  previous='#'+routeKey()+finder.query()
   if(section==='category')filter=categories.find(c=>c.toLowerCase()===target)||'All'
  }
  render()
@@ -276,7 +260,7 @@ async function api(method,body,path='/api/designs'){
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
  const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));for(const p of [...posts,...result.profiles])addressBook.set(p.artist,p.address)
- shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
+ directoryStats=result.directory;shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();importDesigners();online=true;slide=0;spotlight()
 }
 $('upload').onclick=()=>openUpload()
 // The prototype fills the hero itself, with its own first label.

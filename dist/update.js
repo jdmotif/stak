@@ -1,7 +1,7 @@
 // After an update, an open tab loads the new version by itself and returns to the same place.
 let editedPage=null
 document.addEventListener('input',e=>{
- if(!e.target.closest('.search,.tools'))editedPage=routeKey()
+ if(!e.target.closest('.search,.tools,.find'))editedPage=routeKey()
 })
 function occupied(){
  return modal.open||!!document.querySelector(':popover-open')||editedPage===routeKey()||!!document.activeElement?.closest('input,textarea,select')

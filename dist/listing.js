@@ -3,7 +3,7 @@ history.scrollRestoration='manual'
 function listing(id,all){
  observer.disconnect()
  const d=all.find(x=>x.id===id)
- const back=`<a id="close" class="row" href="${esc(previous)}">${icon('M19 12H5M11 6L5 12L11 18')} Back to ${({'#studio':'studio','#saved':'saved designs','#following':'following','#studio/requests':'studio'})[previous]||(previous.startsWith('#board/')&&'moodboard')||'gallery'}</a>`
+ const back=`<a id="close" class="row" href="${esc(previous)}">${icon('M19 12H5M11 6L5 12L11 18')} Back to ${({'#studio':'studio','#saved':'saved designs','#following':'following','#studio/requests':'studio'})[previous]||(previous.startsWith('#designers')&&'designers')||(previous.startsWith('#board/')&&'moodboard')||'gallery'}</a>`
  if(!d){
   $('heading').innerHTML=back+'<h2>Design unavailable</h2>'
   return

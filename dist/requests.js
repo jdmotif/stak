@@ -15,10 +15,13 @@ function openCollab(to,d=null){
  const works=d?[]:storeWorks(to).slice(0,40),state=workState(to)
  const who=`<div class="row to">${avatar({name:to.name,picture:to.picture,artist:null})}<div><p>To <b>${esc(to.name)}</b></p>${hireStatus(to)}</div></div>`
  const piece=d?`<div class="row sheetDesign large"><img src="${esc(coverImage(d).src)}" alt="${esc(d.title)}"><div><small>Referenced design</small><strong>${esc(d.title)}</strong>${who}</div></div>`:who
+ // What this designer says they offer comes first.
+ const offered=(profiles.find(p=>p.artist===to.artist)||to).services||[],option=k=>`<option>${esc(k)}</option>`,rest=socialTools.collabKinds.filter(k=>!offered.includes(k))
+ const kinds=offered.length?`<optgroup label="Offered by ${esc(to.name)}">${offered.map(option).join('')}</optgroup><optgroup label="Something else">${rest.map(option).join('')}</optgroup>`:rest.map(option).join('')
  const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset())
  openSheet('Request collaboration',piece+sampleNote(to)+(state==='closed'?`<p class="sampleNote">${esc(to.name)} is not taking on work right now. You can still send your project, but the answer may take a while.</p>`:'')+`<form class="collabForm">${nameField()}
  <label>Project title<input name="title" required maxlength="100" autocomplete="off"></label>
- <label>Type of collaboration<select name="kind" required><option value="">Choose a type</option>${socialTools.collabKinds.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
+ <label>Service required<select name="kind" required><option value="">Choose a service</option>${kinds}</select></label>
  <label>Project description<textarea name="description" rows="4" maxlength="3000" required placeholder="The pieces you have in mind, quantities, references and how you would use the artwork."></textarea></label>
  ${works.length?`<fieldset><legend>Referenced design (optional)</legend><div class="briefPicks">
  <label class="noPick"><input type="radio" name="design" value="" checked><span>None</span><i>${glyph('check')}</i></label>${works.map(w=>`<label><input type="radio" name="design" value="${w.id}"><img loading="lazy" src="${esc(coverImage(w).src)}" alt="${esc(w.title)}"><i>${glyph('check')}</i></label>`).join('')}</div></fieldset>`:''}
@@ -57,7 +60,7 @@ async function mountRequests(){
  function card(r){
   const incoming=requestSide==='incoming',name=r.who.artist?`<a href="#artist/${r.who.artist}">${esc(r.who.name)}</a>`:esc(r.who.name)
   return `<li class="request" data-request="${r.id}"><div class="requestTop">${avatar(r.who)}<div><p>${incoming?'From':'To'} ${name} · ${when(r.at)}</p><h3>${esc(r.title)}</h3></div><span class="status ${r.status}">${r.status}</span></div>
-  <dl><div><dt>Type</dt><dd>${esc(r.kind)}</dd></div><div><dt>Design</dt><dd>${designById(r.design)?`<a href="#design/${r.design}">${esc(r.designTitle)}</a>`:esc(r.designTitle||'None in particular')}</dd></div>
+  <dl><div><dt>Service</dt><dd>${esc(r.kind)}</dd></div><div><dt>Design</dt><dd>${designById(r.design)?`<a href="#design/${r.design}">${esc(r.designTitle)}</a>`:esc(r.designTitle||'None in particular')}</dd></div>
   <div><dt>Budget</dt><dd>${r.budget?dollars.format(r.budget):'Not given'}</dd></div><div><dt>Deadline</dt><dd>${r.deadline?calendarDay(r.deadline):'Open'}</dd></div></dl>
   <p class="said">${esc(r.description)}</p>
   ${incoming&&r.email?`<p class="contact">Contact <a href="mailto:${esc(encodeURIComponent(r.email).replace('%40','@'))}">${esc(r.email)}</a></p>`:''}

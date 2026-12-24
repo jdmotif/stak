@@ -1,7 +1,10 @@
 /* Hiring: availability, the sample note, the home page section, the directory and the request button on phones. */
 .availability,.sampleMark{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:600}
-.availability:before{content:'';flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--blue);background:var(--blue)}
-.availability.limited:before{background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+/* Green, orange and gray are for this dot only. The shape differs too, for people who don't see the colors. */
+.availability{--dot:#1fa855}
+.availability.limited{--dot:#f08c00}
+.availability:before{content:'';flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--dot);background:var(--dot)}
+.availability.limited:before{background:linear-gradient(90deg,var(--dot) 50%,transparent 50%)}
 .availability.closed:before{border-color:var(--steel);background:none}
 .sampleMark:before{content:'';flex:none;width:14px;height:10px;background:repeating-linear-gradient(115deg,currentColor 0 2px,transparent 2px 5px)}
 .sampleTag{font-style:normal;margin-left:6px;opacity:.8}
@@ -56,9 +59,20 @@
 
 /* Home: two ways to hire. One wide spread, cut on a slant, instead of two boxes. */
 .hire{margin:0 calc(-1*var(--edge));overflow:hidden}
-.hireTop{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px 6%;align-items:end;padding:clamp(56px,7vw,124px) var(--edge) clamp(32px,4vw,64px)}
+.hireTop{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 6%;align-items:center;padding:clamp(56px,7vw,124px) var(--edge) clamp(32px,4vw,64px)}
 .hireTop h2{margin:0;font-size:clamp(44px,7.2vw,136px);line-height:.86}
-.hireTop p{font-size:clamp(17px,1.35vw,22px);max-width:36ch;padding:16px 0 4px;border-top:5px solid var(--blue)}
+.hireTop p{font-size:clamp(17px,1.35vw,22px);padding:16px 0 18px;border-top:5px solid var(--blue)}
+#hireStyles{list-style:none;margin:0;padding:0}
+#hireStyles a{display:flex;align-items:center;gap:16px;min-height:clamp(58px,4.2vw,76px);border-top:1px solid var(--line);transition:padding .3s var(--ease)}
+#hireStyles li:last-child a{border-bottom:1px solid var(--line)}
+#hireStyles strong{font:400 clamp(26px,2.1vw,38px)/1 var(--display);text-transform:uppercase}
+#hireStyles span{display:flex;gap:6px;margin-left:auto}
+#hireStyles img{width:clamp(44px,3.4vw,60px);aspect-ratio:1;object-fit:cover;transition:scale .3s var(--ease)}
+#hireStyles img.cut{object-fit:contain}
+#hireStyles svg{flex:none;width:22px;transition:color .2s}
+#hireStyles a:hover{padding-left:12px}
+#hireStyles a:hover svg{color:var(--blue)}
+#hireStyles a:hover img{scale:1.1}
 .hirePaths{--cut:clamp(40px,7vw,130px);display:grid;grid-template-columns:1.16fr 1fr;background:var(--white)}
 .hirePath{--x:0;--y:0;position:relative;isolation:isolate;min-height:clamp(560px,50vw,860px);display:flex;align-items:flex-end;overflow:hidden}
 .hireFind{--bg:var(--coal);--ink:var(--white);--soft:#f5f5f7d1;--line:#f5f5f738;--fill:var(--white);--onFill:var(--coal);color:var(--ink);background:radial-gradient(ellipse 55% 55% at 58% 38%,#aaaaaa80,transparent),var(--coal);clip-path:polygon(0 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);z-index:1}
@@ -95,37 +109,7 @@
  .hireCopy .primary{width:100%}
 }
 
-/* Directory */
-.directoryIntro{max-width:56ch;margin-top:18px;font-size:17px}
-.directoryActs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-#available[aria-pressed=true] .availability{color:inherit}
-body[data-page=designers] #grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(44px,4.4vw,76px) clamp(16px,2vw,36px)}
-.designerCard{display:flex;flex-direction:column;min-width:0}
-.cardWork{display:grid;grid-template-columns:2.06fr 1fr;gap:6px}
-.cardWork.single{grid-template-columns:1fr}
-.cardWork .cover{aspect-ratio:3/4}
-.cardWork.single .cover{aspect-ratio:1.12}
-.pieces{display:grid;grid-auto-rows:minmax(0,1fr);gap:6px;min-height:0}
-.pieces .cover{aspect-ratio:auto;height:100%;--notch:8px}
-.pieces .cover img{position:absolute;inset:0}
-.cardWho{display:flex;align-items:center;gap:14px;margin-top:18px}
-.cardWho .face{width:52px;height:52px;font-size:27px;background:var(--coal);color:var(--white)}
-.cardWho>div{min-width:0}
-.cardWho h2{margin:0;font-size:clamp(28px,2.4vw,40px);line-height:.95}
-.cardWho h2 a:hover{text-decoration:underline 3px var(--blue);text-underline-offset:5px}
-.cardWho p{font-size:15px;margin-top:4px}
-.cardStatus{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:500 12px/1.5 var(--mono);text-transform:uppercase}
-.cardSkills{margin:8px 0 16px;font-size:15px}
-.designerCard>.outline{margin-top:auto;width:100%;justify-content:space-between;border-color:var(--ink)}
-.designerCard>.outline:hover{background:var(--coal);color:var(--white)}
-.sampleSplit{grid-column:1/-1;display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:8px 40px;padding-top:18px;border-top:1px solid var(--line)}
-.sampleSplit h2,.directoryEmpty h2{margin:0}
-.sampleSplit p{max-width:46ch}
-.directoryEmpty{grid-column:1/-1}
-.directoryEmpty p{max-width:52ch;margin:12px 0 18px;font-size:17px}
 .labelPick .hireLine{margin-top:4px;font-size:11px}
-@media(max-width:1180px){body[data-page=designers] #grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){body[data-page=designers] #grid{grid-template-columns:minmax(0,1fr)}}
 
 /* Studio */
 .workStatus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:16px 5%;align-items:center;margin:10px 0;padding:clamp(20px,2.6vw,40px);background:var(--tint);clip-path:var(--chamfer)}

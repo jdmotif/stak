@@ -66,8 +66,10 @@ function demoRequest(method,body,path){
  if(method==='GET')beginDemo()
  else if(!designerView)throw Error('Switch to Designer first.')
  else if(path==='/api/profile'&&method==='PATCH'){
-  demoProfile.availability=body.availability
-  posts=posts.map(d=>({...d,availability:body.availability}))
+  const {next,problem}='availability' in body?{next:{availability:body.availability}}:talent.settings(body,demoProfile,id=>storeWorks(demoProfile).some(d=>d.id===id))
+  if(problem)throw Error(problem)
+  Object.assign(demoProfile,next)
+  posts=posts.map(d=>({...d,...next}))
  }else if(path==='/api/profile'){
   if(body.link&&new URL(body.link).protocol!=='https:')throw Error('Use HTTPS links.')
   const address=body.address===undefined?'':cleanAddress(body.address),problem=address&&address!==addressBook.current.get('4')&&(addressProblem(address)||addressBook.owners.has(address)&&addressBook.find(address)!=='4'&&'The address /'+address+' is taken. Choose another one.')

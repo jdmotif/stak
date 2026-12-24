@@ -129,7 +129,7 @@ async function adminUser(body,live,id){
  const facts=[['Email',p.email],['Full name',p.fullName],['Based in',[p.city,p.country].filter(Boolean).join(', ')],[waiting?'Added':'Joined',dayOf(p.joined)]]
  body.innerHTML=`<a class="adminBack row" href="#admin/users">${icon('M19 12H5M11 6L5 12L11 18')} All users</a>
  <div class="userTop">${portrait(p)}<div><h2>${esc(p.name)}</h2>${statusTag(p)}</div>
- <div class="rowActs">${p.artist&&p.status!=='suspended'?`<a class="outline" href="/designers/${p.artist}">View profile</a>`:''}${waiting?'<button class="outline" id="designerEdit">Edit details</button>':''}${p.admin?'':`<button class="outline" id="suspend">${p.status==='suspended'?'Reactivate':'Suspend'}</button>`}</div></div>
+ <div class="rowActs">${p.artist&&p.status!=='suspended'?`<a class="outline" href="/designers/${p.artist}">View profile</a>`:''}${waiting?'<button class="outline" id="designerEdit">Edit details</button>':''}${p.artist&&p.designs&&p.status!=='suspended'?`<button class="outline" id="watch" aria-pressed="${p.watch}">${p.watch?'Remove from':'Add to'} Designers to Watch</button>`:''}${p.admin?'':`<button class="outline" id="suspend">${p.status==='suspended'?'Reactivate':'Suspend'}</button>`}</div></div>
  <dl>${facts.filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
  ${p.status==='suspended'?'<p class="adminIntro">Suspended. This person can’t log in or post, and their work is out of sight. Reactivate brings everything back.</p>':''}
  ${waiting?`<section class="handover"><div><h2>Private link</h2><p>Send this link to ${esc(p.name)} when the page looks right. They choose their own password and take over the page. The link works once${p.expires>Date.now()?', until '+dayOf(p.expires):''}, and a new link turns off the old one.</p>
@@ -145,6 +145,11 @@ async function adminUser(body,live,id){
   catch(err){toast(err.message)}
   finally{button.disabled=false}
  }
+ if($('watch'))$('watch').onclick=e=>run(e.currentTarget,async()=>{
+  await adminAct('designerWatch',{id,on:!p.watch})
+  toast(p.watch?'Removed from Designers to Watch.':'Picked for Designers to Watch. It shows once this page has three designs and a bio.')
+  await again()
+ })
  if($('suspend'))$('suspend').onclick=e=>{
   const on=p.status!=='suspended'
   if(on&&!confirm('Suspend '+p.name+'? They can’t log in, and their profile, designs and comments go out of sight until you reactivate them.'))return

@@ -5,10 +5,12 @@ import './dist/catalog.js'
 import './dist/address.js'
 import './dist/networks.js'
 import './dist/availability.js'
+import './dist/talent.js'
 
 const {plainAddress,cleanAddress,addressProblem,sampleAddresses,addressLength}=globalThis.addresses
 const {socialKeys,readSocial}=globalThis.networks
 const {availabilityStates,availabilityOf,takesWork}=globalThis.designerAvailability
+const {settings,settingKeys}=globalThis.talent
 
 const file='data/studio.json'
 const verified=new Set(existsSync('data/verified.json')?JSON.parse(readFileSync('data/verified.json')):[])
@@ -17,6 +19,8 @@ const {profiles,events}=state
 state.pictures??={}
 // Each profile's addresses, newest first. Earlier ones stay theirs, so links they already shared keep working.
 state.addresses??={}
+// Designers an admin picked for Designers to watch.
+state.watch??=[]
 export {profiles}
 // Pictures belong to the person, so someone without a designer profile can have one next to their comments.
 export const pictureOf=owner=>state.pictures[owner]?'/'+state.pictures[owner]:''
@@ -66,6 +70,9 @@ export function edit(owner,input,designs){
     if(problem)return problem
     profile[key]=url
   }
+  const {next,problem:wrong}=settings(input,old,id=>designs.some(d=>d.owner===owner&&d.id===id))
+  if(wrong)return wrong
+  Object.assign(profile,next,{joined:lookup(owner)?lookup(owner).joined:Date.now(),updated:Date.now()})
   const address=input.address===undefined?'':cleanAddress(input.address)
   if(input.address!==undefined&&address!==state.addresses[profile.artist]?.[0]){
     const problem=addressProblem(address)||(addressTaken(address,profile.artist)?'The address /'+address+' is taken. Choose another one.':'')
@@ -91,6 +98,7 @@ export function setPicture(owner,image){
 export function removeProfile(owner){
   setPicture(owner,null)
   delete state.addresses[lookup(owner)?.artist]
+  state.watch=state.watch.filter(id=>id!==lookup(owner)?.artist)
   profiles.splice(0,profiles.length,...profiles.filter(p=>p.owner!==owner))
   persist()
 }
@@ -100,12 +108,35 @@ export function place(owner,changes,designs){
   if(!old||!('city' in changes||'country' in changes))return
   return edit(owner,{...old,...changes},designs)
 }
-// The quick switch in My studio. Everything else on the profile stays as it is.
-export function setAvailability(owner,availability,designs){
+// The availability switch and the directory card in My studio. Everything else on the profile stays as it is.
+export function adjust(owner,input,designs){
   const old=lookup(owner)||designs.find(d=>d.owner===owner)
   if(!old)return 'Create your designer profile first'
-  if(!Object.hasOwn(availabilityStates,availability))return 'Choose your availability from the list'
-  return edit(owner,{...old,availability},designs)
+  const changes=Object.fromEntries(['availability',...settingKeys].filter(key=>input[key]!==undefined).map(key=>[key,input[key]]))
+  if(!Object.keys(changes).length||'availability' in changes&&!Object.hasOwn(availabilityStates,changes.availability))return 'Choose your availability from the list'
+  return edit(owner,{...old,...changes},designs)
+}
+export const watched=artist=>state.watch.includes(artist)
+export function setWatched(artist,on){
+  state.watch=state.watch.filter(id=>id!==artist)
+  if(on)state.watch.push(artist)
+  persist()
+}
+// What the directory orders by. Each visitor counts once a day per designer, with the strongest thing they did,
+// so opening every design of one designer weighs as much as opening one.
+export function attention(days=14){
+  const since=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10),worth={open:1,visit:1,click:2,save:3,follow:3}
+  const people=new Map(),seen=new Map()
+  for(const e of events){
+    if(e.date<since)continue
+    if(e.kind==='impression')seen.set(e.artist,(seen.get(e.artist)||0)+1)
+    else if(worth[e.kind]){
+      if(!people.has(e.artist))people.set(e.artist,new Map())
+      const strongest=people.get(e.artist)
+      strongest.set(e.viewer,Math.max(strongest.get(e.viewer)||0,worth[e.kind]))
+    }
+  }
+  return {trend:new Map([...people].map(([artist,by])=>[artist,[...by.values()].reduce((sum,n)=>sum+n,0)])),seen}
 }
 export function record(owner,input,designs){
   const {kind,id}=input
@@ -122,8 +153,9 @@ export function record(owner,input,designs){
 }
 export function publicProfile(p,owner){
   if(!p)return null
+  const card=Object.fromEntries(settingKeys.map(k=>[k,p[k]]))
   const {owner:key,artist,name,city,link,bio,country,social,social2,social3,social4,social5,cover}=p,availability=availabilityOf(p)
-  return {picture:pictureOf(key),verified:verified.has(artist),artist,address:addressOf(artist,name),name,city,link,bio,country,social,social2,social3,social4,social5,availability,available:takesWork(availability),cover,mine:key===owner}
+  return {...card,picture:pictureOf(key),verified:verified.has(artist),artist,address:addressOf(artist,name),name,city,link,bio,country,social,social2,social3,social4,social5,availability,available:takesWork(availability),cover,mine:key===owner}
 }
 export function gallery(owner,designs){
   const week=new Date(Date.now()-6*86400000).toISOString().slice(0,10)

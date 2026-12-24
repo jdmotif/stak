@@ -37,8 +37,9 @@ function mountAvailability(){
   buttons.forEach(b=>{b.disabled=true})
   try{
    await api('PATCH',{availability:state},'/api/profile')
+   mountStudioCard()
    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-   note.textContent={open:'People looking to hire see that you are available.',limited:'People see that your time is limited. You still show up under Available for work.',closed:'You no longer show up under Available for work. Your portfolio stays public.'}[state]
+   note.textContent={open:'People looking to hire see that you are available.',limited:'People see that your time is limited. You still show up under Available Now in the directory.',closed:'You no longer show up under Available Now. Your portfolio stays public.'}[state]
   }catch(err){note.textContent=err.message}
   finally{buttons.forEach(b=>{b.disabled=false});if(button.isConnected)button.focus({preventScroll:true})}
  }
@@ -46,17 +47,29 @@ function mountAvailability(){
 
 // Two ways to hire, between the banner and the feed. The sheet shows what a brief asks for and holds no example,
 // because STAK doesn't show made-up projects.
+// The styles with the most designers, each with a few of their designs. A row opens the directory with that filter.
+function hireStyles(){
+ const T=globalThis.talent,all=finder.all(),used=new Set()
+ const styles=(T.options(all,T.blank()).style||[]).filter(s=>s.name!=='Other').sort((a,b)=>b.count-a.count).slice(0,4)
+ $('hireStyles').innerHTML=styles.map(({name,value})=>{
+  const works=all.filter(r=>r.style.includes(name)).flatMap(r=>r.works).filter(d=>(d.style==='Minimal'?'Minimalist':d.style)===name&&!used.has(d.id)).slice(0,3)
+  works.forEach(d=>used.add(d.id))
+  return `<li><a href="${prototypeMode?'#designers':'/designers'}?style=${value}"><strong>${esc(name)}</strong><span aria-hidden="true">${works.map(d=>talentPicture(d,360,'')).join('')}</span>${glyph('go')}</a></li>`
+ }).join('')
+}
 function hireSection(show){
  const root=$('hire')
  root.hidden=!show
- if(!show||root.firstElementChild)return
- root.innerHTML=`<div class="hireTop"><h2 id="hireTitle">Find the right designer for your brand.</h2><p>From individual graphics to complete collections, connect directly with independent apparel designers.</p></div>
+ if(!show)return
+ if(root.firstElementChild)return hireStyles()
+ root.innerHTML=`<div class="hireTop"><h2 id="hireTitle">Find the right designer for your brand.</h2><div><p>From individual graphics to complete collections, connect directly with independent apparel designers.</p><ul id="hireStyles" aria-label="Browse designers by style"></ul></div></div>
  <div class="hirePaths">
   <div class="hirePath hireFind"><div class="hireArt" aria-hidden="true"><img loading="lazy" src="/cut-22.webp" alt=""><img loading="lazy" src="/cut-19.webp" alt=""><img loading="lazy" src="/cut-17.webp" alt=""></div>
    <div class="hireCopy"><h3>Browse Designers</h3><p>Discover designers by aesthetic, specialty, location and availability.</p><a class="primary" href="#designers">Explore Designers ${glyph('go')}</a></div></div>
   <div class="hirePath hirePost"><div class="hireArt" aria-hidden="true"><div class="hireSheet"><b>Project brief</b>${['What you need','Type of work','Budget in USD','Deadline'].map(name=>`<span>${name}</span>`).join('')}</div><img loading="lazy" src="/cut-16.webp" alt=""></div>
    <div class="hireCopy"><h3>Post a Project</h3><p>Describe your project, specify your budget and deadline, and receive responses from interested designers.</p><button class="primary" data-brief>Post a Brief ${glyph('go')}</button></div></div>
  </div>`
+ hireStyles()
  // The pictures shift a little with the pointer, each at its own depth.
  const calm=matchMedia('(prefers-reduced-motion: reduce)'),precise=matchMedia('(hover:hover) and (pointer:fine)')
  for(const path of root.querySelectorAll('.hirePath')){
@@ -92,31 +105,3 @@ function mountInquire(p){
  watch.observe(button)
 }
 
-// Designer directory
-function directoryHeading(){
- return `<h1 class="pageHeading">Independent apparel designers</h1><p class="directoryIntro">Find a designer for your next graphic or collection. Open a portfolio and request a collaboration, or post a brief and let designers come to you.</p>
- <div class="directoryActs"><button class="outline" id="available" aria-pressed="${!!options.available}"><span class="availability open">Available for work</span></button></div>`
-}
-// What someone does, from the designs they published: the looks and the garments they show most.
-function specialties(works){
- const most=(key,n)=>{
-  const count=new Map()
-  for(const d of works)if(d[key]&&d[key]!=='Other')count.set(d[key],(count.get(d[key])||0)+1)
-  return [...count].sort((a,b)=>b[1]-a[1]).slice(0,n).map(([name])=>name)
- }
- return [most('style',3).join(', '),most('category',3).join(', ')].filter(Boolean)
-}
-function designerCard(d,works){
- const page='#artist/'+d.artist,rest=works.filter(w=>w.id!==d.id).slice(0,2)
- return `<article class="designerCard" data-post="${d.id}"><div class="cardWork ${rest.length?'':'single'}">${coverLink(d,page)}${rest.length?`<div class="pieces">${rest.map(w=>coverLink(w)).join('')}</div>`:''}</div>
- <div class="cardWho">${portrait(d)}<div><h2><a href="${page}">${esc(d.name)}</a></h2>${d.city||d.country?`<p>${esc([d.city,d.city?.includes(d.country)?'':d.country].filter(Boolean).join(', '))}</p>`:''}</div></div>
- <p class="cardStatus">${hireStatus(d)||'<span>Availability not shared</span>'}</p>
- <p class="cardSkills">${specialties(works).map(esc).join('<br>')}</p>
- <a class="outline" href="${page}" aria-label="View portfolio of ${esc(d.name)}">View portfolio ${glyph('go')}</a></article>`
-}
-// Real designers first. The samples follow under their own heading.
-function directoryCards(list,works){
- const real=list.filter(d=>!isSample(d)),samples=list.filter(isSample),cards=group=>group.map(d=>designerCard(d,works.get(d.artist))).join('')
- return (real.length?cards(real):`<div class="directoryEmpty"><h2>${options.available?'No designers are available right now':Object.values(options).some(Boolean)||filter!=='All'||$('query').value.trim()?'No designers match':'The first designers are still to come'}</h2><p>Post a brief with your budget and deadline. Every designer who joins can read it and reply with their work.</p><button class="primary" data-brief>Post a brief</button></div>`)+
-  (samples.length?`<div class="sampleSplit"><h2>Sample designers</h2><p>These labels are fictional. They show what a portfolio can look like and can’t be hired.</p></div>${cards(samples)}`:'')
-}

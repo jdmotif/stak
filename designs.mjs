@@ -22,9 +22,20 @@ function commit(next){
 }
 const copiesOf=image=>readdirSync(markedDir).filter(f=>f.startsWith(image.slice(0,-5)))
 const drawing=new Map()
+// Smaller copies for cards. They come from what visitors may see, so a watermark is on them too.
+export const pictureWidths=[360,720]
+async function smallFile(design,image,width){
+ const full=await pictureFile(design,image)
+ const file=image.slice(0,-5)+'-'+width+'-'+createHash('sha256').update(full).digest('hex').slice(0,16)+'.webp'
+ if(existsSync(markedDir+file))return readFileSync(markedDir+file)
+ const small=await sharp(full).resize({width,withoutEnlargement:true}).webp({quality:82}).toBuffer()
+ if(existsSync('data/'+image))writeFileSync(markedDir+file,small)
+ return small
+}
 // What visitors get for a picture. The original is never changed, so the watermark can come off again.
 // If the marked copy can't be made this throws, and the original stays private.
-export async function pictureFile(design,image){
+export async function pictureFile(design,image,width=0){
+ if(pictureWidths.includes(width))return smallFile(design,image,width)
  if(!design.watermark)return readFileSync('data/'+image)
  const name=lookup(design.owner)?.name||design.name
  const {watermarkSVG}=globalThis.protection

@@ -37,14 +37,15 @@ try{
    await page.tap('#menuToggle')
    await page.tap('#primary a[href="#designers"]')
    await page.waitForURL('**#designers')
-   await page.waitForSelector('.pieces a')
+   await page.waitForSelector('.talentCard')
    await check('designer portfolios')
    if(width===390){
-    await page.click('.pieces a')
+    await page.click('.talentPeek')
+    await page.click('.peekWorks a')
     await page.waitForSelector('#close')
     assert(!await page.isVisible('#browseBar'))
     await page.click('#close')
-    await page.waitForSelector('.pieces a')
+    await page.waitForSelector('.talentCard')
    }
    assert(!await page.isVisible('#primary'))
   }

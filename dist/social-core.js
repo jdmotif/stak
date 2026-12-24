@@ -1,6 +1,7 @@
 // Rules for likes, reposts, comments, moodboards, collaboration requests, briefs and notifications.
 // social.mjs runs them on the server and keeps the rows in SQLite. The prototype runs them in memory.
-const collabKinds=['Custom apparel graphic','Existing design licensing','Brand collaboration','Collection development','Freelance opportunity','Other']
+// A request asks for one of the services designers offer in the directory, or for something wider.
+const collabKinds=[...globalThis.talent.services,'Brand collaboration','Freelance opportunity','Other']
 const briefKinds=['Graphic for a garment','Full collection','Logo or lettering','Pattern or all-over print','Embroidery or patch','Something else']
 const reportReasons=['Spam or advertising','Harassment or hate','Stolen artwork','Something else']
 const socialLimits={react:[80,60000],comment:[6,60000],board:[80,60000],report:[10,3600000],collab:[5,3600000],brief:[5,3600000],briefReply:[20,3600000]}
@@ -112,6 +113,11 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
    likes:all('commentLike',c.id).size,liked:all('commentLike',c.id).has(context.actor)}
  }
  const repliesTo=(design,id)=>visible(design).filter(c=>c.parent===id).sort((a,b)=>a.at-b.at)
+ // A designer someone can follow or save: a real profile that is not suspended, or a sample label.
+ const designerThere=(directory,artist)=>typeof artist==='string'&&(!!directory.sample?.(artist)||!!directory.person(directory.owner(artist)))
+ const listsOf=owner=>[...all('talent').values()].filter(l=>l.owner===owner)
+ const listShape=(l,directory)=>({id:l.id,name:l.name,quick:!!l.quick,designers:[...all('talentItem',l.id)].filter(([artist])=>designerThere(directory,artist)).sort((a,b)=>b[1].at-a[1].at).map(([artist])=>artist)})
+ const followedBy=(owner,directory)=>[...tables.follow||[]].filter(([artist,people])=>people.has(owner)&&designerThere(directory,artist)).map(([artist])=>artist)
  // Saves of a design, one per person however many boards they put it on.
  function savesOf(ids){
   const first=new Map(ids.map(id=>[id,new Map()]))
@@ -155,9 +161,10 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
 
  const views={
   me({actor,signedIn,directory}){
-   if(!signedIn)return {signedIn:false,name:null,boards:[],unread:0}
+   if(!signedIn)return {signedIn:false,name:null,boards:[],lists:[],following:[],unread:0}
    return {signedIn:true,name:directory.person(actor)?.name||all('name').get(actor)?.name||null,
     boards:boardsOf(actor).sort((a,b)=>Number(!!b.quick)-Number(!!a.quick)||b.at-a.at).map(b=>boardShape(b,directory)),
+    lists:listsOf(actor).sort((a,b)=>Number(!!b.quick)-Number(!!a.quick)||b.at-a.at).map(l=>listShape(l,directory)),following:followedBy(actor,directory),
     unread:[...all('notice',actor).values()].filter(n=>!n.read).length}
   },
   design({actor,directory},{id}){
@@ -285,6 +292,32 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
   if(boardsOf(actor).some(b=>b.id!==own&&b.name.toLowerCase()===name.toLowerCase()))refuse(409,'You already have a board with this name.')
   return name
  }
+ // Shortlists of designers work like moodboards, but only their owner ever sees them.
+ function ownList({actor},id){
+  if(id==='quick')return listsOf(actor).find(l=>l.quick)||{fresh:true,id:crypto.randomUUID(),owner:actor,name:'Saved designers',quick:true,at:now()}
+  const l=all('talent').get(id)
+  if(!l||l.owner!==actor)refuse(404,'This shortlist is no longer available.')
+  return l
+ }
+ function listName({actor},value,own){
+  const name=cleanText(value,60,'a shortlist name')
+  if(listsOf(actor).some(l=>l.id!==own&&l.name.toLowerCase()===name.toLowerCase()))refuse(409,'You already have a shortlist with this name.')
+  return name
+ }
+ function enlist({fresh,...list},{actor,directory},artist){
+  if(!designerThere(directory,artist))refuse(404,'This designer is no longer available.')
+  if(directory.owner(artist)===actor)refuse(403,'This is your own profile.')
+  const have=all('talentItem',list.id)
+  if(have.has(artist))return
+  if(have.size>=300)refuse(409,'This shortlist is full. Start another one.')
+  if(fresh)put('talent','',list.id,list)
+  put('talentItem',list.id,artist,{at:now()})
+ }
+ // Follows and saved designers that someone made in this browser before logging in.
+ function bringDesigners(context,artists,add){
+  if(!Array.isArray(artists)||artists.length>2000)refuse(400,'Nothing to import.')
+  for(const artist of new Set(artists))if(designerThere(context.directory,artist)&&context.directory.owner(artist)!==context.actor)add(artist)
+ }
  function place(board,context,design){
   if(!context.directory.design(design))refuse(404,'This design is no longer available.')
   if(all('item',board.id).has(design))return
@@ -384,6 +417,59 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
    spend('board',context.actor)
    if(on)place(board,context,design)
    else drop('item',board.id,design)
+   return ()=>views.me(context)
+  },
+  follow(context,{artist,on}){
+   const {actor,directory}=context
+   if(!designerThere(directory,artist))refuse(404,'This designer is no longer available.')
+   if(directory.owner(artist)===actor)refuse(403,'You can’t follow yourself.')
+   if(typeof on!=='boolean')refuse(400,'Unknown choice.')
+   spend('react',actor)
+   if(on&&!all('follow',artist).has(actor))put('follow',artist,actor,{at:now()})
+   else if(!on)drop('follow',artist,actor)
+   return ()=>views.me(context)
+  },
+  listCreate(context,input){
+   spend('board',context.actor)
+   if(listsOf(context.actor).length>=100)refuse(409,'You have 100 shortlists. Delete one to add another.')
+   const list={id:crypto.randomUUID(),owner:context.actor,name:listName(context,input.name),at:now()}
+   put('talent','',list.id,list)
+   if(input.artist!==undefined)enlist(list,context,input.artist)
+   return ()=>({id:list.id,...views.me(context)})
+  },
+  listEdit(context,input){
+   const list=ownList(context,input.list)
+   if(list.quick)refuse(400,'Saved designers keeps its name. Make a new shortlist instead.')
+   spend('board',context.actor)
+   put('talent','',list.id,{...list,name:listName(context,input.name,list.id)})
+   return ()=>views.me(context)
+  },
+  listDelete(context,input){
+   const list=ownList(context,input.list)
+   if(list.quick)refuse(400,'Saved designers can’t be deleted.')
+   for(const artist of all('talentItem',list.id).keys())drop('talentItem',list.id,artist)
+   drop('talent','',list.id)
+   return ()=>views.me(context)
+  },
+  listSave(context,{list:id,artist,on}){
+   const list=ownList(context,id)
+   if(typeof on!=='boolean')refuse(400,'Unknown choice.')
+   spend('board',context.actor)
+   if(on)enlist(list,context,artist)
+   else drop('talentItem',list.id,artist)
+   return ()=>views.me(context)
+  },
+  importDesigners(context,{saved=[],following=[]}){
+   const list=ownList(context,'quick'),have=new Set(all('talentItem',list.id).keys())
+   let first=!!list.fresh,n=0
+   const {fresh,...row}=list
+   bringDesigners(context,saved,artist=>{
+    if(have.has(artist)||have.size>=300)return
+    if(first){put('talent','',row.id,row);first=false}
+    have.add(artist)
+    put('talentItem',row.id,artist,{at:now()+n++})
+   })
+   bringDesigners(context,following,artist=>{if(!all('follow',artist).has(context.actor))put('follow',artist,context.actor,{at:now()})})
    return ()=>views.me(context)
   },
   // Designs saved in a browser before this person logged in.
@@ -510,6 +596,15 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
   // Every comment with its author, for the admin area.
   comments(){
    return [...tables.comment||[]].flatMap(([design,list])=>[...list.values()].filter(c=>!c.gone).map(c=>({id:c.id,design,owner:c.owner,name:all('name').get(c.owner)?.name||'',body:c.body,at:c.at}))).sort((a,b)=>b.at-a.at)
+  },
+  // Followers and saves per designer. Each person counts once, and suspended people don't count.
+  talentCounts(){
+   const people=new Map(),count=pairs=>new Map([...pairs].map(([artist,who])=>[artist,who.size]))
+   for(const l of all('talent').values())if(!blocked(l.owner))for(const artist of all('talentItem',l.id).keys()){
+    if(!people.has(artist))people.set(artist,new Set())
+    people.get(artist).add(l.owner)
+   }
+   return {saves:count(people),followers:count([...tables.follow||[]].map(([artist,by])=>[artist,new Set([...by.keys()].filter(who=>!blocked(who)))]))}
   },
   // Every brief with its author, for the admin area.
   briefs:()=>[...all('brief').values()].sort((a,b)=>b.at-a.at),

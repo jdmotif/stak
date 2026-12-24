@@ -16,6 +16,7 @@ const joinRows=[
  ['Your own portfolio page','Choose the cover, layout and colors. Link your shop and up to five social profiles.'],
  ['Room for every design','Up to eight images each, plus the story behind the artwork, fabric or print.'],
  ['Briefs from brands','Brands post what they need, with a budget and a deadline, and you reply to the ones you like once you have a design up.',['See the briefs','/briefs']],
+ ['A card in the designer directory','Choose your specialties, services and up to four designs. Brands search and filter by them.',['See the directory','/designers']],
  ['A turn for new names','Underground Picks shows one design per designer, starting with the least seen.'],
  ['Your work stays yours','Every design is labeled all rights reserved, you can add a watermark, and STAK never uses uploads to train AI.',['Read our AI promise','/faq?answer=ai-training','faq']],
  ['A link worth sharing','Your page gets a short address with your name in it, and a ready-made picture for Instagram Stories.'],

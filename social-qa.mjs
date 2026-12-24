@@ -1,4 +1,5 @@
 // Likes, reposts, comments, moodboards, requests, notifications and analytics. Needs Edge, or set BROWSER to chrome.
+import './dist/talent.js'
 import './dist/social-core.js'
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
@@ -7,7 +8,7 @@ import {mkdirSync,mkdtempSync,cpSync} from 'node:fs'
 import {spawn,execFileSync} from 'node:child_process'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','moderate.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','moderate.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3193/',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3193'}
 const start=()=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const ready=async()=>{for(let i=0;i<50;i++)try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))};throw Error('Server did not start')}
@@ -142,7 +143,7 @@ try{
  assert.deepEqual((await cy.ok('import',{designs:['4','17','4','bad']})).boards[0].designs.sort(),['17','4'])
 
  // Collaboration requests
- const ask={design,title:'Team hoodies',kind:'Custom apparel graphic',description:'Forty pieces',budget:'1500',deadline:new Date(Date.now()+9e8).toISOString().slice(0,10),email:'cy@example.com'}
+ const ask={design,title:'Team hoodies',kind:'Custom graphic design',description:'Forty pieces',budget:'1500',deadline:new Date(Date.now()+9e8).toISOString().slice(0,10),email:'cy@example.com'}
  await ada.no(403,'collab',ask)
  await cy.no(409,'collab',{...ask,design:'4'})
  for(const bad of [{title:''},{kind:'Party'},{description:''},{budget:'-4'},{budget:'1e5'},{deadline:'2020-01-01'},{deadline:'2027-02-31'},{email:'nope'}])await cy.no(400,'collab',{...ask,...bad})
@@ -254,7 +255,7 @@ try{
  await stranger.waitForSelector('h1:text-is("Renamed board")')
  assert.equal(await stranger.locator('[data-unpin],#editBoard').count(),0)
  await p.click('[data-unpin]')
- await p.waitForSelector('.boardNote')
+ await p.waitForSelector('.boardNote:visible')
  await p.click('#deleteBoard')
  await p.waitForSelector('.boardNote:has-text("No moodboards yet")')
  await stranger.reload()

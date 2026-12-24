@@ -74,7 +74,7 @@ function storeMarkup(p,works,t,preview=false){
  return `<section class="storefront storeCanvas" data-layout="${t.layout||'Showcase'}">
  <div class="identity brandIdentity">${storefrontHero(p,works,t)}</div>
  <section data-region="profile"><div class="shopBar row"><div class="shopBio"><p>${esc(p.bio||'')}</p><p class="hireLine">${hireStatus(p,false)}</p>${own||preview?'':sampleNote(p)}</div>
- <div class="row">${own?'<button id="customizeStore" class="primary">Edit portfolio</button><a class="outline row" href="#studio">My Studio</a>':`${inquireButton(p,preview)}<button ${preview?'':'id="shopFollow"'} class="outline">+ Follow</button>`}
+ <div class="row">${own?'<button id="customizeStore" class="primary">Edit portfolio</button><a class="outline row" href="#studio">My Studio</a>':`${inquireButton(p,preview)}${preview?'<button class="outline">+ Follow</button>':followButton(p,'outline','shopFollow')}`}
  ${p.link?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
  <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Share ↗</button>'}</div></section>
  <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>
@@ -95,16 +95,6 @@ function showStorefront(p,all){
  if(!own&&!p.demo)addReport(share.parentElement,'profile',p.artist,p.name)
  if(!own)mountInquire(p)
  if(own)$('customizeStore').onclick=customizeStore
- else{
-  const follow=$('shopFollow')
-  function sync(){follow.textContent=following.has(p.artist)?'Following':'+ Follow';follow.setAttribute('aria-pressed',String(following.has(p.artist)))}
-  sync()
-  follow.onclick=()=>{
-   if(following.has(p.artist))following.delete(p.artist)
-   else{following.add(p.artist);track('follow',p.artist)}
-   preferences.stakFollowing=JSON.stringify([...following]);sync()
-  }
- }
  const grid=root.querySelector('[data-region=designs]'),line=root.querySelector('.collectionLine')
  const select=line.querySelector('select'),choices=root.querySelector('.storeChoices')
  choices.onclick=e=>{

@@ -16,7 +16,7 @@ inquiry.onsubmit=async e=>{
  finally{submit.disabled=false}
 }
 function routeKey(){
- return location.hash.slice(1)||pageKey(location.pathname)
+ return location.hash.slice(1).split('?')[0]||pageKey(location.pathname)
 }
 function updatePage(asset){
  if(prototypeMode)return
