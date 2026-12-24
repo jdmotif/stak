@@ -35,7 +35,7 @@ export async function saveTheme(req,send,actor,person,input){
  if(input.action==='media'){
   const found=/^data:image\/(png|jpeg|webp);base64,/.exec(input.data)
   if(!found)return send(400,'Use PNG, JPG or WebP.')
-  if(s.media.length>=quota.storeImages)return send(409,'Your storefront holds '+quota.storeImages+' uploaded images, the most it can. Contact us to clear old ones.')
+  if(s.media.length>=quota.storeImages)return send(409,'Your portfolio holds '+quota.storeImages+' uploaded images, the most it can. Contact us to clear old ones.')
   if(!roomFor())return send(507,'STAK is out of space right now. Please try again later.')
   if(!spend('storeImages',actor))return send(429,'You uploaded many images this hour. Try again later.')
   const bytes=Buffer.from(input.data.slice(found[0].length),'base64')
@@ -54,7 +54,7 @@ export async function saveTheme(req,send,actor,person,input){
  if(!['draft','publish'].includes(input.action)||!globalThis.shopSchema.validateTheme(input.theme,id=>s.media.includes(id)))return send(400,'Invalid settings. Check the address and uploaded files.')
  const next={...s,draft:input.theme,revision:s.revision+1}
  if(input.action==='publish'){
-  if(Object.entries(state).some(([key,x])=>key!==actor&&x.published?.slug===input.theme.slug))return send(409,'This storefront address is taken.')
+  if(Object.entries(state).some(([key,x])=>key!==actor&&x.published?.slug===input.theme.slug))return send(409,'This portfolio address is taken.')
   next.previous=s.published
   next.published=input.theme
  }

@@ -4,9 +4,11 @@ import {hidden,suspended} from './moderation.mjs'
 import './dist/catalog.js'
 import './dist/address.js'
 import './dist/networks.js'
+import './dist/availability.js'
 
 const {plainAddress,cleanAddress,addressProblem,sampleAddresses,addressLength}=globalThis.addresses
 const {socialKeys,readSocial}=globalThis.networks
+const {availabilityStates,availabilityOf,takesWork}=globalThis.designerAvailability
 
 const file='data/studio.json'
 const verified=new Set(existsSync('data/verified.json')?JSON.parse(readFileSync('data/verified.json')):[])
@@ -45,7 +47,10 @@ export function taken(owner,name,designs){
 }
 export function edit(owner,input,designs){
   const old=lookup(owner)||designs.find(d=>d.owner===owner)
-  const profile={owner,artist:old?.artist||randomUUID(),available:!!input.available}
+  if(input.availability&&!Object.hasOwn(availabilityStates,input.availability))return 'Choose your availability from the list'
+  const availability=input.availability??availabilityOf(input)
+  // "available" stays for profiles and tools from before the three states.
+  const profile={owner,artist:old?.artist||randomUUID(),availability,available:takesWork(availability)}
   for(const [key,max] of Object.entries({name:42,city:60,country:50,bio:450,social:150,social2:150,social3:150,social4:150,social5:150,link:150,cover:36})){
     const value=(input[key]||'').trim()
     if(value.length>max)return 'Please shorten '+key
@@ -95,6 +100,13 @@ export function place(owner,changes,designs){
   if(!old||!('city' in changes||'country' in changes))return
   return edit(owner,{...old,...changes},designs)
 }
+// The quick switch in My studio. Everything else on the profile stays as it is.
+export function setAvailability(owner,availability,designs){
+  const old=lookup(owner)||designs.find(d=>d.owner===owner)
+  if(!old)return 'Create your designer profile first'
+  if(!Object.hasOwn(availabilityStates,availability))return 'Choose your availability from the list'
+  return edit(owner,{...old,availability},designs)
+}
 export function record(owner,input,designs){
   const {kind,id}=input
   if(!['visit','impression','open','save','follow','click'].includes(kind))return
@@ -110,8 +122,8 @@ export function record(owner,input,designs){
 }
 export function publicProfile(p,owner){
   if(!p)return null
-  const {owner:key,artist,name,city,link,bio,country,social,social2,social3,social4,social5,available,cover}=p
-  return {picture:pictureOf(key),verified:verified.has(artist),artist,address:addressOf(artist,name),name,city,link,bio,country,social,social2,social3,social4,social5,available,cover,mine:key===owner}
+  const {owner:key,artist,name,city,link,bio,country,social,social2,social3,social4,social5,cover}=p,availability=availabilityOf(p)
+  return {picture:pictureOf(key),verified:verified.has(artist),artist,address:addressOf(artist,name),name,city,link,bio,country,social,social2,social3,social4,social5,availability,available:takesWork(availability),cover,mine:key===owner}
 }
 export function gallery(owner,designs){
   const week=new Date(Date.now()-6*86400000).toISOString().slice(0,10)

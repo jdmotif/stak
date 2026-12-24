@@ -13,7 +13,7 @@ The local site listens at http://127.0.0.1:3111. Setup is only needed once and i
 
 ## Accounts
 
-Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs and shared files stay in files under data. Signing up asks for the password twice. Uploading designs, sharing files and editing a profile or storefront need an account. Signing up keeps a profile that was made in that browser before accounts were required. Logging in to an existing account does not merge a profile made while logged out.
+Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs and shared files stay in files under data. Signing up asks for the password twice. Uploading designs, sharing files and editing a profile or portfolio need an account. Signing up keeps a profile that was made in that browser before accounts were required. Logging in to an existing account does not merge a profile made while logged out.
 
 After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
 
@@ -28,7 +28,7 @@ There is no password reset or email verification yet, because STAK cannot send e
 limits.mjs holds every limit. They count in memory and start again when STAK restarts.
 
 - Per internet connection: 30 failed logins in 15 minutes for all emails together, 10 new accounts, 20 reports and 10 contact messages an hour. A new cookie or email doesn't get around them.
-- Per person: 8 login tries per email in 15 minutes, 40 designs an hour and 500 in total, 20 shared files a day and 5 GB in total, 200 storefront images.
+- Per person: 8 login tries per email in 15 minutes, 40 designs an hour and 500 in total, 20 shared files a day and 5 GB in total, 200 portfolio images.
 - Uploads stop while less than 1 GB of disk space is free, so they can't take down the site or the database.
 - No other website can show STAK inside its own page. If you ever want an embed, change the two frame headers in server.mjs.
 
@@ -42,7 +42,7 @@ An admin sees Admin in the menu (#admin). To make one, run:
 
 If the email has an account, it becomes an admin. If not, the command prints a private link to choose a password. Nothing about who is an admin is in the code, and the test account is refused because its password is public. The admin area needs the accounts database.
 
-- Users: search, open someone, suspend or reactivate. Suspending logs the person out, refuses new logins and hides their profile, storefront, designs, assets and comments. Reactivating brings everything back. Admin accounts can't be suspended.
+- Users: search, open someone, suspend or reactivate. Suspending logs the person out, refuses new logins and hides their profile, portfolio, designs, assets and comments. Reactivating brings everything back. Admin accounts can't be suspended.
 - Content: hide, show again or remove designs, assets and briefs, and remove comments. A hidden brief is visible to its brand and to admins. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
 - Reports: designs, assets, profiles and briefs have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
 - Add a designer: the admin makes the profile and uploads designs for a designer who agreed to it. The page is public right away. A private link then lets the designer choose an email and password and take over. It works once, for 30 days, and a new link turns off the old one. STAK cannot send email, so copy the link and send it yourself. After the designer takes over, the admin can moderate the page but no longer edit it.
@@ -85,15 +85,26 @@ Design pages have likes, reposts, comments, moodboards and collaboration request
 - Designers can't like or repost their own work, and each person counts once. Analytics leave out the designer's own activity and show counts only. Total saves count people, not boards.
 - The bookmark on cards saves to a private board called Saved designs. Someone who is logged out saves in their browser, and those saves move to the account at login. The browser keeps a copy under stakSavedBackup.
 - Private boards return 404 to everyone else. Public boards have a link under /boards and are not indexed by search engines.
-- A request's contact email is visible only to the designer it was sent to, and no longer after it is withdrawn or declined. Requests to sample labels are refused because nobody would read them.
+- A request's contact email is visible only to the designer it was sent to, and no longer after it is withdrawn or declined. A request is about one design, or only names the designer when it starts from a portfolio. Requests to sample labels are refused because nobody would read them.
 - npm run reports lists reported comments. Add remove or keep and the comment's id to act on one. This works while STAK runs.
 - Limits per person: 80 reactions and 6 comments a minute, 5 requests an hour. They reset when the server restarts. New accounts are limited per connection (limits.mjs).
 
 Run node social-qa.mjs (npm run test:social) for the automated checks. Back up data/social.db with the rest of data. If STAK is running, copy social.db-wal and social.db-shm along with it.
 
+## Hiring
+
+STAK connects brands with apparel graphic designers, so hiring is one press away: Find a Designer and Post a Brief in the home banner, a hiring section under it, Post a brief in the bar and Request collaboration on every portfolio and design page.
+
+- dist/availability.js holds the three states: available, limited and unavailable. Designers switch them in My Studio (PATCH /api/profile) or under Edit profile. Someone who never chose one shows none. A profile from before the three states counts as available if its old box was ticked, and as not chosen if it was empty. The Available for work filter includes limited.
+- Samples never show an availability, sit under their own heading in the directory and carry a note before the request button. On the real site that button explains this and offers a brief instead. In the prototype it opens a demonstration form.
+- Post a brief leads in the bar. For designers Upload leads. On phones the bar has room for one of them and the menu holds both.
+- The hiring screens are in dist/hiring.js and dist/hiring.css. Any button marked data-brief opens the brief form.
+
+node hiring-qa.mjs (npm run test:hiring) runs the checks, at ten screen widths.
+
 ## For designers page
 
-/for-designers invites designers to join. dist/join.js holds the text and dist/join.css the look. Only promise there what STAK does, and change it when a feature changes. The desktop bar shows For designers to people without a profile or account, and My studio to everyone else. The phone menu always has My studio, and the footer has both. The home page adds one line under the banner for the same people. node join-qa.mjs runs the checks.
+/for-designers invites designers to join. dist/join.js holds the text and dist/join.css the look. Only promise there what STAK does, and change it when a feature changes. The desktop bar shows For Designers to people without a profile or account, and My Studio to everyone else. The phone menu always has My Studio, and the footer has both. The home page adds one line under the hiring section for the same people. node join-qa.mjs runs the checks.
 
 ## Updates and open tabs
 
@@ -131,8 +142,10 @@ Uploaded originals and previews persist in data/market. Originals can be up to 5
 
 Before going public, add file scanning. Real payments would need authenticated purchases, provider-verified payment and seller payouts.
 
-## Storefront editor
+## Portfolio editor
 
-Open My Studio → Customize storefront. In /?prototype#studio the sample resets on refresh. In /#studio create a profile first. Drafts, uploaded WebP files and published settings persist under data/themes and belong to the person’s account. Publish updates the profile and #store/<slug>. Restore previous version loads the last publication into the editor for review before republishing. Unused uploads are retained locally. Back up data/themes with the rest of data.
+In the interface a designer's page is called a portfolio. The code, the saved data and the #store addresses keep the older name storefront.
 
-Choose a storefront layout, cover design and collection under Brand. Advanced settings remain available for individual sections. The standalone Canvas editor is retired.
+Open My Studio → Edit portfolio. In /?prototype#studio the sample resets on refresh. In /#studio create a profile first. Drafts, uploaded WebP files and published settings persist under data/themes and belong to the person’s account. Publish updates the profile and #store/<slug>. Restore previous version loads the last publication into the editor for review before republishing. Unused uploads are retained locally. Back up data/themes with the rest of data.
+
+Choose a portfolio layout, cover design and collection under Brand. Advanced settings remain available for individual sections. The standalone Canvas editor is retired.

@@ -54,14 +54,14 @@ function storefrontHero(p,works,t,compact=false){
  return `<div class="brandHero${product.kind==='cut '?' productProfile':''}" data-layout="${layout}" data-region="hero">
  ${image?`<img src="${esc(product.kind==='cut '?product.src:image)}" alt="" style="object-position:50% 45%">`:''}
  <div class="brandContent"><div class="brandLine"><div class="brandLogo">${v.logo?`<img src="${esc(mediaURL(v.logo))}" alt="${esc(v.alt===p.name?'':v.alt)}">`:p.picture?`<img class="portrait" src="${esc(p.picture)}" alt="">`:esc(initials)}</div></div>
- <small>${p.demo?'Sample designer · ':''}${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
+ <small>${isSample(p)?'Sample designer · ':''}${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
  <h1>${esc(p.name)}</h1><p>${esc(t.tagline)}</p></div>${featured}</div>`
 }
 function studioStorefront(){
  const t=themeFor(me)
- return `<section class="shopSetup"><div><small>My storefront</small><h2>Custom storefront</h2><p>Choose a layout, feature a design and make the page your own.</p>
- <div class="row"><button id="customizeStore" class="primary">Customize storefront</button>
- <a class="outline row" href="${prototypeMode||shops.has(me.artist)?'#store/'+t.slug:'#artist/'+me.artist}">View storefront ↗</a></div></div>
+ return `<section class="shopSetup"><div><small>My Studio</small><h2>My portfolio</h2><p>Choose a layout, feature a design and make the page your own.</p>
+ <div class="row"><button id="customizeStore" class="primary">Edit portfolio</button>
+ <a class="outline row" href="${prototypeMode||shops.has(me.artist)?'#store/'+t.slug:'#artist/'+me.artist}">View portfolio ↗</a></div></div>
  <div class="storeCanvas" id="studioThumb">${storefrontHero(me,storeWorks(me),t,true)}</div></section>`
 }
 function workCards(works,preview=false){
@@ -73,12 +73,12 @@ function storeMarkup(p,works,t,preview=false){
  const c=collections.includes(t.collection)?t.collection:''
  return `<section class="storefront storeCanvas" data-layout="${t.layout||'Showcase'}">
  <div class="identity brandIdentity">${storefrontHero(p,works,t)}</div>
- <section data-region="profile"><div class="shopBar row"><div class="shopBio"><p>${esc(p.bio||'')}</p>${p.available?'<p class="availability">Open for commissions</p>':''}</div>
- <div class="row">${own?'<button id="customizeStore" class="primary">Customize storefront</button><a class="outline row" href="#studio">My studio</a>':`<button ${preview?'':'id="shopFollow"'} class="primary">+ Follow</button>${p.available&&works.length?'<button class="outline" data-inquire>Request collaboration</button>':''}`}
+ <section data-region="profile"><div class="shopBar row"><div class="shopBio"><p>${esc(p.bio||'')}</p><p class="hireLine">${hireStatus(p,false)}</p>${own||preview?'':sampleNote(p)}</div>
+ <div class="row">${own?'<button id="customizeStore" class="primary">Edit portfolio</button><a class="outline row" href="#studio">My Studio</a>':`${inquireButton(p,preview)}<button ${preview?'':'id="shopFollow"'} class="outline">+ Follow</button>`}
  ${p.link?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
  <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Share ↗</button>'}</div></section>
  <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>
- <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Store collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
+ <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
  <div class="storeChoices" aria-label="Collections" role="group">${['',...collections].map(name=>'<button data-collection="'+esc(name)+'" aria-pressed="'+(name===c)+'">'+esc(name||'All designs')+' <span>'+works.filter(d=>!name||d.collection===name).length+'</span></button>').join('')}</div></div>
  <div data-region="designs"><div class="related">${workCards(works.filter(d=>!c||d.collection===c),preview)}</div></div>
  <div data-region="shop" ${preview?'':'hidden'}><h2>Digital assets</h2>${preview?'<button class="primary">View asset</button>':''}</div>
@@ -87,23 +87,13 @@ function storeMarkup(p,works,t,preview=false){
 function showStorefront(p,all){
  const works=all.filter(d=>d.artist===p.artist),t=themeFor(p),own=me?.artist===p.artist
  const root=$('heading')
- document.title=p.name+' | STAK Storefront'
+ document.title=p.name+' | STAK Portfolio'
  root.innerHTML=storeMarkup(p,works,t)
  styleStore(root.firstElementChild,t)
  const share=root.querySelector('.shareStore')
  share.onclick=()=>shareProfile(p,works)
  if(!own&&!p.demo)addReport(share.parentElement,'profile',p.artist,p.name)
- const inquire=root.querySelector('[data-inquire]')
- if(inquire)inquire.onclick=()=>{
-  const featured=storeCover(p,works,t)
-  const choices=[featured,...works.filter(w=>w!==featured)]
-  if(choices.length===1)return openCollab(featured)
-  openSheet('Choose a design','<p>Which piece should '+esc(p.name)+' use as a reference?</p><div class="referenceGrid">'+choices.map((w,i)=>'<button data-reference="'+i+'"><img loading="lazy" src="'+esc(coverImage(w).src)+'" alt="">'+esc(w.title)+'</button>').join('')+'</div>')
-  modal.querySelector('.referenceGrid').onclick=e=>{
-   const button=e.target.closest('button')
-   if(button)openCollab(choices[Number(button.dataset.reference)])
-  }
- }
+ if(!own)mountInquire(p)
  if(own)$('customizeStore').onclick=customizeStore
  else{
   const follow=$('shopFollow')

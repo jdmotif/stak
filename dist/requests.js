@@ -1,23 +1,31 @@
 // Collaboration requests and the engagement part of the studio's analytics.
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
 const calendarDay=value=>new Date(value+'T00:00:00').toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'})
-function openCollab(d){
- if(needsLogin('to request a collaboration',()=>{const next=designById(d.id);if(next&&!next.mine)openCollab(next)}))return
- const {src}=coverImage(d)
- const piece=`<div class="row sheetDesign large"><img src="${esc(src)}" alt="${esc(d.title)}"><div><small>Selected design</small><strong>${esc(d.title)}</strong><div class="row to">${avatar({name:d.name,picture:d.picture,artist:null})}<p>To <b>${esc(d.name)}</b>${d.available?'Open for commissions':''}</p></div></div></div>`
- if(d.demo&&!prototypeMode){
-  openSheet('Request collaboration',piece+`<p>${esc(d.name)} is a sample label, so nobody would receive your request. Designers who joined STAK can.</p><div class="row"><a class="primary" href="/designers">Find a designer</a></div>`)
+// "to" is the designer. "d" is the design the request is about, when it starts from one.
+function openCollab(to,d=null){
+ if(isSample(to)&&!prototypeMode){
+  openSheet('Request collaboration',`${sampleNote(to)}<p class="sampleNext">Post a brief instead. Designers on STAK can read it and reply with their work.</p><div class="row"><button class="primary" data-brief>Post a brief</button><a class="outline" href="#designers">Find a designer</a></div>`)
   return
  }
+ const again=()=>{
+  const design=d&&designById(d.id),next=design||profiles.find(p=>p.artist===to.artist)||everyDesign().find(w=>w.artist===to.artist)
+  if(next&&!ownDesign(next))openCollab(next,design)
+ }
+ if(needsLogin('to request a collaboration',again))return
+ const works=d?[]:storeWorks(to).slice(0,40),state=workState(to)
+ const who=`<div class="row to">${avatar({name:to.name,picture:to.picture,artist:null})}<div><p>To <b>${esc(to.name)}</b></p>${hireStatus(to)}</div></div>`
+ const piece=d?`<div class="row sheetDesign large"><img src="${esc(coverImage(d).src)}" alt="${esc(d.title)}"><div><small>Referenced design</small><strong>${esc(d.title)}</strong>${who}</div></div>`:who
  const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset())
- openSheet('Request collaboration',piece+`<form class="collabForm">${nameField()}
+ openSheet('Request collaboration',piece+sampleNote(to)+(state==='closed'?`<p class="sampleNote">${esc(to.name)} is not taking on work right now. You can still send your project, but the answer may take a while.</p>`:'')+`<form class="collabForm">${nameField()}
  <label>Project title<input name="title" required maxlength="100" autocomplete="off"></label>
- <label>Collaboration type<select name="kind" required><option value="">Choose a type</option>${socialTools.collabKinds.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
+ <label>Type of collaboration<select name="kind" required><option value="">Choose a type</option>${socialTools.collabKinds.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
  <label>Project description<textarea name="description" rows="4" maxlength="3000" required placeholder="The pieces you have in mind, quantities, references and how you would use the artwork."></textarea></label>
+ ${works.length?`<fieldset><legend>Referenced design (optional)</legend><div class="briefPicks">
+ <label class="noPick"><input type="radio" name="design" value="" checked><span>None</span><i>${glyph('check')}</i></label>${works.map(w=>`<label><input type="radio" name="design" value="${w.id}"><img loading="lazy" src="${esc(coverImage(w).src)}" alt="${esc(w.title)}"><i>${glyph('check')}</i></label>`).join('')}</div></fieldset>`:''}
  <div class="pair"><label>Estimated budget in USD (optional)<input name="budget" type="number" inputmode="numeric" min="1" max="9999999" step="1" placeholder="1500"></label>
  <label>Project deadline (optional)<input name="deadline" type="date" min="${today.toISOString().slice(0,10)}"></label></div>
  <label>Contact email<input name="email" type="email" required maxlength="254" autocomplete="email" value="${esc(account.email||'')}"></label>
- <p>Only ${esc(d.name)} can see this request and your email.</p>
+ <p>Only ${esc(to.name)} can see this request and your email. Sending it is free.</p>
  <p role="alert" id="message"></p><div class="sheetEnd"><button class="collabCta">Send request ${glyph('go')}</button></div></form>`)
  modal.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
@@ -25,10 +33,10 @@ function openCollab(d){
   button.disabled=true
   $('message').textContent=''
   try{
-   const {displayName,...fields}=Object.fromEntries(new FormData(form))
+   const {displayName,design,...fields}=Object.fromEntries(new FormData(form))
    await saveName(form)
-   await socialAct('collab',{design:d.id,...fields})
-   openSheet('Request sent',`<p>${esc(d.name)} gets a notification. Follow the status in My studio. You will be notified when they answer.</p><div class="row"><a class="primary" href="#studio/requests">Track this request</a><button class="outline" id="sentDone">Done</button></div>`)
+   await socialAct('collab',{...fields,artist:to.artist,design:d?.id||design||null})
+   openSheet('Request sent',`<p>“${esc(fields.title.trim())}” is with ${esc(to.name)} now. They get a notification and see it in their studio. You are notified when they answer, and you can follow the status in My Studio.</p><div class="row"><a class="primary" href="#studio/requests">Track this request</a><button class="outline" id="sentDone">Done</button></div>`)
    $('sentDone').onclick=()=>modal.close()
   }catch(err){$('message').textContent=err.message;button.disabled=false}
  }
@@ -49,7 +57,7 @@ async function mountRequests(){
  function card(r){
   const incoming=requestSide==='incoming',name=r.who.artist?`<a href="#artist/${r.who.artist}">${esc(r.who.name)}</a>`:esc(r.who.name)
   return `<li class="request" data-request="${r.id}"><div class="requestTop">${avatar(r.who)}<div><p>${incoming?'From':'To'} ${name} · ${when(r.at)}</p><h3>${esc(r.title)}</h3></div><span class="status ${r.status}">${r.status}</span></div>
-  <dl><div><dt>Type</dt><dd>${esc(r.kind)}</dd></div><div><dt>Design</dt><dd>${designById(r.design)?`<a href="#design/${r.design}">${esc(r.designTitle)}</a>`:esc(r.designTitle)}</dd></div>
+  <dl><div><dt>Type</dt><dd>${esc(r.kind)}</dd></div><div><dt>Design</dt><dd>${designById(r.design)?`<a href="#design/${r.design}">${esc(r.designTitle)}</a>`:esc(r.designTitle||'None in particular')}</dd></div>
   <div><dt>Budget</dt><dd>${r.budget?dollars.format(r.budget):'Not given'}</dd></div><div><dt>Deadline</dt><dd>${r.deadline?calendarDay(r.deadline):'Open'}</dd></div></dl>
   <p class="said">${esc(r.description)}</p>
   ${incoming&&r.email?`<p class="contact">Contact <a href="mailto:${esc(encodeURIComponent(r.email).replace('%40','@'))}">${esc(r.email)}</a></p>`:''}
@@ -59,7 +67,7 @@ async function mountRequests(){
  function draw(){
   const waiting=data.incoming.filter(r=>r.status==='pending').length,list=data[requestSide]
   root.innerHTML=`<h2>Collaboration requests</h2><div class="sorts" role="group" aria-label="Requests"><button data-side="incoming" aria-pressed="${requestSide==='incoming'}">Incoming${waiting?' · '+waiting+' new':''}</button><button data-side="outgoing" aria-pressed="${requestSide==='outgoing'}">Outgoing</button></div>
-  ${list.length?`<ul>${list.map(card).join('')}</ul>`:`<p class="quiet">${requestSide==='incoming'?'No requests yet. They arrive here when someone presses Request collaboration on one of your designs.':'You have not sent a request. Open a design and press Request collaboration.'}</p>`}`
+  ${list.length?`<ul>${list.map(card).join('')}</ul>`:`<p class="quiet">${requestSide==='incoming'?'No requests yet. They arrive here when someone presses Request collaboration on your portfolio or one of your designs.':'You have not sent a request. Open a portfolio or a design and press Request collaboration.'}</p>`}`
   if(!prototypeMode)updatePage()
  }
  root.onclick=async e=>{

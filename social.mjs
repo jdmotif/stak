@@ -36,6 +36,7 @@ function contextOf(visitor,designs){
  return {actor:visitor.owner,admin:!!visitor.admin,signedIn:!!visitor.owner&&(!accountsEnabled||!!visitor.email),directory:{
   design:id=>by.get(id)||samples.get(id),person,picture:owner=>suspended(owner)?'':pictureOf(owner),
   owner:artist=>(profiles.find(p=>p.artist===artist)||designs.find(d=>d.artist===artist))?.owner,
+  sample:artist=>[...samples.values()].some(d=>d.artist===artist),
   owned:owner=>designs.filter(d=>d.owner===owner),
   taken:(owner,name)=>taken(owner,name,designs)
  }}

@@ -189,7 +189,7 @@ function designerForm(p,after){
  <label>Their story (optional)<textarea name="bio" rows="3" maxlength="450">${esc(old.bio||'')}</textarea></label>
  ${socialFields(old)}
  ${field('link','Shop or portfolio (optional)',150,'type="url" placeholder="https://"')}
- <label class="row"><input type="checkbox" name="available" ${old.available?'checked':''}>Open for commissions</label>
+ ${availabilityField(old)}
  ${p?'':'<label class="row"><input type="checkbox" name="agreed" required>This designer agreed to have their name and work on STAK</label>'}
  <p id="message" role="alert"></p><div class="row"><button class="primary">${p?'Save':'Add designer'}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.removeAttribute('aria-labelledby')
@@ -201,7 +201,7 @@ function designerForm(p,after){
   const button=e.target.querySelector('.primary'),fields=Object.fromEntries(new FormData(e.target))
   button.disabled=true
   try{
-   const {id}=await adminAct(p?'designerEdit':'designerAdd',{...fields,...readSocialFields(e.target,old),available:!!fields.available,...(p&&{id:p.id})})
+   const {id}=await adminAct(p?'designerEdit':'designerAdd',{...fields,...readSocialFields(e.target,old),...(p&&{id:p.id})})
    modal.close()
    if(p)after()
    else{location.hash='admin/user/'+id;toast('Added. Now upload their designs.')}

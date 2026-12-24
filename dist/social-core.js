@@ -397,18 +397,21 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
   },
   collab(context,input){
    const {actor,directory}=context
-   const d=directory.design(input.design)||refuse(404,'This design is no longer available.')
-   if(!d.owner)refuse(409,'This is a sample label, so nobody would receive your request.')
-   if(d.owner===actor)refuse(403,'You can’t send a request to yourself.')
+   // A request names a design, or only the designer when it starts from a portfolio.
+   const d=input.design?directory.design(input.design)||refuse(404,'This design is no longer available.'):null
+   const to=d?d.owner:directory.owner(input.artist)
+   if(!to&&(d||directory.sample(input.artist)))refuse(409,'This is a sample label, so nobody would receive your request.')
+   if(!to||!directory.person(to))refuse(404,'This designer is no longer available.')
+   if(to===actor)refuse(403,'You can’t send a request to yourself.')
    const title=cleanText(input.title,100,'a project title')
    if(!collabKinds.includes(input.kind))refuse(400,'Choose a collaboration type.')
    const description=cleanText(input.description,3000,'a project description',true)
    const budget=wholeDollars(input.budget),deadline=futureDay(input.deadline,now()),email=contactEmail(input.email)
-   if([...all('collab').values()].some(r=>r.from===actor&&r.design===d.id&&r.status==='pending'))refuse(409,'Your request for this design is still waiting for an answer.')
+   if([...all('collab').values()].some(r=>r.from===actor&&r.to===to&&r.design===(d?.id||null)&&r.status==='pending'))refuse(409,'Your request for this '+(d?'design':'designer')+' is still waiting for an answer.')
    spend('collab',actor)
    const id=crypto.randomUUID()
-   put('collab','',id,{id,from:actor,to:d.owner,design:d.id,designTitle:d.title,title,kind:input.kind,description,budget,deadline,email,status:'pending',at:now()})
-   notify(d.owner,actor,'collab:'+id,{kind:'collab',title})
+   put('collab','',id,{id,from:actor,to,design:d?.id||null,designTitle:d?.title||'',title,kind:input.kind,description,budget,deadline,email,status:'pending',at:now()})
+   notify(to,actor,'collab:'+id,{kind:'collab',title})
    return ()=>views.collabs(context)
   },
   collabAnswer(context,{id,status}){

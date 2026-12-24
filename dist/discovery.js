@@ -99,26 +99,25 @@ const discovery = (() => {
   const views=viewsOf(d),cut=!!models[d.id]
   hero.className=cut?'cutout':'framed'
   hero.dataset.art=d.id
-  const words=d.name.trim().split(/\s+/)
-  const long=words.some(s=>s.length>9)||d.name.length>18
-  const story=(d.bio||d.description||[d.style,d.collection,d.category].filter(Boolean).join(' / ')).trim()
-  const intro=story.match(/^.{1,115}?[.!?](?=\s|$)/)?.[0] || (story.length>115?story.slice(0,112).replace(/\s+\S*$/,'')+'…':story)
   hero.style.setProperty('--rim',sceneOf(d)[1])
   const before=backdrop
   backdrop=sceneOf(d)[0]
   hero.innerHTML=`
   <div class="scene" aria-hidden="true">${before&&before!==backdrop?`<img src="${before}" alt="">`:''}<img class="${before&&before!==backdrop?'arrive':''}" src="${backdrop}" alt=""></div>
   <div class="showcase wrap">
-   <p class="platformIntro"><strong>Discover the artists behind the apparel.</strong></p>
+   <div class="platformIntro">
+    <h1>Discover the artists behind the apparel.</h1>
+    <p>Find independent apparel graphic designers, commission original artwork and bring your next collection to life.</p>
+    <div class="platformActs"><a class="primary" href="#designers">Find a Designer</a><button class="outline" data-brief>Post a Brief</button></div>
+   </div>
    <div class="featureCopy">
     <span class="spotLabel">${weekly?'Designer of the week':'Featured designer'}</span>
-    <h1 class="${long?'long':''}">${esc(d.name)}</h1>
-    ${d.city?`<div class="spotCity">${esc(d.city)}</div>`:''}
-    <p class="mission">${esc(intro)}</p>
-   </div>
-   <div class="spotActions">
-    <a class="viewPiece" href="#design/${d.id}">View design ${icon('M5 19L19 5M6 5H19V18')}</a>
-    <a class="pill" href="#artist/${d.artist}">View storefront</a>
+    <h2>${esc(d.name)}</h2>
+    <div class="spotCity">${d.city?`<span>${esc(d.city)}</span>`:''}${hireStatus(d)}</div>
+    <div class="spotActions">
+     <a class="viewPiece" href="#design/${d.id}">View design ${icon('M5 19L19 5M6 5H19V18')}</a>
+     <a class="pill" href="#artist/${d.artist}">View portfolio</a>
+    </div>
    </div>
    <a class="artStage" href="#design/${d.id}" aria-label="View ${esc(d.title)} design">
     <div class="displayArt"><img fetchpriority="high" src="${esc(views[0].src)}" alt="${esc(d.title)} by ${esc(d.name)}"></div>
@@ -244,6 +243,7 @@ const discovery = (() => {
   look.hidden=!show||hero.hidden||filter!=='All'||Object.values(options).some(Boolean)||!everything().some(d=>d.id==='4')
   if(!look.hidden)closing()
   document.querySelector('.ticker')?.remove()
+  hireSection(show&&!hero.hidden)
   joinBand(false)
   if(show&&!hero.hidden){
    ticker()

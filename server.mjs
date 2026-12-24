@@ -1,6 +1,6 @@
 import {readTheme,saveTheme,storefronts} from './themes.mjs'
 import {allListings,market} from './market.mjs'
-import {gallery,analytics,lookup,edit,pictureOf,record,taken,profiles} from './studio.mjs'
+import {gallery,analytics,lookup,edit,pictureOf,record,setAvailability,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact,siteVersion} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
@@ -79,7 +79,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method!=='GET'&&suspended(owner)&&path!=='/api/account')return send(403,'This profile is suspended. Use the contact page if you think this is a mistake.')
     // Removing your own work stays possible without an account.
-    if(req.method==='POST'&&['/api/designs','/api/profile','/api/theme'].includes(path)&&!mayPublish(visitor))return send(401,'Create an account or log in to share your work.')
+    if((req.method==='POST'&&['/api/designs','/api/profile','/api/theme'].includes(path)||req.method==='PATCH'&&path==='/api/profile')&&!mayPublish(visitor))return send(401,'Create an account or log in to share your work.')
     const designs=designsFor(owner)
     if(path==='/api/admin'&&req.method==='GET')return await adminRequest(req,send,visitor)
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
@@ -130,7 +130,7 @@ const server=http.createServer(async(req,res)=>{
         if(spend('events',connectionOf(req)))record(owner,input,designs)
         return send(204,'')
       }else if(path==='/api/profile'){
-        const problem=edit(owner,input,allDesigns())
+        const problem=req.method==='PATCH'?setAvailability(owner,input.availability,allDesigns()):edit(owner,input,allDesigns())
         if(problem)return send(400,problem)
       }else if(req.method==='PATCH'){
         const item=designs.find(d=>d.id===input.id&&d.owner===owner)

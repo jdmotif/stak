@@ -81,7 +81,7 @@ for(const width of [1280,390]){
  await page.locator('.cover').first().click()
  await page.waitForSelector('.networks a:text-is("Behance")')
  await page.click('#visitor')
- assert.equal(await page.locator('#hero h1').innerText().then(s=>s.toUpperCase()),'NIGHT SHIFT')
+ assert.equal(await page.locator('#hero h2').innerText().then(s=>s.toUpperCase()),'NIGHT SHIFT')
  assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
  assert.deepEqual(requests,[])
  await page.reload()
@@ -100,7 +100,9 @@ for(const width of [1280,390]){
   await page.click('#dismiss')
   await page.goBack()
   await page.waitForSelector('.cover')
-  await page.click('#upload')
+  // On phones a visitor finds Upload in the menu.
+  if(width<=960){await page.click('#menuToggle');await page.click('#primary [data-upload]')}
+  else await page.click('#upload')
   await page.check('[name=category][value='+name+']')
   await page.click('#closeUpload')
  }

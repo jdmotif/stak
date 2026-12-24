@@ -29,7 +29,7 @@ try{
  }
  await page.click('.joinBand a')
  await page.waitForURL('**/for-designers')
- await page.waitForSelector('#primary a.active:text-is("For designers")')
+ await page.waitForSelector('#primary a.active:text-is("For Designers")')
  for(const width of [320,390,768,961,1000,1180,1366,1920]){
   await page.setViewportSize({width,height:860})
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page too wide at '+width)

@@ -11,7 +11,7 @@
  }
  toggle.onclick=()=>setOpen(!nav.classList.contains('expanded'))
  document.addEventListener('click',event=>{
-  if(nav.classList.contains('expanded')&&!toggle.contains(event.target)&&(!nav.contains(event.target)||event.target.closest('a')))setOpen(false)
+  if(nav.classList.contains('expanded')&&!toggle.contains(event.target)&&(!nav.contains(event.target)||event.target.closest('a,button')))setOpen(false)
  })
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&nav.classList.contains('expanded')){setOpen(false);toggle.focus()}
