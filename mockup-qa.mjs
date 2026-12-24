@@ -182,7 +182,20 @@ try{
    await q.context().close()
   }
  }
- const parts={whole,sizes,rest,people,shown},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
+ const live=async()=>{ // the design on a 3D person: open, turn, look closer, save, export, and back to the garment alone
+  const q=await open();await q.goto(studio+'/project/new?template=racing');await ready(q);assert.equal(await q.locator('#views button:has-text("Full body"):visible').count(),0)
+  const there=()=>q.waitForFunction(()=>mockupApp.stage.model?.person?.id==='inked'&&!mockupApp.stage.loading)
+  await q.click('#rail [data-tool=models]');await q.click('#left [data-person=inked]');await there()
+  const seen=()=>q.evaluate(()=>({...mockupApp.stage.view})),was=await seen()
+  for(const name of ['Full body','Face','Back'])await q.click('#views button:has-text("'+name+'")');await q.waitForTimeout(1200);assert.notDeepEqual(await seen(),was)
+  // Skin comes from the photo, so the face is neither black nor flat.
+  await q.click('#views button:has-text("Face")');await q.waitForTimeout(1200);const box=await q.locator('#gl').boundingBox(),face=await sharp(await q.screenshot({clip:{x:box.x+box.width/2-60,y:box.y+box.height/2-60,width:120,height:120}})).stats();assert(face.channels[0].mean>face.channels[2].mean+15&&face.channels[0].stdev>8,'the face shows '+JSON.stringify(face.channels.map(c=>[c.mean,c.stdev])))
+  await q.waitForSelector('#status[data-state=saved]');await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Worn'}));await q.waitForSelector('#status[data-state=saved]');await q.reload();await ready(q);await there();assert.equal(await q.evaluate(()=>mockupApp.state.project.scene.person),'inked','the person is saved with the project')
+  await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');assert.match((await wait).suggestedFilename(),/\.(png|jpg|webp|zip)$/)
+  await q.keyboard.press('Escape');if(!await q.locator('#left [data-person]').first().isVisible())await q.click('#rail [data-tool=models]');await q.click('#left [data-person=""]');await q.waitForFunction(()=>mockupApp.stage.model&&!mockupApp.stage.model.person&&!mockupApp.stage.loading)
+  const bad=cleanProject(newProject({scene:{person:'../x'}}));assert.equal(bad.scene.person,'')
+ }
+ const parts={whole,sizes,rest,people,live,shown},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])
  console.log('PASS: Mockup Studio '+only.join(' '))
 }finally{await b.close();server.kill()}

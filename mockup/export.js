@@ -2,7 +2,7 @@
 import {zipSync} from 'fflate'
 import {canvasOf} from './noise.js'
 import {paintBackdrop} from './backdrop.js'
-import {cameras} from './garments.js'
+import {camerasOf} from './people.js'
 export const sizes=[['square','Square',2048,2048],['portrait','Portrait 4:5',2160,2700],['story','Story 9:16',2160,3840],['wide','Wide 16:9',3840,2160],['shop','Shop 3:4',3000,4000],['print','Large square',4096,4096],['small','Small square',1080,1080]]
 export const kinds={png:['PNG','image/png','png'],clear:['Transparent PNG','image/png','png'],jpg:['JPG','image/jpeg','jpg'],webp:['WebP','image/webp','webp']}
 export const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')||'mockup'
@@ -16,7 +16,7 @@ export async function renderShot(engine,project,{colorway,view,width,height,clea
  return out
 }
 export const toBlob=(canvas,kind,quality=.92)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b&&b.type===kinds[kind][1]?resolve(b):b?reject(Error('This browser can’t save '+kinds[kind][0]+' files. Choose another format.')):reject(Error('The picture is too large for this browser. Choose a smaller size.')),kinds[kind][1],quality))
-export const viewsOf=(ids,current)=>ids.map(id=>id==='current'?{id,name:'Current view',view:{...current}}:id==='pair'?{id,name:'Front and back',view:{yaw:0,pitch:0,zoom:1,x:0,y:0},mode:'pair'}:(([,name,view])=>({id,name,view,mode:'single'}))(cameras.find(c=>c[0]===id)))
+export const viewsOf=(ids,current,project)=>ids.map(id=>id==='current'?{id,name:'Current view',view:{...current}}:id==='pair'?{id,name:'Front and back',view:{yaw:0,pitch:0,zoom:1,x:0,y:0},mode:'pair'}:(([,name,view])=>({id,name,view,mode:'single'}))(camerasOf(project).find(c=>c[0]===id)))
 // Makes every wanted picture, one after another, and packs them together when there is more than one.
 export async function exportAll({engine,project,colorways,views,width,height,kind,shadow,quality,backdrop,signal,progress,after}){
  const files=[],used=new Set(),total=colorways.length*views.length;let n=0

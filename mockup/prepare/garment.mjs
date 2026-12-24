@@ -1,6 +1,7 @@
 // Turns a raw garment model into the two things the studio needs: one mesh for each piece of fabric, and flat print
 // coordinates in centimeters for each piece. The raw model has a different plain color on each component, which says what is what.
-//   node mockup/prepare/garment.mjs <tee|hoodie> <raw.glb> <out.glb>
+//   node mockup/prepare/garment.mjs <tee|hoodie|worn> <raw.glb> <out.glb>
+// `worn` is a shirt cut from a 3D person by person.mjs. It is already turned, measured and in place.
 import {writeFileSync} from 'node:fs'
 import sharp from 'sharp'
 import {BufferAttribute,BufferGeometry,Ray,Vector3} from 'three'
@@ -12,7 +13,7 @@ import {flatten} from './flatten.mjs'
 // `turn` makes the front face +z and the wearer's left +x. `height` is the real height in centimeters.
 const garments={
  tee:{height:76,turn:(x,y,z)=>[-z,y,x],colors:{torso:[205,200,196],sleeve:[95,155,220],collar:[205,40,50]},triangles:110_000,normals:true},
- hoodie:{height:100,turn:(x,y,z)=>[x,y,z],colors:{torso:[205,205,205],sleeve:[95,165,240],hood:[75,175,110],pocket:[252,205,75],rib:[185,30,50],cords:[20,20,20]},triangles:170_000}
+ hoodie:{height:100,turn:(x,y,z)=>[x,y,z],colors:{torso:[205,205,205],sleeve:[95,165,240],hood:[75,175,110],pocket:[252,205,75],rib:[185,30,50],cords:[20,20,20]},triangles:170_000},worn:{height:72,turn:(x,y,z)=>[x,y,z],colors:{torso:[205,200,196],sleeve:[95,155,220],collar:[205,40,50]},triangles:120_000,sleeve:[.4,-.917],lift:.16}
 }
 const [,,name,input,output]=process.argv,garment=garments[name]
 if(!garment||!output)throw Error('Usage: node mockup/prepare/garment.mjs <tee|hoodie> <raw.glb> <out.glb>')
@@ -117,7 +118,7 @@ for(let f=0;f<faces;f++)if(trunk(f)){const x=center[f*3],s=x>0?1:0,b=bin(center[
 for(let f=0;f<faces;f++)if(trunk(f)){const x=center[f*3],z=center[f*3+2],s=x>0?1:0,b=bin(center[f*3+1]);if(Math.abs(x)>widest[s][b]-1.2){const v=side[s][b]||=[x,0,1e9,-1e9];v[2]=Math.min(v[2],z);v[3]=Math.max(v[3],z);v[1]=(v[2]+v[3])/2}}
 const seam=side.map(list=>{const known=list.map((v,i)=>v&&[i,v[0],v[1]]).filter(Boolean),z=list.map((_,i)=>known.reduce((a,b)=>Math.abs(b[0]-i)<Math.abs(a[0]-i)?b:a));return z.map((_,i)=>{const w=z.slice(Math.max(0,i-6),i+7);return [w.reduce((n,v)=>n+v[1],0)/w.length,w.reduce((n,v)=>n+v[2],0)/w.length]})})
 const divide=(x,y)=>{const b=bin(y),[r,l]=[seam[0][b],seam[1][b]],t=Math.min(1,Math.max(0,(x-r[0])/(l[0]-r[0]||1)));return r[1]+(l[1]-r[1])*t}
-const pieces=name==='tee'?['front','back','sleeveL','sleeveR','collar']:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket','cuffL','cuffR','waistband','cords']
+const pieces=name!=='hoodie'?['front','back','sleeveL','sleeveR','collar']:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket','cuffL','cuffR','waistband','cords']
 const piece=new Uint8Array(faces)
 for(let f=0;f<faces;f++){
  const x=center[f*3],y=center[f*3+1],z=center[f*3+2],k=kinds[kind[f]],s=x>0?'L':'R'
@@ -142,7 +143,7 @@ const tubes=pieces.map((k,i)=>{
  let a=0,b=0,c=0;for(const f of own){const dx=center[f*3]-mx,dy=center[f*3+1]-my;a+=dx*dx*areas[f];b+=dx*dy*areas[f];c+=dy*dy*areas[f]}
  let turn=.5*Math.atan2(2*b,a-c),axis=[Math.cos(turn),Math.sin(turn),0];if(k.startsWith('cuff'))axis=[s*.18,-.98,0]
  // A short sleeve is as wide as it is long, so its direction is given: along the crease from the shoulder.
- if(name==='tee')axis=[s*.63,-.77,0]
+ if(name!=='hoodie')axis=[s*(garment.sleeve||[.63])[0],(garment.sleeve||[0,-.77])[1],0]
  if(axis[1]>0)axis=axis.map(v=>-v)
  const l=Math.hypot(...axis);axis=axis.map(v=>v/l)
  const up=[-axis[1]*s,axis[0]*s,0] // out and up, away from the body
@@ -250,6 +251,9 @@ for(let i=0;i<list.length;i++){
 }
 for(let i=0;i<list.length;i++)for(const v of list[i])value.set([Math.min(1,light[i])*255,Math.exp(-far[i]/1.6)*255,Math.min(1,Math.max(0,.5+bend[i]*2.2))*255,255],v*4)
 say('shading',(light.reduce((a,b)=>a+b)/light.length).toFixed(2))
+
+// On a person the cloth sits just above the skin.
+if(garment.lift)for(let v=0;v<vpiece.length;v++)if(!vin[v])for(let k=0;k<3;k++)vp[v*3+k]+=vn[v*3+k]*garment.lift
 
 // 9. Write one mesh for each piece, packed small. Positions are in meters.
 await MeshoptEncoder.ready

@@ -63,7 +63,10 @@ h3{margin:0;font:600 13px/1.3 Archivo,Arial,sans-serif}
 #stage[data-clear]{background:repeating-conic-gradient(#1b1d20 0 25%,#26292e 0 50%) 0 0/22px 22px}
 #over{touch-action:none;outline:none}
 #over:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
-#stage[data-loading]:after{content:'Loading garment';position:absolute;inset:auto 0 50%;text-align:center;font:500 12px var(--mono);color:var(--ink);pointer-events:none}
+#stage[data-loading]:before{content:'';position:absolute;inset:12% 0;background:var(--still,none) center/contain no-repeat;opacity:.5;animation:wait 1.6s ease-in-out infinite alternate;pointer-events:none}
+#stage[data-loading]:after{content:attr(data-loading);position:absolute;inset:auto 0 6%;text-align:center;font:500 12px var(--mono);color:var(--ink);pointer-events:none}
+@keyframes wait{to{opacity:.85}}
+@media(prefers-reduced-motion:reduce){#stage[data-loading]:before{animation:none}}
 #modes{position:absolute;left:12px;top:12px;display:grid;background:var(--panel);border:1px solid var(--line)}
 #modes .tool[aria-pressed=true]{background:#006ce0;color:#fff}
 #split{position:absolute;top:12px;right:12px}
@@ -79,6 +82,15 @@ h3{margin:0;font:600 13px/1.3 Archivo,Arial,sans-serif}
 body[data-preview=on][data-open]{grid-template:"work" minmax(0,1fr)/minmax(0,1fr)}
 body[data-preview=on] :is(#top,#rail,#left,#right,#modes,#split){display:none}
 body[data-preview=on] #quit{display:block}
+#dock{display:none;position:absolute;left:12px;top:12px;gap:10px;align-items:center;padding:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line)}
+#dock label:not(.well){display:flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--soft)}#dock select{width:auto;height:32px}#dock .well{width:38px;height:32px;flex:none}#dock .outline{min-height:32px}
+body[data-preview=on] #dock{display:flex}
+body[data-preview=on] #stage{inset:0}
+body[data-preview=on] #views{inset:auto auto 14px 50%;translate:-50%;max-width:calc(100% - 24px);border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent)}
+body[data-preview=on] :is(#dock,#quit,#views){transition:opacity .35s cubic-bezier(.2,.8,.2,1)}
+body[data-preview=on][data-idle] :is(#dock,#quit,#views):not(:focus-within){opacity:0}
+body[data-preview=on][data-idle] #over{cursor:none!important}
+@media(max-width:900px){#dock{right:12px;top:62px;flex-wrap:wrap;gap:8px}#dock label:not(.well) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#dock select{height:40px;flex:1;min-width:0}#dock .well,#dock .outline{height:40px}#dock .outline span{display:none}body[data-preview=on] #views{justify-content:safe center}}
 body.dropping:after{content:'Drop your artwork here';position:fixed;inset:12px;display:grid;place-items:center;border:2px dashed var(--link);background:#101113d9;font:400 clamp(28px,5vw,56px)/1 "STAK Display",Impact,sans-serif;text-transform:uppercase;z-index:9;pointer-events:none}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);z-index:5;text-align:center;padding:24px}
 #load h1{font:400 clamp(34px,6vw,60px)/.95 "STAK Display",Impact,sans-serif;text-transform:uppercase}

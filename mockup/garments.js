@@ -43,7 +43,7 @@ export const garments={
 }
 export const cameras=[
  ['front','Front',view(0)],['back','Back',view(B)],['left','Left',view(L)],['right','Right',view(R)],['front-left','Front left',view(-.65,1,0,0,.06)],['front-right','Front right',view(.65,1,0,0,.06)],['back-left','Back left',view(B+.65,1,0,0,.06)],['back-right','Back right',view(B-.65,1,0,0,.06)],
- ['low','Hero, low angle',view(-.35,1.05,0,0,-.2)],['above','From above',view(-.3,1,0,0,.42)],['detail','Chest detail',view(-.25,3.2,.03,.1,.05)],['detail-back','Back detail',view(B-.25,3.2,-.03,.12,.05)]
+ ['angle','Perspective',view(-.62,1.02,0,0,.2)],['low','Hero, low angle',view(-.35,1.05,0,0,-.2)],['above','From above',view(-.3,1,0,0,.42)],['detail','Chest detail',view(-.25,3.2,.03,.1,.05)],['detail-back','Back detail',view(B-.25,3.2,-.03,.12,.05)]
 ]
 // Which color a piece of the model takes.
 export const partOf=name=>{const n=name.replace(/-in$/,'');return n==='hoodL'||n==='hoodR'?'hood':n==='cuffL'||n==='cuffR'?'cuffs':n}

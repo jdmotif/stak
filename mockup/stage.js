@@ -2,12 +2,15 @@
 import {activeColorway,layersIn} from '../mockup-core.mjs'
 import {garments} from './garments.js'
 import {Engine,loadGarment} from './engine.js'
+import {modelPhoto} from './models.js'
+import {personOf} from './people.js'
 import {paintBackdrop} from './backdrop.js'
 import {extent,holds,resize,turn} from './layers.js'
 import {Flat,rulers} from './flat.js'
 
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+const TILT=[-1.35,1.45] // How far the camera can go under and over.
 const BLUE='#2f93ff',HANDLES=[[-1,1],[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0]]
 export const show=(cm,units)=>units==='in'?(cm/2.54).toFixed(2)+' in':units==='px'?Math.round(cm/2.54*300)+' px':cm.toFixed(1)+' cm'
 export class Stage{
@@ -22,28 +25,40 @@ export class Stage{
   this.size=new ResizeObserver(()=>this.fit());this.size.observe(root)
   const o=this.over;o.addEventListener('pointerdown',e=>this.down(e));o.addEventListener('pointermove',e=>this.move(e));for(const n of ['pointerup','pointercancel'])o.addEventListener(n,e=>this.up(e))
   o.addEventListener('wheel',e=>this.wheel(e),{passive:false});o.addEventListener('contextmenu',e=>e.preventDefault());o.addEventListener('pointerleave',()=>{if(this.over3&&!this.drag){this.over3=null;this.draw('over')}});o.addEventListener('dblclick',e=>this.double(e))
-  this.garment();this.last=0;this.loop=t=>{if(this.gone)return;this.frame(t);requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop)
+  this.garment();this.last=0;this.spin=null;this.pace={slow:0,cut:1,still:0};this.loop=t=>{if(this.gone)return;this.frame(t);requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop)
  }
  async garment(){
-  const id=this.state.project.garment;this.loading=true;this.root.dataset.loading=''
-  try{const m=await loadGarment(id);if(id!==this.state.project.garment)return;this.model=m;await this.engine?.setGarment(id);this.root.removeAttribute('data-loading');this.sync();this.onMessage('ready')}
-  catch(e){console.error(e);this.onMessage('failed')}finally{this.loading=false}
+  const id=this.state.project.garment,who=personOf(this.state.project),same=()=>id===this.state.project.garment&&who===personOf(this.state.project);this.loading=true;this.root.dataset.loading=who?'Loading model':'Loading garment';this.root.style.setProperty('--still',`url(${who?modelPhoto(who.id,true):'/mockup-'+id+'.webp'})`)
+  try{const m=await loadGarment(id,who);if(!same())return;this.model=m;await this.engine?.setGarment(id,who);this.root.removeAttribute('data-loading');this.sync();this.enter();this.onMessage('ready')}
+  catch(e){console.error(e);this.onMessage('failed')}finally{this.loading=false;if(!same())this.garment()}
+ }
+ // Between 3D and 2D the camera squares up to the piece while the flat view fades in, and the other way round.
+ cross(from,to,t){
+  const face=garments[this.state.project.garment].panels[this.state.ui.face].view
+  if(to==='flat'&&from==='3d'){this.before={...this.view};this.swap={at:t+180,time:380,flat:true,now:0};this.look({...face,zoom:1,x:0,y:0},420)}
+  else if(from==='flat'&&to==='3d'){const back=this.before||{...face,yaw:face.yaw-.35,pitch:.06};this.before=null;this.fly=null;Object.assign(this.view,{...face,zoom:1,x:0,y:0});this.swap={at:t,time:320,flat:false,now:1};this.look(back,700)}
+ }
+ // The first look: the camera comes in from the side and settles on the saved view.
+ enter(){
+  if(this.entered||!this.engine||calm()||this.state.ui.view==='flat')return;this.entered=true
+  const to={...this.view};this.view={...to,yaw:to.yaw-.9,pitch:clamp(to.pitch+.16,...TILT),zoom:to.zoom*.82};this.fly={from:{...this.view},to,at:performance.now(),time:1500,soft:true,intro:true}
  }
  draw(...what){for(const w of what)this.dirty[w]=true}
  sync(){
   if(!this.model)return
-  if(this.model.id!==this.state.project.garment){if(!this.loading)this.garment();return}
-  this.engine?.sync(this.state.project,{size:this.drag&&this.slow?this.engine.size/2:this.engine.size})
+  if(this.model.id!==this.state.project.garment||this.model.person!==personOf(this.state.project)){if(!this.loading)this.garment();return}
+  this.engine?.sync(this.state.project,{size:this.drag?this.slow?this.engine.size/2:this.engine.size:this.detail||this.engine.size})
   const b=this.state.project.scene.background,key=JSON.stringify(b);if(this.backKey!==key){this.backKey=key;this.draw('back')}
   this.draw('scene','over')
  }
  fit(){
   const r=this.root.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);this.w=Math.max(1,Math.round(r.width));this.h=Math.max(1,Math.round(r.height));this.d=d
-  this.over.width=this.w*d;this.over.height=this.h*d;this.back.width=this.w;this.back.height=this.h;this.engine?.resize(this.w,this.h,d);this.draw('scene','over','back')
+  this.over.width=this.w*d;this.over.height=this.h*d;this.back.width=this.w;this.back.height=this.h;this.shown=1;this.engine?.resize(this.w,this.h,d);this.draw('scene','over','back')
  }
  // The parts of the stage that show the garment and the flat piece.
  areas(){
   const v=this.can3D?this.state.ui.view:'flat',w=this.w,h=this.h,all={x:0,y:0,w,h}
+  if(this.swap)return {solid:all,sheet:all,alpha:this.swap.now}
   if(v==='3d')return {solid:all};if(v==='flat')return {sheet:all}
   return w>h*.95?{solid:{x:0,y:0,w:Math.floor(w/2),h},sheet:{x:Math.ceil(w/2),y:0,w:Math.floor(w/2),h}}:{solid:{x:0,y:0,w,h:Math.floor(h/2)},sheet:{x:0,y:Math.ceil(h/2),w,h:Math.floor(h/2)}}
  }
@@ -52,25 +67,46 @@ export class Stage{
  flatPage(a){const b=this.model.surfaces[this.state.ui.face].box,s=this.flatScale(a),cx=a.x+a.w/2+this.sheet.x,cy=a.y+a.h/2+this.sheet.y;return (x,y)=>[cx+(x-(b.x0+b.x1)/2)*s,cy-(y-(b.y0+b.y1)/2)*s]}
  frame(t){
   const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.model||!this.w||this.engine?.busy)return
-  const turnOn=this.state.project.scene.turn
-  if(this.fly){const f=this.fly,k=Math.min(1,(t-f.at)/f.time),e=1-(1-k)**3;for(const n in f.to)this.view[n]=f.from[n]+(f.to[n]-f.from[n])*e;if(k===1){this.fly=null;this.keepView()}this.draw('scene','over')}
+  const turnOn=this.state.project.scene.turn,kind=this.can3D?this.state.ui.view:'flat'
+  if(this.kind!==kind){const old=this.kind;this.kind=kind;if(old&&this.engine&&!calm())this.cross(old,kind,t)}
+  if(this.swap){const s=this.swap,k=clamp((t-s.at)/s.time,0,1),e=k*k*(3-2*k);s.now=s.flat?e:1-e;if(k===1)this.swap=null;this.draw('scene','over')}
+  const before=this.dirty.scene
+  if(this.fly){
+   // A long way round pulls back a little on the way, like a camera on a rail.
+   const f=this.fly,k=clamp((t-f.at)/f.time,0,1),e=f.soft?1-(1-k)**4:k<.5?4*k**3:1-(2-2*k)**3/2
+   for(const n in f.to)this.view[n]=f.from[n]+(f.to[n]-f.from[n])*e
+   if(f.arc)this.view.zoom*=1-f.arc*Math.sin(Math.PI*e)
+   if(k===1){this.fly=null;if(!f.intro)this.keepView();f.done?.()}this.draw('scene','over')
+  }
+  else if(this.spin){const s=this.spin,k=Math.exp(-dt*4.2);this.view.yaw+=s.yaw*dt;this.view.pitch=clamp(this.view.pitch+s.pitch*dt,...TILT);s.yaw*=k;s.pitch*=k;if(Math.hypot(s.yaw,s.pitch)<.02){this.spin=null;this.keepView()}this.draw('scene','over')}
   else if(turnOn.on&&this.engine&&!this.drag&&!this.pointers.size&&!(this.rest>t)&&!calm()){this.view.yaw+=dt*turnOn.speed*(turnOn.back?-1:1)*1.6;this.draw('scene','over')}
   const a=this.areas(),D=this.dirty
   if(D.back){D.back=false;const b=this.state.project.scene.background,x=this.back.getContext('2d');this.root.toggleAttribute('data-clear',b.type==='transparent');paintBackdrop(x,this.back.width,this.back.height,b,this.backdrop(b))}
+  this.steady(t,before||D.scene)
   if(D.scene&&a.solid&&this.engine){D.scene=false;D.over=true;this.engine.draw(a.solid,this.view)}
   if(D.over){D.over=false;this.overlay(a)}
  }
- look(to,time=520){
+ // While the view moves, a slow computer draws fewer pixels. As soon as it rests, the picture is sharp again.
+ steady(t,moving){
+  const p=this.pace;if(!this.engine)return
+  if(moving){
+   const took=t-(p.at||t);p.at=t;p.still=t;if(p.moving&&took<250){p.slow=p.slow*.9+took*.1;if(++p.count>12&&p.slow>24&&p.cut>.5){p.cut=Math.max(.5,p.cut-.17);p.count=0;p.slow=16;this.sharp(p.cut)}}else{p.slow=16;p.count=0;if(p.cut<1)this.sharp(p.cut)}p.moving=true
+  }else if(p.moving&&t-p.still>160){p.moving=false;p.at=0;if(p.cut<1)this.sharp(1);this.fine()}
+ }
+ sharp(k){if(this.shown===k)return;this.shown=k;this.engine.resize(this.w,this.h,this.d*k);this.draw('scene')}
+ // Close up, the print is drawn with more detail than the whole garment needs.
+ fine(){if(!this.engine||this.engine.low||this.drag)return;const want=this.view.zoom>1.7?this.engine.size*2:this.engine.size;if((this.detail||this.engine.size)!==want){this.detail=want;this.sync()}}
+ look(to,time=720){
   // Turns the short way round.
-  const next={yaw:this.view.yaw,pitch:0,zoom:1,x:0,y:0,...to},d=((next.yaw-this.view.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;next.yaw=this.view.yaw+d;this.rest=performance.now()+2500
+  const next={yaw:this.view.yaw,pitch:0,zoom:1,x:0,y:0,...to},d=((next.yaw-this.view.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;next.yaw=this.view.yaw+d;this.spin=null;this.rest=performance.now()+2500
   if(calm()||!time){Object.assign(this.view,next);this.fly=null;this.keepView();this.draw('scene','over')}
-  else this.fly={from:{...this.view},to:next,at:performance.now(),time}
+  else this.fly={from:{...this.view},to:next,at:performance.now(),time:time*(.8+.35*Math.min(1,Math.abs(d)/2)),arc:Math.abs(d)>1?.1:0}
  }
  keepView(){const v={...this.view};clearTimeout(this.keep);this.keep=setTimeout(()=>{if(!this.gone)this.state.edit('View',p=>{if(JSON.stringify(p.scene.camera)===JSON.stringify(v))return false;p.scene.camera=v},{quiet:true})},250)}
  zoom(k,px=this.w/2,py=this.h/2){
   const a=this.areas(),inSheet=a.sheet&&px>=a.sheet.x&&py>=a.sheet.y
   if(inSheet){const z=clamp(this.sheet.zoom*k,.4,12),f=z/this.sheet.zoom,cx=px-a.sheet.x-a.sheet.w/2,cy=py-a.sheet.y-a.sheet.h/2;this.sheet.x=cx-(cx-this.sheet.x)*f;this.sheet.y=cy-(cy-this.sheet.y)*f;this.sheet.zoom=z}
-  else{const m=this.perPixel(a.solid),v=this.view,z=clamp(v.zoom*k,.4,12),f=z/v.zoom,dx=(px-a.solid.x-a.solid.w/2)*m,dy=-(py-a.solid.y-a.solid.h/2)*m;v.x=clamp(v.x+dx*(1-1/f),-1.5,1.5);v.y=clamp(v.y+dy*(1-1/f),-1.5,1.5);v.zoom=z;this.fly=null;this.rest=performance.now()+2500;this.keepView()}
+  else{const m=this.perPixel(a.solid),v=this.view,z=clamp(v.zoom*k,.4,12),f=z/v.zoom,dx=(px-a.solid.x-a.solid.w/2)*m,dy=-(py-a.solid.y-a.solid.h/2)*m;v.x=clamp(v.x+dx*(1-1/f),-1.5,1.5);v.y=clamp(v.y+dy*(1-1/f),-1.5,1.5);v.zoom=z;this.fly=this.spin=null;this.rest=performance.now()+2500;this.keepView()}
   this.draw('scene','over')
  }
  perPixel(a){const e=this.engine,fit=Math.max(e.tall,e.across/(a.w/a.h))*1.24;return fit/a.h/this.view.zoom}
@@ -111,7 +147,7 @@ export class Stage{
   const list=layersIn(this.state.project,activeColorway(this.state.project)).filter(l=>l.panel===s.panel&&l.visible&&!l.locked);return list.reverse().find(l=>holds(l,s.x,s.y,Math.max(0,.6-Math.min(l.w,l.h)/2)))||null
  }
  down(e){
-  this.touch=e.pointerType!=='mouse';this.over.focus({preventScroll:true});this.over.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,[e.clientX,e.clientY]);this.rest=performance.now()+2500;this.fly=null
+  this.touch=e.pointerType!=='mouse';this.over.focus({preventScroll:true});this.over.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,[e.clientX,e.clientY]);this.rest=performance.now()+2500;this.fly=this.spin=null
   if(this.pointers.size===2){this.finish(true);const [a,b]=[...this.pointers.values()];this.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
   if(!this.model||this.pointers.size>2)return
   const [px,py]=this.at(e),{ui}=this.state,base={px,py,x:e.clientX,y:e.clientY,moved:false},a=this.areas(),inSheet=a.sheet&&px>=a.sheet.x&&py>=a.sheet.y
@@ -146,7 +182,9 @@ export class Stage{
   const g=this.drag;if(!g){if(e.pointerType==='mouse')this.hover(e);return}
   const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.moved&&Math.hypot(dx,dy)<(this.touch?6:3))return
   const step=[e.clientX-(g.lx??g.x),e.clientY-(g.ly??g.y)];g.lx=e.clientX;g.ly=e.clientY;g.moved=true;g.at=[...this.at(e)];g.keys={shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey}
-  if(g.kind==='orbit'){this.view.yaw+=step[0]*.0085;this.view.pitch=clamp(this.view.pitch+step[1]*.0055,-.75,1.2);this.over.style.cursor='grabbing';this.draw('scene','over')}
+  if(g.kind==='orbit'){
+   const y=step[0]*.0085,p=step[1]*.0062,now=performance.now(),s=Math.max(4,now-(g.t||now-16))/1000,k=Math.min(1,s*18);g.t=now;g.vy=(g.vy||0)*(1-k)+y/s*k;g.vp=(g.vp||0)*(1-k)+p/s*k
+   this.view.yaw+=y;this.view.pitch=clamp(this.view.pitch+p,...TILT);this.over.style.cursor='grabbing';this.draw('scene','over')}
   else if(g.kind==='pan')this.pan(...step,e)
   else if(g.kind==='zoom')this.zoom(Math.exp(-step[1]*.008),g.px,g.py)
   else if(!this.waiting){this.waiting=true;requestAnimationFrame(()=>{this.waiting=false;if(this.drag===g){const t=performance.now();this.act(g);if(performance.now()-t>30)this.slow=true}})}
@@ -192,7 +230,8 @@ export class Stage{
   const g=this.drag;if(!g)return
   if(g.kind==='zoom'&&!g.moved)this.zoom(g.out||e.altKey?1/1.5:1.5,g.px,g.py)
   if(!g.moved&&g.clear&&this.state.sel.length)this.state.select([])
-  if(g.kind==='orbit'&&g.moved)this.keepView()
+  // Let go while turning and it glides to a stop.
+  if(g.kind==='orbit'&&g.moved){if(!calm()&&performance.now()-g.t<70&&Math.hypot(g.vy,g.vp)>.25)this.spin={yaw:clamp(g.vy,-9,9),pitch:clamp(g.vp,-4,4)};else this.keepView()}
   this.finish()
  }
  finish(cancel){const had=this.drag;this.drag=null;this.label=null;this.guides=[];this.state.seal();if(had?.moved&&['move','size','turn'].includes(had.kind)){if(!cancel)this.state.emit('settled');if(this.slow)this.sync()}this.over.style.cursor='';this.draw('over')}
@@ -212,8 +251,9 @@ export class Stage{
  overlay(a){
   const ctx=this.ctx,{project,ui,sel}=this.state,g=project.guides,config=garments[project.garment];ctx.setTransform(this.d,0,0,this.d,0,0);ctx.clearRect(0,0,this.w,this.h)
   if(a.solid&&this.engine){this.engine.area=a.solid;this.engine.aim(this.view,a.solid.w/a.solid.h)}
+  if(a.alpha!==undefined)ctx.globalAlpha=a.alpha
   if(a.sheet)this.flat.draw(ctx,{project,panel:ui.face,model:this.model,engine:this.engine,area:a.sheet,toPage:this.flatPage(a.sheet),scale:this.flatScale(a.sheet)})
-  if(ui.preview)return
+  ctx.globalAlpha=1;if(ui.preview||this.swap)return
   const box=(x,y,w,h)=>[[x-w/2,y+h/2],[x+w/2,y+h/2],[x+w/2,y-h/2],[x-w/2,y-h/2]]
   for(const sheet of [false,true]){
    const view=sheet?a.sheet:a.solid;if(!view)continue
