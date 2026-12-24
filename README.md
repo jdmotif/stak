@@ -13,7 +13,7 @@ The local site listens at http://127.0.0.1:3111. Setup is only needed once and i
 
 ## Accounts
 
-Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs, listings and orders stay in files under data. Signing up asks for the password twice. It keeps the profile already made in that browser. Logging in to an existing account does not merge a profile or orders made while logged out.
+Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs and shared files stay in files under data. Signing up asks for the password twice. It keeps the profile already made in that browser. Logging in to an existing account does not merge a profile made while logged out.
 
 After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
 
@@ -75,13 +75,15 @@ Set up abuse controls and a privacy and retention policy before accepting public
 
 Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run node prototype-qa.mjs against the running preview to verify the demo.
 
-## STAK Assets demo
+## STAK Assets
 
-The marketplace uses USD and simulated orders. No money changes hands. Use test files only. In the regular local app, uploaded originals, previews and order records persist in data/market. Originals can be up to 500 MB (maxOriginalBytes in dist/market.js) and are written to disk as they arrive. A reverse proxy needs a request limit above that, such as client_max_body_size 510m in nginx. node upload-qa.mjs tests large files and needs about 1.5 GB of free disk space. A browser cookie identifies the seller or buyer. Unlisting keeps existing buyers’ access. In /?prototype#assets all edits and orders are in memory until refresh.
+Designers share files here and every file is free to download. STAK has no payments, prices or subscriptions. They were a demo, removed in one change so it can be reverted. Files that were saved with a price keep it in data/market/listings.json (cents), together with their old demo orders. Only their owner can open them, and an admin in the admin area. data/demo-plans.json from the old Premium demo is no longer read.
 
-Keep this demo local. Before going public, replace demo grants with authenticated purchases and provider-verified payment fulfillment. Add account recovery, file scanning, moderation, upload quotas and seller payout onboarding.
+Uploaded originals and previews persist in data/market. Originals can be up to 500 MB (maxOriginalBytes in dist/market.js) and are written to disk as they arrive. A reverse proxy needs a request limit above that, such as client_max_body_size 510m in nginx. node upload-qa.mjs tests large files and needs about 1.5 GB of free disk space. In /?prototype#assets all edits are in memory until refresh.
 
-## Free storefront editor
+Before going public, add file scanning and upload quotas. Real payments would need authenticated purchases, provider-verified payment and seller payouts.
+
+## Storefront editor
 
 Open My Studio → Customize storefront. In /?prototype#studio the sample resets on refresh. In /#studio create a profile first. Drafts, uploaded WebP files and published settings persist under data/themes and belong to the browser’s creator cookie. Publish updates the profile and #store/<slug>. Restore previous version loads the last publication into the editor for review before republishing. Unused uploads are retained locally. Back up data/themes with the rest of data.
 

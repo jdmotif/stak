@@ -78,9 +78,8 @@ function showStudio(section){
  <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
  <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
- <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My asset listings ↗</a></div>
+ <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>
  ${me?studioStorefront():''}
- ${planPanel()}
  <section id="requests"></section>
  <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
  <div id="report">Loading activity…</div>`
@@ -88,7 +87,7 @@ function showStudio(section){
  navigation.className='studioIndex'
  navigation.setAttribute('role','navigation')
  navigation.setAttribute('aria-label','Studio sections')
- const sections=[['Profile','.panel'],['Storefront','.shopSetup'],['Membership','.planPanel'],['Requests','#requests'],['Analytics','.split']]
+ const sections=[['Profile','.panel'],['Storefront','.shopSetup'],['Requests','#requests'],['Analytics','.split']]
  for(const [label,selector] of sections){
   const area=$('heading').querySelector(':scope > '+selector)
   if(!area)continue
@@ -105,7 +104,6 @@ function showStudio(section){
  $('edit').onclick=()=>editProfile()
  if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
- $('planButton').onclick=()=>openPlan()
  $('manageAssets').onclick=()=>{assetSection='selling'}
  $('range').onchange=e=>{period=Number(e.target.value);render()}
  mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})

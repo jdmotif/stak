@@ -9,7 +9,7 @@ import sharp from 'sharp'
 
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','premium.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const origin='http://127.0.0.1:3190'
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3190'},stdio:'inherit'})
 const limit=500000000
@@ -32,7 +32,7 @@ try{
  }
  async function form(path,change={}){
   const data=new FormData()
-  const values={name:'Layered print',description:'Émbroidery layers',group:'Mockups',license:'Commercial use',price:'0',designId:'',consent:'on',...change}
+  const values={name:'Layered print',description:'Émbroidery layers',group:'Mockups',license:'Commercial use',designId:'',consent:'on',...change}
   for(const [key,value] of Object.entries(values))if(value!==null)data.set(key,value)
   data.set('original',await openAsBlob(path),'print.psd')
   data.set('preview',new Blob([preview],{type:'image/png'}),'preview.png')
@@ -41,7 +41,7 @@ try{
  const publish=body=>fetch(origin+'/api/market',{method:'POST',headers,body})
 
  const small=psd('small.psd',2000000)
- assert.equal((await publish(await form(small))).status,403,'a visitor without a profile cannot sell')
+ assert.equal((await publish(await form(small))).status,403,'a visitor without a profile cannot share files')
  const photo='data:image/png;base64,'+preview.toString('base64')
  const design=await fetch(origin+'/api/designs',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({title:'Tee',name:'Upload test',city:'',link:'',category:'T-Shirts',photos:[photo]})})
  assert.equal(design.status,200)
@@ -78,7 +78,8 @@ try{
  }
  await refused(await form(psd('big.psd',limit+1)),/up to 500 MB/)
  await refused(await form(psd('fake.psd',1000,'nope')),/do not match/)
- await refused(await form(small,{consent:null}),/demo terms/)
+ await refused(await form(small,{price:'14.50'}),/Paid files are off/)
+ await refused(await form(small,{consent:null}),/can share this file/)
 
  // Forms that stop early, with and without a file being saved.
  for(const field of ['original','preview','other'])for(const size of [0,10,200000]){

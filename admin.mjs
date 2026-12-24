@@ -32,7 +32,7 @@ async function everyone(){
 }
 const face=p=>p&&{id:p.id,name:p.label||p.fullName||p.email||'STAK member',label:p.label||'',artist:p.artist||null,picture:pictureOf(p.owner),email:p.email||'',city:p.city||'',country:p.country||'',joined:p.joined,status:p.status,admin:!!p.admin,designs:p.designs,assets:p.assets}
 const designItem=d=>({kind:'design',id:d.id,title:d.title,about:d.category,image:'/'+d.image,at:d.created,hidden:hidden('design',d.id)})
-const assetItem=x=>({kind:'asset',id:x.id,title:x.name,about:x.group+' · '+x.format,image:'/api/market?id='+x.id+'&preview=1',at:null,hidden:hidden('asset',x.id)})
+const assetItem=x=>({kind:'asset',id:x.id,title:x.name,about:x.group+' · '+x.format+(x.cents?' · Not shown, has a price':''),image:'/api/market?id='+x.id+'&preview=1',at:null,hidden:hidden('asset',x.id)})
 const titleOf=id=>allDesigns().find(d=>d.id===id)?.title||globalThis.catalog.samples.find(d=>d.id===id)?.title||'a design'
 const commentItem=(c,name)=>({kind:'comment',id:c.id,title:c.body,about:'On '+titleOf(c.design),design:c.design,at:c.at,hidden:false,name})
 function page(rows,params,test){

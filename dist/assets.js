@@ -15,11 +15,11 @@ function assetCards(items){
 }
 function assetsHTML(){
  return `<section class="library">
- <div class="assetHero"><small>Designer marketplace</small><h1>STAK <span>Assets</span></h1>
- <p>Find original files from independent designers or sell your own mockups, graphics and templates.</p><button id="sellAsset" class="primary">＋ Sell an asset</button></div>
- <div class="marketTabs row"><button data-section="browse">Marketplace</button><button data-section="owned">My purchases</button><button data-section="selling">My listings</button></div><p id="marketNotice" role="status">Demo checkout · USD · No real charges or payouts</p><div class="assetTools row"><div class="modes row">${['All',...new Set(resources.map(x=>x.group))].map(group=>`<button data-group="${group}" aria-pressed="${group==='All'}">${group}</button>`).join('')}</div>
+ <div class="assetHero"><small>Designer files</small><h1>STAK <span>Assets</span></h1>
+ <p>Download original files from independent designers, or share your own mockups, graphics and templates.</p><button id="sellAsset" class="primary">＋ Share a file</button></div>
+ <div class="marketTabs row"><button data-section="browse">All files</button><button data-section="selling">My files</button></div><p id="marketNotice" role="status">Every file is free to download.</p><div class="assetTools row"><div class="modes row">${['All',...new Set(resources.map(x=>x.group))].map(group=>`<button data-group="${group}" aria-pressed="${group==='All'}">${group}</button>`).join('')}</div>
  <input id="assetSearch" type="search" aria-label="Search assets" placeholder="Search assets…">
- <select aria-label="File format" id="assetFormat"><option value="">All formats</option><option>SVG</option><option>PNG</option><option>JPG</option><option>PSD</option><option>AI</option><option>EPS</option><option>PDF</option><option>ZIP</option><option>WEBP</option></select><select id="priceFilter" aria-label="Price"><option value="">All prices</option><option>Free</option><option>Paid</option></select></div>
+ <select aria-label="File format" id="assetFormat"><option value="">All formats</option><option>SVG</option><option>PNG</option><option>JPG</option><option>PSD</option><option>AI</option><option>EPS</option><option>PDF</option><option>ZIP</option><option>WEBP</option></select></div>
  <p id="assetTotal" role="status">${resources.length} assets</p>
  <div id="assetGrid">${assetCards(resources)}</div></section>`
 }
@@ -27,28 +27,28 @@ let assetFilters=null
 function showAssets(){
  const root=$('heading')
  root.innerHTML=assetsHTML()
- const library=root.querySelector('.library'),search=$('assetSearch'),format=$('assetFormat'),price=$('priceFilter')
+ const library=root.querySelector('.library'),search=$('assetSearch'),format=$('assetFormat')
  let group='All',rows=[]
  if(assetFilters&&assetFilters.section===assetSection){
-  group=assetFilters.group;search.value=assetFilters.search;format.value=assetFilters.format;price.value=assetFilters.price
+  group=assetFilters.group;search.value=assetFilters.search;format.value=assetFilters.format
  }
  function filterAssets(){
   if(!library.isConnected)return
-  assetFilters={section:assetSection,group,search:search.value,format:format.value,price:price.value}
+  assetFilters={section:assetSection,group,search:search.value,format:format.value}
   const query=search.value.toLowerCase().trim()
-  const matches=x=>(group==='All'||group===x.group)&&(!format.value||format.value===x.format)&&(!price.value||price.value===(x.cents?'Paid':'Free'))&&[x.name,x.group,x.format,x.description,x.creator].join(' ').toLowerCase().includes(query)
+  const matches=x=>(group==='All'||group===x.group)&&(!format.value||format.value===x.format)&&[x.name,x.group,x.format,x.description,x.creator].join(' ').toLowerCase().includes(query)
   const originals=assetSection==='browse'?resources.filter(matches):[]
-  const sales=rows.filter(x=>matches(x)&&(assetSection==='browse'?x.active:assetSection==='owned'?x.owned:x.mine))
+  const listings=rows.filter(x=>matches(x)&&(assetSection==='browse'?x.active:x.mine))
   library.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.group===group))
   library.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.section===assetSection))
-  const count=originals.length+sales.length
+  const count=originals.length+listings.length
   $('assetTotal').textContent=count+' asset'+(count===1?'':'s')
-  const empty=group!=='All'||query||price.value||format.value?'<button class="outline" id="resetAssets">No matches · Reset filters</button>':assetSection==='owned'?'<p>Complete a demo checkout to collect your downloads here.</p>':'<p>Use Sell an asset to publish your first listing.</p>'
-  $('assetGrid').innerHTML=count?saleCards(sales)+assetCards(originals):empty
+  const empty=group!=='All'||query||format.value?'<button class="outline" id="resetAssets">No matches · Reset filters</button>':'<p>Use Share a file to publish your first one.</p>'
+  $('assetGrid').innerHTML=count?saleCards(listings)+assetCards(originals):empty
   if(prototypeMode)library.querySelectorAll('a[data-preview]').forEach(a=>a.href='#asset/'+a.dataset.preview.split('.')[0])
  }
- function reset(){group='All';search.value=format.value=price.value='';filterAssets()}
- search.oninput=format.onchange=price.onchange=filterAssets
+ function reset(){group='All';search.value=format.value='';filterAssets()}
+ search.oninput=format.onchange=filterAssets
  library.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return

@@ -1,5 +1,4 @@
 import './dist/market.js'
-import {isPremium} from './premium.mjs'
 import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync,rmSync,readdirSync,statSync,createReadStream} from 'node:fs'
 import {open} from 'node:fs/promises'
 import {pipeline} from 'node:stream/promises'
@@ -7,7 +6,7 @@ import {Busboy} from '@fastify/busboy'
 import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
 import {withheld,forget} from './moderation.mjs'
-const {marketStore,listingFields,requiresPremium,maxOriginalBytes}=globalThis.marketTools
+const {marketStore,listingFields,maxOriginalBytes}=globalThis.marketTools
 const dir='data/market/'
 mkdirSync(dir,{recursive:true})
 // Uploads cut short by a restart.
@@ -72,7 +71,7 @@ async function receive(req,path){
 export async function market(req,res,send,{owner:actor,admin},people,designs){
  const url=new URL(req.url,'http://localhost')
  const designer=people.find(p=>p.owner===actor)
- const context={actor,people,designer,isPremium}
+ const context={actor,people,designer}
  const list=()=>store({...context,action:'browse'})
  const json=rows=>send(200,JSON.stringify(rows),'application/json')
  if(req.method==='GET'){
@@ -82,7 +81,6 @@ export async function market(req,res,send,{owner:actor,admin},people,designs){
   const row=list().find(x=>x.id===id)||admin&&listings.find(x=>x.id===id)
   if(!row)return send(404,'Listing unavailable.')
   if(url.searchParams.has('preview'))return send(200,readFileSync(dir+id+'.webp'),'image/webp')
-  if(row.cents&&!row.mine&&!row.owned&&!admin)return send(403,'Complete demo checkout first.')
   res.setHeader('Content-Disposition','attachment; filename="STAK-'+id+'.'+row.format.toLowerCase()+'"')
   res.setHeader('Content-Security-Policy',"sandbox; default-src 'none'")
   const original=dir+id+'.bin'
@@ -101,7 +99,7 @@ export async function market(req,res,send,{owner:actor,admin},people,designs){
   }
   try{
    const {action,id}=JSON.parse(raw)
-   if(!['checkout','toggle'].includes(action))return send(400,'Unknown action.')
+   if(action!=='toggle')return send(400,'Unknown action.')
    return json(store({...context,action,id}))
   }catch(err){return send(400,err.code?'Unable to save this listing.':err.message)}
  }
@@ -112,7 +110,6 @@ export async function market(req,res,send,{owner:actor,admin},people,designs){
  try{
   const form=await receive(req,part)
   const fields=listingFields(form)
-  if(requiresPremium(fields)&&!isPremium(actor))return send(403,'Upgrade to STAK Premium to sell apparel graphics.')
   if(fields.designId&&!designs.some(d=>d.owner===actor&&d.id===fields.designId))return send(403,'Choose a design from your own portfolio.')
   const {head}=form.get('original')
   const signatures={PSD:'8BPS',PDF:'%PDF',ZIP:'PK',PNG:'89504e470d0a1a0a',JPG:'ffd8',WEBP:'RIFF'}
@@ -132,4 +129,4 @@ export async function market(req,res,send,{owner:actor,admin},people,designs){
  finally{rmSync(part,{force:true})}
 }
 
-export const catalogFor=(actor,people)=>store({actor,people,action:'browse',isPremium})
+export const catalogFor=(actor,people)=>store({actor,people,action:'browse'})

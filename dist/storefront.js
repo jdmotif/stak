@@ -59,7 +59,7 @@ function storefrontHero(p,works,t,compact=false){
 }
 function studioStorefront(){
  const t=themeFor(me)
- return `<section class="shopSetup"><div><small>Included in Free</small><h2>Custom storefront</h2><p>Choose a layout, feature a design and make the page your own.</p>
+ return `<section class="shopSetup"><div><small>My storefront</small><h2>Custom storefront</h2><p>Choose a layout, feature a design and make the page your own.</p>
  <div class="row"><button id="customizeStore" class="primary">Customize storefront</button>
  <a class="outline row" href="${prototypeMode||shops.has(me.artist)?'#store/'+t.slug:'#artist/'+me.artist}">View storefront ↗</a></div></div>
  <div class="storeCanvas" id="studioThumb">${storefrontHero(me,storeWorks(me),t,true)}</div></section>`
@@ -147,7 +147,7 @@ function showStorefront(p,all){
    let rows
    try{rows=(await marketRequest()).filter(x=>x.artist===p.artist&&x.active)}
    catch{files.textContent='Could not load assets. Select Digital assets to retry.';return}
-   files.innerHTML='<h2>Digital assets</h2>'+(own?'<button id="addShopFile" class="primary">List an asset</button>':'')+'<div id="assetGrid">'+(saleCards(rows)||'<p>No digital assets published yet.</p>')+'</div>'
+   files.innerHTML='<h2>Digital assets</h2>'+(own?'<button id="addShopFile" class="primary">Share a file</button>':'')+'<div id="assetGrid">'+(saleCards(rows)||'<p>No digital assets published yet.</p>')+'</div>'
    if(own)files.querySelector('button').onclick=()=>sellAsset()
   }
  }
