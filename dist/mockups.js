@@ -18,7 +18,7 @@ const mockupAnswers=[
  ['Is my artwork used to train AI?','No. STAK never uses uploads to train AI, and the studio doesn’t send your artwork to other companies.'],
  ['Are the models real people?','No. They are made with AI. Your design is placed on their shirt by your own browser, so your artwork isn’t sent to an AI company.'],
  ['Will the real print look the same?','Not exactly. Colors, fabric and print effects are a visual simulation, and sizes are measured on the 3D model. Ask your printer for a sample before a big order.'],
- ['Which files work best?','A PNG with a transparent background. For a sharp print, aim for 300 DPI at the size you want. The studio shows the DPI while you resize.']
+ ['Which files work best?','The graphic on its own, not a photo of a finished T-shirt. A PNG with a transparent background is best. For a sharp print, aim for 300 DPI at the size you want. The studio shows the DPI while you resize.']
 ]
 const mockupArtNames=[['gothic','Gothic'],['tokyo','Tokyo'],['racing','Racing'],['desert','Desert']]
 const mockupColors=[['Jet Black','#1b1b1d'],['Off White','#efece4'],['Heather Grey','#a9abb0'],['Forest Green','#20402f'],['Navy','#1c2740'],['Burgundy','#5f1a28']]

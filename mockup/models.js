@@ -18,7 +18,18 @@ export const models=[
  {id:'bob',name:'Off-white hoodie',look:'Model with a short bob',garment:'hoodie',color:'#e8e3da',quad:[[373,462],[638,460],[636,721],[371,723]],bow:8,tint:.5},
  {id:'locs',name:'Charcoal hoodie',look:'Model with locs',garment:'hoodie',color:'#3f3f42',dark:true,quad:[[339,474],[597,458.5],[607,694],[349,709]],bow:8,tint:.2},
  {id:'mullet',name:'Washed black tee',look:'Model with a red mullet',garment:'tee',color:'#2b2a2d',dark:true,quad:[[387,500],[642,500],[636,842],[381,842]],bow:10,tint:.2},
- {id:'rooftop',name:'Black tee',look:'Model with a neck tattoo',garment:'tee',color:'#272324',dark:true,quad:[[385,490],[650,488],[640,822],[375,826]],bow:10,tint:.15}
+ {id:'rooftop',name:'Black tee',look:'Model with a neck tattoo',garment:'tee',color:'#272324',dark:true,quad:[[385,490],[650,488],[640,822],[375,826]],bow:10,tint:.15},
+ {id:'slate',name:'Slate blue tee',look:'Model with a wolf cut',garment:'tee',color:'#5c7085',dark:true,quad:[[378,566],[618,564],[618,860],[378,862]],bow:9,tint:0},
+ {id:'concrete',name:'Dark brown hoodie',look:'Model with a moustache and sunglasses',garment:'hoodie',color:'#2e2424',dark:true,quad:[[375,482],[609,482],[610,695],[374,695]],bow:7,tint:0},
+ {id:'towers',name:'Forest green tee',look:'Model with bleached twists between skyscrapers',garment:'tee',color:'#1f4a38',dark:true,quad:[[381,679],[649,651],[671,952],[435,972]],bow:14,tint:0},
+ {id:'tunnel',name:'White tee',look:'Model with a platinum buzz cut',garment:'tee',color:'#e9e9e6',quad:[[404,416],[582,418],[582,638],[404,636]],bow:7,tint:.4},
+ {id:'gold',name:'Burgundy tee',look:'Model with gold jewelry',garment:'tee',color:'#4b1526',dark:true,quad:[[350,556],[632,560],[618,908],[332,902]],bow:11,tint:0},
+ {id:'store',name:'Charcoal tee',look:'Model winking in a store',garment:'tee',color:'#2b2b2e',dark:true,quad:[[357,570],[632,562],[646,902],[372,910]],bow:10,tint:.2},
+ {id:'court',name:'Cream tee',look:'Model laughing at a ball court',garment:'tee',color:'#e2d3bb',quad:[[318,672],[636,652],[664,1045],[344,1062]],bow:14,tint:.3},
+ {id:'petrol',name:'Grey hoodie',look:'Model at a petrol station at night',garment:'hoodie',color:'#a4a7ad',quad:[[368,492],[580,492],[566,688],[354,684]],bow:7,tint:.4},
+ {id:'hijab',name:'Rust tee',look:'Model in a brown hijab',garment:'tee',color:'#8a4630',dark:true,quad:[[362,542],[648,540],[646,892],[362,894]],bow:11,tint:0},
+ {id:'bandana',name:'Jet black tee',look:'Model with a bandana and hoops',garment:'tee',color:'#17171b',dark:true,quad:[[400,548],[684,546],[664,898],[376,900]],bow:11,tint:.1},
+ {id:'camera',name:'Bright white tee',look:'Model with spiky hair and a camera',garment:'tee',color:'#ececee',quad:[[383,452],[592,450],[588,708],[379,710]],bow:8,tint:.4}
 ]
 export const modelPhoto=(id,small)=>'/mockup-model-'+id+(small?'-small':'')+'.webp'
 const WIDE=34,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))

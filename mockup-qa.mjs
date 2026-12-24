@@ -82,7 +82,9 @@ try{
   const q=await open();await q.goto(url);await q.waitForFunction(()=>online)
   assert(!(await q.evaluate(()=>performance.getEntriesByType('resource').some(r=>/mockup(-view|-store)?\.js|mockup-.*\.glb|mockup-model/.test(r.name)))),'the home page loads nothing of the studio')
   await q.click('#upload');await q.setInputFiles('#modal input[type=file]',{name:'flat.png',mimeType:'image/png',buffer:png});await q.fill('#modal [name=title]','Red tee')
-  await q.click('#makeMockup:has-text("with this artwork")');await ready(q);await q.waitForFunction(()=>mockupApp.state.project.layers.length===1)
+  await q.click('#makeMockup:has-text("with this artwork")');await ready(q);
+  // A solid picture may be a photo of a product, so the studio asks before it prints one.
+  await q.waitForSelector('dialog:has-text("Is this only the graphic?")');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),0);await q.click('dialog button:has-text("Print the whole picture")');await q.waitForFunction(()=>mockupApp.state.project.layers.length===1)
   assert.equal(await q.inputValue('#name'),'Red tee')
   const at=()=>q.evaluate(()=>{const l=mockupApp.state.project.layers[0];return [l.x,l.y].map(v=>+v.toFixed(3))}),was=await at(),box=await q.locator('#over').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x+60,y+50,{steps:8});await q.mouse.up()
@@ -145,13 +147,17 @@ try{
   const pick=async id=>{await q.click('dialog [data-model='+id+']');await q.waitForSelector('dialog [data-model='+id+'][aria-pressed=true]');await q.waitForSelector('.worn:not([data-busy])')}
   await q.click('#left [data-model='+models[0].id+']');await q.waitForSelector('dialog .outline:has-text("Upload artwork"):visible');assert(await q.locator('dialog footer .primary').isDisabled(),'nothing to download without a design')
   const blank=[];for(const m of models){await pick(m.id);blank.push(await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}))}
-  const choose=q.waitForEvent('filechooser');await q.click('dialog button:has-text("Upload artwork")');await (await choose).setFiles({name:'red.png',mimeType:'image/png',buffer:png});await q.waitForSelector('dialog footer .primary:enabled')
+  const choose=q.waitForEvent('filechooser');await q.click('dialog button:has-text("Upload artwork")');await (await choose).setFiles({name:'red.png',mimeType:'image/png',buffer:png})
+  const other=q.waitForEvent('filechooser');await q.click('dialog button:has-text("Choose another file")');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),0,'a refused picture is not printed');await (await other).setFiles({name:'red.png',mimeType:'image/png',buffer:png});await q.click('dialog button:has-text("Print the whole picture")');await q.waitForSelector('dialog.models footer .primary:enabled');await q.waitForSelector('dialog button:has-text("Swap artwork")')
   for(const [i,m] of models.entries()){
    await pick(m.id);const now=await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}),xs=[],ys=[];let red=0
    for(let p=0;p<now.length;p+=4)if(Math.abs(now[p]-blank[i][p])+Math.abs(now[p+1]-blank[i][p+1])+Math.abs(now[p+2]-blank[i][p+2])>40){xs.push(p/4%240);ys.push(Math.floor(p/960));if(now[p]>now[p+1]*1.8)red++}
-   const w=Math.max(...xs)-Math.min(...xs),t=Math.max(...ys)-Math.min(...ys);assert(red>2500&&red>xs.length*.95&&Math.min(...xs)>70&&Math.max(...xs)<170&&Math.min(...ys)>100&&Math.abs(w-t)<9,'the print sits on the chest of '+m.id+' '+[red,xs.length,w,t])
+   const w=Math.max(...xs)-Math.min(...xs),t=Math.max(...ys)-Math.min(...ys),x0=Math.min(...xs),y0=Math.min(...ys),[l,r]=[Math.min,Math.max].map(f=>f(...m.quad.map(c=>c[0]*.24))),[top,end]=[Math.min,Math.max].map(f=>f(...m.quad.map(c=>c[1]*.24)))
+   assert(red>w*t*.7&&red>xs.length*.95&&x0>l-4&&x0+w<r+4&&y0>top-3&&y0+t<end+2&&Math.abs(w-(r-l))<11&&Math.abs(w-t)<9,'the print sits on the chest of '+m.id+' '+[red,xs.length,w,t,x0,y0])
   }
   const wait=q.waitForEvent('download');await q.click('dialog .choice button:has-text("Small")');await q.click('dialog footer .primary');const d=await wait,i=await sharp(readFileSync(await d.path())).metadata();assert.deepEqual([i.format,i.width,i.height,d.suggestedFilename()],['jpeg',1080,1350,'untitled-mockup-'+models.at(-1).id+'.jpg'])
+  // A link can open the studio with a model.
+  const link=await open();await link.goto(studio+'/project/new?template=racing&model=bob');await link.waitForSelector('dialog.models [data-model=bob][aria-pressed=true]');assert(await link.evaluate(()=>mockupApp.state.project.layers.length>1));await link.goto(studio+'/project/new?model=bob');await link.waitForSelector('dialog.models');assert.equal(await link.evaluate(()=>mockupApp.state.project.garment),'hoodie');await link.goto(studio+'/project/new?model=nobody');await link.waitForSelector('body[data-started]');assert.equal(await link.locator('dialog[open]').count(),0);await link.close()
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
  const shown=async()=>{ // the models on the home page and in the introduction

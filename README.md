@@ -188,7 +188,7 @@ Before going public, add file scanning. Real payments would need authenticated p
 
 ## Mockup Studio
 
-/tools/mockup-studio introduces the studio, /tools/mockup-studio/projects lists somebody's mockups and /tools/mockup-studio/project/{id} is the editor. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap.
+/tools/mockup-studio introduces the studio, /tools/mockup-studio/projects lists somebody's mockups and /tools/mockup-studio/project/{id} is the editor. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap. /project/new?model={id} opens the studio with that model, also together with ?template=.
 
 - dist/mockups.js and mockups.css: the introduction, the project list, the My Studio section and the Tools menu. They are part of the normal site and small.
 - dist/worn.js and dist/worn-*.webp: the models on the home page (Your design. On a model.) and in the introduction. Each model has one photo and a small print per sample design that lies on top, so changing the design loads about 25 KB. mockup/prepare/worn.mjs makes them with the studio's own code. wornFirst in mockups.js picks the five on the home page and what they wear.
