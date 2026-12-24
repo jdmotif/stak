@@ -86,7 +86,9 @@ export function gallery(owner,designs){
   const posts=designs.map(({owner:key,...d})=>{
     const activity=recent.filter(e=>e.id===d.id)
     const score=activity.reduce((n,e)=>n+({open:1,save:3}[e.kind]||0),0)
-    return {...d,images:(d.images||[d.image]).map(file=>'/'+file),picture:pictureOf(key),...publicProfile(lookup(key),owner),mine:owner===key,hidden:hidden('design',d.id)||undefined,score,reach:activity.filter(e=>e.kind==='impression').length}
+    // The address changes with the watermark, so a browser never shows the version it saw before.
+    const version=d.watermark?'?marked':''
+    return {...d,image:d.image+version,images:(d.images||[d.image]).map(file=>'/'+file+version),picture:pictureOf(key),...publicProfile(lookup(key),owner),mine:owner===key,hidden:hidden('design',d.id)||undefined,score,reach:activity.filter(e=>e.kind==='impression').length}
   })
   // Only expose ordering to the gallery, keeping actual counts private.
   for(const key of ['score','reach']){

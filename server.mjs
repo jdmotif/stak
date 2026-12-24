@@ -5,7 +5,7 @@ import {ratingRequest} from './ratings.mjs'
 import {webPage,contact} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
 import {socialMe,socialRequest,sharedBoard} from './social.mjs'
-import {allDesigns,picturesOf,publishDesign,removeDesign} from './designs.mjs'
+import {allDesigns,pictureFile,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {report,suspended,withheld} from './moderation.mjs'
 import {adminRequest} from './admin.mjs'
 import http from 'node:http'
@@ -49,6 +49,7 @@ const server=http.createServer(async(req,res)=>{
           const visitor=await identify(req).catch(()=>({}))
           if(visitor.owner!==design.owner&&!visitor.admin)return send(404,'Missing file')
         }
+        if(design)return send(200,await pictureFile(design,file.slice(1)),type)
       }
       return send(200,readFileSync(dir+file),type)
     }
@@ -108,6 +109,11 @@ const server=http.createServer(async(req,res)=>{
       }else if(path==='/api/profile'){
         const problem=edit(owner,input,allDesigns())
         if(problem)return send(400,problem)
+      }else if(req.method==='PATCH'){
+        const item=designs.find(d=>d.id===input.id&&d.owner===owner)
+        if(!item)return send(403,'Only the creator can change this design')
+        if(typeof input.watermark!=='boolean')return send(400,'Choose if the watermark is on or off')
+        setWatermark(item,input.watermark)
       }else if(req.method==='DELETE'){
         const item=designs.find(d=>d.id===input.id&&d.owner===owner)
         if(!item)return send(403,'Only the creator can remove this design')

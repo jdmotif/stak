@@ -4,7 +4,8 @@ for(let id=15;id<33;id++)cutouts[id]=''
 // Sample products with a full 3D model. The rest are raised from their cut-out in the hero.
 const models={15:'/15.glb',16:'/16.glb',17:'/17.glb',18:'/18.glb',19:'/19.glb'}
 function coverImage(d){
- if(!(d.id in cutouts))return {src:d.image,kind:''}
+ // The cut-outs have no watermark, so a marked design shows its own picture.
+ if(d.watermark||!(d.id in cutouts))return {src:d.image,kind:''}
  return {src:'/cut-'+d.id+'.webp',kind:'cut '+cutouts[d.id]}
 }
 function coverLink(d,href='#design/'+d.id){

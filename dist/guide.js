@@ -1,4 +1,6 @@
-const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ratings','saves','update-rating','business']
+// johny's commitment to designers. Every place that states it uses this wording.
+const aiPromise='STAK will never use the work you upload to train AI, and will never sell or give it to anyone else for that purpose.'
+const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ai-training','protection','ratings','saves','update-rating','business']
 const questions=[
  ['Discovery','What is STAK?','STAK is a discovery platform for independent apparel designers. Browse streetwear collections, follow designers and find people who are open to commissions.','About STAK','/about'],
  ['Discovery','Can I buy clothing directly on STAK?','STAK does not process orders. Use Visit store on a design or profile when the designer provides a link. Check sizing, shipping and returns with the seller before buying.'],
@@ -8,6 +10,8 @@ const questions=[
  ['Designers','Which images can I upload?','Upload up to eight JPG, PNG or WebP images per design, each up to 8 MB and 40 megapixels and 30 MB in total. The first image is the cover, so show the complete garment there. Add close-ups, the back or on-body photos to fill the gallery on the design’s page.'],
  ['Designers','Where can I add my store and social links?','Go to My studio and edit your profile. Add your store or portfolio and up to five HTTPS social links. They appear on your profile and individual design pages.'],
  ['Designers','Can I manage my profile on a different device?','Yes, with an account. Create one from My studio in the browser that holds your profile, then log in on your other device. Select Account at the top of the page to change your email, password or country. Without an account, only the original browser can manage the profile and clearing its cookies can remove access.'],
+ ['Designers','Is my work used to train AI?',aiPromise+' This covers your pictures, files and descriptions. STAK can’t control what others do with pictures that are public on the web. A watermark keeps your name on them.'],
+ ['Designers','How is my work protected?','Your work stays yours. Every design you upload shows your name and “All rights reserved”. You can also add a watermark that repeats your name across the pictures. Turn it on when you upload, or later on the design’s page. STAK keeps your original picture unchanged, so you can turn the watermark off again. If someone uploads your work as their own, use Report on that page.'],
  ['Ratings','How do I rate a design or asset?','Open the design or asset page and select one to five stars. Your rating contributes to the public average. Creators cannot rate their own work.'],
  ['Ratings','Are saved designs public?','Only if you share them. Saved designs is always private, and a moodboard is private until you make it public. Anyone with the link can open a public board. Designs you save without logging in, and the designers you follow, stay in your browser.'],
  ['Ratings','Can I update or remove a rating?','Use the same browser to choose a different star or select Remove rating. Changing your score replaces your previous rating.'],
@@ -27,6 +31,7 @@ function guideHTML(key,preview=false){
  <a class="primary row" href="${href('/designers')}">Meet the designers</a>
  <h2>How discovery works</h2><p>Trending weighs saves more heavily than design opens over seven days. Underground Picks gives less-seen work a turn, with one result per designer. For you uses the pieces you save and the designers you follow.</p>
  <h2>Who creates the work?</h2><p>Designers supply their own images, stories and links. The fictional sample labels and AI-generated examples illustrate how a portfolio looks. The prototype starts with no activity and resets on refresh.</p>
+ <h2>Our promise on AI</h2><p>${aiPromise}</p>
  <div class="row"><a href="${href('/faq')}">Read the FAQ</a><a href="${href('/contact')}">Business inquiries</a></div></section>`
  return `<section class="guide"><small>STAK / Help</small><h1>Frequently asked<br>questions</h1>
  <div class="guideLayout"><aside><label for="ask">Search the FAQ</label><input id="ask" type="search" placeholder="Try “commissions”" autocomplete="off">
@@ -61,5 +66,5 @@ function crumbsHTML(crumbs,escape){
  if(!crumbs?.length)return ''
  return '<nav class="crumbs" aria-label="Breadcrumb">'+crumbs.map(([name,path],i)=>i===crumbs.length-1?'<span aria-current="page">'+escape(name)+'</span>':'<a href="'+escape(path)+'">'+escape(name)+'</a>').join('')+'</nav>'
 }
-globalThis.guideData={answerKeys,questions,info,guideHTML,crumbsHTML}
+globalThis.guideData={aiPromise,answerKeys,questions,info,guideHTML,crumbsHTML}
 

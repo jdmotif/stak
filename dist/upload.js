@@ -142,6 +142,9 @@ function openUpload(designer){
  <label>Story <small>(optional)</small><textarea name="description" rows="3" maxlength="600" placeholder="Describe the artwork, fabric, fit or print process."></textarea></label>
  <div class="pair"><label>Aesthetic<select name="style">${styles.map(s=>'<option>'+s+'</option>').join('')}</select></label>
  <label>Collection <small>(optional)</small><input name="collection" maxlength="60" list="drops" placeholder="e.g. Summer drop"></label></div><datalist id="drops">${drops.map(c=>'<option>'+esc(c)+'</option>').join('')}</datalist>
+ <fieldset class="protect"><legend>Protect your work</legend><label class="row"><input type="checkbox" name="watermark">Add a watermark</label>
+ <p class="note">Repeats ${designer?'the designer’s':'your'} name across the pictures. The originals stay unchanged, so it can be turned off later.</p>
+ <p class="note">${guideData.aiPromise}</p></fieldset>
  <fieldset id="profileFields" ${me||designer?'hidden':''}><p class="note">First upload? Tell people who made it. You only do this once${account.email?'':', and this browser keeps your profile'}.</p>
  <label>Designer or label name<input required name="name" maxlength="42" value="${esc(designer?.name||me?.name||'')}"></label>
  <div class="pair"><label>Location <small>(optional)</small><input name="city" maxlength="60" value="${esc(me?.city||'')}"></label>
@@ -151,6 +154,8 @@ function openUpload(designer){
  const form=modal.querySelector('form')
  const picker=photoPicker(form,progress)
  function progress(){
+  const {watermark,name}=form.elements
+  $('picks').style.setProperty('--mark',watermark.checked?`url("${watermarkImage(300,300,name.value.trim()||'Your name')}")`:'none')
   const missing=[]
   if(!picker.count())missing.push('an image')
   if(!form.elements.title.value.trim())missing.push('a title')

@@ -26,6 +26,7 @@
     "reports": "node --env-file-if-exists=.env moderate.mjs",
     "test:social": "node social-qa.mjs",
     "test:accounts": "node --env-file-if-exists=.env account-qa.mjs",
+    "test:protect": "node protect-qa.mjs",
     "test:admin": "node --env-file-if-exists=.env admin-qa.mjs",
     "build:stage": "esbuild stage/index.js --bundle --format=esm --target=es2022 --minify --legal-comments=eof --outfile=dist/stage.js"
   }
