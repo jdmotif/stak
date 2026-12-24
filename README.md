@@ -13,7 +13,7 @@ The local site listens at http://127.0.0.1:3111. Setup is only needed once and i
 
 ## Accounts
 
-Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs, listings and orders stay in files under data. Signing up keeps the profile already made in that browser. Logging in to an existing account does not merge a profile or orders made while logged out.
+Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs, listings and orders stay in files under data. Signing up asks for the password twice. It keeps the profile already made in that browser. Logging in to an existing account does not merge a profile or orders made while logged out.
 
 After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
 
