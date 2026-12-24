@@ -28,6 +28,7 @@ function contrast(a,b){
  return Math.max(ratio,1/ratio)
 }
 async function customizeStore(){
+ if(needsAccount('to change your storefront',customizeStore))return
  const creator=me
  const works=storeWorks(creator)
  let record

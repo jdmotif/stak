@@ -1,6 +1,7 @@
 import './dist/theme.js'
 import sharp from 'sharp'
 import {suspended} from './moderation.mjs'
+import {quota,roomFor,spend} from './limits.mjs'
 import {randomUUID} from 'node:crypto'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs'
 const root='data/themes/'
@@ -34,6 +35,9 @@ export async function saveTheme(req,send,actor,person,input){
  if(input.action==='media'){
   const found=/^data:image\/(png|jpeg|webp);base64,/.exec(input.data)
   if(!found)return send(400,'Use PNG, JPG or WebP.')
+  if(s.media.length>=quota.storeImages)return send(409,'Your storefront holds '+quota.storeImages+' uploaded images, the most it can. Contact us to clear old ones.')
+  if(!roomFor())return send(507,'STAK is out of space right now. Please try again later.')
+  if(!spend('storeImages',actor))return send(429,'You uploaded many images this hour. Try again later.')
   const bytes=Buffer.from(input.data.slice(found[0].length),'base64')
   if(bytes.length>5e6)return send(413,'Maximum file size is 5 MB.')
   const image=sharp(bytes,{limitInputPixels:40000000})

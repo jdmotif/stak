@@ -130,6 +130,7 @@ function photoPicker(form,changed){
 }
 // An admin can upload for a designer who has no login yet. Then designer holds their name and what to do with the design.
 function openUpload(designer){
+ if(!designer&&needsAccount('to upload your designs',()=>openUpload()))return
  if(prototypeMode)changeView(true)
  const drops=[...new Set(posts.filter(p=>(designer?p.name===designer.name:p.mine)&&p.collection).map(p=>p.collection))]
  const notice=prototypeMode?'Demo only. Refreshing clears your changes.':online?'':'Start the local server with npm start to publish.'

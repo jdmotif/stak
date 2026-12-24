@@ -9,7 +9,7 @@ import sharp from 'sharp'
 
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const origin='http://127.0.0.1:3190'
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3190'},stdio:'inherit'})
 const limit=500000000

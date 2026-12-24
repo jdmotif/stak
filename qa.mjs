@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,cpSync,readdirSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',PORT:'3189'},stdio:'inherit'})
 const b=await chromium.launch({channel:'msedge'})
 try{

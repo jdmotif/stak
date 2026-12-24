@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import {lookup,taken} from './studio.mjs'
 import {social} from './social.mjs'
 import {forget} from './moderation.mjs'
+import {quota,roomFor} from './limits.mjs'
 
 // Marked copies live in their own folder, which no web address reaches directly.
 const markedDir='data/marked/'
@@ -61,6 +62,8 @@ export async function publishDesign(owner,input){
     !['T-Shirts','Hoodies','Jeans','Sweatpants','Shorts','Tracksuits','Headwear','Accessories'].includes(category)||
     (link&&new URL(link).protocol!=='https:')||!Array.isArray(photos)||!photos.length||photos.length>8||
     !photos.every(photo=>typeof photo==='string'&&photo.length<11000000&&/^data:image\/(jpeg|png|webp);base64,/.test(photo)))return [400,'Check the form fields']
+ if(designs.filter(d=>d.owner===owner).length>=quota.designs)return [409,'A profile can hold '+quota.designs+' designs. Remove one to add another.']
+ if(!roomFor())return [507,'STAK is out of space right now. Please try again later.']
  const id=randomUUID(),files=[]
  for(const photo of photos)files.push(await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(1800,1800,{fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer())
  const previous=lookup(owner)||designs.find(d=>d.owner===owner)

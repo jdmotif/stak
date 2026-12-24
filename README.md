@@ -13,7 +13,7 @@ The local site listens at http://127.0.0.1:3111. Setup is only needed once and i
 
 ## Accounts
 
-Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs and shared files stay in files under data. Signing up asks for the password twice. It keeps the profile already made in that browser. Logging in to an existing account does not merge a profile made while logged out.
+Designers sign up and log in with an email and password. The Postgres database defined in compose.yaml holds accounts and login sessions. Profiles, designs and shared files stay in files under data. Signing up asks for the password twice. Uploading designs, sharing files and editing a profile or storefront need an account. Signing up keeps a profile that was made in that browser before accounts were required. Logging in to an existing account does not merge a profile made while logged out.
 
 After a computer restart, run npm run setup again to start the database. docker compose stop pauses it and keeps the accounts. docker compose down -v deletes every account, so profiles they own can no longer be opened.
 
@@ -22,6 +22,17 @@ The account page (#account) changes the profile picture, full name, country, cit
 Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser, the account page and logout. It needs Edge, or set BROWSER to chrome.
 
 There is no password reset or email verification yet, because STAK cannot send email. The test password is public and the database password is a local default. Use a separate database with its own password for any public site.
+
+## Limits and protection
+
+limits.mjs holds every limit. They count in memory and start again when STAK restarts.
+
+- Per internet connection: 30 failed logins in 15 minutes for all emails together, 10 new accounts, 20 reports and 10 contact messages an hour. A new cookie or email doesn't get around them.
+- Per person: 8 login tries per email in 15 minutes, 40 designs an hour and 500 in total, 20 shared files a day and 5 GB in total, 200 storefront images.
+- Uploads stop while less than 1 GB of disk space is free, so they can't take down the site or the database.
+- No other website can show STAK inside its own page. If you ever want an embed, change the two frame headers in server.mjs.
+
+On a public address (an https SITE_URL) STAK refuses to start without DATABASE_URL, and it reads the visitor's address from the last entry of X-Forwarded-For. The reverse proxy must add that entry (proxy_add_x_forwarded_for in nginx), otherwise all visitors share one limit. npm run test:security runs the checks and needs the accounts database.
 
 ## Admin area
 
@@ -76,7 +87,7 @@ Design pages have likes, reposts, comments, moodboards and collaboration request
 - Private boards return 404 to everyone else. Public boards have a link under /boards and are not indexed by search engines.
 - A request's contact email is visible only to the designer it was sent to, and no longer after it is withdrawn or declined. Requests to sample labels are refused because nobody would read them.
 - npm run reports lists reported comments. Add remove or keep and the comment's id to act on one. This works while STAK runs.
-- Limits per person: 80 reactions and 6 comments a minute, 5 requests an hour. They reset when the server restarts. Add a limit per IP address at the reverse proxy before going public, because anyone can create several accounts.
+- Limits per person: 80 reactions and 6 comments a minute, 5 requests an hour. They reset when the server restarts. New accounts are limited per connection (limits.mjs).
 
 Run node social-qa.mjs (npm run test:social) for the automated checks. Back up data/social.db with the rest of data. If STAK is running, copy social.db-wal and social.db-shm along with it.
 
@@ -108,7 +119,7 @@ The contact form appends one JSON record per submission in data/inquiries.jsonl.
 
 Use the Node server behind an HTTPS reverse proxy with persistent storage for data. The old static-only hosting configuration cannot run SEO routes, uploads or contact submissions. Set SITE_URL to the final HTTPS origin and PORT to the loopback port before starting. Check /robots.txt and /sitemap.xml against the final domain. The sitemap only includes populated categories, uploaded designs and their designers alongside the home, directory and contact pages.
 
-Set up abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers. Profiles made without an account still depend on a browser cookie.
+Set up abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers.
 
 Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run node prototype-qa.mjs against the running preview to verify the demo.
 
@@ -118,10 +129,10 @@ Designers share files here and every file is free to download. STAK has no payme
 
 Uploaded originals and previews persist in data/market. Originals can be up to 500 MB (maxOriginalBytes in dist/market.js) and are written to disk as they arrive. A reverse proxy needs a request limit above that, such as client_max_body_size 510m in nginx. node upload-qa.mjs tests large files and needs about 1.5 GB of free disk space. In /?prototype#assets all edits are in memory until refresh.
 
-Before going public, add file scanning and upload quotas. Real payments would need authenticated purchases, provider-verified payment and seller payouts.
+Before going public, add file scanning. Real payments would need authenticated purchases, provider-verified payment and seller payouts.
 
 ## Storefront editor
 
-Open My Studio → Customize storefront. In /?prototype#studio the sample resets on refresh. In /#studio create a profile first. Drafts, uploaded WebP files and published settings persist under data/themes and belong to the browser’s creator cookie. Publish updates the profile and #store/<slug>. Restore previous version loads the last publication into the editor for review before republishing. Unused uploads are retained locally. Back up data/themes with the rest of data.
+Open My Studio → Customize storefront. In /?prototype#studio the sample resets on refresh. In /#studio create a profile first. Drafts, uploaded WebP files and published settings persist under data/themes and belong to the person’s account. Publish updates the profile and #store/<slug>. Restore previous version loads the last publication into the editor for review before republishing. Unused uploads are retained locally. Back up data/themes with the rest of data.
 
 Choose a storefront layout, cover design and collection under Brand. Advanced settings remain available for individual sections. The standalone Canvas editor is retired.

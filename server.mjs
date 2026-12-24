@@ -3,11 +3,12 @@ import {allListings,market} from './market.mjs'
 import {gallery,analytics,lookup,edit,pictureOf,record,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact,siteVersion} from './seo.mjs'
-import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
+import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
 import {briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
 import {allDesigns,pictureFile,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {report,suspended,withheld} from './moderation.mjs'
 import {adminRequest} from './admin.mjs'
+import {connectionOf,spend} from './limits.mjs'
 import http from 'node:http'
 import {readFileSync,existsSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
@@ -16,6 +17,12 @@ import {randomUUID} from 'node:crypto'
 const designsFor=owner=>allDesigns().filter(d=>d.owner===owner||!withheld('design',d.id,d.owner))
 const profilesFor=owner=>profiles.filter(p=>p.owner===owner||!suspended(p.owner))
 
+const secure=!!process.env.SITE_URL?.startsWith('https:')
+// Without accounts anyone can publish, which is only fine on your own computer.
+if(secure&&!accountsEnabled){
+  console.error('Set DATABASE_URL before running STAK on a public address.')
+  process.exit(1)
+}
 try{await prepareAccounts()}
 catch(err){
   console.error('Could not reach the accounts database ('+(err.code||err.message)+'). Run npm run setup, then npm start.')
@@ -31,6 +38,10 @@ async function page(req,res,path,send){
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 const server=http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
+  // No other site can show STAK inside its own page and trick someone into clicking there.
+  res.setHeader('X-Frame-Options','DENY')
+  res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
+  if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000')
   const send=(code,value,type='text/plain')=>{
     res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
     res.end(value)
@@ -64,9 +75,11 @@ const server=http.createServer(async(req,res)=>{
     let {owner}=visitor
     if(!owner){
       owner=visitor.owner=randomUUID()
-      res.appendHeader('Set-Cookie','stak='+owner+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000'+(process.env.SITE_URL?.startsWith('https:')?'; Secure':''))
+      res.appendHeader('Set-Cookie','stak='+owner+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000'+(secure?'; Secure':''))
     }
     if(req.method!=='GET'&&suspended(owner)&&path!=='/api/account')return send(403,'This profile is suspended. Use the contact page if you think this is a mistake.')
+    // Removing your own work stays possible without an account.
+    if(req.method==='POST'&&['/api/designs','/api/profile','/api/theme'].includes(path)&&!mayPublish(visitor))return send(401,'Create an account or log in to share your work.')
     const designs=designsFor(owner)
     if(path==='/api/admin'&&req.method==='GET')return await adminRequest(req,send,visitor)
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
@@ -82,7 +95,7 @@ const server=http.createServer(async(req,res)=>{
       req.setEncoding('utf8')
       for await(const part of req){
         raw+=part
-        if(raw.length>({'/api/designs':41000000,'/api/admin':visitor.admin?41000000:1000,'/api/social':100000}[path]||12000000))return send(413,'Choose smaller images')
+        if(raw.length>({'/api/designs':41000000,'/api/admin':visitor.admin?41000000:1000,'/api/social':100000}[path]||(mayPublish(visitor)?12000000:100000)))return send(413,'Choose smaller images')
       }
       const input=JSON.parse(raw)
       if(path==='/api/account'){
@@ -100,14 +113,21 @@ const server=http.createServer(async(req,res)=>{
           kind==='brief'?briefs().find(b=>b.id===id&&!withheld('brief',b.id,b.owner)):null
         if(req.method!=='POST'||!target)return send(404,'This is no longer on STAK.')
         if((target.owner||target.seller)===owner)return send(403,'You can’t report your own work.')
+        if(!spend('reports',connectionOf(req)))return send(429,'Too many reports from this connection. Try again in an hour.')
         return report(kind,id,owner,input,send)
       }
       if(path==='/api/theme')return await saveTheme(req,send,owner,lookup(owner)||designs.find(d=>d.owner===owner),input)
-      if(path==='/api/contact')return contact(owner,input,send)
-      if(path==='/api/ratings')return ratingRequest(req,send,owner,designs,input)
+      if(path==='/api/contact'){
+        if(!spend('contact',connectionOf(req)))return send(429,'Too many messages from this connection. Try again in an hour.')
+        return contact(owner,input,send)
+      }
+      if(path==='/api/ratings'){
+        if(!spend('ratings',connectionOf(req)))return send(429,'Too many ratings from this connection. Try again in an hour.')
+        return ratingRequest(req,send,owner,designs,input)
+      }
       if(path==='/api/social')return socialRequest(req,send,visitor,designs,input)
       if(path==='/api/event'){
-        record(owner,input,designs)
+        if(spend('events',connectionOf(req)))record(owner,input,designs)
         return send(204,'')
       }else if(path==='/api/profile'){
         const problem=edit(owner,input,allDesigns())
@@ -122,6 +142,7 @@ const server=http.createServer(async(req,res)=>{
         if(!item)return send(403,'Only the creator can remove this design')
         removeDesign(item)
       }else if(req.method==='POST'){
+        if(!spend('designs',owner))return send(429,'You uploaded 40 designs this hour. Try again later.')
         const problem=await publishDesign(owner,input)
         if(problem)return send(...problem)
       }else return send(405,'Unsupported method')

@@ -1,7 +1,8 @@
 // Runs against the local accounts database. Start it with npm run setup first.
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
-import {mkdirSync,mkdtempSync,cpSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,cpSync,writeFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import pg from 'pg'
 
@@ -11,13 +12,17 @@ await db.connect()
 const social=(body,headers={})=>fetch(url+'api/social',{method:'POST',headers:{'Content-Type':'application/json',Origin:url.slice(0,-1),...headers},body:JSON.stringify(body)})
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3191/'
 const start=()=>spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,SITE_URL:'',PORT:'3191'},stdio:'inherit'})
 const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})
-let server=start()
 const errors=[]
 const stamp=Date.now(),email='qa-'+stamp+'@stak.example',password='correct horse '+stamp,label='QA '+stamp
+// A profile from before uploads needed an account.
+const oldCookie=randomUUID()
+mkdirSync(temp+'/data')
+writeFileSync(temp+'/data/studio.json',JSON.stringify({profiles:[{owner:oldCookie,artist:randomUUID(),name:label,available:false,city:'',country:'',bio:'',link:'',cover:'',social:'',social2:'',social3:'',social4:'',social5:''}],events:[]}))
+let server=start()
 const ready=async()=>{
  for(let i=0;i<50;i++){
   try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))}
@@ -41,12 +46,10 @@ try{
  }
 
  // A profile made before signing up moves into the new account.
+ await first.addCookies([{name:'stak',value:oldCookie,url}])
  await p.goto(url+'#studio')
- await p.click('#edit')
- await p.fill('dialog [name=name]',label)
- await p.click('dialog form .primary')
- await p.waitForSelector('dialog',{state:'hidden'})
- const oldCookie=(await first.cookies()).find(c=>c.name==='stak').value
+ await p.waitForSelector('#heading h2:text-is("'+label+'")')
+ assert.equal(await p.locator('#edit').count(),0)
  // With accounts on, a browser cookie is not enough to react. Saves stay in the browser until sign-up.
  assert.equal((await social({action:'like',design:'4',on:true},{Cookie:'stak='+oldCookie})).status,401)
  await p.goto(url+'designs/17')

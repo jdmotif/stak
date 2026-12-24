@@ -50,6 +50,7 @@ function refine(all,page,id){
  if($('available'))$('available').onclick=()=>{options.available=!options.available;render();$('available').focus({preventScroll:true})}
 }
 function editProfile(after){
+ if(needsAccount(me?'to edit your profile':'to create your profile',()=>editProfile(after)))return
  const field=(k,label,max=150,type='text')=>`<label>${label}<input type="${type}" name="${k}" maxlength="${max}" value="${esc((me?me[k]:['city','country'].includes(k)&&account[k])||'')}" ${k==='name'?'required':''}></label>`
  modal.innerHTML=`<h2>Designer profile</h2><form>
  ${field('name','Designer or label',42)}
@@ -77,11 +78,12 @@ function editProfile(after){
  }
 }
 function showStudio(section){
+ const locked=!prototypeMode&&account.enabled&&!account.email
  observer.disconnect()
  $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
- <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
- <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
- ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a><button class="outline" id="shareMine">Share my page</button>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
+ <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?(me?'Create an account to keep this profile and change it from any device.':'Create an account to make your profile and upload designs.'):'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
+ <div class="row">${locked?'<button class="primary" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':`<button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>`}
+ ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a><button class="outline" id="shareMine">Share my page</button>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>
  ${me?studioStorefront():''}
  <section id="requests"></section>
@@ -105,7 +107,7 @@ function showStudio(section){
   navigation.append(jump)
  }
  $('heading').append(navigation)
- $('edit').onclick=()=>editProfile()
+ if($('edit'))$('edit').onclick=()=>editProfile()
  if($('shareMine'))$('shareMine').onclick=()=>shareProfile({...me,mine:true},storeWorks(me))
  if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
