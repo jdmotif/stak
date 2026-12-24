@@ -92,12 +92,13 @@ function drop() {
   old.dispose()
   if (!old.getContext().isContextLost()) old.forceContextLoss()
 }
-// The corner of a good picture is always clear, because the product never reaches it.
+// The corner of a good picture is clear, because the product never reaches it. A solid corner means a box.
+// Browsers that hide canvas pixels from pages return random values here, which must not count as solid.
 function painted() {
   const gl = renderer.getContext(),
-    corner = new Uint8Array(4)
-  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, corner)
-  return !gl.isContextLost() && corner[3] === 0
+    corner = new Uint8Array(4 * 4 * 4)
+  gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, corner)
+  return !gl.isContextLost() && corner.some((value, i) => i % 4 === 3 && value < 255)
 }
 function resize() {
   if (!box?.clientWidth) return
