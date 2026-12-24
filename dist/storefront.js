@@ -74,7 +74,7 @@ function storeMarkup(p,works,t,preview=false){
  return `<section class="storefront storeCanvas" data-layout="${t.layout||'Showcase'}">
  <div class="identity brandIdentity">${storefrontHero(p,works,t)}</div>
  <section data-region="profile"><div class="shopBar row"><div class="shopBio"><p>${esc(p.bio||'')}</p><p class="hireLine">${hireStatus(p,false)}</p>${own||preview?'':sampleNote(p)}</div>
- <div class="row">${own?'<button id="customizeStore" class="primary">Edit portfolio</button><a class="outline row" href="#studio">My Studio</a>':`${inquireButton(p,preview)}${preview?'<button class="outline">+ Follow</button>':followButton(p,'outline','shopFollow')}`}
+ <div class="row">${own?'<button id="customizeStore" class="primary">Edit portfolio</button><a class="outline row" href="#studio">My Studio</a>':`${inquireButton(p,preview)}${preview?'':inviteButton(p)}${preview?'<button class="outline">+ Follow</button>':followButton(p,'outline','shopFollow')}`}
  ${p.link?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
  <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Share ↗</button>'}</div></section>
  <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>

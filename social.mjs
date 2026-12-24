@@ -1,4 +1,6 @@
 import './dist/talent.js'
+import './dist/brief-core.js'
+import './dist/brief-store.js'
 import './dist/social-core.js'
 import './dist/catalog.js'
 import {DatabaseSync} from 'node:sqlite'
@@ -50,16 +52,33 @@ export const keepComment=id=>fresh().moderate(id,false)
 // Followers and saves per designer, for the directory.
 export const talentCounts=()=>fresh().talentCounts()
 export const briefs=()=>fresh().briefs()
+export const openBriefs=()=>fresh().openBriefs()
+export const briefApplications=()=>fresh().briefApplications()
+export const featureBrief=(id,on)=>fresh().featureBrief(id,on)
 export function removeBrief(id){
  fresh().removeBrief(id)
  forget('brief',id)
 }
+export function removeApplication(id){
+ fresh().removeApplication(id)
+ forget('application',id)
+}
+export const addBriefFile=(owner,name)=>fresh().addBriefFile(owner,name)
+export const briefFilesOf=owner=>fresh().briefFilesOf(owner)
+export const briefFileOpen=(name,who)=>fresh().briefFileOpen(name,who)
+export const dropUnusedFiles=age=>fresh().dropUnusedFiles(age)
 export const socialMe=(visitor,designs)=>fresh().read('me',contextOf(visitor,designs))
 export function sharedBoard(id,visitor,designs){
  try{return fresh().read('board',contextOf(visitor,designs),{id})}catch{return null}
 }
 export function sharedBrief(id,visitor,designs){
  try{return fresh().read('brief',contextOf(visitor,designs),{id})}catch{return null}
+}
+// The list in the page itself. The personal tabs load on their own, so until then everyone sees the open briefs.
+export function briefList(search,visitor,designs){
+ const {read,write}=globalThis.briefRules,state=read(search)
+ if(!['all','recent','closing'].includes(state.tab))state.tab='all'
+ return fresh().read('briefs',contextOf(visitor,designs),{search:write(state)})
 }
 export function socialRequest(req,send,visitor,designs,input){
  const context=contextOf(visitor,designs)

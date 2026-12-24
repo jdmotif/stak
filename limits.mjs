@@ -5,11 +5,11 @@ import {isIPv6} from 'node:net'
 const minute=60000,hour=60*minute
 const rules={
  // Per connection, because a new cookie or another email is easy to get.
- loginFailures:[30,15*minute],signup:[10,hour],reports:[20,hour],contact:[10,hour],ratings:[60,hour],events:[3000,hour],
+ loginFailures:[30,15*minute],signup:[10,hour],reports:[20,hour],contact:[10,hour],ratings:[60,hour],events:[3000,hour],briefViews:[600,hour],
  // Per person.
- password:[8,15*minute],designs:[40,hour],files:[20,24*hour],storeImages:[40,hour]
+ password:[8,15*minute],designs:[40,hour],files:[20,24*hour],storeImages:[40,hour],briefImages:[60,hour]
 }
-export const quota={designs:500,storeImages:200,fileBytes:5e9}
+export const quota={designs:500,storeImages:200,briefImages:300,fileBytes:5e9}
 const spareBytes=1e9
 const counts=new Map()
 const keyOf=(kind,who)=>kind+' '+who

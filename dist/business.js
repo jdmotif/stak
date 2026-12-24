@@ -22,19 +22,23 @@ function updatePage(asset){
  if(prototypeMode)return
  const key=routeKey()
  const meta=metadata(key,[...posts,...samples],profiles,document.documentElement.dataset.origin||location.origin,false,asset)
+ // Filtered and personal lists are the same briefs again, or private.
+ if(key==='briefs'&&location.search)meta.index=false
  document.getElementById('trail').innerHTML=crumbsHTML(meta.crumbs,esc)
  document.head.querySelectorAll('title,link[rel="canonical"],meta[name="description"],meta[name="robots"],meta[property^="og:"],meta[name^="twitter:"],script[type="application/ld+json"]').forEach(el=>el.remove())
  document.head.insertAdjacentHTML('beforeend',tags(meta,esc))
- for(const a of document.querySelectorAll('a[href^="#design/"],a[href^="#artist/"],a[href="#designers"],a[href="#explore"],a[href^="#category/"],a[href^="#board/"],a[href="#briefs"],a[href^="#brief/"]')){
-  a.setAttribute('href',publicPath(a.hash.slice(1)))
+ for(const a of document.querySelectorAll('a[href^="#design/"],a[href^="#artist/"],a[href="#designers"],a[href="#explore"],a[href^="#category/"],a[href^="#board/"],a[href^="#briefs"],a[href^="#brief/"]')){
+  const [to,query]=a.hash.slice(1).split('?')
+  a.setAttribute('href',publicPath(to)+(query?'?'+query:''))
  }
 }
 if(!prototypeMode)document.addEventListener('click',e=>{
  const a=e.target.closest('a')
- if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||a.target||a.origin!==location.origin||a.search||a.hash)return
+ if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||a.target||a.origin!==location.origin||a.hash)return
+ if(a.search&&!/^\/briefs(\/|$)/.test(a.pathname))return
  if(!addressBook.find(a.pathname.slice(1))&&!/^\/(?:designs\/|designers(?:\/|$)|briefs(?:\/|$)|boards\/|apparel\/|for-designers$|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
  e.preventDefault()
- history.pushState(null,'',a.pathname)
+ history.pushState(null,'',a.pathname+a.search)
  route()
 })
 if(prototypeMode){

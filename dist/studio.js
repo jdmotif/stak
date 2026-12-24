@@ -24,7 +24,7 @@ function identity(p,all){
  <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}</small>
  ${p.picture?portrait(p):''}<h1 class="pageHeading">${esc(p.name)}</h1><p>${esc([...new Set([p.city,p.country])].filter(Boolean).join(' · '))}</p>
  <p class="hireLine">${hireStatus(p)}</p><p class="bio">${esc(p.bio||'')}</p><div class="row">
- ${p.mine?'<a class="primary" href="#studio">My Studio</a>':`${inquireButton(p)}${followButton(p,'outline','follow')}`}
+ ${p.mine?'<a class="primary" href="#studio">My Studio</a>':`${inquireButton(p)}${inviteButton(p)}${followButton(p,'outline','follow')}`}
  ${external(p.link,'Visit store')}
  <button class="outline" id="share">Share</button></div>${socialLinks(p)}</div></section>`
 }
@@ -86,6 +86,7 @@ function showStudio(section){
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a><button class="outline" id="shareMine">Share my page</button>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>
  ${me?studioAvailability()+studioCard()+studioStorefront():''}
+ <section id="studioBriefs"></section>
  <section id="requests"></section>
  <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
  <div id="report">Loading activity…</div>`
@@ -93,7 +94,7 @@ function showStudio(section){
  navigation.className='studioIndex'
  navigation.setAttribute('role','navigation')
  navigation.setAttribute('aria-label','Studio sections')
- const sections=[['Profile','.panel'],['Availability','.workStatus'],['Directory card','.cardStudio'],['Portfolio','.shopSetup'],['Requests','#requests'],['Analytics','.split']]
+ const sections=[['Profile','.panel'],['Availability','.workStatus'],['Directory card','.cardStudio'],['Portfolio','.shopSetup'],['Briefs','#studioBriefs'],['Requests','#requests'],['Analytics','.split']]
  for(const [label,selector] of sections){
   const area=$('heading').querySelector(':scope > '+selector)
   if(!area)continue
@@ -113,6 +114,7 @@ function showStudio(section){
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore;mountAvailability();mountStudioCard()}
  $('manageAssets').onclick=()=>{assetSection='selling'}
  $('range').onchange=e=>{period=Number(e.target.value);render()}
+ mountStudioBriefs()
  mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})
  const report=$('report')
  const activity=prototypeMode?Promise.resolve([...demoEvents.values()]):fetch('/api/analytics').then(r=>r.json())

@@ -10,7 +10,7 @@ const db=new pg.Client({connectionString:process.env.DATABASE_URL})
 await db.connect()
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','make-admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','admin.mjs','make-admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3192/',env={...process.env,SITE_URL:'',PORT:'3192'}
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const makeAdmin=email=>spawnSync(process.execPath,['make-admin.mjs',email],{cwd:temp,env,encoding:'utf8'})
@@ -169,7 +169,7 @@ try{
  assert.equal((await post('social',{action:'comment',design:work.id,body:'Second comment'},hers)).status,200)
 
  // A reported brief shows its brand and terms. Hiding and removing work from the same row.
- const terms={brand:'Northline',title:'Back print '+stamp,kind:'Graphic for a garment',description:'One print',budget:'900',deadline:new Date(Date.now()+9e8).toISOString().slice(0,10)}
+ const terms={brand:'Northline',title:'Back print '+stamp,kind:'Custom apparel graphic',garments:['Hoodies'],styles:['Vintage'],count:1,outputs:['Back graphics'],usage:['Commercial usage'],description:'One large print for the back of a hoodie',fixed:true,min:900,deadline:new Date(Date.now()+9e8).toISOString().slice(0,10),delivery:new Date(Date.now()+3e9).toISOString().slice(0,10)}
  const brief=await (await post('social',{action:'briefPost',...terms},hers)).json()
  const open=async(cookie='')=>(await fetch(url+'briefs/'+brief.id,{headers:{Cookie:cookie}})).status
  await v.goto(url+'briefs/'+brief.id)

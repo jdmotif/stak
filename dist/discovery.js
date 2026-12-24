@@ -244,6 +244,7 @@ const discovery = (() => {
   if(!look.hidden)closing()
   document.querySelector('.ticker')?.remove()
   hireSection(show&&!hero.hidden)
+  latestBriefs(show&&!hero.hidden)
   joinBand(false)
   if(show&&!hero.hidden){
    ticker()

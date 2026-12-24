@@ -1,6 +1,6 @@
 /* The designer directory: a dark head that continues the bar, then cards on the light page. */
-body[data-page=designers] #trail{margin:0 calc(-1*var(--edge));padding-inline:var(--edge);background:var(--coal)}
-body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
+body:is([data-page=designers],[data-page=briefs]) #trail{margin:0 calc(-1*var(--edge));padding-inline:var(--edge);background:var(--coal)}
+body:is([data-page=designers],[data-page=briefs]) .crumbs{--ink:var(--white);--soft:var(--steel)}
 .findHead{--bg:var(--coal);--ink:var(--white);--soft:#f5f5f7d1;--line:#f5f5f738;--fill:var(--white);--onFill:var(--coal);--well:#aaaaaa29;--tint:#aaaaaa2e;color-scheme:dark;margin:0 calc(-1*var(--edge));padding:clamp(20px,2.4vw,40px) var(--edge) clamp(20px,2vw,30px);background:var(--coal);color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px clamp(24px,5vw,90px);align-items:end}
 .findTitle h1{font-size:clamp(42px,6.2vw,112px);line-height:.86}
 .findTitle p{margin-top:14px;max-width:62ch;font-size:clamp(15px,1.15vw,18px)}
@@ -20,7 +20,7 @@ body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
 .findSearch input::placeholder{color:#1d1d1fb8}
 .findSearch input:focus-visible{outline:3px solid var(--blue)}
 .findSearch input::-webkit-search-cancel-button{display:none}
-#findClear{position:absolute;right:8px;top:8px;width:44px;height:44px;color:var(--coal)}
+:is(#findClear,#hubClear){position:absolute;right:8px;top:8px;width:44px;height:44px;color:var(--coal)}
 #findIdeas{--ink:var(--coal);position:absolute;z-index:8;inset:calc(100% + 6px) 0 auto;margin:0;padding:6px;list-style:none;background:var(--white);color:var(--coal);box-shadow:0 18px 40px #1d1d1f66}
 #findIdeas li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:46px;padding:0 14px;cursor:pointer;font-weight:500}
 #findIdeas small{color:#1d1d1fb8;text-align:right}
@@ -41,11 +41,11 @@ body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
 .findTabs button:focus-visible{outline-offset:-3px}
 
 .findBar{position:sticky;top:var(--bar,0px);z-index:4;display:flex;align-items:center;gap:10px;margin:0 calc(-1*var(--edge));padding:10px var(--edge);background:var(--white);border-bottom:1px solid var(--line)}
-#findFilters{flex:none;min-height:44px;padding:0 18px;border-radius:6px;background:var(--coal);color:var(--white);border:1px solid var(--coal);font:600 12px/1 var(--mono);text-transform:uppercase;transition:background-color .18s,color .18s}
-#findFilters svg{width:16px}
-#findFilters:is(:hover,[aria-expanded=true]){background:none;color:var(--coal)}
+:is(#findFilters,#hubFilters){flex:none;min-height:44px;padding:0 18px;border-radius:6px;background:var(--coal);color:var(--white);border:1px solid var(--coal);font:600 12px/1 var(--mono);text-transform:uppercase;transition:background-color .18s,color .18s}
+:is(#findFilters,#hubFilters) svg{width:16px}
+:is(#findFilters,#hubFilters):is(:hover,[aria-expanded=true]){background:none;color:var(--coal)}
 .findQuick{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px;mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
-#findSort{flex:none}
+:is(#findSort,#hubSort){flex:none}
 #findView{display:none;flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:6px}
 .pick{flex:none;min-height:38px;padding:0 13px;gap:8px;border:1px solid var(--line);border-radius:4px;font-size:14px;font-weight:500;white-space:nowrap;transition:background-color .18s,color .18s,border-color .18s}
 .pick small{color:var(--soft);font-size:11px}
@@ -57,20 +57,20 @@ body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
 .pick:active,.talentActs>*:active{translate:0 1px}
 
 .findBody{display:block;padding-top:18px;min-height:60vh}
-.find.open .findBody{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,2.4vw,40px)}
-#findPanel{align-self:start;position:sticky;top:calc(var(--bar,0px) + 78px);max-height:calc(100dvh - var(--bar,0px) - 92px);overflow:auto;overscroll-behavior:contain;padding:3px 12px 24px 3px;scrollbar-width:thin}
-:is(#findPanel,.panelBox) fieldset{padding:16px 0 18px;border-top:1px solid var(--line)}
-:is(#findPanel,.panelBox) fieldset:first-child{border:0;padding-top:0}
-:is(#findPanel,.panelBox,#cardForm) legend{float:left;width:100%;padding:0;margin-bottom:10px;font:400 21px/1.1 var(--display);letter-spacing:.01em}
-:is(#findPanel,.panelBox,#cardForm) legend+*{clear:both}
-:is(#findPanel,.panelBox) fieldset>div{display:flex;flex-wrap:wrap;gap:6px}
-:is(#findPanel,.panelBox) .pick{white-space:normal;text-align:left;padding-block:7px;max-width:100%}
+:is(.find,.hub).open .findBody{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,2.4vw,40px)}
+:is(#findPanel,#hubPanel){align-self:start;position:sticky;top:calc(var(--bar,0px) + 78px);max-height:calc(100dvh - var(--bar,0px) - 92px);overflow:auto;overscroll-behavior:contain;padding:3px 12px 24px 3px;scrollbar-width:thin}
+:is(#findPanel,#hubPanel,.panelBox) fieldset{padding:16px 0 18px;border-top:1px solid var(--line)}
+:is(#findPanel,#hubPanel,.panelBox) fieldset:first-child{border:0;padding-top:0}
+:is(#findPanel,#hubPanel,.panelBox,#cardForm) legend{float:left;width:100%;padding:0;margin-bottom:10px;font:400 21px/1.1 var(--display);letter-spacing:.01em}
+:is(#findPanel,#hubPanel,.panelBox,#cardForm) legend+*{clear:both}
+:is(#findPanel,#hubPanel,.panelBox) fieldset>div{display:flex;flex-wrap:wrap;gap:6px}
+:is(#findPanel,#hubPanel,.panelBox) .pick{white-space:normal;text-align:left;padding-block:7px;max-width:100%}
 .panelBox .pick{min-height:44px}
 .filterSheet .panelSort{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;font-weight:500}
 
 .findResults{container-type:inline-size;min-width:0}
 .findStatus{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:44px}
-#findTotal{font:500 13px/1.4 var(--mono);text-transform:uppercase;color:var(--ink);overflow-wrap:anywhere}
+:is(#findTotal,#hubTotal){font:500 13px/1.4 var(--mono);text-transform:uppercase;color:var(--ink);overflow-wrap:anywhere}
 .findChips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .chip{min-height:36px;padding:0 10px 0 13px;gap:8px;background:var(--tint);font-size:14px;font-weight:500;border-radius:4px;overflow-wrap:anywhere;text-align:left}
 .chip svg{width:13px;height:13px}
@@ -277,8 +277,8 @@ body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
  .findHead{grid-template-columns:minmax(0,1fr)}
  .findSide{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:14px 24px}
  .findFacts .none{text-align:left;max-width:none}
- .find.open .findBody{display:block}
- body:has(.find) #toast{bottom:20px}
+ :is(.find,.hub).open .findBody{display:block}
+ body:has(.find,.hub) #toast{bottom:20px}
 }
 @media(max-width:620px){
  .findHead{gap:18px;padding-block:14px 18px}
@@ -286,7 +286,7 @@ body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
  .findTitle p{font-size:15px;margin-top:10px}
  .findSearch input{height:54px;padding:0 50px 0 46px}
  .findSearch>svg{left:14px;top:16px}
- #findClear{top:5px;right:3px}
+ :is(#findClear,#hubClear){top:5px;right:3px}
  .findFacts{gap:22px}
  .findFacts dd{font-size:38px}
  .findFacts dt{font-size:11px;margin-top:5px}
@@ -297,9 +297,9 @@ body[data-page=designers] .crumbs{--ink:var(--white);--soft:var(--steel)}
  .findTabs a{display:none}
  .findTabs button{min-height:54px;font-size:18px}
  .findBar{gap:8px;padding-block:8px}
- #findSort{display:none}
+ :is(#findSort,#hubSort){display:none}
  #findView{display:flex}
- #findFilters{padding-inline:14px}
+ :is(#findFilters,#hubFilters){padding-inline:14px}
  .pick{min-height:44px}
  .findBody{padding-top:10px}
  dialog:has(.filterSheet){height:100dvh;max-height:100dvh;clip-path:none;display:none}

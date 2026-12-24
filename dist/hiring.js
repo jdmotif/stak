@@ -67,7 +67,7 @@ function hireSection(show){
   <div class="hirePath hireFind"><div class="hireArt" aria-hidden="true"><img loading="lazy" src="/cut-22.webp" alt=""><img loading="lazy" src="/cut-19.webp" alt=""><img loading="lazy" src="/cut-17.webp" alt=""></div>
    <div class="hireCopy"><h3>Browse Designers</h3><p>Discover designers by aesthetic, specialty, location and availability.</p><a class="primary" href="#designers">Explore Designers ${glyph('go')}</a></div></div>
   <div class="hirePath hirePost"><div class="hireArt" aria-hidden="true"><div class="hireSheet"><b>Project brief</b>${['What you need','Type of work','Budget in USD','Deadline'].map(name=>`<span>${name}</span>`).join('')}</div><img loading="lazy" src="/cut-16.webp" alt=""></div>
-   <div class="hireCopy"><h3>Post a Project</h3><p>Describe your project, specify your budget and deadline, and receive responses from interested designers.</p><button class="primary" data-brief>Post a Brief ${glyph('go')}</button></div></div>
+   <div class="hireCopy"><h3>Post a Project</h3><p>Describe your project, specify your budget and deadline, and receive applications from interested designers.</p><button class="primary" data-brief>Post a Brief ${glyph('go')}</button></div></div>
  </div>`
  hireStyles()
  // The pictures shift a little with the pointer, each at its own depth.

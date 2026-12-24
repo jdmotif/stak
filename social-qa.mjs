@@ -1,5 +1,7 @@
 // Likes, reposts, comments, moodboards, requests, notifications and analytics. Needs Edge, or set BROWSER to chrome.
 import './dist/talent.js'
+import './dist/brief-core.js'
+import './dist/brief-store.js'
 import './dist/social-core.js'
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
@@ -8,7 +10,7 @@ import {mkdirSync,mkdtempSync,cpSync} from 'node:fs'
 import {spawn,execFileSync} from 'node:child_process'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','moderate.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','admin.mjs','moderate.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3193/',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3193'}
 const start=()=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const ready=async()=>{for(let i=0;i<50;i++)try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))};throw Error('Server did not start')}
