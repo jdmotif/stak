@@ -143,7 +143,7 @@ try{
  }
  const people=async()=>{ // the design on every model, without 3D, from an empty project to a download
   const q=await open();await q.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
-  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');assert.equal(await q.locator('#left [data-model]').count(),models.length)
+  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');await q.waitForSelector('#left [data-model]');assert.equal(await q.locator('#left [data-model]').count(),models.length)
   const pick=async id=>{await q.click('dialog [data-model='+id+']');await q.waitForSelector('dialog [data-model='+id+'][aria-pressed=true]');await q.waitForSelector('.worn:not([data-busy])')}
   await q.click('#left [data-model='+models[0].id+']');await q.waitForSelector('dialog .outline:has-text("Upload artwork"):visible');assert(await q.locator('dialog footer .primary').isDisabled(),'nothing to download without a design')
   const blank=[];for(const m of models){await pick(m.id);blank.push(await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}))}
