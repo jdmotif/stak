@@ -7,6 +7,13 @@ function setAccount(next){
  $('adminLink').hidden=!account.admin||prototypeMode
  markMember()
 }
+// Returns true, and opens the sign-up box, when sharing work needs an account first.
+function needsAccount(reason,after){
+ if(prototypeMode||!account.enabled||account.email)return false
+ // The next window opens once this one has fully closed.
+ openAccount(true,{reason,after:()=>modal.addEventListener('close',after,{once:true})})
+ return true
+}
 async function accountAction(body){
  if(prototypeMode)return demoAccountAction(body)
  const res=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -29,7 +36,7 @@ function passwordsMatch(form,problem){
 }
 function openAccount(signup=false,then={}){
  modal.innerHTML=`<h2>${signup?'Create account':'Log in'}</h2>
- <p>${signup?(me?'Your account will keep the profile you made in this browser.':'Use one account to manage your profile on any device.'):then.reason?'Log in '+then.reason+'.':'Open your designer profile on this device.'}</p>
+ <p>${signup?(then.reason?'Create a free account '+then.reason+'.'+(me?' It keeps the profile you made in this browser.':''):me?'Your account will keep the profile you made in this browser.':'Use one account to manage your profile on any device.'):then.reason?'Log in '+then.reason+'.':'Open your designer profile on this device.'}</p>
  <form><label>Email<input type="email" name="email" required maxlength="254" autocomplete="username"></label>
  <label>Password${signup?' · at least 10 characters':''}<input type="password" name="password" required ${signup?'minlength="10"':''} maxlength="200" autocomplete="${signup?'new-password':'current-password'}"></label>
  ${signup?'<label>Confirm password<input type="password" id="confirmPassword" required maxlength="200" autocomplete="new-password" aria-describedby="message"></label>':''}

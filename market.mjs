@@ -6,6 +6,8 @@ import {Busboy} from '@fastify/busboy'
 import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
 import {withheld,forget} from './moderation.mjs'
+import {mayPublish} from './accounts.mjs'
+import {quota,refund,roomFor,spend} from './limits.mjs'
 const {marketStore,listingFields,maxOriginalBytes}=globalThis.marketTools
 const dir='data/market/'
 mkdirSync(dir,{recursive:true})
@@ -25,6 +27,9 @@ export function removeListing(id){
  forget('asset',id)
 }
 const maxPreviewBytes=5000000
+// One file at a time for each person, so the space they use is always known.
+const uploading=new Set()
+const usedBytes=owner=>listings.filter(x=>x.seller===owner).reduce((n,x)=>n+(x.bytes||0),0)
 // Reads the listing form. The original goes straight to disk because it can be too large for memory.
 async function receive(req,path){
  const form=new Map(),files=[],jobs=[]
@@ -68,7 +73,8 @@ async function receive(req,path){
  if(failed)throw failed.reason
  return form
 }
-export async function market(req,res,send,{owner:actor,admin},people,designs){
+export async function market(req,res,send,visitor,people,designs){
+ const {owner:actor,admin}=visitor
  const url=new URL(req.url,'http://localhost')
  const designer=people.find(p=>p.owner===actor)
  const context={actor,people,designer}
@@ -103,10 +109,18 @@ export async function market(req,res,send,{owner:actor,admin},people,designs){
    return json(store({...context,action,id}))
   }catch(err){return send(400,err.code?'Unable to save this listing.':err.message)}
  }
+ if(!mayPublish(visitor))return send(401,'Create an account or log in to share files.')
  if(!designer)return send(403,'Create a designer profile first.')
  // Browsers always send the length, and Node stops reading the body there.
- if(!(Number(req.headers['content-length'])<=maxOriginalBytes+maxPreviewBytes+100000))return send(413,'File too large.')
+ const length=Number(req.headers['content-length'])
+ if(!(length<=maxOriginalBytes+maxPreviewBytes+100000))return send(413,'File too large.')
+ if(usedBytes(actor)+length>quota.fileBytes)return send(413,'Your files can take up '+quota.fileBytes/1e9+' GB together, and this one does not fit. Contact us if you need more space.')
+ if(!roomFor(length))return send(507,'STAK is out of space right now. Please try again later.')
+ if(uploading.has(actor))return send(409,'Another file is still uploading. Wait until it is done.')
+ if(!spend('files',actor))return send(429,'You shared 20 files today. Try again tomorrow.')
+ uploading.add(actor)
  const id=randomUUID(),part=dir+id+'.part'
+ let published=false
  try{
   const form=await receive(req,part)
   const fields=listingFields(form)
@@ -120,13 +134,19 @@ export async function market(req,res,send,{owner:actor,admin},people,designs){
   try{
    renameSync(part,dir+id+'.bin')
    writeFileSync(dir+id+'.webp',preview)
-   return json(store({...context,action:'publish',upload:{...fields,id}}))
+   const rows=store({...context,action:'publish',upload:{...fields,id}})
+   published=true
+   return json(rows)
   }catch(err){
    for(const ext of ['.bin','.webp'])rmSync(dir+id+ext,{force:true})
    throw err
   }
  }catch(err){return send(400,err.code?'Unable to save this listing.':err.message)}
- finally{rmSync(part,{force:true})}
+ finally{
+  uploading.delete(actor)
+  if(!published)refund('files',actor)
+  rmSync(part,{force:true})
+ }
 }
 
 export const catalogFor=(actor,people)=>store({actor,people,action:'browse'})

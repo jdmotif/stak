@@ -4,17 +4,18 @@ import {promisify} from 'node:util'
 import sharp from 'sharp'
 import {lookup,place,setPicture} from './studio.mjs'
 import {suspended} from './moderation.mjs'
+import {connectionOf,refund,reset,spend} from './limits.mjs'
 
 const derive=promisify(scrypt)
 const cost={N:2**17,r:8,p:1,maxmem:2**28}
 const sessionDays=30
 // Days a private link works. A new one can be made at any time.
 const claimDays=30
-const attemptLimit=8,attemptWindow=15*60000
-const attempts=new Map()
 const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:5000}):null
 pool?.on('error',err=>console.error('Accounts database connection lost:',err.message))
 export const accountsEnabled=!!pool
+// Sharing work needs an account, so it belongs to someone who can be limited and suspended. Without a database there are no accounts to ask for.
+export const mayPublish=visitor=>!pool||!!visitor.email
 export const closeAccounts=()=>pool?.end()
 
 // A STAK owner is the id that profiles, designs and listings are filed under.
@@ -120,14 +121,6 @@ async function takeOver(token,email,password){
   throw err
  }finally{client.release()}
 }
-function limited(key){
- const now=Date.now()
- for(const [k,a] of attempts)if(a.until<now)attempts.delete(k)
- const entry=attempts.get(key)||{count:0,until:now+attemptWindow}
- entry.count++
- attempts.set(key,entry)
- return entry.count>attemptLimit
-}
 export const badEmail=email=>email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 export const cleanEmail=value=>typeof value==='string'?value.trim().toLowerCase():''
 // A square picture, or null when the file is not a readable JPG, PNG or WebP.
@@ -164,11 +157,11 @@ async function changeAccount(input,visitor,designs,send){
  }
  // A borrowed or forgotten open session is not enough to take over the account.
  const key='confirm '+visitor.id
- if(limited(key))return send(429,'Too many attempts. Try again in 15 minutes.')
+ if(!spend('password',key))return send(429,'Too many attempts. Try again in 15 minutes.')
  const current=typeof input.password==='string'?input.password:''
  const {rows:[row]}=await pool.query('select password from accounts where id=$1',[visitor.id])
  if(current.length>200||!await verify(current,row.password))return send(403,'That is not your current password.')
- attempts.delete(key)
+ reset('password',key)
  if(action==='email'){
   const email=cleanEmail(input.email)
   if(badEmail(email))return send(400,'Enter a valid email.')
@@ -215,6 +208,7 @@ export async function accountRequest(req,res,send,visitor,input,designs){
  const password=typeof input.password==='string'?input.password:''
  if(badEmail(email))return send(400,'Enter a valid email.')
  if(password.length>200)return send(400,'Use a password under 200 characters.')
+ const connection=connectionOf(req)
  let account
  if(action==='claim'){
   if(password.length<10)return send(400,'Use a password of at least 10 characters.')
@@ -227,17 +221,20 @@ export async function accountRequest(req,res,send,visitor,input,designs){
   if(!account)return send(404,claimGone)
  }else if(action==='signup'){
   if(password.length<10)return send(400,'Use a password of at least 10 characters.')
+  if(!spend('signup',connection))return send(429,'Too many new accounts from this connection. Try again in an hour.')
   try{account=await createAccount(email,password,visitor.owner)}
   catch(err){
    if(err.code!=='23505')throw err
    return send(409,err.constraint==='accounts_email_key'?'This email already has an account. Log in instead.':'This profile already has an account. Log in instead.')
   }
  }else{
-  const key=req.socket.remoteAddress+' '+email
-  if(limited(key))return send(429,'Too many attempts. Try again in 15 minutes.')
+  // Counted per email and for all emails together, so trying one password on many accounts stops too.
+  const key=connection+' '+email
+  if(!spend('password',key)||!spend('loginFailures',connection))return send(429,'Too many attempts. Try again in 15 minutes.')
   const {rows}=await pool.query('select id,owner,password from accounts where email=$1',[email])
   if(!await verify(password,rows[0]?.password||decoy)||!rows[0])return send(401,'Wrong email or password.')
-  attempts.delete(key)
+  reset('password',key)
+  refund('loginFailures',connection)
   if(suspended(rows[0].owner))return send(403,'This account is suspended. Use the contact page if you think this is a mistake.')
   account=rows[0].id
  }

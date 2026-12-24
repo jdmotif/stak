@@ -32,6 +32,7 @@ function saleCards(rows){
  ${x.mine?`<p>${fileStatus(x)}</p>`:''}</article>`).join('')
 }
 function sellAsset(design=null){
+ if(needsAccount('to share files',()=>sellAsset(design)))return
  if(prototypeMode&&!designerView){changeView(true);showAssets()}
  if(!me){
   modal.innerHTML='<h2>Create a designer profile</h2><p>Your label and profile will appear on your asset listings.</p><div class="row"><button id="createSeller" class="primary">Create profile</button><button class="outline" id="cancelSale">Cancel</button></div>'

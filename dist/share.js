@@ -96,7 +96,7 @@ function shareProfile(p,works){
   try{await navigator.clipboard.writeText(link);$('copyProfile').textContent='Copied'}
   catch{prompt('Profile link',link)}
  }
- if($('changeAddress'))$('changeAddress').onclick=()=>{modal.close();editProfile();modal.querySelector('[name=address]').focus()}
+ if($('changeAddress'))$('changeAddress').onclick=()=>{modal.close();editProfile();modal.querySelector('[name=address]')?.focus()}
  const file='STAK-'+profileAddress(p).replace(/\W+/g,'-')+'-story.png'
  drawStory(canvas,p,works).then(whole=>new Promise(done=>canvas.toBlob(done,'image/png')).then(blob=>{
   if(!canvas.isConnected)return
