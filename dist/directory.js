@@ -379,8 +379,8 @@ const finder=(()=>{
  function peek(artist){
   const r=all().find(x=>x.artist===artist)
   if(!r)return
-  const order=listed.some(x=>x===r)?listed:all().filter(x=>x.sample===r.sample),at=order.indexOf(r)
-  const go=by=>{const to=order[(at+by+order.length)%order.length];if(to&&to!==r){peek(to.artist);modal.querySelector(by>0?'#peekNext':'#peekBack')?.focus()}}
+  const order=listed.some(x=>x.artist===artist)?listed:all().filter(x=>x.sample===r.sample),at=order.findIndex(x=>x.artist===artist)
+  const go=by=>{const to=order[(at+by+order.length)%order.length];if(to&&to.artist!==artist){peek(to.artist);modal.querySelector(by>0?'#peekNext':'#peekBack')?.focus()}}
   openSheet(esc(r.name)+verifiedMark(r),`<div class="peekWho"><div class="row">${portrait(r)}<div><p>${[r.address?'@'+r.address:'',r.place,r.remote?'Works remotely':''].filter(Boolean).map(esc).join(' · ')}</p>${designerStatus(r)}</div></div>
   ${r.bio?`<p class="peekBio">${esc(r.bio)}</p>`:''}<p class="talentTags">${r.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</p>
   ${r.service.length?`<h3>Services</h3><p>${r.service.map(esc).join(', ')}</p>`:''}
