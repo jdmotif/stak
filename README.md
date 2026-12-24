@@ -84,6 +84,10 @@ Run node social-qa.mjs (npm run test:social) for the automated checks. Back up d
 
 /for-designers invites designers to join. dist/join.js holds the text and dist/join.css the look. Only promise there what STAK does, and change it when a feature changes. The desktop bar shows For designers to people without a profile or account, and My studio to everyone else. The phone menu always has My studio, and the footer has both. The home page adds one line under the banner for the same people. node join-qa.mjs runs the checks.
 
+## Updates and open tabs
+
+Every page carries a version made from the files in dist (siteVersion in seo.mjs). An open tab asks /api/version every 45 seconds and when someone comes back to it. If the files changed, dist/update.js reloads the page and returns to the same place, search and filters. It waits while a window or menu is open, or while someone is filling in a form. The prototype never reloads. node update-qa.mjs runs the checks.
+
 ## Briefs
 
 At /briefs a brand posts what it needs, a budget in US dollars and a deadline. Designers reply with a message, one to six of their designs and a contact email. The list starts empty, and STAK handles no money: the budget is only information.

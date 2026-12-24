@@ -80,7 +80,7 @@ function renderView(){
  $('boards').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
- const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
+ const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
  const studio=storefront||['studio','account','admin','claim','briefs','brief','contact','about','faq','for-designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
@@ -283,7 +283,7 @@ async function api(method,body,path='/api/designs'){
 $('upload').onclick=()=>openUpload()
 // The prototype fills the hero itself, with its own first label.
 if(!prototypeMode)spotlight()
-api('GET').catch(()=>{}).finally(route)
+api('GET').catch(()=>{}).finally(()=>route(afterUpdate()))
 
 
 

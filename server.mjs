@@ -2,7 +2,7 @@ import {readTheme,saveTheme,storefronts} from './themes.mjs'
 import {allListings,market} from './market.mjs'
 import {gallery,analytics,lookup,edit,pictureOf,record,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
-import {webPage,contact} from './seo.mjs'
+import {webPage,contact,siteVersion} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
 import {briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
 import {allDesigns,pictureFile,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
@@ -37,7 +37,7 @@ const server=http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/contact'].includes(path)){
+    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/contact'].includes(path)){
       if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
       const file=path==='/'?'/index.html':path
       const type=types[file.split('.').pop()]
@@ -54,6 +54,7 @@ const server=http.createServer(async(req,res)=>{
       }
       return send(200,readFileSync(dir+file),type)
     }
+    if(path==='/api/version')return send(200,siteVersion())
     let visitor
     try{visitor=await identify(req)}
     catch(err){

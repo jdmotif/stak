@@ -2,7 +2,7 @@ const prototypeMode=new URLSearchParams(location.search).has('prototype')
 const preferences=prototypeMode?{}:localStorage
 const demoProfile={
  artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',available:true,
- bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.',
+ bio:samples.find(d=>d.artist==='4').bio,
  link:'',social:'',cover:'4'
 }
 const demoAccount={email:'hello@riotsupply.example',name:'',picture:'',passwordChanged:null}
@@ -23,12 +23,8 @@ function changeView(designer){
  $('demoHint').textContent=designer?'Customize your free storefront or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
 }
 function beginDemo(){
- const stories=['I draw gothic lettering and skeletons for washed cotton tees in Berlin.','My linework starts with a brush and blue ink in Kyoto.','I screen print thorn motifs by hand on heavyweight fleece in London.','I embroider wildflowers from the trails around Portland.']
  posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false}]
- for(const d of samples){
-  const {bio,available}=d.artist===demoProfile.artist?demoProfile:{bio:stories[d.artist],available:d.artist%2===0}
-  Object.assign(d,{bio,available})
- }
+ for(const d of samples)d.available=d.artist%2===0
  profiles=[demoProfile]
  const bar=document.createElement('aside')
  bar.id='demoBar'

@@ -78,7 +78,7 @@ function socialLinks(person){
   const label=platforms[found.id]?.label||found.name
   links.set(found.url,`<a href="${esc(found.url)}" title="${esc(found.url)}" aria-label="${esc(found.id?person.name+' on '+label:label)}, opens in a new tab" target="_blank" rel="noopener noreferrer">${platformLogo(found.id)}${esc(label)}</a>`)
  }
- if(!links.size&&prototypeMode&&(person.demo||person.name==="Riot Supply")){
+ if(!links.size&&(person.demo||prototypeMode&&person.name==="Riot Supply")){
   const handle=plainAddress(person.name)
   return `<div class="networks"><small>Sample socials</small><div class="row">${['instagram','tiktok','youtube'].map(id=>`<span>${platformLogo(id)}@${handle}</span>`).join('')}</div></div>`
  }

@@ -54,7 +54,7 @@ function storefrontHero(p,works,t,compact=false){
  return `<div class="brandHero${product.kind==='cut '?' productProfile':''}" data-layout="${layout}" data-region="hero">
  ${image?`<img src="${esc(product.kind==='cut '?product.src:image)}" alt="" style="object-position:50% 45%">`:''}
  <div class="brandContent"><div class="brandLine"><div class="brandLogo">${v.logo?`<img src="${esc(mediaURL(v.logo))}" alt="${esc(v.alt===p.name?'':v.alt)}">`:p.picture?`<img class="portrait" src="${esc(p.picture)}" alt="">`:esc(initials)}</div></div>
- <small>${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
+ <small>${p.demo?'Sample designer · ':''}${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
  <h1>${esc(p.name)}</h1><p>${esc(t.tagline)}</p></div>${featured}</div>`
 }
 function studioStorefront(){

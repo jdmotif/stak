@@ -8,8 +8,8 @@ import './dist/assets.js'
 import './dist/join.js'
 import './dist/protect.js'
 import './dist/pages.js'
-import {readFileSync,appendFileSync} from 'node:fs'
-import {randomUUID} from 'node:crypto'
+import {readFileSync,appendFileSync,readdirSync,statSync} from 'node:fs'
+import {randomUUID,createHash} from 'node:crypto'
 const {metadata,tags,publicPath,pageKey,categoryCopy}=globalThis.sitePages
 const {addressBook,sampleAddresses}=globalThis.addresses
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -28,6 +28,15 @@ export function contact(owner,input,send){
  appendFileSync('data/inquiries.jsonl',JSON.stringify({id:randomUUID(),received:new Date().toISOString(),...fields})+'\n',{mode:0o600})
  last.set(owner,Date.now())
  send(201,'Inquiry received.')
+}
+// Changes when any file the browser loads changes, also without a server restart.
+export function siteVersion(){
+ const hash=createHash('sha256')
+ for(const name of readdirSync('dist').sort()){
+  const {size,mtimeMs}=statSync('dist/'+name)
+  hash.update(name+':'+size+':'+mtimeMs+'\n')
+ }
+ return hash.digest('hex').slice(0,16)
 }
 export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
@@ -67,7 +76,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const html=readFileSync('dist/index.html','utf8')
   .replace(/<title>.*?<\/title>/,()=>tags(m,escape))
   .replace('<div id="trail"></div>',()=>'<div id="trail">'+crumbsHTML(m.crumbs,escape)+'</div>')
-  .replace('<html lang="en">','<html lang="en" data-origin="'+escape(origin)+'"'+(person?' data-artist="'+escape(artist)+'"':'')+'>')
+  .replace('<html lang="en">','<html lang="en" data-origin="'+escape(origin)+'" data-version="'+siteVersion()+'"'+(person?' data-artist="'+escape(artist)+'"':'')+'>')
   .replace('<div id="heading"></div>',()=>'<div id="heading">'+(key==='contact'?'':body)+'</div>')
   .replace('<div id="grid"></div>',()=>'<div id="grid">'+cards+'</div>')
   .replace('id="business" hidden',key==='contact'?'id="business"':'id="business" hidden')
