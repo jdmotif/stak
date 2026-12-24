@@ -202,6 +202,7 @@ How a print reaches the garment: each garment is split into panels (front, back,
 Adding things:
 
 - Garment: make a model in which each component has its own plain color. Add its size, colors and direction to garments in mockup/prepare/garment.mjs, and run node mockup/prepare/garment.mjs name raw.glb dist/mockup-name.glb. It finds the pieces, closes gaps, flattens every panel and reports how much each one stretches. More than 5% on a printed panel is worth a closer look. Then name its panels and parts in garmentParts (mockup-core.mjs) and describe it in mockup/garments.js. The raw models are large and not in the repository.
+- Model (Models in the editor): one line in models in mockup/models.js and two pictures, made by node mockup/prepare/model.mjs id photo.png. To swap a person, run it with the same id and a new upright 4:5 photo of somebody in a blank garment, then measure the corners of the print (quad) on a copy that is 1000 pixels wide. The folds, light and weave are read from the photo. People are shown only inside the studio.
 - Print area or placement: areas and places in mockup/garments.js, in centimeters from the middle of the panel, x to the viewer's right and y up.
 - Fabric or finish: the name in fabrics or finishes (mockup-core.mjs) and its look in mockup/fabric.js.
 - Print effect: the name in effects (mockup-core.mjs), its look and controls in mockup/effects.js.
@@ -214,7 +215,7 @@ Never rename an id that is already in use, because saved projects contain it.
 
 The two garments were generated with Runway for STAK and then rebuilt by the script above. The sample artwork is made for pictures of about 150 DPI, not for printing. Without WebGL the editor opens in 2D, where exports are not available.
 
-node mockup-qa.mjs (npm run test:mockup) checks the rules, the storage and the whole way from an upload to a published design, at ten screen widths. npm run test:delete checks that a deleted account leaves no mockups.
+node mockup-qa.mjs (npm run test:mockup) checks the rules, the storage and the whole way from an upload to a published design, at ten screen widths. It also puts a design on every model and checks where it lands. Name a part to run only that one: whole, sizes, rest or people. npm run test:delete checks that a deleted account leaves no mockups.
 
 ## Portfolio editor
 

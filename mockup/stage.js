@@ -47,7 +47,8 @@ export class Stage{
   if(v==='3d')return {solid:all};if(v==='flat')return {sheet:all}
   return w>h*.95?{solid:{x:0,y:0,w:Math.floor(w/2),h},sheet:{x:Math.ceil(w/2),y:0,w:Math.floor(w/2),h}}:{solid:{x:0,y:0,w,h:Math.floor(h/2)},sheet:{x:0,y:Math.ceil(h/2),w,h:Math.floor(h/2)}}
  }
- flatScale(a){const b=this.model.surfaces[this.state.ui.face].box;return Math.min((a.w-70)/(b.x1-b.x0),(a.h-90)/(b.y1-b.y0))*this.sheet.zoom}
+ // Never below a small size: on a low window the room can be nothing, and the rulers would never end.
+ flatScale(a){const b=this.model.surfaces[this.state.ui.face].box;return Math.max(.5,Math.min((a.w-70)/(b.x1-b.x0),(a.h-90)/(b.y1-b.y0)))*this.sheet.zoom}
  flatPage(a){const b=this.model.surfaces[this.state.ui.face].box,s=this.flatScale(a),cx=a.x+a.w/2+this.sheet.x,cy=a.y+a.h/2+this.sheet.y;return (x,y)=>[cx+(x-(b.x0+b.x1)/2)*s,cy-(y-(b.y0+b.y1)/2)*s]}
  frame(t){
   const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.model||!this.w||this.engine?.busy)return

@@ -6,6 +6,7 @@ import {effectControls,effectLooks} from './effects.js'
 import {fabricLooks,finishLooks} from './fabric.js'
 import {cameras,garments} from './garments.js'
 import {lightLooks} from './lights.js'
+import {modelPhoto,models} from './models.js'
 import {shapeLooks,textureLooks} from './raster.js'
 import {templates} from './templates.js'
 import {fonts,loadFont} from './type.js'
@@ -19,7 +20,9 @@ const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB'
 const inks=inkColors
 export const unitSize=p=>p.units==='in'?2.54:p.units==='px'?2.54/300:1
 
-export const tools=[['garments','Garments'],['artwork','Artwork'],['layers','Layers'],['colors','Colors'],['materials','Materials'],['effects','Effects'],['backgrounds','Backdrop'],['lighting','Lighting'],['templates','Templates'],['settings','Settings']]
+export const tools=[['garments','Garments'],['models','Models'],['artwork','Artwork'],['layers','Layers'],['colors','Colors'],['materials','Materials'],['effects','Effects'],['backgrounds','Backdrop'],['lighting','Lighting'],['templates','Templates'],['settings','Settings']]
+// The people who can wear the design. Those in the project's own garment come first.
+export const modelCards=(app,pick,on)=>h('div.cards.models',{},[...models].sort((a,b)=>(b.garment===app.state.project.garment)-(a.garment===app.state.project.garment)).map(m=>h('button.card',{type:'button','data-model':m.id,'aria-pressed':on===undefined?undefined:String(on===m.id),onclick:()=>pick(m)},h('img',{src:modelPhoto(m.id,true),alt:m.look+' in a blank '+m.name.toLowerCase(),width:'480',height:'600',loading:'lazy'}),h('b',{},m.name))))
 let garmentSearch='',garmentKind=''
 export const left={
  garments:{title:'Garments',key:()=>'',build(app){
@@ -29,6 +32,7 @@ export const left={
   const search=h('input',{type:'search',placeholder:'Search garments','aria-label':'Search garments',value:garmentSearch,oninput:e=>{garmentSearch=e.target.value;paint()}});follow(paint)
   return h('div',{},search,choice('Garment type',kinds.map(k=>[k,k||'All']),{get:()=>garmentKind,set:v=>{garmentKind=v;app.panels()}}),list)
  }},
+ models:{title:'Models',key:p=>p.garment,build:app=>h('div',{},note('Pick a model to see your design on them. The garment color comes from the photo.'),modelCards(app,m=>app.onModel(m)),note('The models are made with AI and are not real people.'))},
  artwork:{title:'Artwork',key:p=>Object.keys(p.art).join()+p.layers.map(l=>l.art||'').join(),build(app){
   const {state}=app,p=state.project,items=Object.entries(p.art).filter(([id])=>id!==p.scene.background.image)
   return h('div',{},

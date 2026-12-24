@@ -1,0 +1,115 @@
+// People who wear the design. Each one is a photo with a blank garment, and the print is bent, lit and inked to match it.
+// Everything happens in this browser: the artwork is never sent anywhere and never redrawn.
+import {activeColorway,layersIn} from '../mockup-core.mjs'
+import {garments} from './garments.js'
+import {resize} from './layers.js'
+import {canvasOf} from './noise.js'
+import {drawPanel,reach} from './raster.js'
+
+// One line for each model. Their pictures are dist/mockup-model-{id}.webp and -small.webp (see mockup/prepare/model.mjs).
+// quad: the corners of a 34 cm wide print that starts at the top of the print area (top left, top right, bottom right, bottom left), on a photo 1000 wide.
+// bow: how far the middle of the chest hangs below the sides. tint: how much of the light's color goes into the ink. dark: a dark garment.
+// hem: only for a shirt that ends inside the print area. Nothing is printed below this line.
+export const models=[
+ {id:'braids',name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[362.5,501],[630,495.5],[633.5,830],[366.5,836]],bow:11,tint:.6},
+ {id:'inked',name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[375.5,492],[635.5,492],[633,818],[378,818]],bow:10,tint:.25},
+ {id:'copper',name:'Sand tee',look:'Model with copper hair',garment:'tee',color:'#cdb9a0',quad:[[366,535],[624,531.5],[620,850],[361,854]],bow:11,tint:.15,hem:[[300,938],[440,904],[500,885],[545,864],[640,844],[720,836]]},
+ {id:'curls',name:'Navy tee',look:'Model with dark curls',garment:'tee',color:'#23233a',dark:true,quad:[[372,478],[647,474],[640,815],[365,819]],bow:10,tint:0},
+ {id:'bob',name:'Off-white hoodie',look:'Model with a short bob',garment:'hoodie',color:'#e8e3da',quad:[[373,462],[638,460],[636,721],[371,723]],bow:8,tint:.5},
+ {id:'locs',name:'Charcoal hoodie',look:'Model with locs',garment:'hoodie',color:'#3f3f42',dark:true,quad:[[339,474],[597,458.5],[607,694],[349,709]],bow:8,tint:.2},
+ {id:'mullet',name:'Washed black tee',look:'Model with a red mullet',garment:'tee',color:'#2b2a2d',dark:true,quad:[[387,500],[642,500],[636,842],[381,842]],bow:10,tint:.2},
+ {id:'rooftop',name:'Black tee',look:'Model with a neck tattoo',garment:'tee',color:'#272324',dark:true,quad:[[385,490],[650,488],[640,822],[375,826]],bow:10,tint:.15}
+]
+export const modelPhoto=(id,small)=>'/mockup-model-'+id+(small?'-small':'')+'.webp'
+const WIDE=34,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+
+// The layers of the front or the back, moved to the front of the model's garment. Cloth effects that cover the whole piece stay behind.
+export function worn(project,model,face='front'){
+ const a=garments[project.garment].panels[face].area,b=garments[model.garment].panels.front.area,front=layersIn(project,activeColorway(project)).filter(l=>l.panel===face&&l.visible)
+ const cover=l=>['fill','texture'].includes(l.type)&&l.w>=a.w&&l.h>=a.h,layers=front.filter(l=>!cover(l)).map(l=>({...structuredClone(l),panel:'front'}))
+ // On another piece the design keeps its distance from the top. It moves up, and then shrinks as a whole, only when it would not fit.
+ if(layers.length&&a!==b){
+  const r=reach(layers),k=Math.min(1,b.w/(r.x1-r.x0),b.h/(r.y1-r.y0)),mid=clamp((r.x0+r.x1)/2-a.x,(k*(r.x1-r.x0)-b.w)/2,(b.w-k*(r.x1-r.x0))/2)+b.x,top=b.y+b.h/2-clamp(a.y+a.h/2-r.y1,0,b.h-k*(r.y1-r.y0)),x=(r.x0+r.x1)/2
+  for(const l of layers){resize(l,l.w*k,l.h*k);l.x=mid+(l.x-x)*k;l.y=top+(l.y-r.y1)*k}
+ }
+ return {layers,skipped:front.length-layers.length}
+}
+
+const toLinear=Float32Array.from({length:256},(_,i)=>{const x=i/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4})
+const toScreen=Uint8ClampedArray.from({length:16385},(_,i)=>{const x=i/16384;return Math.round(255*(x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055))})
+// A soft blur: three running averages in each direction.
+function blur(from,w,h,sigma){
+ let a=Float32Array.from(from),b=new Float32Array(w*h);const ideal=Math.sqrt(4*sigma*sigma+1),low=Math.floor((ideal-1)/2),n=low*2+1,few=Math.round((12*sigma*sigma-3*n*n-12*n-9)/(-4*n-4))
+ for(let pass=0;pass<3;pass++){
+  const r=pass<few?low:low+1,k=1/(r*2+1)
+  for(const [count,length,next,step] of [[h,w,w,1],[w,h,1,w]]){
+   for(let j=0;j<count;j++){
+    const o=j*next,at=i=>a[o+clamp(i,0,length-1)*step];let sum=0;for(let i=-r;i<=r;i++)sum+=at(i)
+    for(let i=0;i<length;i++){b[o+i*step]=sum*k;sum+=at(i+r+1)-at(i-r)}
+   }
+   [a,b]=[b,a]
+  }
+ }
+ return a
+}
+const rank=(values,part)=>{const v=Float32Array.from(values).sort();return v[Math.min(v.length-1,Math.floor(v.length*part))]}
+// From a place on the photo to a place on the print, where the print is 1 by 1.
+function flatten(q){
+ const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,dx1=x1-x2,dx2=x3-x2,sx=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,sy=y0-y1+y2-y3,d=dx1*dy2-dx2*dy1,g=(sx*dy2-dx2*sy)/d,k=(dx1*sy-sx*dy1)/d
+ const a=x1-x0+g*x1,b=x3-x0+k*x3,c=x0,e=y1-y0+g*y1,f=y3-y0+k*y3,i=y0
+ // The inverse of [a b c; e f i; g k 1].
+ const A=f-i*k,B=c*k-b,C=b*i-c*f,D=i*g-e,E=a-c*g,F=c*e-a*i,G=e*k-f*g,H=b*g-a*k,I=a*f-b*e
+ return {to:(x,y)=>{const w=G*x+H*y+I;return [(A*x+B*y+C)/w,(D*x+E*y+F)/w]},from:(u,v)=>{const w=g*u+k*v+1;return [(a*u+b*v+c)/w,(e*u+f*v+i)/w]}}
+}
+const span=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const kept=new Map()
+// Reads the folds, the light and the weave of one photo. The answer is kept, so changing the design is quick.
+async function study(model){
+ if(kept.has(model.id))return kept.get(model.id)
+ const photo=new Image();photo.src=modelPhoto(model.id);await photo.decode()
+ const W=photo.naturalWidth,H=photo.naturalHeight,s=W/1000,fine=W/3634,quad=model.quad.map(p=>p.map(v=>v*s)),place=flatten(quad),bow=model.bow*s
+ const area=garments[model.garment].panels.front.area,tall=WIDE*(span(quad[0],quad[3])+span(quad[1],quad[2]))/(span(quad[0],quad[1])+span(quad[3],quad[2])),spot=garments[model.garment].places.find(p=>p.id==='full-front'),top=spot.y+spot.h/2
+ const corners=[-1,1].flatMap(i=>[-1,1].map(j=>place.from((area.x+i*area.w/2)/WIDE+.5,(top-area.y-j*area.h/2)/tall))),margin=50*s
+ const x0=Math.max(0,Math.floor(Math.min(...corners.map(c=>c[0]))-margin)),y0=Math.max(0,Math.floor(Math.min(...corners.map(c=>c[1]))-margin)),w=Math.min(W,Math.ceil(Math.max(...corners.map(c=>c[0]))+margin))-x0,h=Math.min(H,Math.ceil(Math.max(...corners.map(c=>c[1]))+margin))-y0,n=w*h
+ const c=canvasOf(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(photo,-x0,-y0);const cloth=x.getImageData(0,0,w,h),d=cloth.data
+ const log=new Float32Array(n);for(let i=0;i<n;i++)log[i]=Math.log(toLinear[d[i*4]]*.2126+toLinear[d[i*4+1]]*.7152+toLinear[d[i*4+2]]*.0722+.004)
+ // Folds: the slope of the softened light moves the print sideways and up or down.
+ const f=blur(blur(log,w,h,14*fine),w,h,22*fine),gx=new Float32Array(n),gy=new Float32Array(n),steep=new Float32Array(n)
+ for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){gx[i]=f[i+(k<w-1?1:0)]-f[i-(k?1:0)];gy[i]=f[i+(j<h-1?w:0)]-f[i-(j?w:0)];steep[i]=Math.hypot(gx[i],gy[i])}
+ const m=rank(steep,.97)||1;for(let i=0;i<n;i++){const k=7*fine/m/Math.max(1,steep[i]/m);gx[i]*=k;gy[i]*=k}
+ const mx=blur(gx,w,h,12*fine),my=blur(gy,w,h,12*fine),low=blur(log,w,h,3*fine),u=new Float32Array(n),v=new Float32Array(n),inside=[],sum=[0,0,0]
+ for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
+  const X=x0+k+mx[i],Y=y0+j+my[i],side=clamp(place.to(X,Y)[0]*2-1,-1.2,1.2),[a,b]=place.to(X,Y-bow*(1-side*side)+bow*.5),e=a*2-1
+  u[i]=((e-.05*e*(e*e-1))/2)*WIDE;v[i]=top-b*tall
+  if(a>0&&a<1&&b>0&&b<1){inside.push(Math.exp(low[i]));for(let q=0;q<3;q++)sum[q]+=toLinear[d[i*4+q]]}
+ }
+ const ref=rank(inside,.88),mean=(sum[0]+sum[1]+sum[2])/3||1,tint=sum.map(t=>(t/mean)**model.tint),[gain,power,weave]=model.dark?[1,.58,.45]:[.88,1,.9],shade=new Float32Array(n),ink=new Float32Array(n)
+ for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
+  const soft=Math.exp(low[i]),thread=log[i]-Math.log(soft+.004);let cover=.965*clamp(1+thread*.35,.8,1.02)
+  if(model.hem){const X=(x0+k)/s,Y=(y0+j)/s,p=model.hem,z=Math.max(1,p.findIndex(q=>q[0]>=X)),[a,b]=[p[z-1],p[z]];cover*=clamp((a[1]+(b[1]-a[1])*(X-a[0])/(b[0]-a[0])-Y)/1.5,0,1)}
+  ink[i]=cover;shade[i]=cover*Math.min(soft/ref,1.12)**power*Math.exp(clamp(thread*weave,-.25,.25))*gain
+ }
+ const out={photo,W,H,x0,y0,w,h,cloth,u,v,ink,shade,tint,area,ppcm:Math.round(span(quad[0],quad[1])/WIDE*1.6)}
+ kept.set(model.id,out);if(kept.size>3)kept.delete(kept.keys().next().value)
+ return out
+}
+// The finished picture, as large as the photo.
+export async function wear(project,model,pictures,face){
+ const t=await study(model),{layers,skipped}=worn(project,model,face),out=canvasOf(t.W,t.H),x=out.getContext('2d');x.drawImage(t.photo,0,0)
+ if(!layers.length)return {canvas:out,skipped,empty:true}
+ const {area,ppcm,w,h}=t,left=area.x-area.w/2,top=area.y+area.h/2,art=canvasOf(area.w*ppcm,area.h*ppcm),aw=art.width,ah=art.height
+ const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},model.color,pictures),a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
+ for(let i=0;i<w*h;i++){
+  const px=(t.u[i]-left)*ppcm-.5,py=(top-t.v[i])*ppcm-.5;if(px<=-1||py<=-1||px>=aw||py>=ah)continue
+  const ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;let A=0,R=0,G=0,B=0
+  for(let k=0;k<4;k++){
+   const X=ix+(k&1),Y=iy+(k>>1);if(X<0||Y<0||X>=aw||Y>=ah)continue
+   const o=(Y*aw+X)*4,p=a[o+3]/255*(k&1?fx:1-fx)*(k>>1?fy:1-fy);A+=p;R+=toLinear[a[o]]*p;G+=toLinear[a[o+1]]*p;B+=toLinear[a[o+2]]*p
+  }
+  if(!A)continue
+  const o=i*4,keep=1-A*t.ink[i],s=t.shade[i]
+  d[o]=toScreen[Math.min(16384,(toLinear[d[o]]*keep+R*s*t.tint[0])*16384+.5|0)];d[o+1]=toScreen[Math.min(16384,(toLinear[d[o+1]]*keep+G*s*t.tint[1])*16384+.5|0)];d[o+2]=toScreen[Math.min(16384,(toLinear[d[o+2]]*keep+B*s*t.tint[2])*16384+.5|0)]
+ }
+ x.putImageData(image,t.x0,t.y0);art.width=1
+ return {canvas:out,skipped,missing}
+}
