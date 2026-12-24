@@ -5,7 +5,7 @@ import {paintBackdrop} from './backdrop.js'
 import {cameras} from './garments.js'
 export const sizes=[['square','Square',2048,2048],['portrait','Portrait 4:5',2160,2700],['story','Story 9:16',2160,3840],['wide','Wide 16:9',3840,2160],['shop','Shop 3:4',3000,4000],['print','Large square',4096,4096],['small','Small square',1080,1080]]
 export const kinds={png:['PNG','image/png','png'],clear:['Transparent PNG','image/png','png'],jpg:['JPG','image/jpeg','jpg'],webp:['WebP','image/webp','webp']}
-const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')||'mockup'
+export const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')||'mockup'
 export class Stopped extends Error{}
 export const rest=()=>new Promise(r=>setTimeout(r))
 export async function renderShot(engine,project,{colorway,view,width,height,clear=false,shadow=true,backdrop,mode,signal,step=()=>{}}){

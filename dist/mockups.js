@@ -16,6 +16,7 @@ const mockupAnswers=[
  ['Do I need an account?','Not to design and export. Without an account your projects are stored in this browser only. Log in to keep them in your account and to publish on STAK.'],
  ['Who can see my artwork?','Only you. Original files and projects are private. When you publish, people see the finished pictures, not your files.'],
  ['Is my artwork used to train AI?','No. STAK never uses uploads to train AI, and the studio doesn’t send your artwork to other companies.'],
+ ['Are the models real people?','No. They are made with AI. Your design is placed on their shirt by your own browser, so your artwork isn’t sent to an AI company.'],
  ['Will the real print look the same?','Not exactly. Colors, fabric and print effects are a visual simulation, and sizes are measured on the 3D model. Ask your printer for a sample before a big order.'],
  ['Which files work best?','A PNG with a transparent background. For a sharp print, aim for 300 DPI at the size you want. The studio shows the DPI while you resize.']
 ]

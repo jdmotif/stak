@@ -7,6 +7,10 @@ import {unzipSync} from 'fflate'
 import sharp from 'sharp'
 import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,newProject,uid} from './mockup-core.mjs'
 
+// The editor's files expect a page, but its rules for models don't draw anything.
+globalThis.document={createElement:()=>({getContext:()=>null})}
+const {models,worn}=await import('./mockup/models.js');delete globalThis.document
+
 // Rules without a browser.
 {
  const p=newProject({layers:[{id:uid(),type:'text',panel:'nowhere',text:{value:'A\u0000B',size:9999}},{id:uid(),type:'art',art:uid()},{id:'x',type:'fill'}],palette:['#FFFFFF','red'],evil:1})
@@ -22,6 +26,12 @@ import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,
  assert.equal(Math.round(dpiOf({w:3000,h:3000},{w:25.4,h:25.4})),300)
  assert.deepEqual([300,299,150,149].map(dpiGrade),['good','fair','fair','low'])
  assert(garmentParts.hoodie.panels.includes('pocket'))
+ // On a model the design stays inside the print area and keeps its shape, also when it moves to another garment.
+ const front=(garment,l)=>newProject({garment,layers:[{id:uid(),type:'shape',panel:'front',...l},{id:uid(),type:'fill',panel:'front',w:60,h:80}]}),hood=models.find(m=>m.garment==='hoodie'),tee=models.find(m=>m.garment==='tee')
+ const big=worn(front('tee',{x:0,y:-3,w:30,h:50}),hood),[l]=big.layers;assert.deepEqual([big.skipped,big.layers.length,+l.h.toFixed(3),+(l.w/l.h).toFixed(3),+l.y.toFixed(3)],[1,1,31,.6,5])
+ const chest=worn(front('hoodie',{x:9,y:15,w:9,h:9}),tee).layers[0];assert.deepEqual([chest.w,chest.x,+chest.y.toFixed(3)],[9,9,16.5])
+ const same=worn(front('tee',{x:3,y:2,w:60,h:9}),tee).layers[0];assert.deepEqual([same.x,same.y,same.w],[3,2,60])
+ for(const m of models)for(const end of ['','-small']){const i=await sharp('dist/mockup-model-'+m.id+end+'.webp').metadata();assert.deepEqual([i.width,i.height],end?[480,600]:[2400,3000],m.id)}
 }
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
@@ -70,7 +80,7 @@ try{
 
  const whole=async()=>{ // from the upload form to a published design
   const q=await open();await q.goto(url);await q.waitForFunction(()=>online)
-  assert(!(await q.evaluate(()=>performance.getEntriesByType('resource').some(r=>/mockup(-view|-store)?\.js|mockup-.*\.glb/.test(r.name)))),'the home page loads nothing of the studio')
+  assert(!(await q.evaluate(()=>performance.getEntriesByType('resource').some(r=>/mockup(-view|-store)?\.js|mockup-.*\.glb|mockup-model/.test(r.name)))),'the home page loads nothing of the studio')
   await q.click('#upload');await q.setInputFiles('#modal input[type=file]',{name:'flat.png',mimeType:'image/png',buffer:png});await q.fill('#modal [name=title]','Red tee')
   await q.click('#makeMockup:has-text("with this artwork")');await ready(q);await q.waitForFunction(()=>mockupApp.state.project.layers.length===1)
   assert.equal(await q.inputValue('#name'),'Red tee')
@@ -129,7 +139,22 @@ try{
   const none=await open();await none.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
   await none.goto(studio+'/project/new?template=racing');await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat');await none.goto(studio);assert(await none.locator('.mockupView img').isVisible())
  }
- const done=await Promise.allSettled([whole(),sizes(),rest()]),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
+ const people=async()=>{ // the design on every model, without 3D, from an empty project to a download
+  const q=await open();await q.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
+  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');assert.equal(await q.locator('#left [data-model]').count(),models.length)
+  const pick=async id=>{await q.click('dialog [data-model='+id+']');await q.waitForSelector('dialog [data-model='+id+'][aria-pressed=true]');await q.waitForSelector('.worn:not([data-busy])')}
+  await q.click('#left [data-model='+models[0].id+']');await q.waitForSelector('dialog .outline:has-text("Upload artwork"):visible');assert(await q.locator('dialog footer .primary').isDisabled(),'nothing to download without a design')
+  const blank=[];for(const m of models){await pick(m.id);blank.push(await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}))}
+  const choose=q.waitForEvent('filechooser');await q.click('dialog button:has-text("Upload artwork")');await (await choose).setFiles({name:'red.png',mimeType:'image/png',buffer:png});await q.waitForSelector('dialog footer .primary:enabled')
+  for(const [i,m] of models.entries()){
+   await pick(m.id);const now=await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}),xs=[],ys=[];let red=0
+   for(let p=0;p<now.length;p+=4)if(Math.abs(now[p]-blank[i][p])+Math.abs(now[p+1]-blank[i][p+1])+Math.abs(now[p+2]-blank[i][p+2])>40){xs.push(p/4%240);ys.push(Math.floor(p/960));if(now[p]>now[p+1]*1.8)red++}
+   const w=Math.max(...xs)-Math.min(...xs),t=Math.max(...ys)-Math.min(...ys);assert(red>2500&&red>xs.length*.95&&Math.min(...xs)>70&&Math.max(...xs)<170&&Math.min(...ys)>100&&Math.abs(w-t)<9,'the print sits on the chest of '+m.id+' '+[red,xs.length,w,t])
+  }
+  const wait=q.waitForEvent('download');await q.click('dialog .choice button:has-text("Small")');await q.click('dialog footer .primary');const d=await wait,i=await sharp(readFileSync(await d.path())).metadata();assert.deepEqual([i.format,i.width,i.height,d.suggestedFilename()],['jpeg',1080,1350,'untitled-mockup-'+models.at(-1).id+'.jpg'])
+  for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
+ }
+ const parts={whole,sizes,rest,people},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])
- console.log('PASS: Mockup Studio')
+ console.log('PASS: Mockup Studio '+only.join(' '))
 }finally{await b.close();server.kill()}

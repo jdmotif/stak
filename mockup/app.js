@@ -3,10 +3,11 @@ import {activeColorway,cleanProject,dpiGrade,dpiOf,isId,limits,newProject,uid} f
 import {accept,Pictures,readArt} from './art.js'
 import {sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
-import {exportAll,kinds,packProject,renderShot,save,sizes,Stopped,toBlob,viewsOf} from './export.js'
+import {exportAll,kinds,packProject,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
 import {cameras,garments} from './garments.js'
 import * as L from './layers.js'
-import {colorways,left,palette,right,tools} from './panels.js'
+import {wear,worn} from './models.js'
+import {colorways,left,modelCards,palette,right,tools} from './panels.js'
 import {check,worst} from './quality.js'
 import {clearPictures} from './raster.js'
 import {Stage} from './stage.js'
@@ -61,7 +62,7 @@ class App{
   this.undo.disabled=!state.past.length;this.redo.disabled=!state.future.length;this.undo.title='Undo'+(state.past.length?' '+state.past.at(-1).name.toLowerCase():'')+' (Ctrl+Z)';if(document.activeElement!==this.name)this.name.value=p.name;document.title=p.name+' | STAK Mockup Studio'
  }
  changed(what){
-  if(what==='project'){this.pictures.info=this.state.project.art;this.stage?.sync();this.saver.touch();this.touched();if(this.fresh){this.fresh=false;history.replaceState(null,'',HOME+'/project/'+this.state.project.id)}}
+  if(what==='project'){this.pictures.info=this.state.project.art;this.stage?.sync();this.saver.touch();this.touched();this.wearing?.();if(this.fresh){this.fresh=false;history.replaceState(null,'',HOME+'/project/'+this.state.project.id)}}
   else this.stage?.draw('over','scene')
   if(!this.queued){this.queued=true;requestAnimationFrame(()=>this.panels())}
  }
@@ -208,6 +209,31 @@ class App{
    finally{this.busy=false;clearPictures();this.stage.sync()}
   }
  }
+ // The design on a person. It needs no 3D graphics, and nothing leaves this browser.
+ onModel(model){
+  const o=this.modelSet||={kind:'jpg',size:'large'},big={large:['Large',2400,3000],social:['Small',1080,1350]},view=h('canvas',{role:'img'}),info=h('p.note',{role:'status'}),shot=h('figure.worn',{},view),side=h('div.side'),add=button('Upload artwork',()=>this.chooseFiles(),{name:'upload',cls:'outline'}),go=button('Download',()=>run(),{name:'download',cls:'primary',disabled:true})
+  let done=null,turn=0,face='';const has=f=>worn(this.state.project,model,f).layers.length>0;this.state.set({face:'front'})
+  const paint=async()=>{
+   const mine=++turn;done=null;go.disabled=true;shot.dataset.busy='';info.textContent='Putting your design on the model'
+   try{
+    await this.ready();await rest();if(mine!==turn)return
+    const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
+    const made=await wear(this.state.project,model,this.pictures.get,face);if(mine!==turn)return
+    view.width=960;view.height=1200;const x=view.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(made.canvas,0,0,960,1200);view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));done=made.canvas;go.disabled=!!made.empty;add.hidden=!made.empty
+    info.textContent=made.empty?'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
+   }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
+   delete shot.dataset.busy
+  }
+  const mark=()=>{const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
+  const run=async()=>{
+   if(!done)return;go.disabled=true
+   try{const [,w,t]=big[o.size],c=document.createElement('canvas');c.width=w;c.height=t;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(done,0,0,w,t);const out={name:slug(this.state.project.name)+'-'+model.id+'.'+o.kind,blob:await toBlob(c,o.kind,.93)};save(out);this.lastExport=out;info.textContent='Saved as '+out.name}
+   catch(e){info.textContent=e.message}
+   go.disabled=!done
+  }
+  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{turn++;this.wearing=null},actions:[info,add,go]})
+  add.hidden=true;this.wearing=paint;mark();paint();return d
+ }
  async download(){try{save(await packProject(this.state.project,this.pictures));toast('Project file saved. Keep it somewhere safe.')}catch{toast('The project file could not be made because a picture is missing.',{bad:true})}}
  openFile(){const i=h('input',{type:'file',accept:'.stakmockup,.zip'});i.onchange=async()=>{const f=i.files[0];if(!f)return;try{
   if(f.size>400e6)throw 0
@@ -217,7 +243,7 @@ class App{
   const now=Date.now(),mine={...p,id:uid(),created:now,updated:now,published:[]};if(!this.fresh)await this.saver.save();await local.put('projects',mine.id,{project:mine,thumb:'',rev:0,dirty:true});this.safe=true;location.href=HOME+'/project/'+mine.id
  }catch(e){console.warn(e);toast('This is not a STAK mockup file, or it is damaged.',{bad:true})}};i.click()}
  shortcuts(){const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4','Front, back, left, right'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
- help(){dialog('How the studio works',h('ol.steps',{},[['Add your artwork','Upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['Check, export or publish','Print check looks at sharpness and size. Export saves pictures without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide'})}
+ help(){dialog('How the studio works',h('ol.steps',{},[['Add your artwork','Upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['See it on a model','Pick a person in the Models panel. Your design is placed on their shirt and you can download the picture.'],['Check, export or publish','Print check looks at sharpness and size. Export saves pictures without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide'})}
  keys(){
   const s=this.state
   addEventListener('keydown',e=>{
@@ -252,7 +278,7 @@ class App{
  drops(){
   const files=e=>e.dataTransfer?.types.includes('Files');let depth=0
   addEventListener('dragenter',e=>{if(files(e)){depth++;document.body.classList.add('dropping')}});addEventListener('dragleave',e=>{if(files(e)&&--depth<=0){depth=0;document.body.classList.remove('dropping')}});addEventListener('dragover',e=>{if(files(e))e.preventDefault()})
-  addEventListener('drop',e=>{if(!files(e))return;e.preventDefault();depth=0;document.body.classList.remove('dropping');if(!document.querySelector('dialog[open]'))this.files([...e.dataTransfer.files])})
+  addEventListener('drop',e=>{if(!files(e))return;e.preventDefault();depth=0;document.body.classList.remove('dropping');if(this.wearing||!document.querySelector('dialog[open]'))this.files([...e.dataTransfer.files])})
  }
 }
 async function start(){
