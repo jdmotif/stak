@@ -11,7 +11,7 @@ import {lookup,pictureOf,profiles,publicProfile,taken} from './studio.mjs'
 
 mkdirSync('data',{recursive:true})
 const db=new DatabaseSync('data/social.db')
-db.exec(`pragma journal_mode=wal;pragma busy_timeout=3000;
+db.exec(`pragma journal_mode=wal;pragma busy_timeout=3000;pragma secure_delete=on;
  create table if not exists social(kind text not null,pile text not null,id text not null,body text not null,primary key(kind,pile,id)) without rowid`)
 const write=db.prepare('insert into social(kind,pile,id,body) values(?,?,?,?) on conflict(kind,pile,id) do update set body=excluded.body')
 const erase=db.prepare('delete from social where kind=? and pile=? and id=?')
@@ -62,6 +62,16 @@ export function removeBrief(id){
 export function removeApplication(id){
  fresh().removeApplication(id)
  forget('application',id)
+}
+// Everything one person did here. Reports on their briefs and applications go too.
+export function erasePerson(owner,artist){
+ const store=fresh(),own=new Set(store.briefs().filter(b=>b.owner===owner).map(b=>b.id))
+ const jobs=store.briefApplications().filter(r=>r.owner===owner||own.has(r.brief))
+ store.erase(owner,artist)
+ for(const id of own)forget('brief',id)
+ for(const r of jobs)forget('application',r.id)
+ // Without this the deleted rows could still be read in the write-ahead file.
+ db.exec('pragma wal_checkpoint(truncate)')
 }
 export const addBriefFile=(owner,name)=>fresh().addBriefFile(owner,name)
 export const briefFilesOf=owner=>fresh().briefFilesOf(owner)

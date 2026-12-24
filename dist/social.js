@@ -209,6 +209,7 @@ function paintBell(){
 }
 const noticeText={
  like:()=>'liked',repost:()=>'reposted',comment:()=>'commented on',reply:()=>'replied to you on',collab:()=>'wants to collaborate:',
+ left:()=>'The designer closed their account, so this request is closed:',briefLeft:()=>'The brand closed its account, so this brief is gone:',briefQuit:()=>'A designer closed their account and left your brief:',
  answer:n=>n.accepted?'accepted your request:':'declined your request:',
  briefReply:n=>n.count>1?'and '+(n.count-1)+' more applied to your brief:':'applied to your brief:',briefSent:()=>'received your application:',
  briefBack:n=>n.count>1?'and '+(n.count-1)+' more withdrew from your brief:':'withdrew from your brief:',briefShort:()=>'put you on the shortlist:',briefYes:()=>'accepted your application:',briefNo:()=>'declined your application:',
@@ -216,13 +217,13 @@ const noticeText={
  briefInvite:()=>'invited you to apply:',briefPass:n=>n.count>1?'and '+(n.count-1)+' more declined your invitation:':'declined your invitation:',briefChange:n=>'changed the '+(n.detail||'details')+' of',
  briefSoon:()=>'closes a brief you saved soon:',briefPast:()=>'Applications have closed for your brief:',briefEnds:()=>'Applications close soon for your brief:',briefMatch:n=>n.count>1?n.count+' new briefs fit your profile. The first one:':'A new brief fits your profile:'
 }
-const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',briefReply:'go',briefSent:'check',briefBack:'close',briefShort:'board',briefYes:'check',briefNo:'close',briefOver:'lock',briefTalk:'comment',briefAnswered:'comment',briefInvite:'go',briefPass:'close',briefChange:'repost',briefSoon:'board',briefPast:'lock',briefEnds:'board',briefMatch:'go'}
+const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',left:'close',briefLeft:'close',briefQuit:'close',briefReply:'go',briefSent:'check',briefBack:'close',briefShort:'board',briefYes:'check',briefNo:'close',briefOver:'lock',briefTalk:'comment',briefAnswered:'comment',briefInvite:'go',briefPass:'close',briefChange:'repost',briefSoon:'board',briefPast:'lock',briefEnds:'board',briefMatch:'go'}
 // Where a notification leads. News about an application opens that application.
 function noticeLink(n){
- if(['collab','answer'].includes(n.kind))return '#studio/requests'
+ if(['collab','answer','left'].includes(n.kind))return '#studio/requests'
  if(!n.kind.startsWith('brief'))return '#design/'+n.design
  if(!n.brief)return n.kind==='briefMatch'?'#briefs?tab=foryou':'#briefs?tab=applied'
- if(['briefReply','briefBack','briefAnswered','briefPass'].includes(n.kind))return '#applicants/'+n.brief
+ if(['briefReply','briefBack','briefQuit','briefAnswered','briefPass'].includes(n.kind))return '#applicants/'+n.brief
  return '#brief/'+n.brief+(['briefSent','briefShort','briefYes','briefNo','briefTalk','briefOver'].includes(n.kind)?'?application':'')
 }
 const noticeInvite=n=>n.invite?`<span class="noticeInvite"><b>${esc(n.invite.brand)}</b><span>${n.invite.budget} · ${n.invite.open?'apply by '+calendarDay(n.invite.deadline):'closed'}</span>${n.invite.message?`<q>${esc(n.invite.message)}</q>`:''}</span>`:''

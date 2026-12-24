@@ -41,6 +41,7 @@ function beginDemo(){
 }
 // The account page works in the preview too. It never keeps a password.
 function demoAccountAction({action,name,email,newPassword,photo,...changes}){
+ if(action==='delete')throw Error('This is a demonstration, so there is no account to delete.')
  if(action==='logout'){changeView(false);return {}}
  if(action==='details'){
   if(name!==undefined)demoAccount.name=name.trim()

@@ -19,6 +19,10 @@ section.accountPage .row{margin-top:22px;flex-wrap:wrap}
 .accountRow form label:first-of-type{margin-top:0}
 .accountRow form label>.srOnly+*{margin-top:0}
 .accountRow form>p{font-size:14px}
+.accountRow form>p:first-child{margin-top:0}
+.goneList{margin:8px 0 12px;padding-left:18px;list-style:disc;font-size:15px}
+.goneList li+li{margin-top:4px}
+.accountRow form .goneList~label:first-of-type{margin-top:16px}
 .accountRow form .problem:not(:empty){margin-top:14px;font-size:15px}
 .accountRow form .row{margin-top:18px}
 .secret{display:block;position:relative;margin-top:7px}

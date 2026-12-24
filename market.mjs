@@ -5,7 +5,7 @@ import {pipeline} from 'node:stream/promises'
 import {Busboy} from '@fastify/busboy'
 import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
-import {withheld,forget} from './moderation.mjs'
+import {departed,withheld,forget} from './moderation.mjs'
 import {mayPublish} from './accounts.mjs'
 import {quota,refund,roomFor,spend} from './limits.mjs'
 const {assetsOpen,marketStore,listingFields,maxOriginalBytes}=globalThis.marketTools
@@ -133,6 +133,7 @@ export async function market(req,res,send,visitor,people,designs){
   if(sig&&!head.toString().startsWith(sig)&&!head.toString('hex',0,10).startsWith(sig))return send(400,'The file contents do not match the selected format.')
   const preview=await sharp(Buffer.concat(form.get('preview').chunks),{limitInputPixels:30000000})
    .rotate().resize(900,900,{fit:'inside',withoutEnlargement:true}).webp({quality:83}).toBuffer()
+  if(departed.has(actor))return send(401,'This account was deleted.')
   try{
    renameSync(part,dir+id+'.bin')
    writeFileSync(dir+id+'.webp',preview)

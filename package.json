@@ -32,6 +32,7 @@
     "test:assets": "node hidden-assets-qa.mjs",
     "test:briefs": "node briefs-qa.mjs",
     "test:accounts": "node --env-file-if-exists=.env account-qa.mjs",
+    "test:delete": "node --env-file-if-exists=.env delete-qa.mjs",
     "test:protect": "node protect-qa.mjs",
     "test:security": "node --env-file-if-exists=.env security-qa.mjs",
     "test:admin": "node --env-file-if-exists=.env admin-qa.mjs",

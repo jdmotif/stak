@@ -1,9 +1,9 @@
 import './dist/theme.js'
 import sharp from 'sharp'
-import {suspended} from './moderation.mjs'
+import {departed,suspended} from './moderation.mjs'
 import {quota,roomFor,spend} from './limits.mjs'
 import {randomUUID} from 'node:crypto'
-import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,rmSync} from 'node:fs'
 const root='data/themes/'
 mkdirSync(root,{recursive:true})
 const db=root+'state.json'
@@ -13,6 +13,14 @@ function commit(actor,next){
  writeFileSync(db+'.tmp',JSON.stringify(updated))
  renameSync(db+'.tmp',db)
  state=updated
+}
+export function removeTheme(actor){
+ const {[actor]:gone,...rest}=state
+ if(!gone)return
+ writeFileSync(db+'.tmp',JSON.stringify(rest))
+ renameSync(db+'.tmp',db)
+ state=rest
+ for(const id of gone.media)rmSync(root+id+'.webp',{force:true})
 }
 export function storefronts(){
  return Object.entries(state).filter(([owner,s])=>s.published&&!suspended(owner)).map(([,{artist,published}])=>({artist,theme:published}))
@@ -44,6 +52,7 @@ export async function saveTheme(req,send,actor,person,input){
   const meta=await image.metadata()
   if(meta.format!==found[1]||meta.width<1||meta.height<1)return send(400,'Invalid image.')
   const file=await image.rotate().resize(2400,2400,{fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer()
+  if(departed.has(actor))return send(401,'This account was deleted.')
   const id=randomUUID()
   writeFileSync(root+id+'.webp',file)
   const latest=current()

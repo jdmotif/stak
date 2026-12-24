@@ -5,6 +5,13 @@ const countryNames=(()=>{
  const name=new Intl.DisplayNames('en',{type:'region'})
  return countryCodes.split(' ').map(code=>code==='US'?'USA':name.of(code)).sort((a,b)=>a.localeCompare(b,'en'))
 })()
+// What this browser kept for the person goes as well. The way home loads STAK afresh, without anything still in memory.
+function showDeleted(){
+ for(const key of Object.keys(preferences))if(key.startsWith('stak'))delete preferences[key]
+ $('heading').innerHTML='<section class="accountPage"><h1 class="pageHeading" tabindex="-1">Your account is deleted</h1><p>Your profile, your designs and everything else you did on STAK are gone. You are welcome back any time with a new account.</p><div class="row"><button class="primary" id="startOver">Go to the home page</button></div></section>'
+ $('startOver').onclick=()=>location.assign('/')
+ $('heading').querySelector('h1').focus()
+}
 function showAccount(){
  const heading=$('heading')
  if(!account.email){
@@ -24,6 +31,7 @@ function showAccount(){
  const text=(name,label,value,max,complete)=>`<label><span class="srOnly">${label}</span><input name="${name}" value="${esc(value)}" maxlength="${max}" autocomplete="${complete}"></label>`
  const secret=(name,label,complete,rule='')=>`<label>${label}<span class="secret"><input type="password" name="${name}" required maxlength="200" autocomplete="${complete}" ${rule}><button type="button" data-peek aria-label="Show ${label.toLowerCase()}">Show</button></span></label>`
  const current=place('country')
+ const works=posts.filter(d=>d.mine).length
  const settings={
   name:{label:'Full name',value:account.name,note:'Never shown publicly',form:text('name','Full name',account.name||'',100,'name')},
   country:{label:'Country',value:current,note:shared,form:`<label><span class="srOnly">Country</span><select name="country" autocomplete="country-name"><option value="">Not set</option>${[...(current&&!countryNames.includes(current)?[current]:[]),...countryNames].map(c=>`<option value="${esc(c)}" ${c===current?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`},
@@ -31,10 +39,13 @@ function showAccount(){
   email:{label:'Email',value:account.email,note:'You log in with this',action:'email',save:'Change email',done:'Email changed. Use it the next time you log in.',
    form:`<label>New email<input type="email" name="email" required maxlength="254" autocomplete="email"></label>${secret('password','Current password','current-password')}`},
   password:{label:'Password',value:'••••••••••',note:changed?'Changed on '+changed:'At least 10 characters',action:'password',save:'Change password',
-   form:`<input type="email" autocomplete="username" value="${esc(account.email)}" hidden>${secret('password','Current password','current-password')}${secret('newPassword','New password','new-password','minlength="10" aria-describedby="passwordHint"')}<p id="passwordHint">Use at least 10 characters. Your other devices will be logged out.</p>`}
+   form:`<input type="email" autocomplete="username" value="${esc(account.email)}" hidden>${secret('password','Current password','current-password')}${secret('newPassword','New password','new-password','minlength="10" aria-describedby="passwordHint"')}<p id="passwordHint">Use at least 10 characters. Your other devices will be logged out.</p>`},
+  delete:{label:'Your account',note:'Removes your profile, your designs and everything else you did on STAK.',button:'Delete',action:'delete',save:'Delete account',after:showDeleted,
+   form:`<p>This deletes for good:</p><ul class="goneList"><li>${works?'Your profile and '+(works===1?'your design':'your '+works+' designs')+', with their pictures':'Your profile and picture'}</li><li>Your comments, likes, ratings, moodboards and shortlists</li><li>Your briefs with their applications</li><li>The applications and collaboration requests you sent</li></ul><p>Nobody can bring it back, so save copies of your pictures first.</p>${secret('password','Current password','current-password')}`}
  }
  const line=key=>{
-  const {label,value,note}=settings[key]
+  const {label,value,note,button}=settings[key]
+  if(button)return `<div class="accountRow" data-setting="${key}"><h3>${label}</h3><div class="settingValue"><p>${note}</p></div><button class="outline" data-edit aria-label="${button} ${label.toLowerCase()}">${button}</button></div>`
   return `<div class="accountRow" data-setting="${key}"><h3>${label}</h3><div class="settingValue"><strong class="${value?'':'unset'}">${esc(value||'Not added yet')}</strong><p>${note}</p></div><button class="outline" data-edit aria-label="${value?'Edit':'Add'} ${label.toLowerCase()}">${value?'Edit':'Add'}</button></div>`
  }
  const group=(title,about,body)=>`<section class="accountGroup"><div><h2>${title}</h2><p>${about}</p></div><div>${body}</div></section>`
@@ -43,7 +54,8 @@ function showAccount(){
  ${group('Login','What you use to get into STAK.',line('email')+line('password'))}
  ${group('Designer profile','The page other people see.',`<div class="accountRow"><h3>Profile</h3><div class="settingValue"><strong class="${me?'':'unset'}">${esc(me?.name||'Not created yet')}</strong><p>Label name, story, links and availability</p></div><button class="outline" id="accountProfile" aria-label="${me?'Edit':'Create'} designer profile">${me?'Edit':'Create'}</button></div>`)}
  ${group('Log out','Your designs and moodboards stay saved.',`<div class="accountRow"><h3>This device</h3><div class="settingValue"><p>You will need your password to come back.</p></div><button class="outline" id="logout">Log out</button></div>
- <div class="accountRow"><h3>Other devices</h3><div class="settingValue"><p>Use this if you logged in on a device you no longer have.</p></div><button class="outline" id="logoutOthers" aria-label="Log out other devices">Log out</button></div>`)}</div>`
+ <div class="accountRow"><h3>Other devices</h3><div class="settingValue"><p>Use this if you logged in on a device you no longer have.</p></div><button class="outline" id="logoutOthers" aria-label="Log out other devices">Log out</button></div>`)}
+ ${group('Delete account','This can’t be undone.',line('delete'))}</div>`
  const row=key=>heading.querySelector(`[data-setting=${key}]`)
  function close(key,focus=true){
   if(key==='picture')return showPicture(focus)
@@ -75,6 +87,7 @@ function showAccount(){
    problem.textContent=''
    try{
     await accountAction({action:item.action||'details',...Object.fromEntries(new FormData(form))})
+    if(item.after)return item.after()
     if(routeKey()!=='account')return
     showAccount()
     row(key).querySelector('[data-edit]').focus({preventScroll:true})
