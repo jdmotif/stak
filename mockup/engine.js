@@ -15,7 +15,7 @@ const FOV=20,rad=Math.PI/180
 const models=new Map()
 // Loads a garment once. The picture coordinates in centimeters and the fold shading get their own names.
 export function loadGarment(id,person=null,base='/'){
- const key=id+(person?'+'+person.id:'')
+ const key=id+(person?'+'+person.id+person.pose:'')
  if(!models.has(key)){
   const g=person?{...garments[id],model:person.cloth,normal:null,height:person.height,width:person.width}:garments[id],loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder)
   const wait=Promise.all([loader.loadAsync(base+g.model),g.normal?new TextureLoader().loadAsync(base+g.normal):null,person?loadBody(person,loader,base):[]]).then(([file,normal,body])=>{
@@ -59,10 +59,10 @@ export class Engine{
   this.materials.clear();this.textures.clear();this.model=model;this.flat=null
   if(this.flats)this.flats=null
   for(const p of model.pieces){
-   const m=clothMaterial({normalMap:model.normal,simple:this.low});this.materials.set(p.name,m)
+   const m=clothMaterial({normalMap:model.normal,simple:this.low});m.userData.u.uWorn.value=person?1:0;this.materials.set(p.name,m)
    for(const b of this.bodies){const mesh=new Mesh(p.geometry,m);mesh.name=p.name;mesh.castShadow=mesh.receiveShadow=true;b.add(mesh)}
   }
-  for(const p of model.body)for(const b of this.bodies){const mesh=new Mesh(p.geometry,p.material);mesh.name=p.name;mesh.castShadow=mesh.receiveShadow=true;b.add(mesh)}
+  for(const p of model.body)for(const b of this.bodies){const mesh=new Mesh(p.geometry,p.material);mesh.name=p.name;mesh.quaternion.copy(p.turn);mesh.castShadow=mesh.receiveShadow=true;b.add(mesh)}
   Object.assign(this.key.shadow.camera,person?{top:1.35,bottom:-1.35}:{top:1.1,bottom:-1.1});this.key.shadow.camera.updateProjectionMatrix()
   this.renderer.shadowMap.needsUpdate=true
  }

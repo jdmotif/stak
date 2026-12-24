@@ -4,7 +4,7 @@ import {backdropLooks} from './backdrop.js'
 import {garmentColors,inkColors,nameOf} from './colors.js'
 import {effectControls,effectLooks} from './effects.js'
 import {fabricLooks,finishLooks} from './fabric.js'
-import {camerasOf,people} from './people.js'
+import {camerasOf,people,personOf} from './people.js'
 import {garments} from './garments.js'
 import {lightLooks} from './lights.js'
 import {modelPhoto,models} from './models.js'
@@ -33,7 +33,7 @@ export const left={
   const search=h('input',{type:'search',placeholder:'Search garments','aria-label':'Search garments',value:garmentSearch,oninput:e=>{garmentSearch=e.target.value;paint()}});follow(paint)
   return h('div',{},search,choice('Garment type',kinds.map(k=>[k,k||'All']),{get:()=>garmentKind,set:v=>{garmentKind=v;app.panels()}}),list)
  }},
- models:{title:'Models',key:p=>p.garment+p.scene.person,build:app=>h('div',{},section('In 3D',h('div.cards.models.solo',{},[['','Garment only','/mockup-'+app.state.project.garment+'.webp'],...Object.values(people).map(p=>[p.id,p.look,modelPhoto(p.id,true)])].map(([id,name,src])=>h('button.card',{type:'button','data-person':id,'aria-pressed':String((app.state.project.scene.person||'')===id),onclick:()=>app.person(id)},h('img',{src,alt:'',width:'480',height:'600'}),h('b',{},name)))),note('Turn a model around with your design on. This is the first one in 3D.')),h('h3',{},'As a photo'),note('Pick a model to see your design on them. The garment color comes from the photo.'),modelCards(app,m=>app.onModel(m)),note('The models are made with AI and are not real people.'))},
+ models:{title:'Models',key:p=>p.garment+p.scene.person+p.scene.pose,build:app=>h('div',{},section('In 3D',h('div.cards.models.solo',{},[['','Garment only','/mockup-'+app.state.project.garment+'.webp'],...Object.values(people).map(p=>[p.id,p.look,modelPhoto(p.id,true)])].map(([id,name,src])=>h('button.card',{type:'button','data-person':id,'aria-pressed':String((app.state.project.scene.person||'')===id),onclick:()=>app.person(id)},h('img',{src,alt:'',width:'480',height:'600'}),h('b',{},name)))),personOf(app.state.project)&&choice('Pose',Object.entries(personOf(app.state.project).poses),{get:()=>personOf(app.state.project).pose,set:v=>app.state.edit('Pose',p=>{p.scene.pose=v})}),note('Turn a model around with your design on. This is the first one in 3D.')),h('h3',{},'As a photo'),note('Pick a model to see your design on them. The garment color comes from the photo.'),modelCards(app,m=>app.onModel(m)),note('The models are made with AI and are not real people.'))},
  artwork:{title:'Artwork',key:p=>Object.keys(p.art).join()+p.layers.map(l=>l.art||'').join(),build(app){
   const {state}=app,p=state.project,items=Object.entries(p.art).filter(([id])=>id!==p.scene.background.image)
   return h('div',{},

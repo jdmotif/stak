@@ -186,6 +186,10 @@ try{
   const q=await open();await q.goto(studio+'/project/new?template=racing');await ready(q);assert.equal(await q.locator('#views button:has-text("Full body"):visible').count(),0)
   const there=()=>q.waitForFunction(()=>mockupApp.stage.model?.person?.id==='inked'&&!mockupApp.stage.loading)
   await q.click('#rail [data-tool=models]');await q.click('#left [data-person=inked]');await there()
+  // Every pose loads its own body and shirt, and the print keeps its place and size on the cloth.
+  const print=()=>q.evaluate(()=>{const m=mockupApp.stage.model,size=n=>m.pieces.find(p=>p.name===n).geometry.boundingBox;for(const p of m.pieces)p.geometry.computeBoundingBox();return {pose:m.person.pose,art:mockupApp.stage.engine.materials.get('front').userData.u.uRegion.value.toArray().map(v=>+v.toFixed(1)),wide:size('sleeveL').max.x,parts:m.body.map(p=>p.name)}}),poses=[]
+  for(const [id,name] of [['open','Arms out'],['relaxed','Relaxed'],['pocket','Hand in pocket']]){await q.click('#left button:has-text("'+name+'")');await q.waitForFunction(id=>mockupApp.stage.model?.person?.pose===id&&!mockupApp.stage.loading,id);await q.waitForTimeout(300);const now=await print();assert.equal(now.pose,id);assert(now.parts.includes('hair')&&now.parts.includes('head'));poses.push(now)}
+  assert.deepEqual(poses[0].art,poses[1].art);assert.deepEqual(poses[0].art,poses[2].art);assert(poses[0].wide>poses[1].wide+.03,'the arms come down')
   const seen=()=>q.evaluate(()=>({...mockupApp.stage.view})),was=await seen()
   for(const name of ['Full body','Face','Back'])await q.click('#views button:has-text("'+name+'")');await q.waitForTimeout(1200);assert.notDeepEqual(await seen(),was)
   // Skin comes from the photo, so the face is neither black nor flat.
@@ -193,7 +197,7 @@ try{
   await q.waitForSelector('#status[data-state=saved]');await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Worn'}));await q.waitForSelector('#status[data-state=saved]');await q.reload();await ready(q);await there();assert.equal(await q.evaluate(()=>mockupApp.state.project.scene.person),'inked','the person is saved with the project')
   await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');assert.match((await wait).suggestedFilename(),/\.(png|jpg|webp|zip)$/)
   await q.keyboard.press('Escape');if(!await q.locator('#left [data-person]').first().isVisible())await q.click('#rail [data-tool=models]');await q.click('#left [data-person=""]');await q.waitForFunction(()=>mockupApp.stage.model&&!mockupApp.stage.model.person&&!mockupApp.stage.loading)
-  const bad=cleanProject(newProject({scene:{person:'../x'}}));assert.equal(bad.scene.person,'')
+  const bad=cleanProject(newProject({scene:{person:'../x',pose:'../x'}}));assert.equal(bad.scene.person,'');assert.equal(bad.scene.pose,'pocket')
  }
  const parts={whole,sizes,rest,people,live,shown},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])

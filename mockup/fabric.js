@@ -46,18 +46,19 @@ varying vec2 vCm;varying vec4 vShade;
 uniform sampler2D uArt,uFx,uWeave,uNoise;
 uniform vec4 uRegion,uWeaveSet,uFinish;
 uniform vec3 uCloth;
-uniform float uHasArt,uRough,uFlash,uAo,uFlat;
+uniform float uWorn,uHasArt,uRough,uFlash,uAo,uFlat;
 float onArt(vec2 p){vec2 q=step(vec2(0.),p)*step(p,vec2(1.));return uHasArt*q.x*q.y;}
 float raised(vec2 cm){
  vec2 p=(cm-uRegion.xy)*uRegion.zw;
  vec3 fx=texture2D(uFx,p).rgb*onArt(p);
  float keep=1.-clamp(fx.r*4.+fx.g*.9,0.,.92);
- return texture2D(uWeave,cm*uWeaveSet.x).r*uWeaveSet.y*keep+fx.r*.3;
+ float lived=uWorn>0.?uWorn*(texture2D(uNoise,cm/46.).r*.42+texture2D(uNoise,cm.yx/17.).r*.07):0.;
+ return texture2D(uWeave,cm*uWeaveSet.x).r*uWeaveSet.y*(1.+.5*uWorn)*keep+fx.r*.3+lived;
 }
 vec3 bleach(vec3 c,float k){return mix(c,vec3(.93,.915,.88)*(.45+.55*max(max(c.r,c.g),c.b))+.08,clamp(k,0.,1.));}
 vec3 finished(vec3 c){
  float type=uFinish.x,k=uFinish.y;
- if(type<.5)return c;
+ if(type<.5){if(uWorn>0.){float soft=texture2D(uNoise,vCm/52.).g-.5,fuzz=texture2D(uNoise,vCm/6.).b-.5,ridge=max(0.,(vShade.b-.5)*3.);c=clamp(c+uWorn*(1.-.6*c.g)*(c*.4+.09)*(soft*.4+fuzz*.3+ridge*.55),0.,1.);}return c;}
  float low=texture2D(uNoise,vCm/64.).r,wide=texture2D(uNoise,vCm.yx/90.+.37).g,fine=texture2D(uNoise,vCm/9.).r,dots=texture2D(uNoise,vCm/3.5).b;
  float seam=vShade.g,ridge=clamp((vShade.b-.5)*3.,-1.,1.);
  if(type<1.5){float g=dot(c,vec3(.3,.59,.11));return bleach(mix(c,vec3(g),.12*k),k*(.05+.16*low+.12*seam*fine));}
@@ -89,7 +90,7 @@ export function clothMaterial({normalMap=null,simple=false}={}){
  const u=m.userData.u={
   uArt:{value:once('blank',blank)},uFx:{value:once('blank',blank)},uWeave:{value:null},uNoise:{value:once('noise-texture',noise)},
   uRegion:{value:new Vector4(0,0,1,1)},uWeaveSet:{value:new Vector4(1,0,0,0)},uFinish:{value:new Vector4()},uCloth:{value:new Vector3(1,1,1)},
-  uHasArt:{value:0},uRough:{value:.95},uFlash:{value:0},uAo:{value:1},uFlat:{value:0}
+  uWorn:{value:0},uHasArt:{value:0},uRough:{value:.95},uFlash:{value:0},uAo:{value:1},uFlat:{value:0}
  }
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u)
