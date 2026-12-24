@@ -6,7 +6,7 @@ export function ratingRequest(req,send,actor,designs,input){
  const params=new URL(req.url,'http://localhost').searchParams
  const kind=params.get('kind'),id=params.get('id')
  const target=kind==='design'?[...designs,...globalThis.catalog.samples].find(d=>d.id===id):
-  kind==='asset'?[...globalThis.assetLibrary.resources.map(x=>({id:x.file.split('.')[0]})),...catalogFor(actor,[])].find(x=>x.id===id):null
+  kind==='asset'&&globalThis.marketTools.assetsOpen?[...globalThis.assetLibrary.resources.map(x=>({id:x.file.split('.')[0]})),...catalogFor(actor,[])].find(x=>x.id===id):null
  if(!target)return send(404,'Item unavailable.')
  const key=kind+'/'+id
  const canRate=target.owner!==actor&&!target.mine

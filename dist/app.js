@@ -178,6 +178,8 @@ document.addEventListener('click',e=>{
 function route(event){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
+ // Old links to STAK Assets lead home while it is hidden.
+ if(!assetsOpen&&/^assets?(\/|$)/.test(routeKey()))history.replaceState(null,'',prototypeMode?'#explore':'/')
  // Addresses from before the opportunities page had tabs.
  const older=/^#briefs\/(mine|replied)$/.exec(location.hash)
  if(older)history.replaceState(history.state,'','#briefs?tab='+{mine:'mine',replied:'applied'}[older[1]])

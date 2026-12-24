@@ -12,7 +12,7 @@ function places(counts){
 export function directoryStats(designs){
  const {followers,saves}=talentCounts(),{trend,seen}=attention()
  const saved=places(saves),trending=places(trend),reached=places(seen)
- const free=new Set(allListings().filter(x=>x.active&&!x.cents&&!withheld('asset',x.id,x.seller)).map(x=>x.artist))
+ const free=new Set(allListings().filter(x=>globalThis.marketTools.assetsOpen&&x.active&&!x.cents&&!withheld('asset',x.id,x.seller)).map(x=>x.artist))
  const by=new Map(profiles.map(p=>[p.owner,p])),result={}
  for(const d of designs){
   const p=by.get(d.owner),at=d.created||0,row=result[d.artist]??={joined:p?.joined||0,active:p?.updated||0,uploaded:0,followers:followers.get(d.artist)||0,saves:saved(d.artist),trend:trending(d.artist),seen:reached(d.artist),free:free.has(d.artist),watch:watched(d.artist)}

@@ -83,6 +83,7 @@ function sellAsset(design=null){
 }
 // Free files on a design's page.
 async function designOffers(d){
+ if(!assetsOpen)return
  const root=$('designOffers')
  let rows
  try{rows=await marketRequest()}catch{root.textContent='Files unavailable.';return}

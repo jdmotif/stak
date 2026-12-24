@@ -1,7 +1,9 @@
+import './dist/market.js'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-const b=await chromium.launch({channel:'msedge'})
+if(!globalThis.marketTools.assetsOpen){console.log('Skipped: STAK Assets is hidden');process.exit()}
+const b=await chromium.launch({channel:process.env.BROWSER||'msedge'})
 try{
  const p=await b.newPage({viewport:{width:1905,height:1010}})
  p.setDefaultTimeout(4500)

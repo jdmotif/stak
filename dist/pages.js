@@ -45,7 +45,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  const person=people.find(p=>p.artist===id)||items.find(d=>d.artist===id)
  const category=Object.keys(categoryCopy).find(c=>c.toLowerCase()===id)
  let title='STAK — Independent Streetwear & Apparel Designers'
- let description='Discover independent apparel graphic designers on STAK. Explore original graphics, download free files and commission custom designs.'
+ let description='Discover independent apparel graphic designers on STAK. Explore original graphics and commission custom designs.'
  let list=items,subject,picture,heading='Independent apparel designers',index=true
  const {info,questions}=globalThis.guideData
  if(type==='asset'&&asset){

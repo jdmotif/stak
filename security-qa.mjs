@@ -14,6 +14,8 @@ await db.connect()
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')&&!f.includes('qa')))cpSync(f,temp+'/'+f,{recursive:true})
+// STAK Assets is hidden for now. This copy turns it on, so the hidden code stays tested.
+writeFileSync(temp+'/dist/market.js',readFileSync(temp+'/dist/market.js','utf8').replace('assetsOpen=false','assetsOpen=true'))
 const stamp=Date.now(),password='correct horse '+stamp,mail=name=>name+'-'+stamp+'@security.example'
 const start=(port,site)=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env:{...process.env,SITE_URL:site,PORT:port},stdio:'inherit'})
 const ready=async url=>{

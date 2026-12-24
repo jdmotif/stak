@@ -1,3 +1,4 @@
+import './dist/market.js'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -29,7 +30,7 @@ try{
  await page.click('#close')
  await page.waitForSelector('#hero.cutout')
  assert(Math.abs(await page.evaluate(()=>scrollY)-y)<3)
- for(const [route,selector] of [['designers','.talentCard'],['artist/4','.brandHero'],['assets','.assetHero'],['asset/speed','.assetZoom'],['design/4','.photos button'],['studio','.shopSetup'],['account','.accountGroup'],['faq','.questionGroup'],['contact','.pitch']]){
+ for(const [route,selector] of [['designers','.talentCard'],['artist/4','.brandHero'],...(globalThis.marketTools.assetsOpen?[['assets','.assetHero'],['asset/speed','.assetZoom']]:[]),['design/4','.photos button'],['studio','.shopSetup'],['account','.accountGroup'],['faq','.questionGroup'],['contact','.pitch']]){
   await page.evaluate(key=>location.hash=key,route)
   await page.locator(selector).first().waitFor()
   await page.waitForTimeout(250)
@@ -37,7 +38,7 @@ try{
   assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),route)
  }
  // The interface itself uses only the four palette colors, at any opacity. Availability dots may be green and orange, and the home banner has its own colors.
- for(const route of ['explore','designers','design/4','studio','account','assets','contact','faq']){
+ for(const route of ['explore','designers','design/4','studio','account',...(globalThis.marketTools.assetsOpen?['assets']:[]),'contact','faq']){
   await page.evaluate(key=>location.hash=key,route)
   await page.waitForTimeout(250)
   const strays=await page.evaluate(()=>{

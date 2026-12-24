@@ -77,11 +77,11 @@ function storeMarkup(p,works,t,preview=false){
  <div class="row">${own?'<button id="customizeStore" class="primary">Edit portfolio</button><a class="outline row" href="#studio">My Studio</a>':`${inquireButton(p,preview)}${preview?'':inviteButton(p)}${preview?'<button class="outline">+ Follow</button>':followButton(p,'outline','shopFollow')}`}
  ${p.link?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
  <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Share ↗</button>'}</div></section>
- <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>
+ <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button>${assetsOpen?'<button data-shop="files" aria-pressed="false">Digital assets</button>':''}<button data-shop="reposts" aria-pressed="false">Reposts</button></div>
  <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
  <div class="storeChoices" aria-label="Collections" role="group">${['',...collections].map(name=>'<button data-collection="'+esc(name)+'" aria-pressed="'+(name===c)+'">'+esc(name||'All designs')+' <span>'+works.filter(d=>!name||d.collection===name).length+'</span></button>').join('')}</div></div>
  <div data-region="designs"><div class="related">${workCards(works.filter(d=>!c||d.collection===c),preview)}</div></div>
- <div data-region="shop" ${preview?'':'hidden'}><h2>Digital assets</h2>${preview?'<button class="primary">View asset</button>':''}</div>
+ <div data-region="shop" ${preview&&assetsOpen?'':'hidden'}><h2>Digital assets</h2>${preview?'<button class="primary">View asset</button>':''}</div>
  ${preview?'':'<div data-region="designs" class="storeReposts" hidden><div class="related"></div></div>'}</section>`
 }
 function showStorefront(p,all){

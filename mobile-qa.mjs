@@ -1,7 +1,8 @@
+import './dist/market.js'
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch({channel:'msedge'})
+const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})
 try{
  const page=await browser.newPage({isMobile:true,hasTouch:true})
  page.setDefaultTimeout(4000)
@@ -49,7 +50,7 @@ try{
    }
    assert(!await page.isVisible('#primary'))
   }
-  for(const key of ['design/4','artist/4','assets','asset/speed','contact','about','faq','saved','following','studio']){
+  for(const key of ['design/4','artist/4',...(globalThis.marketTools.assetsOpen?['assets','asset/speed']:[]),'contact','about','faq','saved','following','studio']){
    await page.evaluate(k=>location.hash=k,key)
    if(key==='asset/speed')await page.waitForSelector('.product')
    if(key==='studio')await page.waitForSelector('.stats')

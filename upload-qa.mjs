@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {mkdirSync,mkdtempSync,cpSync,readdirSync,readFileSync,rmSync,openSync,writeSync,closeSync,openAsBlob} from 'node:fs'
+import {mkdirSync,mkdtempSync,cpSync,readdirSync,readFileSync,rmSync,writeFileSync,openSync,writeSync,closeSync,openAsBlob} from 'node:fs'
 import http from 'node:http'
 import {setTimeout as wait} from 'node:timers/promises'
 import sharp from 'sharp'
@@ -10,6 +10,8 @@ import sharp from 'sharp'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+// STAK Assets is hidden for now. This copy turns it on, so the hidden code stays tested.
+writeFileSync(temp+'/dist/market.js',readFileSync(temp+'/dist/market.js','utf8').replace('assetsOpen=false','assetsOpen=true'))
 const origin='http://127.0.0.1:3190'
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3190'},stdio:'inherit'})
 const limit=500000000

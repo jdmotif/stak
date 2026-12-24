@@ -1,4 +1,6 @@
 // Shared listing rules. Files are free: STAK has no payments. Listings saved with a price stay hidden from everyone but their owner.
+// STAK Assets is hidden for now. Set this to true to bring back its pages, links, uploads and downloads. Every file is kept meanwhile.
+const assetsOpen=false
 const assetGroups=['Mockups','Textures','Graphics','Templates','Palettes']
 const assetFormats=['PNG','JPG','SVG','PSD','AI','EPS','ZIP','PDF','WEBP']
 const maxOriginalBytes=500000000
@@ -42,4 +44,4 @@ function marketStore(initial,save,withheld=()=>false){
   }))
  }
 }
-globalThis.marketTools={marketStore,listingFields,maxOriginalBytes}
+globalThis.marketTools={assetsOpen,marketStore,listingFields,maxOriginalBytes}

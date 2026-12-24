@@ -50,7 +50,7 @@ async function adminOverview(body,live){
  const n=await adminRead('overview')
  if(!live())return
  const tile=(label,value,note,to)=>`<a href="#${to}">${label}<strong>${value}</strong><span>${note}</span></a>`
- body.innerHTML=`<div class="adminStats">${tile('Users',n.users,n.signups+' new this week','admin/users')}${tile('Designs',n.designs,n.uploads+' new this week','admin/content')}${tile('Assets',n.assets,'In STAK Assets','admin/content/asset')}${tile('Comments',n.comments,'On all designs','admin/content/comment')}${tile('Briefs',n.briefs,'From brands','admin/content/brief')}${tile('Waiting',n.waiting,'Designers you added','admin/users/waiting')}${tile('Reports',n.reports,n.reports?'Need your answer':'Nothing to check','admin/reports')}</div>
+ body.innerHTML=`<div class="adminStats">${tile('Users',n.users,n.signups+' new this week','admin/users')}${tile('Designs',n.designs,n.uploads+' new this week','admin/content')}${tile('Assets',n.assets,assetsOpen?'In STAK Assets':'Hidden for now','admin/content/asset')}${tile('Comments',n.comments,'On all designs','admin/content/comment')}${tile('Briefs',n.briefs,'From brands','admin/content/brief')}${tile('Waiting',n.waiting,'Designers you added','admin/users/waiting')}${tile('Reports',n.reports,n.reports?'Need your answer':'Nothing to check','admin/reports')}</div>
  <h2>Latest users</h2><ul class="adminList">${n.latest.map(userRow).join('')||'<li><p>Nobody has joined yet. Add your first designer.</p></li>'}</ul>`
 }
 // A searchable list that loads forty rows at a time.
@@ -82,7 +82,7 @@ async function adminUsers(body,live,status=''){
  $('adminStatus').onchange=()=>load(true)
  await load(true)
 }
-const itemPlace=x=>x.kind==='brief'?'/briefs/'+x.slug:x.kind==='application'?'/briefs/'+x.brief:x.hidden?'':x.kind==='comment'?'/designs/'+x.design:x.kind==='profile'?'/designers/'+x.id:x.kind==='asset'?'/assets/'+x.id:'/designs/'+x.id
+const itemPlace=x=>x.kind==='brief'?'/briefs/'+x.slug:x.kind==='application'?'/briefs/'+x.brief:x.hidden?'':x.kind==='comment'?'/designs/'+x.design:x.kind==='profile'?'/designers/'+x.id:x.kind==='asset'?assetsOpen?'/assets/'+x.id:'':'/designs/'+x.id
 function itemRow(x,actions){
  const to=x.by?.status==='suspended'?'':itemPlace(x)
  const title=esc(x.title)

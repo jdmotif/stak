@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import {withheld,forget} from './moderation.mjs'
 import {mayPublish} from './accounts.mjs'
 import {quota,refund,roomFor,spend} from './limits.mjs'
-const {marketStore,listingFields,maxOriginalBytes}=globalThis.marketTools
+const {assetsOpen,marketStore,listingFields,maxOriginalBytes}=globalThis.marketTools
 const dir='data/market/'
 mkdirSync(dir,{recursive:true})
 // Uploads cut short by a restart.
@@ -78,7 +78,8 @@ export async function market(req,res,send,visitor,people,designs){
  const url=new URL(req.url,'http://localhost')
  const designer=people.find(p=>p.owner===actor)
  const context={actor,people,designer}
- const list=()=>store({...context,action:'browse'})
+ // While STAK Assets is hidden, people only reach files of their own.
+ const list=()=>store({...context,action:'browse'}).filter(x=>assetsOpen||x.mine)
  const json=rows=>send(200,JSON.stringify(rows),'application/json')
  if(req.method==='GET'){
   const id=url.searchParams.get('id')
@@ -95,6 +96,7 @@ export async function market(req,res,send,visitor,people,designs){
   return pipeline(createReadStream(original),res).catch(()=>res.destroy())
  }
  if(req.method!=='POST'||req.headers.origin!==(process.env.SITE_URL?new URL(process.env.SITE_URL).origin:'http://'+req.headers.host))return send(403,'Invalid request.')
+ if(!assetsOpen)return send(403,'Sharing files is off for now.')
  const type=req.headers['content-type']||''
  const multipart=type.startsWith('multipart/form-data;')
  if(!multipart){
@@ -149,4 +151,4 @@ export async function market(req,res,send,visitor,people,designs){
  }
 }
 
-export const catalogFor=(actor,people)=>store({actor,people,action:'browse'})
+export const catalogFor=(actor,people)=>assetsOpen?store({actor,people,action:'browse'}):[]

@@ -1,3 +1,4 @@
+import './dist/market.js'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -27,10 +28,12 @@ try{
  await p.click('#discoveryNote button:text-is("Gothic")')
  assert.match(await p.locator('#grid article .kind').first().textContent(),/Gothic/)
  await p.click('#adjust')
- await p.click('#licensed')
- await p.waitForSelector('#licensed[aria-pressed=true]')
- assert.equal((await ids()).length,0)
- await p.click('.licenseEmpty button')
+ if(globalThis.marketTools.assetsOpen){
+  await p.click('#licensed')
+  await p.waitForSelector('#licensed[aria-pressed=true]')
+  assert.equal((await ids()).length,0)
+  await p.click('.licenseEmpty button')
+ }else await p.click('#available')
  // Sample labels never count as available for work.
  assert.equal((await ids()).length,0)
  assert.equal(await p.getAttribute('#available','aria-pressed'),'true')
@@ -49,13 +52,15 @@ try{
  await shot('studio')
  await p.click('.studioIndex button:text-is("Analytics")')
  assert(await p.evaluate(()=>document.activeElement.classList.contains('split')))
- await p.route('**/api/market',route=>route.fulfill({json:[{artist:'4',group:'Graphics',active:true,designId:'15'},{artist:'0',group:'Graphics',active:false,designId:'16'}]}))
- await p.goto(url+'/')
- await p.waitForSelector('#grid article')
- await p.click('#adjust')
- await p.click('#licensed')
- await p.waitForSelector('#licensed[aria-pressed=true]')
- assert.deepEqual(await ids(),['15'])
+ if(globalThis.marketTools.assetsOpen){
+  await p.route('**/api/market',route=>route.fulfill({json:[{artist:'4',group:'Graphics',active:true,designId:'15'},{artist:'0',group:'Graphics',active:false,designId:'16'}]}))
+  await p.goto(url+'/')
+  await p.waitForSelector('#grid article')
+  await p.click('#adjust')
+  await p.click('#licensed')
+  await p.waitForSelector('#licensed[aria-pressed=true]')
+  assert.deepEqual(await ids(),['15'])
+ }
  assert.deepEqual(errors,[])
  console.log('Discovery, licensing, model viewer and studio passed')
 }finally{await b.close()}

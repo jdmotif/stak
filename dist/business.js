@@ -1,3 +1,4 @@
+if(assetsOpen)for(const a of document.querySelectorAll('[data-assets]'))a.hidden=false
 const inquiry=document.getElementById('inquiry')
 const statusLine=document.getElementById('inquiryStatus')
 if(prototypeMode)statusLine.textContent='Preview only. No message will be sent.'

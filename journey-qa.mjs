@@ -1,3 +1,4 @@
+import './dist/market.js'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 const url=process.env.STAK_URL||'http://127.0.0.1:3126'
@@ -41,12 +42,14 @@ try{
  await p.waitForSelector('.collabForm')
  await p.click('#closeSheet')
  assert.equal(await p.locator('#designOffers a').count(),0)
- await p.goto(url+'/?prototype#assets')
- await p.click('[data-sale="speed"].assetArt')
- await p.waitForSelector('.saleDetails [download]')
+ if(globalThis.marketTools.assetsOpen){
+  await p.goto(url+'/?prototype#assets')
+  await p.click('[data-sale="speed"].assetArt')
+  await p.waitForSelector('.saleDetails [download]')
+ }
  await p.click('#creator')
  await p.waitForSelector('.stats strong')
  assert.equal(await p.locator('.stats strong').nth(2).innerText(),'2')
  assert.deepEqual(issues,[])
- console.log('Search, scroll, collection, mobile collaboration, asset download and analytics passed.')
+ console.log('Search, scroll, collection, mobile collaboration and analytics passed.')
 }finally{await b.close()}

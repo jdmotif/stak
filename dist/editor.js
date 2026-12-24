@@ -45,7 +45,7 @@ async function customizeStore(){
  <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="primary">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
  <div id="buildError" role="alert"></div>
  <div class="buildGrid"><aside>
- <label>Customize<select id="themeScope"><option value="">Global styles</option>${Object.entries(themeSections).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+ <label>Customize<select id="themeScope"><option value="">Global styles</option>${Object.entries(themeSections).filter(([k])=>assetsOpen||k!=='shop').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
  <div class="groups">${groups.map(g=>`<button data-group="${g}">${g}</button>`).join('')}</div>
  <form id="branding"></form>
  <div class="editorFoot"><button id="applyTheme" class="outline">Apply globally</button><button id="resetTheme" class="outline"></button>
@@ -246,7 +246,7 @@ async function customizeStore(){
  $('applyTheme').onclick=()=>{
   const keys=Object.keys(fieldsByGroup[group]),v=resolveStyle(t,scope)
   const promptBox=document.createElement('dialog')
-  promptBox.innerHTML=`<h2>Apply ${group} globally?</h2><p>Updates inherited values in ${group==='Logo'?'Hero':Object.values(themeSections).join(', ')}.</p><form method="dialog"><label class="row"><input type="checkbox">Replace existing overrides in this group</label><div class="row"><button value="apply" class="primary">Apply globally</button><button class="outline">Cancel</button></div></form>`
+  promptBox.innerHTML=`<h2>Apply ${group} globally?</h2><p>Updates inherited values in ${group==='Logo'?'Hero':Object.entries(themeSections).filter(([k])=>assetsOpen||k!=='shop').map(([,v])=>v).join(', ')}.</p><form method="dialog"><label class="row"><input type="checkbox">Replace existing overrides in this group</label><div class="row"><button value="apply" class="primary">Apply globally</button><button class="outline">Cancel</button></div></form>`
   document.body.append(promptBox)
   promptBox.onclose=()=>{
    if(promptBox.returnValue==='apply')mutate(()=>{for(const k of keys){t.global[k]=v[k];if(promptBox.querySelector('input').checked)for(const obj of Object.values(t.sections))delete obj[k]}},true)
