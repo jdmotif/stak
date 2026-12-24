@@ -14,8 +14,8 @@ mkdirSync(temp+'/data/market',{recursive:true})
 const saved=JSON.stringify([{id,name:'Old texture',description:'Grain',group:'Graphics',license:'Personal use',format:'PNG',designId:'',cents:0,bytes:3,artist:'a',seller:owner,orders:[],active:true}])
 writeFileSync(temp+'/data/market/listings.json',saved)
 writeFileSync(temp+'/data/market/'+id+'.bin','abc')
-const url='http://127.0.0.1:3197'
-const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3197'},stdio:'inherit'})
+const url='http://127.0.0.1:3196'
+const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3196'},stdio:'inherit'})
 const b=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER||'msedge'})
 try{
  for(let i=0;i<50;i++){try{await fetch(url);break}catch{await new Promise(r=>setTimeout(r,100))}}
