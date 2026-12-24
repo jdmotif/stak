@@ -81,8 +81,12 @@
  .handover,.claim{grid-template-columns:minmax(0,1fr)}
 }
 /* The admin has one more link in the desktop bar than everyone else. */
-@media(min-width:961px) and (max-width:1280px){
+@media(min-width:961px) and (max-width:1440px){
  #primary:has(#adminLink:not([hidden])){gap:10px}
  #primary:has(#adminLink:not([hidden])) a{font-size:16px}
- body>header:has(#adminLink:not([hidden])) .search{min-width:84px;margin-inline:8px 2px}
+ body>header:has(#adminLink:not([hidden])) .search{margin-inline:8px 2px}
+}
+@media(min-width:961px) and (max-width:1080px){
+ #primary:has(#adminLink:not([hidden])){gap:7px}
+ #primary:has(#adminLink:not([hidden])) a{font-size:15px}
 }

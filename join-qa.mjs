@@ -22,7 +22,7 @@ try{
  await page.goto(url)
  await page.waitForSelector('.joinBand')
  // The search field shares the bar on the home page, where space is tightest.
- for(const width of [961,1080,1081,1181,1340,1341]){
+ for(const width of [961,1080,1081,1181,1440,1441]){
   await page.setViewportSize({width,height:860})
   const over=await page.locator('#upload').evaluate(el=>el.getBoundingClientRect().right-(innerWidth-Math.max(20,innerWidth*.04)))
   assert(over<1,'home bar too wide at '+width)
@@ -40,6 +40,14 @@ try{
   assert(!cut,'headline too wide at '+width)
  }
  await page.setViewportSize({width:1366,height:860})
+ // The page's own links lead to the features it promises.
+ await page.click('.joinGets a:text("See the briefs")')
+ await page.waitForSelector('#postBrief')
+ await page.goBack()
+ await page.click('.joinGets a:text("Read our AI promise")')
+ await page.waitForSelector('details[open][data-key=ai-training]')
+ await page.goBack()
+ await page.waitForSelector('.joinHero')
  const strays=await page.evaluate(()=>{
   const allowed=['245, 245, 247','29, 29, 31','170, 170, 170','0, 122, 255'],found=new Set()
   for(const el of document.querySelectorAll('.join *')){

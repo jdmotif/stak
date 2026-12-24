@@ -467,13 +467,22 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  #bell b{top:0;right:-2px}
  #upload{margin-left:14px;padding-inline:20px}
 }
+/* Seven links share the bar with the search field, so it tightens in two steps. */
+@media(min-width:961px) and (max-width:1440px){
+ #primary{gap:14px}
+ #primary a{font-size:17px}
+}
 @media(min-width:961px) and (max-width:1180px){
  body>header .logo{font-size:30px;margin-right:16px}
  body>header .logo svg{width:28px;height:25px}
- #primary{gap:10px}
- #primary a{font-size:16px}
  body>header .search{margin-inline:12px 4px}
  #upload{margin-left:6px;padding-inline:12px}
+}
+@media(min-width:961px) and (max-width:1080px){
+ body>header .logo{margin-right:10px}
+ #primary{gap:9px}
+ #primary a{font-size:15px}
+ body>header .search{margin-inline:8px 2px}
 }
 @media(prefers-reduced-motion:reduce){#primary a:after{transition:none}}
 @media(max-width:1180px){

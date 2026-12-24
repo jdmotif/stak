@@ -148,7 +148,7 @@ try{
  await b.evaluate(()=>scrollTo(0,0))
  await shot(b,'brand-view')
  await b.click('.briefReplies a:text("View portfolio")')
- await b.waitForURL('**/designers/*')
+ await b.waitForSelector('body[data-page=artist] #heading h1')
  await b.goto(url+'briefs')
  await b.waitForSelector('.briefList li')
  await shot(b,'list')

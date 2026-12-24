@@ -33,7 +33,7 @@ try{
  assert.match(await p.locator('.uploadForm .protect').innerText(),/never use the work you upload to train AI/)
  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/upload.png'})
  await p.click('#publish')
- await p.waitForURL('**/designers/*')
+ await p.waitForURL('**/inkbone')
  const saved=()=>JSON.parse(readFileSync(temp+'/data/designs.json'))[0]
  const design=saved(),originals=design.images.map(f=>readFileSync(temp+'/data/'+f))
  assert.equal(design.watermark,true)
