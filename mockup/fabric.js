@@ -14,7 +14,8 @@ export const fabricLooks={
  rib:{name:'Rib knit',tile:3,bump:.07,dark:.3,rough:.95,sheen:.16,about:'Raised vertical ribs'},
  denim:{name:'Denim',tile:2,bump:.022,dark:.12,rough:.95,sheen:.04,grain:1,weft:.55,about:'Diagonal twill weave'},
  twill:{name:'Cotton twill',tile:2,bump:.02,dark:.3,rough:.9,sheen:.2,grain:.4,weft:.13,about:'Fine diagonal, for caps'},
- canvas:{name:'Canvas',tile:2.4,bump:.03,dark:.22,rough:.97,sheen:.06,about:'Heavy plain weave, for bags'}
+ canvas:{name:'Canvas',tile:2.4,bump:.03,dark:.22,rough:.97,sheen:.06,about:'Heavy plain weave, for bags'},
+ shell:{name:'Track nylon',tile:1.6,bump:.004,dark:.1,rough:.6,sheen:.3,about:'Light, crinkled tracksuit nylon'}
 }
 const patterns={
  knit:n=>(x,y)=>{const u=x*n%1,v=(y*n*.8+Math.abs(u-.5)*1.1)%1;return .35+.65*Math.sin(Math.PI*u)**.6*(.55+.45*Math.sin(Math.PI*v))},
@@ -26,6 +27,7 @@ const patterns={
  rib:(x)=>Math.sin(Math.PI*(x*8%1))**.8,
  denim:(x,y)=>.25+.75*Math.abs(Math.sin(Math.PI*(x*16+y*16)))**.8,
  twill:(x,y)=>.3+.7*Math.abs(Math.sin(Math.PI*(x*30+y*30)))**.7,
+ shell:(x,y)=>{const a=x*40,b=y*40,over=(Math.floor(a)+Math.floor(b))%2;return .55+.45*(over?Math.sin(Math.PI*(a%1)):Math.sin(Math.PI*(b%1)))},
  canvas:(x,y)=>{const a=x*32,b=y*32,over=(Math.floor(a)+Math.floor(b))%2;return .25+.75*(over?Math.sin(Math.PI*(a%1))**.6*(.6+.4*Math.sin(Math.PI*(b%1))):Math.sin(Math.PI*(b%1))**.6*(.6+.4*Math.sin(Math.PI*(a%1))))}
 }
 const textureOf=(canvas,size)=>{const t=new CanvasTexture(canvas);t.wrapS=t.wrapT=RepeatWrapping;t.colorSpace=NoColorSpace;t.minFilter=LinearMipmapLinearFilter;t.anisotropy=8;return t}

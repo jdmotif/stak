@@ -7,7 +7,7 @@ export const limits={
 }
 export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
 export const blends=['normal','multiply','screen','overlay','darken','lighten']
-export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim','twill','canvas']
+export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim','twill','canvas','shell']
 export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather','washed','worn']
 export const layerTypes=['art','text','shape','fill','texture']
 export const shapes=['rect','round','ellipse','triangle','star','burst','line','ring','bolt','sigil']
@@ -26,6 +26,9 @@ export const garmentParts={
  jeans:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal'],fabric:'denim',finish:'worn',start:['#2a3a55','Indigo'],own:{stitch:'#b98242',metal:'#a9744a'}},
  shorts:{panels:['frontL','frontR','backL','backR'],parts:['frontL','frontR','backL','backR','waistband','cords','stitch','metal'],fabric:'mesh',own:{metal:'#9a9ca1'}},
  jorts:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal','fray'],fabric:'denim',finish:'worn',start:['#5f7ea3','Light Blue'],own:{stitch:'#c79a5c',metal:'#a9744a',fray:'#dfe4e8'}},
+ tracksuit:{panels:['front','back','sleeveL','sleeveR','frontL','frontR','backL','backR'],parts:['front','back','sleeveL','sleeveR','frontL','frontR','backL','backR','accent','piping','collar','waistband','cuffs','zip','stitch','metal'],fabric:'shell',start:['#1c1f22','Black'],own:{accent:'#c8152d',piping:'#f1f1ee',metal:'#9a9ca1'}},
+ trackjacket:{panels:['front','back','sleeveL','sleeveR'],parts:['front','back','sleeveL','sleeveR','accent','piping','collar','waistband','cuffs','zip','stitch','metal'],fabric:'shell',start:['#1c1f22','Black'],own:{accent:'#c8152d',piping:'#f1f1ee',metal:'#9a9ca1'}},
+ trackpants:{panels:['frontL','frontR','backL','backR'],parts:['frontL','frontR','backL','backR','accent','piping','waistband','cuffs','cords','stitch','metal'],fabric:'shell',start:['#1c1f22','Black'],own:{accent:'#c8152d',piping:'#f1f1ee',metal:'#9a9ca1'}},
  hoodie:{fabric:'fleece',panels:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket'],parts:['front','back','sleeveL','sleeveR','hood','pocket','cuffs','waistband','cords']}
 }
 export const uid=()=>globalThis.crypto.randomUUID()

@@ -139,8 +139,50 @@ export const garments={
     place('back-leg-'+s,n+' leg, back','back'+s,0,-13,15,6,view(B,2.4,-.1*k,-.14))]})
   ],
   cameras:views([['detail','Pocket detail',view(-.35,2.4,.05,.12,.05)],['detail-back','Back pockets',view(B-.2,1.7,0,.06,.05)]])
+ },
+ trackjacket:{
+  id:'trackjacket',name:'Nylon track jacket',type:'Jacket',fit:'Boxy',gender:'Unisex',view:'Front, back and sleeves',version:1,
+  about:'Light nylon with a stand collar, full zipper, side panels, piping and elastic edges.',size:'Shown in size L: 66 cm long',
+  model:'mockup-trackjacket.glb',normal:null,fabric:'shell',height:.8,width:.9,cloths:{stitch:'cotton',metal:'metal',zip:'polyester'},
+  parts:{front:'Front',back:'Back',sleeveL:'Left sleeve',sleeveR:'Right sleeve',accent:'Side panels',piping:'Piping',collar:'Collar',waistband:'Hem band',cuffs:'Cuffs',zip:'Zipper',stitch:'Stitching',metal:'Zipper puller'},ribs:[],
+  panels:{
+   front:{name:'Front',area:{x:0,y:-3,w:30,h:42},view:view(0)},back:{name:'Back',area:{x:0,y:1,w:34,h:48},view:view(B)},
+   sleeveL:{name:'Left sleeve',area:{x:0,y:3,w:15,h:36},view:view(L,1.4)},sleeveR:{name:'Right sleeve',area:{x:0,y:3,w:15,h:36},view:view(R,1.4)}
+  },
+  places:[
+   place('center-chest','Across the chest','front',0,7,29,17,view(0,1.6,0,.06)),place('full-front','Full front','front',0,-3,29,40,view(0,1.2)),
+   place('left-chest','Left chest','front',10.5,14,8,8,view(-.12,2.4,.08,.13)),place('right-chest','Right chest','front',-10.5,14,8,8,view(.12,2.4,-.08,.13)),
+   place('full-back','Full back','back',0,1,33,42,view(B,1.2)),place('upper-back','Upper back','back',0,15,32,13,view(B,1.7,0,.12)),place('lower-back','Lower back','back',0,-18,28,9,view(B,1.7,0,-.2)),
+   place('left-sleeve','Left sleeve','sleeveL',0,12,10,10,view(L,2,0,.08)),place('right-sleeve','Right sleeve','sleeveR',0,12,10,10,view(R,2,0,.08)),
+   place('left-sleeve-long','Down the left sleeve','sleeveL',0,3,8,34,view(L,1.4)),place('right-sleeve-long','Down the right sleeve','sleeveR',0,3,8,34,view(R,1.4))
+  ]
+ },
+ trackpants:{
+  id:'trackpants',name:'Nylon track pants',type:'Bottoms',fit:'Wide',gender:'Unisex',view:'Front and back of both legs',version:1,
+  about:'Light nylon with side panels, piping, and elastic at the waist and ankles.',size:'Shown in size L: 101 cm long',
+  model:'mockup-trackpants.glb',normal:null,fabric:'shell',height:1.01,width:.46,cloths:{stitch:'cotton',metal:'metal',cords:'cotton'},
+  parts:{...legParts,accent:'Side panels',piping:'Piping',waistband:'Waistband',cuffs:'Ankle cuffs',cords:'Drawstring',stitch:'Stitching',metal:'Eyelets and cord ends'},ribs:[],sides:{front:'frontL',back:'backL'},
+  panels:legs({x:0,y:-6,w:18,h:76},1.05,0),places:[
+   ...[['L',1],['R',-1]].flatMap(([s,k])=>{const n=s==='L'?'Left':'Right';return [place('thigh-'+s,n+' thigh','front'+s,0,12,12,12,view(0,2.4,.1*k,.2)),
+    place('leg-'+s,n+' leg, full length','front'+s,0,-6,14,68,view(0,1.15,.05*k)),
+    place('knee-'+s,n+' knee','front'+s,0,-8,12,12,view(0,2.4,.11*k,-.02)),
+    place('lower-leg-'+s,n+' lower leg','front'+s,0,-28,12,16,view(0,2.2,.11*k,-.24)),
+    place('back-thigh-'+s,n+' thigh, back','back'+s,0,10,13,14,view(B,2.4,-.1*k,.16)),
+    place('back-leg-'+s,n+' leg, back','back'+s,0,-12,14,56,view(B,1.3,-.05*k,-.08))]})
+  ],
+  cameras:views([['detail','Side panel',view(-.7,3,.03,.33,.05)],['detail-back','Ankle cuffs',view(-.3,2.8,0,-.38,.05)]])
  }
 }
+// The jacket and the pants worn together: one product with the print areas of both. Close views move to where each half sits in the whole.
+const outfit=(id,name,about,size,top,legs,up,down)=>{
+ const tall=1.65,at=(g,dy)=>v=>v.zoom>1||v.y?{...v,zoom:Math.max(1,+(v.zoom*tall/Math.max(g.height,g.width)).toFixed(2)),y:+(v.y+dy).toFixed(3)}:view(v.yaw,1.5,v.x,dy*.8,v.pitch)
+ const part=(g,dy)=>{const near=at(g,dy);return {panels:Object.fromEntries(Object.entries(g.panels).map(([k,p])=>[k,{...p,view:near(p.view)}])),places:g.places.map(p=>({...p,camera:near(p.camera)})),near}},a=part(top,up),b=part(legs,down)
+ return {...top,id,name,about,size,type:'Set',view:'Jacket and pants, all sides',model:'mockup-'+id+'.glb',height:tall,width:.9,cloths:{...legs.cloths,...top.cloths},
+  parts:{...top.parts,front:'Jacket front',back:'Jacket back',...legParts,accent:'Side panels',cuffs:'Cuffs and ankles',waistband:'Hem band and waistband',metal:'Zipper puller'},
+  panels:{...a.panels,...b.panels},places:[...a.places,...b.places],
+  cameras:views([['detail','Collar and chest',view(-.3,3.6,.03,up+.2,.1)],['detail-back','Side panels',view(-.8,2.6,0,.12,.05)]])}
+}
+garments.tracksuit=outfit('tracksuit','Nylon tracksuit','The track jacket and track pants worn together. Print on the chest, back, sleeves and legs.','Shown in size L',garments.trackjacket,garments.trackpants,.46,-.28)
 // The piece that a button such as Left shows, and the views a product offers.
 export const sideOf=(garment,view)=>(garments[garment].sides||{front:'front',back:'back',left:'sleeveL',right:'sleeveR'})[view]
 export const viewsFor=garment=>garments[garment].cameras||cameras
