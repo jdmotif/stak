@@ -6,7 +6,7 @@ import {canDraw3D} from './engine.js'
 import {exportAll,kinds,packProject,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
 import {cameras,garments} from './garments.js'
 import * as L from './layers.js'
-import {wear,worn} from './models.js'
+import {models,wear,worn} from './models.js'
 import {colorways,left,modelCards,palette,right,tools} from './panels.js'
 import {check,worst} from './quality.js'
 import {clearPictures} from './raster.js'
@@ -120,15 +120,26 @@ class App{
  texture(id){if(this.room()&&this.stage.model)L.add(this.state,'texture',{type:'texture',texture:id,color:'#1d1d1f',opacity:.7,...this.whole(),name:'Texture'})}
  cover(){const w=this.whole();L.change(this.state,'Cover piece',l=>{if(l.panel===w.panel)Object.assign(l,{x:w.x,y:w.y,w:w.w,h:w.h,r:0,ratio:false})})}
  chooseFiles(use='add'){const i=h('input',{type:'file',accept:use==='background'?'image/png,image/jpeg,image/webp':accept,multiple:use==='add'});i.onchange=()=>this.files([...i.files],use);i.click()}
- async files(files,use='add'){
+ // A solid picture prints with its background, and a photo of a T-shirt would end up on the T-shirt. So the designer sees it first.
+ async graphicOnly({info,blob},published){
+  const src=URL.createObjectURL(blob);let answer='',d;const pick=v=>()=>{answer=v;d.close()}
+  await new Promise(resolve=>{d=dialog('Is this only the graphic?',h('div.solid',{},h('img',{src,alt:info.name}),h('div',{},
+   h('p',{},(info.alpha?'All of this picture is printed.':'This picture has a solid background, so all of it is printed.')+(published?' It comes from your STAK page.':'')),
+   h('p',{},'If it shows a T-shirt or another product, you get a photo of a product on your garment. Use the graphic on its own instead, best as a PNG with a transparent background.'))),
+   {cls:'small',onclose:resolve,actions:[button('Print the whole picture',pick('print'),{cls:'outline'}),button('Choose another file',pick('other'),{cls:'primary'})]})})
+  URL.revokeObjectURL(src);return answer
+ }
+ async files(files,use='add',published=false){
   if(!files.length)return
-  const bad=[],{state}=this;let n=0;$('busy').hidden=false
+  const bad=[],{state}=this;let n=0,again=false;$('busy').hidden=false
   for(const f of files){
    $('busy').textContent='Reading '+(files.length>1?++n+' of '+files.length+': ':'')+f.name
    if(Object.keys(state.project.art).length>=limits.arts){bad.push('A project can hold up to '+limits.arts+' pictures.');break}
    if(use==='add'&&!this.room())break
    try{
-    const {info,blob}=await readArt(f),id=await this.pictures.keep(blob)
+    const read=await readArt(f),{info,blob}=read
+    if(use!=='background'&&info.type!=='image/svg+xml'&&(published||!info.alpha)){$('busy').hidden=true;const answer=await this.graphicOnly(read,published);$('busy').hidden=false;if(answer==='other')again=true;if(answer!=='print')continue}
+    const id=await this.pictures.keep(blob)
     if(use==='background')state.edit('Backdrop image',p=>{p.art[id]=info;p.scene.background={...p.scene.background,type:'image',image:id}})
     else if(use==='replace'){const l=state.layer();if(l?.type==='art')state.edit('Replace artwork',p=>{p.art[id]=info;const x=p.layers.find(v=>v.id===l.id);x.art=id;const k=Math.sqrt(x.w*x.h/(info.w*info.h));x.w=info.w*k;x.h=info.h*k;if(!p.layers.some(v=>v.art===l.art))delete p.art[l.art]})}
     else{state.edit('Add artwork',p=>{p.art[id]=info});L.addArt(state,id,info);const last=state.past.pop();state.past.at(-1).name=last.name}
@@ -136,13 +147,13 @@ class App{
    }catch(e){bad.push('“'+f.name+'” '+e.message)}
    if(use!=='add')break
   }
-  $('busy').hidden=true;if(bad.length)toast(bad.join(' '),{bad:true,time:9000})
+  $('busy').hidden=true;if(bad.length)toast(bad.join(' '),{bad:true,time:9000});if(again)this.chooseFiles(use)
  }
  async fromStak(){
-  const list=h('div.designs',{},note('Loading your designs')),d=dialog('Use one of my STAK designs',list,{cls:'wide'})
+  const list=h('div.designs',{},note('Loading your designs')),d=dialog('Use one of my STAK designs',h('div',{},note('Pick a picture that shows only the graphic. A photo of a finished product would be printed as a photo.'),list),{cls:'wide'})
   let posts=[];try{posts=(await (await fetch('/api/designs')).json()).posts.filter(p=>p.mine)}catch{}
   if(!posts.length)return list.replaceChildren(note('Designs you publish on STAK show up here. Upload a file to start right away.'),button('Upload artwork',()=>{d.close();this.chooseFiles()},{cls:'primary'}))
-  list.replaceChildren(...posts.flatMap(p=>(p.images?.length?p.images:p.photos?.length?p.photos:[p.image]).map(src=>{const url=typeof src==='string'?src:src.src||src.image;return h('button',{type:'button',onclick:async()=>{d.close();try{const r=await fetch(url),b=await r.blob();if(!r.ok)throw 0;this.files([new File([b],p.title,{type:b.type})])}catch{toast('This picture could not be opened.',{bad:true})}}},h('img',{src:url,alt:p.title,loading:'lazy'}),h('span',{},p.title))})))
+  list.replaceChildren(...posts.flatMap(p=>(p.images?.length?p.images:p.photos?.length?p.photos:[p.image]).map(src=>{const url=typeof src==='string'?src:src.src||src.image;return h('button',{type:'button',onclick:async()=>{d.close();try{const r=await fetch(url),b=await r.blob();if(!r.ok)throw 0;this.files([new File([b],p.title,{type:b.type})],'add',true)}catch{toast('This picture could not be opened.',{bad:true})}}},h('img',{src:url,alt:p.title,loading:'lazy'}),h('span',{},p.title))})))
  }
  async template(id){
   if(this.state.project.layers.length){await this.saver.save();location.href=HOME+'/project/new?template='+id;return}
@@ -224,7 +235,9 @@ class App{
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
   }
-  const mark=()=>{const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
+  // A project can already hold a photo of a product, from before the studio asked.
+  const solid=()=>{const p=this.state.project,l=worn(p,model,face||'front').layers.find(l=>p.art[l.art]&&!p.art[l.art].alpha&&p.art[l.art].type!=='image/svg+xml');return l&&section('Artwork',note('Your artwork has a solid background, so the whole picture is printed. If it is a photo of a product, swap it for the graphic on its own.'),button('Swap artwork',()=>{this.state.select([l.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'}))}
+  const mark=()=>{const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[solid(),section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
   const run=async()=>{
    if(!done)return;go.disabled=true
    try{const [,w,t]=big[o.size],c=document.createElement('canvas');c.width=w;c.height=t;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(done,0,0,w,t);const out={name:slug(this.state.project.name)+'-'+model.id+'.'+o.kind,blob:await toBlob(c,o.kind,.93)};save(out);this.lastExport=out;info.textContent='Saved as '+out.name}
@@ -232,7 +245,7 @@ class App{
    go.disabled=!done
   }
   const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{turn++;this.wearing=null},actions:[info,add,go]})
-  add.hidden=true;this.wearing=paint;mark();paint();return d
+  add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
  }
  async download(){try{save(await packProject(this.state.project,this.pictures));toast('Project file saved. Keep it somewhere safe.')}catch{toast('The project file could not be made because a picture is missing.',{bad:true})}}
  openFile(){const i=h('input',{type:'file',accept:'.stakmockup,.zip'});i.onchange=async()=>{const f=i.files[0];if(!f)return;try{
@@ -287,7 +300,8 @@ async function start(){
   if(isId(id)){const r=await loadProject(id);made=cleanProject(r.project);if(!made)throw new SaveError('This project was made with a newer version of the studio. Reload the page.');rest={rev:r.rev,dirty:r.dirty};if(r.recovered)then=()=>toast('Your last changes were not in your account yet. They are back now.')}
   else{
    if(templates.some(t=>t.id===q.get('template')))made=await fromTemplate(q.get('template'))
-   made||=newProject({garment:garments[q.get('garment')]?q.get('garment'):'tee'})
+   const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(garments[q.get('garment')]?q.get('garment'):'tee')})
+   if(person)then=()=>{app.open('models');app.onModel(person)}
    if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=()=>app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));local.drop('handoff','artwork').catch(()=>{})}
   }
   await Promise.all([...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont))
