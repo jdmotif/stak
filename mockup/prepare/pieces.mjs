@@ -63,8 +63,25 @@ export function stitches(lines,{long=.3,gap=.13,wide=.034,name='stitch',lift=.35
  const [a,b,c]=[0,1,2].map(e=>o.p.slice(o.i[e]*3,o.i[e]*3+3));if(dot(cross(sub(b,a),sub(c,a)),o.n.slice(o.i[0]*3,o.i[0]*3+3))<0)for(let t=0;t<o.i.length;t+=3)[o.i[t+1],o.i[t+2]]=[o.i[t+2],o.i[t+1]]
  return o
 }
+// A strip of cloth with rounded edges and closed ends. at(u) gives {p,w,m}: middle, half width and half thickness as arrows.
+const RING=[[-1,-.5],[-1,.5],[-.95,1],[-.5,1],[0,1],[.5,1],[.95,1],[1,.5],[1,-.5],[.95,-1],[.5,-1],[0,-1],[-.5,-1],[-.95,-1],[-1,-.5]]
+export function strip(name,us,at,flat=null){
+ const frames=us.map(at),s=directions(sheet(name,range(0,14,14),range(0,us.length-1,us.length-1),(j,k)=>add(add(frames[k].p,frames[k].w,RING[j][0]),frames[k].m,RING[j][1]),{flat:flat||((j,k)=>[k*.4,(j<8?j:14-j)*.5]),seam:j=>.35+(1-abs(RING[j][0]))*3.2}))
+ let o=0;for(let v=0;v<s.p.length/3;v++){const c=frames[Math.floor(v/15)].p;for(let q=0;q<3;q++)o+=(s.p[v*3+q]-c[q])*s.n[v*3+q]}
+ if(o<0){for(let t=0;t<s.i.length;t+=3)[s.i[t+1],s.i[t+2]]=[s.i[t+2],s.i[t+1]];s.n=s.n.map(v=>-v)}
+ for(const [k,to] of [[0,1],[us.length-1,us.length-2]]){const dir=unit(sub(frames[k].p,frames[to].p)),first=s.p.length/3;s.p.push(...frames[k].p);s.n.push(...dir);s.cm.push(0,0);s.seam.push(.3);for(let j=0;j<15;j++){s.p.push(...s.p.slice((k*15+j)*3,(k*15+j)*3+3));s.n.push(...dir);s.cm.push(...s.cm.slice((k*15+j)*2,(k*15+j)*2+2));s.seam.push(.3)}
+  for(let j=0;j<14;j++){const a=first,b=first+1+j,c=b+1,P=v=>s.p.slice(v*3,v*3+3),q=cross(sub(P(b),P(a)),sub(P(c),P(a)));(q[0]*dir[0]+q[1]*dir[1]+q[2]*dir[2])>0?s.i.push(a,b,c):s.i.push(a,c,b)}}
+ return s
+}
+// Light woven nylon is full of small sharp creases, more of them where it is gathered.
+export const crinkle=(noise,[x,y,z])=>{const ridge=(k,q)=>max(0,1-abs(noise(x*k+q,y*k*.8+q*3,z*k-q))*2.4)**2;return .17*ridge(.13,3)+.13*ridge(.27,11)+.05*ridge(.6,23)-.09+.018*noise(x*1.1,y*1.1,z*1.1)}
+// Cloth pulled together by elastic: sharp folds of uneven width and height. g is the angle around the opening, count how many folds go around.
+export const gather=(noise,g,count,seed)=>{const x=cos(g),y=sin(g);return (abs(sin(g*count/2+1.5*noise(x*3,y*3,seed)+.8*noise(x*9,y*9,seed)))**.7-.6)*(.75+.9*noise(x*6,y*6,seed+5))}
+// A round button or rivet at {p,n}.
+export const dome=(name,{p,n},r,h,rim=0)=>{const s=unit(cross(n,abs(n[1])>.9?[0,0,1]:[0,1,0])),t=cross(n,s),o=directions(sheet(name,range(0,PI*2,26),range(0,1,12),(a,v)=>{const q=v*PI/2,R=r*max(.0005,sin(q));return add(add(add(p,s,cos(a)*R),t,sin(a)*R),n,h*cos(q)**.5+rim*exp(-(((R/r-.78)/.12)**2))-(rim?h*.45*(R<r*.62?1:0):0))},{seam:()=>.8}));let k=0;for(let v=0;v<o.n.length;v+=3)k+=o.n[v]*n[0]+o.n[v+1]*n[1]+o.n[v+2]*n[2];if(k<0){for(let i=0;i<o.i.length;i+=3)[o.i[i+1],o.i[i+2]]=[o.i[i+2],o.i[i+1]];o.n=o.n.map(v=>-v)}return o}
 // Shading for folds, then one small file with one mesh for each piece. `middle` moves the product to the point it turns around.
 export async function write(file,product,list,middle=[0,0,0]){
+ if(file.endsWith('.json')){for(const q of list)if(!q.n)directions(q);return writeFileSync(file,JSON.stringify(list))}
  for(const q of list)if(!q.n)directions(q)
  // Parts with one name become one mesh.
  const pieces=[];for(const q of list){const o=pieces.find(p=>p.name===q.name&&p.dim===q.dim);if(!o){pieces.push({...q,p:[...q.p],n:[...q.n],cm:[...q.cm],seam:[...q.seam],i:[...q.i]});continue}const at=o.p.length/3;for(const k of ['p','n','cm','seam'])for(const v of q[k])o[k].push(v);for(const v of q.i)o.i.push(v+at)}
@@ -85,12 +102,12 @@ export async function write(file,product,list,middle=[0,0,0]){
    const p=q.p.slice(v*3,v*3+3),n=q.n.slice(v*3,v*3+3);let open=0
    const s=n[2]<0?-1:1,a=-1/(s+n[2]),b=n[0]*n[1]*a;ray.origin.set(...add(p,n,.1))
    for(const d of sky){ray.direction.set(d[0]*(1+s*n[0]*n[0]*a)+d[1]*b+d[2]*n[0],d[0]*s*b+d[1]*(s+n[1]*n[1]*a)+d[2]*n[1],-d[0]*s*n[0]-d[1]*n[1]+d[2]*n[2]);const h=tree.raycastFirst(ray,2);open+=h?min(1,h.distance/(product.reach||45))**.8*d[2]:d[2]}
-   for(let c=0;c<3;c++){const k=Math.round((p[c]-middle[c])/60*32767);if(abs(k)>32767)throw Error('Too large');pos[i*4+c]=k;hi[c]=max(hi[c],k);lo[c]=min(lo[c],k);nor[i*4+c]=Math.round(n[c]*127)}
+   for(let c=0;c<3;c++){const k=Math.round((p[c]-middle[c])/(product.size||60)*32767);if(abs(k)>32767)throw Error('Too large');pos[i*4+c]=k;hi[c]=max(hi[c],k);lo[c]=min(lo[c],k);nor[i*4+c]=Math.round(n[c]*127)}
    flat[i*2]=q.cm[v*2];flat[i*2+1]=q.cm[v*2+1];col.set([(/stitch$|^fray$/i.test(q.name)?max(.8,min(1,open/(R/2))):min(1,open/(R/2)))*(q.dim??1)*255,max(exp(-q.seam[v]/1.6),q.fade?.[v]||0)*255,clamp(.5+bend[v]*2.2,0,1)*255,255],i*4)
   }
   const short=unique<65536,ix=short?Uint16Array.from(idx):idx
   json.meshes.push({primitives:[{attributes:{POSITION:put(pos,unique,8,'ATTRIBUTES',null,{componentType:5122,normalized:true,type:'VEC3',min:lo,max:hi},34962),NORMAL:put(nor,unique,4,'ATTRIBUTES',null,{componentType:5120,normalized:true,type:'VEC3'},34962),TEXCOORD_1:put(MeshoptEncoder.encodeFilterExp(flat,unique,8,14),unique,8,'ATTRIBUTES','EXPONENTIAL',{componentType:5126,type:'VEC2'},34962),COLOR_0:put(col,unique,4,'ATTRIBUTES',null,{componentType:5121,normalized:true,type:'VEC4'},34962)},indices:put(ix,ix.length,short?2:4,'TRIANGLES',null,{componentType:short?5123:5125,type:'SCALAR'},34963)}]})
-  json.nodes.push({name:q.name,mesh:json.meshes.length-1,scale:[.6,.6,.6]});json.scenes[0].nodes.push(json.nodes.length-1);total+=idx.length/3
+  json.nodes.push({name:q.name,mesh:json.meshes.length-1,scale:Array(3).fill((product.size||60)/100)});json.scenes[0].nodes.push(json.nodes.length-1);total+=idx.length/3
  }
  let built=writeGLB(json,chunks.map(({stride,raw,...rest})=>rest)),place=0
  json.bufferViews.forEach((v,i)=>{v.extensions.EXT_meshopt_compression.byteOffset=v.byteOffset;v.buffer=1;v.byteOffset=place;v.byteLength=chunks[i].raw;if(chunks[i].target===34962)v.byteStride=chunks[i].stride;place+=Math.ceil(chunks[i].raw/4)*4})
