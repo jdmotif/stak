@@ -1,0 +1,130 @@
+// Mockup Studio: the rules of a project, private storage, and the whole way from artwork to a published design in a browser.
+import {chromium} from '@playwright/test'
+import assert from 'node:assert/strict'
+import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync} from 'node:fs'
+import {spawn} from 'node:child_process'
+import {unzipSync} from 'fflate'
+import sharp from 'sharp'
+import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,newProject,uid} from './mockup-core.mjs'
+
+// Rules without a browser.
+{
+ const p=newProject({layers:[{id:uid(),type:'text',panel:'nowhere',text:{value:'A\u0000B',size:9999}},{id:uid(),type:'art',art:uid()},{id:'x',type:'fill'}],palette:['#FFFFFF','red'],evil:1})
+ assert.equal(p.layers.length,1,'layers without a picture or a real id are dropped')
+ assert.deepEqual([p.layers[0].panel,p.layers[0].text.value,p.layers[0].text.size,p.palette.join(),p.evil],['front','AB',80,'#ffffff',undefined])
+ assert.deepEqual(cleanProject(p),p,'cleaning twice changes nothing')
+ for(const bad of [null,[],{},{...p,v:99},{...p,garment:'__proto__'},{...p,id:'../../x'}])assert.equal(cleanProject(bad),null)
+ const id=uid(),art={[id]:{name:'x',type:'image/png',w:10,h:10,src:'https://example.com/x.png'}}
+ assert.equal(cleanProject({...p,art}).art[id].src,undefined,'artwork can’t point to another site')
+ assert.equal(cleanProject({...p,layers:Array.from({length:200},()=>({id:uid(),type:'fill'}))}).layers.length,limits.layers)
+ const way=activeColorway(p);way.over={[p.layers[0].id]:{color:'#ff0000',visible:false}}
+ assert.deepEqual([layersIn(p,way)[0].text.color,layersIn(p,way)[0].visible,p.layers[0].visible],['#ff0000',false,true])
+ assert.equal(Math.round(dpiOf({w:3000,h:3000},{w:25.4,h:25.4})),300)
+ assert.deepEqual([300,299,150,149].map(dpiGrade),['good','fair','fair','low'])
+ assert(garmentParts.hoodie.panels.includes('pocket'))
+}
+mkdirSync('data',{recursive:true})
+const temp=mkdtempSync('data/test-')
+for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')&&!f.includes('qa')))cpSync(f,temp+'/'+f,{recursive:true})
+const url='http://127.0.0.1:3199',studio=url+'/tools/mockup-studio',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3199'}
+const start=()=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env,stdio:'inherit'})
+const up=async()=>{for(let i=0;i<60;i++)try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))}throw Error('Server did not start')}
+let server=start()
+const b=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER||'msedge'})
+const png=await sharp({create:{width:900,height:900,channels:4,background:'#e33'}}).png().toBuffer(),errors=[]
+const open=async(o={})=>{const c=await b.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',...o}),p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(e.stack));return p}
+const ready=p=>p.waitForSelector('body[data-ready]')
+try{
+ await up()
+ // Storage: private, checked, and safe against older tabs.
+ const person=()=>({owner:uid(),call(path,o={}){return fetch(url+path,{...o,headers:{Cookie:'stak='+this.owner,Origin:url,...o.headers}})},save(body){return this.call('/api/mockups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}})
+ const ann=person(),bob=person(),file=uid(),p=newProject({name:'Mine',art:{[file]:{name:'Red',type:'image/png',w:900,h:900}}})
+ assert.deepEqual(await (await ann.save({project:p})).json(),{missing:file})
+ const add=(who,id,body,type='image/png',headers={})=>who.call('/api/mockup-art?id='+id,{method:'POST',body,headers:{'Content-Type':type,...headers}})
+ assert.equal((await add(ann,uid(),Buffer.from('nonsense'))).status,400)
+ assert.equal((await add(ann,uid(),Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),'image/svg+xml')).status,400)
+ assert.equal((await add(ann,uid(),png,'image/jpeg')).status,400,'the type has to match the file')
+ assert.equal((await add(ann,'../server',png)).status,400)
+ assert.equal((await add(ann,uid(),png,'image/png',{Origin:'https://example.com'})).status,403)
+ assert.equal((await add(ann,file,png)).status,200)
+ assert.deepEqual(await (await ann.save({project:p})).json(),{rev:1})
+ assert(Buffer.from(await (await ann.call('/api/mockup-art?id='+file)).arrayBuffer()).equals(png),'the original is kept unchanged')
+ assert.equal((await ann.save({project:p,rev:0})).status,409)
+ assert.equal((await ann.save({project:{...p,name:'Newer'},rev:1})).status,200)
+ assert.equal((await bob.call('/api/mockups?id='+p.id)).status,404)
+ assert.equal((await bob.call('/api/mockup-art?id='+file)).status,404)
+ assert.equal((await bob.save({project:p,force:true})).status,404)
+ assert.equal((await bob.save({project:newProject({art:p.art})})).status,422,'someone else’s artwork can’t be used')
+ assert.equal((await bob.call('/api/mockups',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id})})).status,404)
+ for(const path of ['/mockups/'+p.id+'.json','/data/mockups/'+p.id+'.json','/'+file,'/'+file+'.png','/art/'+file])assert.equal((await fetch(url+path)).status,404,path)
+ server.kill();await new Promise(r=>server.once('exit',r));server=start();await up()
+ const list=await (await ann.call('/api/mockups')).json()
+ assert.deepEqual([list.items.length,list.items[0].name],[1,'Newer'],'projects survive a restart')
+ // Search engines see the introduction, not the projects.
+ const map=await (await fetch(url+'/sitemap.xml')).text()
+ assert(map.includes('/tools/mockup-studio</loc>')&&!map.includes('mockup-studio/project'))
+ const intro=await (await fetch(studio)).text()
+ for(const part of ['<title>Free 3D apparel mockup generator | STAK Mockup Studio</title>','"SoftwareApplication"','"FAQPage"','rel="canonical" href="'+studio+'"','Is it really free?','mockup-share.webp'])assert(intro.includes(part),part)
+ for(const path of ['/projects','/project/new','/project/'+p.id])assert.match((await fetch(studio+path)).headers.get('x-robots-tag')||'',/noindex/,path)
+ assert.equal((await fetch(studio+'/project/nothing')).status,404)
+
+ const whole=async()=>{ // from the upload form to a published design
+  const q=await open();await q.goto(url);await q.waitForFunction(()=>online)
+  assert(!(await q.evaluate(()=>performance.getEntriesByType('resource').some(r=>/mockup(-view|-store)?\.js|mockup-.*\.glb/.test(r.name)))),'the home page loads nothing of the studio')
+  await q.click('#upload');await q.setInputFiles('#modal input[type=file]',{name:'flat.png',mimeType:'image/png',buffer:png});await q.fill('#modal [name=title]','Red tee')
+  await q.click('#makeMockup:has-text("with this artwork")');await ready(q);await q.waitForFunction(()=>mockupApp.state.project.layers.length===1)
+  assert.equal(await q.inputValue('#name'),'Red tee')
+  const at=()=>q.evaluate(()=>{const l=mockupApp.state.project.layers[0];return [l.x,l.y].map(v=>+v.toFixed(3))}),was=await at(),box=await q.locator('#over').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+  await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x+60,y+50,{steps:8});await q.mouse.up()
+  const moved=await at();assert(moved[0]>was[0]+2&&moved[1]<was[1]-2,'dragging moves the print')
+  await q.keyboard.press('Control+z');assert.deepEqual(await at(),was,'one drag is one step back');await q.keyboard.press('Control+Shift+z');assert.deepEqual(await at(),moved)
+  await q.evaluate(()=>mockupApp.open('artwork'));await q.waitForTimeout(100)
+  const choose=q.waitForEvent('filechooser');await q.click('#left button:has-text("Upload artwork")')
+  await (await choose).setFiles({name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="window.bad=1"><script>window.bad=1</script><rect width="10" height="10"/></svg>')})
+  await q.waitForFunction(()=>mockupApp.state.project.layers.length===2);assert.equal(await q.evaluate(()=>window.bad),undefined)
+  // An ink swatch gives a real color.
+  await q.evaluate(()=>mockupApp.text());await q.waitForTimeout(300);await q.locator('#right button[title="RGB, saved and recent colors"]').first().click();await q.locator('#right button[aria-label="STAK Blue"],#right button[title="STAK Blue"]').first().click()
+  assert.equal(await q.evaluate(()=>mockupApp.state.layer().text.color),'#007aff')
+  for(let i=0;i<60;i++)await q.evaluate(i=>mockupApp.state.edit('Step',p=>{p.name='Step '+i}),i)
+  for(let i=0;i<55;i++)await q.evaluate(()=>mockupApp.state.undo());assert.equal(await q.evaluate(()=>mockupApp.state.project.name),'Step 4')
+  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Red tee'}));await q.click('#top button:has-text("Save")');await q.waitForSelector('#status[data-state=saved]')
+  const layers=()=>q.evaluate(()=>JSON.stringify(mockupApp.state.project.layers)),before=await layers();await q.reload();await ready(q);assert.equal(await layers(),before,'a saved project opens the same')
+  const get=async set=>{await q.click('#top button:has-text("Export")');await set?.();const wait=q.waitForEvent('download');await q.click('dialog[open] .primary');const d=await wait;return {name:d.suggestedFilename(),data:readFileSync(await d.path())}}
+  const size=async(w,h)=>{for(const [i,v] of [w,h].entries()){const f=q.locator('dialog[open] input[inputmode=numeric]').nth(i);await f.fill(String(v));await f.press('Tab')}}
+  const one=await get(async()=>{await size(4096,3000);await q.click('dialog[open] .choice button:has-text("Transparent PNG")')}),m=await sharp(one.data).metadata(),s=await sharp(one.data).stats()
+  assert.deepEqual([m.format,m.width,m.height,s.channels[3].min,s.channels[3].max],['png',4096,3000,0,255])
+  const zip=await get(async()=>{await size(600,750);await q.locator('dialog[open] label.pick',{hasText:/^Back$/}).click();await q.click('dialog[open] .choice button:has-text("JPG")')}),all=Object.values(unzipSync(zip.data))
+  assert.equal(all.length,2);for(const f of all){const i=await sharp(f).metadata();assert.deepEqual([i.format,i.width,i.height],['jpeg',600,750])}
+  await q.click('#top button:has-text("Publish")');await q.click('dialog[open] .primary');await q.waitForURL(/projects/);await q.waitForSelector('#modal[open] form img')
+  assert.deepEqual([await q.inputValue('#modal [name=title]'),await q.inputValue('#modal [name=category]')],['Red tee','T-Shirts']);assert.equal(await q.evaluate(()=>posts.filter(p=>p.mine).length),0,'nothing is public before Publish is pressed')
+  await q.fill('#modal [name=name]','Mockup label');await q.click('#modal form button.primary:visible');await q.waitForFunction(()=>posts.some(p=>p.mine&&p.title==='Red tee'))
+  await q.waitForFunction(async()=>(await (await fetch('/api/mockups')).json()).items[0]?.published.length===1)
+  await q.goto(studio+'/projects');await q.waitForSelector('.mockupCard:has-text("Published")');await q.click('[data-act=copy]');await q.waitForFunction(()=>document.querySelectorAll('.mockupCard').length===2)
+  q.on('dialog',d=>d.accept());await q.click('[data-act=drop]');await q.waitForFunction(()=>document.querySelectorAll('.mockupCard').length===1)
+  await q.goto(url+'/#studio');await q.waitForSelector('#studioMockups .mockupCard')
+ }
+ const sizes=async()=>{
+  for(const width of [320,375,390,430,768,961,1024,1180,1440,1920]){
+   const q=await open({viewport:{width,height:width<800?760:900},isMobile:width<800,hasTouch:width<800})
+   const fits=async where=>assert.deepEqual(await q.evaluate(()=>[document.documentElement.scrollWidth>innerWidth,[...document.querySelectorAll('header a,header button,#top button,#top a,main a,main button')].filter(e=>{const r=e.getBoundingClientRect();return e.checkVisibility()&&!e.closest('#views')&&r.width&&(r.right>innerWidth+1||r.left<-1)}).map(e=>e.textContent)]),[false,[]],where+' at '+width)
+   await q.goto(studio);await q.waitForSelector('.mockupView.live canvas');await fits('introduction')
+   await q.goto(studio+'/projects');await q.waitForSelector('.mockupEmpty');await fits('projects')
+   await q.goto(studio+'/project/new?template=desert');await ready(q);await fits('editor')
+   if(width<900){await q.tap('#rail [data-tool=colors]');await q.waitForSelector('#left h2:text-is("Garment colors")');await fits('panel')}
+   await q.context().close()
+  }
+ }
+ const rest=async()=>{ // every template, two tabs, and a browser without 3D
+  const q=await open()
+  for(const id of ['racing','gothic','tokyo','athletics','chrome','desert','club','minimal']){await q.goto(studio+'/project/new?template='+id);await ready(q);assert(await q.evaluate(()=>mockupApp.state.project.layers.length>1),id)}
+  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='First'}));await q.waitForSelector('#status[data-state=saved]')
+  const two=await q.context().newPage();await two.goto(q.url());await ready(two);await two.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Second'}));await two.waitForSelector('#status[data-state=saved]')
+  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Late'}));await q.click('dialog[open] button:has-text("Keep both")');await q.waitForSelector('#status[data-state=saved]')
+  const names=(await q.evaluate(async()=>(await (await fetch('/api/mockups')).json()).items.map(i=>i.name))).sort();assert.deepEqual(names,['Late copy','Second'])
+  const none=await open();await none.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
+  await none.goto(studio+'/project/new?template=racing');await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat');await none.goto(studio);assert(await none.locator('.mockupView img').isVisible())
+ }
+ const done=await Promise.allSettled([whole(),sizes(),rest()]),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
+ assert.equal(bad.length,0);assert.deepEqual(errors,[])
+ console.log('PASS: Mockup Studio')
+}finally{await b.close();server.kill()}

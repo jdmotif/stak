@@ -1,0 +1,272 @@
+// The editor page: opens a project, connects the panels to the stage and saves.
+import {activeColorway,cleanProject,dpiGrade,dpiOf,isId,limits,newProject,uid} from '../mockup-core.mjs'
+import {accept,Pictures,readArt} from './art.js'
+import {sceneFiles} from './backdrop.js'
+import {canDraw3D} from './engine.js'
+import {exportAll,kinds,packProject,renderShot,save,sizes,Stopped,toBlob,viewsOf} from './export.js'
+import {cameras,garments} from './garments.js'
+import * as L from './layers.js'
+import {colorways,left,palette,right,tools} from './panels.js'
+import {check,worst} from './quality.js'
+import {clearPictures} from './raster.js'
+import {Stage} from './stage.js'
+import {State} from './state.js'
+import {loadProject,local,Saver,SaveError} from './storage.js'
+import {fromTemplate,templates} from './templates.js'
+import {loadFont} from './type.js'
+import {ask,button,choice,collect,dialog,h,icon,note,section,slider,toast,toggle,tool} from './ui.js'
+
+const $=id=>document.getElementById(id),HOME='/tools/mockup-studio',narrow=matchMedia('(max-width:900px)')
+const views=[['front','Front'],['back','Back'],['left','Left'],['right','Right']]
+const modes=[['select','Select','V'],['move','Move','M'],['rotate','Turn garment','R'],['pan','Pan','H'],['zoom','Zoom','Z']]
+const statusText={unsaved:'Unsaved changes',saving:'Saving',saved:'Saved to your account',browser:'Saved in this browser',kept:'Kept in this browser',failed:'Not saved',conflict:'Changed somewhere else','':'New project'}
+class App{
+ constructor(project,{rev=0,dirty=false,fresh=false}){
+  this.state=new State(project);this.fresh=fresh;this.thumb='';this.lefts={};this.clip=[]
+  this.pictures=new Pictures((id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture could not be loaded. Replace it in the Artwork panel.',{bad:true})}this.stage?.sync();this.stage?.draw('back','over')});this.pictures.info=project.art
+  this.can3D=canDraw3D()&&!new URLSearchParams(location.search).has('flat')
+  this.low=(navigator.deviceMemory||8)<=4||matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<700
+  this.scenes=new Map()
+  this.saver=new Saver({rev,dirty,read:()=>({project:this.state.project,thumb:this.thumb,blobs:this.pictures.blobs}),onState:(s,d)=>this.status(s,d)})
+  this.frame();this.stage=new Stage({root:$('stage'),state:this.state,pictures:this.pictures.get,backdrop:b=>this.backdrop(b),can3D:this.can3D,low:this.low,onMessage:m=>this.message(m)})
+  this.state.on(what=>this.changed(what));this.panels(true);this.status(fresh?'':dirty?'unsaved':rev?'saved':'browser')
+  if(!this.can3D){this.state.set({view:'flat'});toast('This browser can’t show 3D graphics, so the studio opened in the flat 2D view. You can still design and save. To export pictures, use a browser with WebGL.',{time:12000})}
+  this.keys();this.drops()
+ }
+ // The static parts of the page: toolbar, side menu and view bar.
+ frame(){
+  const s=this.state,name=h('input',{id:'name',type:'text',maxlength:String(limits.name),'aria-label':'Project name',value:s.project.name});name.onchange=()=>{const v=name.value.trim();if(v&&v!==s.project.name)s.edit('Rename project',p=>{p.name=v});name.value=s.project.name};name.onkeydown=e=>{if(e.key==='Enter')name.blur()};this.name=name
+  $('top').append(h('a.logo',{href:HOME,'aria-label':'STAK Mockup Studio',onclick:e=>this.leave(e,HOME)},h('img',{src:'/mark.svg',alt:'',width:'26',height:'26'})),tool('back','Back to projects',e=>this.leave(e,HOME+'/projects')),name,h('span#status.status',{}),h('i.gap'),
+   this.undo=tool('undo','Undo (Ctrl+Z)',()=>this.step('undo')),this.redo=tool('redo','Redo (Ctrl+Shift+Z)',()=>this.step('redo')),h('i.bar'),tool('full','Full screen (F)',()=>this.full(),{cls:'wideOnly','data-wide':''}),tool('keys','Shortcuts (?)',()=>this.shortcuts(),{'data-wide':''}),tool('help','Help',()=>this.help(),{'data-wide':''}),
+   button('Save',()=>this.saver.save(),{cls:'outline','data-wide':''}),this.previewButton=button('Preview',()=>this.preview(),{name:'eye',cls:'outline',title:'Preview (P)'}),button('Export',()=>this.export(),{name:'download',cls:'outline'}),button('Publish',()=>this.publish(),{cls:'primary'}))
+  $('top').querySelector('#status')||($('top').querySelector('.status').id='status')
+  $('rail').append(...tools.map(([id,label])=>h('button',{type:'button','data-tool':id,'aria-pressed':'false',onclick:()=>this.open(id,true)},icon(id),h('span',{},label))),h('button.editTab',{type:'button','data-tool':'edit',onclick:()=>this.open('edit',true)},icon('edit'),h('span',{},'Edit')))
+  $('modes').append(...modes.map(([id,label,key])=>tool(id==='move'?'move':id,label+' ('+key+')',()=>s.set({mode:id}),{'data-mode':id})))
+  if(this.can3D)$('split').append(choice('View',[['3d','3D'],['split','Split'],['flat','2D']],{get:()=>s.ui.view,set:v=>{s.set({view:v});this.stage.draw('scene','over')}}))
+  $('views').append(...views.map(([id,label])=>button(label,()=>this.view(id),{'data-view':id})),button('360',()=>s.edit('Rotation',p=>{p.scene.turn.on=!p.scene.turn.on},{quiet:true}),{'data-view':'turn',title:'Rotate by itself'}),h('i.bar'),tool('minus','Zoom out',()=>this.stage.zoom(1/1.25)),this.percent=h('output',{},'100%'),tool('plus','Zoom in',()=>this.stage.zoom(1.25)),button('Reset',()=>this.reset(),{}),tool('full','Full screen',()=>this.full()))
+  $('quit').append(button('Close preview',()=>this.preview(),{name:'close',cls:'outline'}))
+  setInterval(()=>{const u=s.ui,z=u.view==='flat'?this.stage.sheet.zoom:this.stage.view.zoom,t=Math.round(z*100)+'%';if(this.percent.textContent!==t)this.percent.textContent=t},250)
+  $('left').querySelector('header').append(h('h2'),tool('close','Close panel',()=>s.set({open:false})));$('right').querySelector('header').append(h('h2'),tool('close','Close panel',()=>this.sheet(null)))
+  if(narrow.matches)s.ui.open=false;else s.ui.tool=s.project.layers.length?'layers':'artwork'
+ }
+ // Remakes a panel only when its structure changed. Otherwise its controls read their values again.
+ panels(force=false){
+  const {state}=this,{project:p,ui,sel}=state;this.queued=false
+  const put=(host,def,slot,name)=>{const key=name+'|'+def.key(p,ui,sel);if(force||this.lefts[slot]?.key!==key){const at=this.lefts[slot]?.name===name?host.querySelector('.scroll').scrollTop:0;const made=collect(()=>def.build(this));this.lefts[slot]={key,name,...made};host.querySelector('.scroll').replaceChildren(made.node);host.querySelector('.scroll').scrollTop=at}else this.lefts[slot].refresh();host.querySelector('h2').textContent=typeof def.title==='function'?def.title(this):def.title}
+  if(ui.tool!=='edit')put($('left'),left[ui.tool],'left',ui.tool)
+  put($('right'),right,'right','right:'+(sel.length?'layer':'mockup'))
+  const b=document.body.dataset;b.open=ui.open?ui.tool==='edit'?'edit':'left':'';b.preview=ui.preview?'on':'';b.mode=ui.mode
+  for(const e of $('rail').children)e.setAttribute('aria-pressed',String(ui.open&&e.dataset.tool===ui.tool));for(const e of $('modes').children)e.setAttribute('aria-pressed',String(e.dataset.mode===ui.mode));for(const e of $('split').querySelectorAll('button'))e.setAttribute('aria-pressed',String({'3D':'3d','Split':'split','2D':'flat'}[e.textContent]===ui.view))
+  for(const e of $('views').querySelectorAll('[data-view]'))e.setAttribute('aria-pressed',String(e.dataset.view==='turn'?p.scene.turn.on:ui.face===({front:'front',back:'back',left:'sleeveL',right:'sleeveR'})[e.dataset.view]))
+  this.undo.disabled=!state.past.length;this.redo.disabled=!state.future.length;this.undo.title='Undo'+(state.past.length?' '+state.past.at(-1).name.toLowerCase():'')+' (Ctrl+Z)';if(document.activeElement!==this.name)this.name.value=p.name;document.title=p.name+' | STAK Mockup Studio'
+ }
+ changed(what){
+  if(what==='project'){this.pictures.info=this.state.project.art;this.stage?.sync();this.saver.touch();this.touched();if(this.fresh){this.fresh=false;history.replaceState(null,'',HOME+'/project/'+this.state.project.id)}}
+  else this.stage?.draw('over','scene')
+  if(!this.queued){this.queued=true;requestAnimationFrame(()=>this.panels())}
+ }
+ touched(){clearTimeout(this.shotTimer);this.shotTimer=setTimeout(()=>this.shot(),1100)}
+ // The small picture in the project list.
+ async shot(){
+  if(!this.stage.engine||this.stage.drag||this.busy||this.stage.engine.lost||!this.stage.model)return
+  try{const {project}=this.state,e=this.stage.engine,view=project.layers.length&&project.layers.every(l=>l.panel==='back')?{yaw:Math.PI,pitch:0,zoom:1,x:0,y:0}:{yaw:project.scene.camera.yaw,pitch:project.scene.camera.pitch,zoom:1,x:0,y:0}
+   const picture=await e.render({width:320,height:320,view,samples:1}),c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const {paintBackdrop}=await import('./backdrop.js');paintBackdrop(x,320,320,project.scene.background,this.backdrop(project.scene.background));x.drawImage(picture,0,0);this.thumb=c.toDataURL('image/webp',.8);if(!this.thumb.startsWith('data:image/webp'))this.thumb=c.toDataURL('image/jpeg',.8)
+   this.stage.draw('scene','over')
+  }catch(e){console.warn(e)}
+ }
+ backdrop(b){
+  if(b.type==='image')return b.image?this.pictures.get(b.image):null
+  const f=sceneFiles[b.type];if(!f)return null
+  if(!this.scenes.has(f)){const i=new Image();this.scenes.set(f,null);this.sceneReady=new Promise(r=>{i.onload=()=>{this.scenes.set(f,i);this.stage.draw('back');r()};i.onerror=r});i.src='/'+f}
+  return this.scenes.get(f)
+ }
+ status(name,detail){
+  const e=$('status');e.dataset.state=name;e.textContent=statusText[name];e.title=name==='browser'?'Log in to keep your projects in your account. This one is stored only in this browser.':typeof detail==='string'?detail:''
+  if(name==='failed'||name==='kept'&&detail&&detail!==this.told){this.told=detail;toast(detail||'Could not save.',{bad:true,action:'Try again',run:()=>this.saver.save()})}
+  if(name==='conflict'&&!this.asking)this.conflict()
+ }
+ async conflict(){
+  this.asking=true;const p=this.state.project
+  const d=dialog('This project changed somewhere else',h('p',{},'Another tab or computer saved a newer version. Your changes here are still in this browser. Which version do you want to keep?'),{cls:'small',onclose:()=>{this.asking=false},actions:[
+   button('Use the other version',async()=>{d.close();try{const {project,rev}=await (await fetch('/api/mockups?id='+p.id)).json();this.saver.rev=rev;this.saver.now='';await this.adopt(cleanProject(project));this.saver.save()}catch{toast('The other version could not be opened.',{bad:true})}},{cls:'outline'}),
+   button('Keep both',async()=>{d.close();this.saver.rev=0;const id=uid();this.saver.now='';this.state.edit('Copy',q=>{q.id=id;q.name=(q.name+' copy').slice(0,limits.name);q.published=[]},{quiet:true});history.replaceState(null,'',HOME+'/project/'+id);await local.drop('projects',p.id).catch(()=>{});toast('Your version is now its own project.')},{cls:'outline'}),
+   button('Keep mine',()=>{d.close();this.saver.now='';this.saver.save(true)},{cls:'primary'})]})
+ }
+ async adopt(project){await Promise.all([...new Set(project.layers.filter(l=>l.text).map(l=>l.text.font))].map(loadFont));this.pictures.info=project.art;this.state.replace(project);this.stage.view={...project.scene.camera}}
+ message(m){
+  if(m==='lost')toast('The graphics card paused. Your work is safe and the view will come back in a moment.',{time:8000})
+  if(m==='restored')this.stage.draw('scene')
+  if(m==='failed'){$('stage').dataset.failed='';toast('The garment could not be loaded. Check your connection.',{bad:true,time:60000,action:'Try again',run:()=>this.stage.garment()})}
+  if(m==='ready'){document.body.dataset.ready='';if(!this.thumb)this.touched()}
+  if(m==='open-layer'&&narrow.matches)this.open('edit')
+ }
+ colorways(){return colorways(this)}
+ dpi(l){const a=this.state.project.art[l.art];if(!a)return null;if(a.type==='image/svg+xml')return {grade:'good',text:'Vector',note:'Stays sharp up to 4096 pixels'};const d=Math.round(dpiOf(a,l)),g=dpiGrade(d);return {grade:g,text:d+' DPI',note:{good:'Sharp at this size',fair:'Fine, but not crisp',low:'Too low for this size'}[g]}}
+ open(id,toggleIt=false){const {ui}=this.state;this.state.set(toggleIt&&ui.open&&ui.tool===id?{open:false}:{tool:id,open:true})}
+ sheet(){this.state.set({open:false})}
+ show(panel){const s=this.state;if(s.ui.face!==panel)s.set({face:panel});if(!this.stage.model)return;const v=garments[s.project.garment].panels[panel]?.view;if(v&&s.ui.view!=='flat')this.stage.look({...v,zoom:1,x:0,y:0})}
+ view(id){const s=this.state;s.set({face:{front:'front',back:'back',left:'sleeveL',right:'sleeveR'}[id]});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(cameras.find(c=>c[0]===id)[2])}
+ reset(){this.stage.sheet={zoom:1,x:0,y:0};this.stage.look({yaw:Math.round(this.stage.view.yaw/(Math.PI/2))*Math.PI/2});this.stage.draw('over')}
+ step(which){const n=this.state[which]();if(!n)return}
+ mode(v){this.state.edit('Layout',p=>{p.scene.mode=v});if(v==='pair')this.stage.look({yaw:0})}
+ garment(id){if(this.state.project.garment===id)return;const moved=L.switchGarment(this.state,id);this.stage.look({yaw:0});toast(moved?'Your design moved to the '+garments[id].name.toLowerCase()+'. '+moved+(moved===1?' layer':' layers')+' changed place because that part doesn’t exist here.':'Your design is now on the '+garments[id].name.toLowerCase()+'.',{action:'Undo',run:()=>this.step('undo')})}
+ placeAt(id){const place=L.putAt(this.state,id);this.stage.look(place.camera);this.state.emit('ui')}
+ room(){if(this.state.project.layers.length<limits.layers)return true;toast('A project can have up to '+limits.layers+' layers.',{bad:true});return false}
+ async text(){if(!this.room())return;await L.addText(this.state);if(narrow.matches)this.open('edit');const f=$('right').querySelector('textarea');requestAnimationFrame(()=>{const t=$('right').querySelector('textarea');t?.focus({preventScroll:narrow.matches});t?.select()});return f}
+ shape(id){if(this.room())L.add(this.state,'shape',{type:'shape',shape:id,color:'#007aff',...L.roomOn(this.state,id==='line'?20:1),name:'Shape',...(id==='line'&&{ratio:false})})}
+ whole(){const b=this.stage.model.surfaces[this.state.ui.face].box;return {panel:this.state.ui.face,x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,w:b.x1-b.x0,h:b.y1-b.y0,ratio:false}}
+ fill(){if(this.room()&&this.stage.model)L.add(this.state,'color fill',{type:'fill',color:'#007aff',opacity:.6,...this.whole(),name:'Color fill'})}
+ texture(id){if(this.room()&&this.stage.model)L.add(this.state,'texture',{type:'texture',texture:id,color:'#1d1d1f',opacity:.7,...this.whole(),name:'Texture'})}
+ cover(){const w=this.whole();L.change(this.state,'Cover piece',l=>{if(l.panel===w.panel)Object.assign(l,{x:w.x,y:w.y,w:w.w,h:w.h,r:0,ratio:false})})}
+ chooseFiles(use='add'){const i=h('input',{type:'file',accept:use==='background'?'image/png,image/jpeg,image/webp':accept,multiple:use==='add'});i.onchange=()=>this.files([...i.files],use);i.click()}
+ async files(files,use='add'){
+  if(!files.length)return
+  const bad=[],{state}=this;let n=0;$('busy').hidden=false
+  for(const f of files){
+   $('busy').textContent='Reading '+(files.length>1?++n+' of '+files.length+': ':'')+f.name
+   if(Object.keys(state.project.art).length>=limits.arts){bad.push('A project can hold up to '+limits.arts+' pictures.');break}
+   if(use==='add'&&!this.room())break
+   try{
+    const {info,blob}=await readArt(f),id=await this.pictures.keep(blob)
+    if(use==='background')state.edit('Backdrop image',p=>{p.art[id]=info;p.scene.background={...p.scene.background,type:'image',image:id}})
+    else if(use==='replace'){const l=state.layer();if(l?.type==='art')state.edit('Replace artwork',p=>{p.art[id]=info;const x=p.layers.find(v=>v.id===l.id);x.art=id;const k=Math.sqrt(x.w*x.h/(info.w*info.h));x.w=info.w*k;x.h=info.h*k;if(!p.layers.some(v=>v.art===l.art))delete p.art[l.art]})}
+    else{state.edit('Add artwork',p=>{p.art[id]=info});L.addArt(state,id,info);const last=state.past.pop();state.past.at(-1).name=last.name}
+    if(info.type==='image/svg+xml')toast('SVG added as a sharp picture of up to 4096 pixels. Scripts and links in the file were removed.')
+   }catch(e){bad.push('“'+f.name+'” '+e.message)}
+   if(use!=='add')break
+  }
+  $('busy').hidden=true;if(bad.length)toast(bad.join(' '),{bad:true,time:9000})
+ }
+ async fromStak(){
+  const list=h('div.designs',{},note('Loading your designs')),d=dialog('Use one of my STAK designs',list,{cls:'wide'})
+  let posts=[];try{posts=(await (await fetch('/api/designs')).json()).posts.filter(p=>p.mine)}catch{}
+  if(!posts.length)return list.replaceChildren(note('Designs you publish on STAK show up here. Upload a file to start right away.'),button('Upload artwork',()=>{d.close();this.chooseFiles()},{cls:'primary'}))
+  list.replaceChildren(...posts.flatMap(p=>(p.images?.length?p.images:p.photos?.length?p.photos:[p.image]).map(src=>{const url=typeof src==='string'?src:src.src||src.image;return h('button',{type:'button',onclick:async()=>{d.close();try{const r=await fetch(url),b=await r.blob();if(!r.ok)throw 0;this.files([new File([b],p.title,{type:b.type})])}catch{toast('This picture could not be opened.',{bad:true})}}},h('img',{src:url,alt:p.title,loading:'lazy'}),h('span',{},p.title))})))
+ }
+ async template(id){
+  if(this.state.project.layers.length){await this.saver.save();location.href=HOME+'/project/new?template='+id;return}
+  const t=await fromTemplate(id,{id:this.state.project.id});this.pictures.info=t.art;clearPictures();this.state.edit('Template',p=>{Object.assign(p,t)});this.stage.view={...t.scene.camera};this.state.set({face:t.scene.camera.yaw?'back':'front',tool:'layers'})
+ }
+ preview(){const on=!this.state.ui.preview;this.state.set({preview:on});if(on)this.state.select([]);this.stage.draw('over');toast(on?'Drag to turn the garment. Press Escape to go back.':'Editing again',{time:on?3500:1})}
+ full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>toast('Full screen is not available here.'))}
+ async leave(e,to){e?.preventDefault?.();clearTimeout(this.saver.timer);if(!this.fresh&&this.saver.dirty){await this.shot();await this.saver.save()}if(this.saver.now==='failed'&&!await ask('Leave without saving?','This browser could not keep your work. Download the project file first if you want to keep it.',{yes:'Leave',danger:true}))return;if(this.saver.now==='conflict')return;this.safe=true;location.href=to}
+ // Everything that has to be loaded before a picture is made.
+ async ready(){const p=this.state.project;await this.pictures.all([...new Set([...p.layers.map(l=>l.art),p.scene.background.image].filter(Boolean))]);this.backdrop(p.scene.background);await this.sceneReady;this.clear=clearPictures}
+ lacks3D(){if(this.stage.engine&&this.stage.model)return false;toast(this.stage.engine?'The garment is still loading. Try again in a moment.':'Pictures are made with 3D graphics, which this browser doesn’t support. Download the project file and open it in another browser.',{bad:true,time:9000});return true}
+ async compare(){
+  if(this.lacks3D())return
+  const grid=h('div.compare'),stop=new AbortController();dialog('Compare colorways',grid,{cls:'wide',onclose:()=>stop.abort()});await this.ready();const p=this.state.project,look={...this.stage.view,zoom:1,x:0,y:0}
+  this.busy=true
+  try{for(const c of p.colorways){const pic=await renderShot(this.stage.engine,p,{colorway:c,view:look,width:560,height:560,backdrop:this.backdrop(p.scene.background),signal:stop.signal});grid.append(h('button',{type:'button',onclick:e=>{this.state.edit('Colorway',q=>{q.active=c.id},{quiet:true});e.currentTarget.closest('dialog').close()}},pic,h('span',{},c.name)))}}catch(e){if(!(e instanceof Stopped))throw e}
+  finally{this.busy=false;this.stage.sync()}
+ }
+ check(){
+  const list=check(this.state.project),names={good:['check','Good'],fair:['warn','Check'],low:['warn','Problem'],info:['info','Note']}
+  const d=dialog('Print check',h('div',{},!list.length?note('There is nothing to check yet. Add some artwork first.'):h('p.lead',{'data-level':worst(list)},{good:'Everything looks good for print.',fair:'Mostly fine, with a few things to check.',low:'Something here is likely to print badly.'}[worst(list)]),h('ul.checks',{},list.map(x=>h('li',{'data-level':x.level},icon(names[x.level][0]),h('div',{},h('b',{},x.title),h('small',{},x.name),h('p',{},x.text)),button('Show',()=>{d.close();const l=this.state.layer(x.layer);if(l){this.state.select([l.id]);this.show(l.panel)}},{cls:'link'})))),note('These are general rules of thumb. 300 DPI or more is sharp, 150 to 299 is usable and less than 150 often looks soft. Your printer has the final say on sizes and file types.')))
+ }
+ // One dialog makes every kind of picture. Publishing uses the same list of views.
+ pickViews(chosen,cw){
+  const p=this.state.project,box=(set,id,label)=>h('label.pick',{},h('input',{type:'checkbox',checked:set.has(id),onchange:e=>{e.target.checked?set.add(id):set.delete(id);this.refreshPick?.()}}),h('span',{},label))
+  return [section('Views',h('div.picks',{},box(chosen,'current','Current view'),cameras.map(([id,n])=>box(chosen,id,n)),box(chosen,'pair','Front and back together'))),p.colorways.length>1&&section('Colorways',h('div.picks',{},p.colorways.map(c=>box(cw,c.id,c.name))))]
+ }
+ export(){
+  if(this.lacks3D())return
+  const p=this.state.project,o=this.exportSet||={views:new Set(['current']),kind:'png',size:'square',w:2048,h:2048,shadow:true,quality:.92},cw=new Set([p.active])
+  const w=h('input',{type:'text',inputmode:'numeric',value:String(o.w),'aria-label':'Width in pixels'}),t=h('input',{type:'text',inputmode:'numeric',value:String(o.h),'aria-label':'Height in pixels'}),info=h('p.note'),bar=h('progress',{max:'1',value:'0',hidden:true}),go=button('Export',()=>run(),{cls:'primary'}),stop=new AbortController(),biggest=Math.min(4096,this.stage.engine.renderer.capabilities.maxTextureSize*2)
+  const size=()=>{for(const [f,k] of [[w,'w'],[t,'h']]){const v=Math.round(Number(f.value));o[k]=Number.isFinite(v)&&v>0?Math.min(biggest,Math.max(64,v)):o[k]}},quality=slider('Quality',{get:()=>o.quality,set:v=>{o.quality=v},min:.5,max:1})
+  const paint=()=>{const n=o.views.size*cw.size;quality.hidden=!['jpg','webp'].includes(o.kind);go.disabled=!n;info.textContent=!n?'Choose at least one view.':(n===1?'One picture':n+' pictures in one ZIP file')+', '+o.w+' × '+o.h+' px each. No watermark.'+(o.kind==='jpg'&&p.scene.background.type==='transparent'?' JPG has no transparency, so the background turns dark.':'')};this.refreshPick=paint
+  const sizeRow=h('div.chips',{},sizes.map(([id,n,a,b])=>button(n,()=>{o.size=id;o.w=a;o.h=b;w.value=a;t.value=b;mark();paint()},{'data-id':id}))),mark=()=>{for(const b of sizeRow.children)b.setAttribute('aria-pressed',String(b.dataset.id===o.size))};w.onchange=t.onchange=()=>{size();o.size='custom';w.value=o.w;t.value=o.h;mark();paint()}
+  const kind=choice('Format',Object.entries(kinds).map(([k,[n]])=>[k,n]),{get:()=>o.kind,set:v=>{o.kind=v;for(const [i,b] of [...kind.children].entries())b.setAttribute('aria-pressed',String(Object.keys(kinds)[i]===v));paint()}})
+  const d=dialog('Export pictures',h('div.exporter',{},section('Format',kind,quality),section('Size',sizeRow,h('div.numbers',{},h('label.number',{},h('span',{},'Width'),w,h('i',{},'px')),h('label.number',{},h('span',{},'Height'),t,h('i',{},'px')))),this.pickViews(o.views,cw),section('',toggle('Floor shadow',{get:()=>o.shadow,set:v=>{o.shadow=v}})),bar),{cls:'wide',onclose:()=>{stop.abort();this.refreshPick=null},actions:[info,button('Cancel',()=>d.close(),{cls:'outline'}),go]})
+  mark();paint()
+  const run=async()=>{
+   size();go.disabled=true;bar.hidden=false;this.busy=true
+   try{
+    await this.ready();const now=this.state.project
+    const out=await exportAll({engine:this.stage.engine,project:now,colorways:now.colorways.filter(c=>cw.has(c.id)),views:viewsOf([...o.views],this.stage.view),width:o.w,height:o.h,kind:o.kind,shadow:o.shadow,quality:o.quality,backdrop:this.backdrop(now.scene.background),signal:stop.signal,progress:(v,name)=>{bar.value=v;if(name)info.textContent='Making '+name},after:()=>{clearPictures();this.stage.sync()}})
+    save(out);this.lastExport=out;d.close();toast(out.count?out.count+' pictures saved as '+out.name:'Saved as '+out.name)
+   }catch(e){if(e instanceof Stopped)toast('Export stopped. Nothing was saved.');else{console.error(e);info.textContent=e.message;bar.hidden=true;go.disabled=false}}
+   finally{this.busy=false;this.stage.sync()}
+  }
+ }
+ publish(){
+  if(this.lacks3D())return
+  const p=this.state.project;if(!p.layers.some(l=>l.visible))return toast('Add your artwork first. Then you can publish the mockup.',{bad:true})
+  const picked=new Set(p.scene.mode==='pair'?['pair']:[]),cw=new Set([p.active]),info=h('p.note'),bar=h('progress',{max:'1',value:'0',hidden:true}),stop=new AbortController(),go=button('Continue',()=>run(),{cls:'primary'})
+  if(p.layers.some(l=>l.panel==='back'&&l.visible))picked.add('back');if(p.layers.some(l=>l.panel==='front'&&l.visible)&&!picked.has('pair'))picked.add('front');if(!picked.size)picked.add('current')
+  this.refreshPick=()=>{const n=picked.size*cw.size;go.disabled=!n||n>8;info.textContent=n>8?'A design can have up to 8 pictures. You picked '+n+'.':n+(n===1?' picture':' pictures')+' will be made.'}
+  const d=dialog('Publish to STAK',h('div',{},h('p',{},'The studio makes finished pictures and opens the upload form with them filled in. You add a title and story there, and nothing goes public until you press Publish.'),h('ul.plain',{},h('li',{},icon('check'),'Only the finished pictures are shared.'),h('li',{},icon('lock'),'Your original artwork and this project stay private.')),this.pickViews(picked,cw),bar),{cls:'wide',onclose:()=>{stop.abort();this.refreshPick=null},actions:[info,button('Cancel',()=>d.close(),{cls:'outline'}),go]});this.refreshPick()
+  const run=async()=>{
+   go.disabled=true;bar.hidden=false;this.busy=true
+   try{
+    await this.ready();const files=[],list=viewsOf([...picked],this.stage.view),ways=p.colorways.filter(c=>cw.has(c.id));let n=0
+    for(const c of ways)for(const v of list){info.textContent='Making '+c.name+', '+v.name.toLowerCase();const canvas=await renderShot(this.stage.engine,p,{colorway:c,view:v.view,mode:v.mode,width:1600,height:2000,backdrop:this.backdrop(p.scene.background),signal:stop.signal,step:q=>{bar.value=(n+q)/(ways.length*list.length)}});files.push(new File([await toBlob(canvas,'jpg',.9)],[p.name,c.name,v.name].join(' ')+'.jpg',{type:'image/jpeg'}));n++}
+    await this.shot();this.saver.dirty=true;await this.saver.save()
+    await local.put('handoff','publish',{project:p.id,title:p.name,garment:p.garment,files,at:Date.now()})
+    this.safe=true;location.href=HOME+'/projects?publish'
+   }catch(e){if(!(e instanceof Stopped)){console.error(e);info.textContent='The pictures could not be made. '+(e.message||'');bar.hidden=true;go.disabled=false}}
+   finally{this.busy=false;clearPictures();this.stage.sync()}
+  }
+ }
+ async download(){try{save(await packProject(this.state.project,this.pictures));toast('Project file saved. Keep it somewhere safe.')}catch{toast('The project file could not be made because a picture is missing.',{bad:true})}}
+ openFile(){const i=h('input',{type:'file',accept:'.stakmockup,.zip'});i.onchange=async()=>{const f=i.files[0];if(!f)return;try{
+  if(f.size>400e6)throw 0
+  const {unzipSync}=await import('fflate'),all=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>x.originalSize<=limits.artBytes*2}),p=cleanProject(JSON.parse(new TextDecoder().decode(all['project.json'])));if(!p)throw 0
+  const names=new Map();for(const [id,a] of Object.entries(p.art)){if(a.src){names.set(id,id);continue}const entry=Object.keys(all).find(k=>k.startsWith('art/'+id+'.')),{blob}=await readArt(new File([all[entry]],a.name+'.'+entry.split('.').pop()));names.set(id,await this.pictures.keep(blob))}
+  p.art=Object.fromEntries(Object.entries(p.art).map(([k,v])=>[names.get(k),v]));for(const l of p.layers)if(l.art)l.art=names.get(l.art);if(p.scene.background.image)p.scene.background.image=names.get(p.scene.background.image)
+  const now=Date.now(),mine={...p,id:uid(),created:now,updated:now,published:[]};if(!this.fresh)await this.saver.save();await local.put('projects',mine.id,{project:mine,thumb:'',rev:0,dirty:true});this.safe=true;location.href=HOME+'/project/'+mine.id
+ }catch(e){console.warn(e);toast('This is not a STAK mockup file, or it is damaged.',{bad:true})}};i.click()}
+ shortcuts(){const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4','Front, back, left, right'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
+ help(){dialog('How the studio works',h('ol.steps',{},[['Add your artwork','Upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['Check, export or publish','Print check looks at sharpness and size. Export saves pictures without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide'})}
+ keys(){
+  const s=this.state
+  addEventListener('keydown',e=>{
+   if(document.querySelector('dialog[open]'))return
+   const typing=e.target.matches?.('input:not([type=range],[type=checkbox],[type=color]),textarea,select'),c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),go=fn=>{e.preventDefault();fn()}
+   if(c&&k==='s')return go(()=>this.saver.save())
+   if(c&&k==='e')return go(()=>this.export())
+   if(typing){if(k==='escape')e.target.blur();return}
+   if(c&&k==='z')return go(()=>this.step(e.shiftKey?'redo':'undo'));if(c&&k==='y')return go(()=>this.step('redo'))
+   if(k==='escape')return s.ui.preview?this.preview():s.ui.open&&narrow.matches?s.set({open:false}):s.select([])
+   if(k==='p'&&!c)return this.preview()
+   if(k==='f'&&!c)return this.full()
+   if(s.ui.preview)return
+   if(c){if(k==='d'&&s.sel.length)go(()=>this.room()&&L.duplicate(s));else if(k==='g')go(()=>e.shiftKey?L.ungroup(s):L.group(s));else if(k==='a')go(()=>s.select(s.project.layers.filter(l=>l.panel===s.ui.face&&!l.locked&&l.visible).map(l=>l.id)));return}
+   if(e.altKey)return
+   if(k===' '){if(!e.target.matches('button,a,input')){e.preventDefault();this.stage.space=true;$('over').style.cursor='grab'}return}
+   if(k.startsWith('arrow')){if(e.target.matches('input')||!s.sel.length||e.target.closest('.choice'))return;const d=e.shiftKey?1:.1,x=k==='arrowleft'?-d:k==='arrowright'?d:0,y=k==='arrowup'?d:k==='arrowdown'?-d:0;return go(()=>L.change(s,'Move',l=>{l.x+=x;l.y+=y},'nudge'))}
+   if(k==='delete'||k==='backspace')return go(()=>L.remove(s))
+   const m=modes.find(v=>v[2].toLowerCase()===k);if(m)return s.set({mode:m[0]})
+   if('1234'.includes(k))return this.view(views[k-1][0]);if(k==='0')return this.reset();if(k==='+'||k==='=')return this.stage.zoom(1.25);if(k==='-')return this.stage.zoom(1/1.25)
+   if(k==='[')return L.order(s,-1);if(k===']')return L.order(s,1);if(k==='t')return go(()=>this.text());if(k==='?')return this.shortcuts()
+  })
+  addEventListener('keyup',e=>{if(e.key===' '){this.stage.space=false;$('over').style.cursor=''}})
+  addEventListener('copy',e=>{if(e.target.matches?.('input,textarea')||!s.sel.length||document.querySelector('dialog[open]'))return;this.clip=structuredClone(s.layers);e.clipboardData.setData('text/plain','STAK layers: '+this.clip.map(l=>l.name).join(', '));e.preventDefault()})
+  addEventListener('paste',e=>{if(e.target.matches?.('input,textarea')||document.querySelector('dialog[open]'))return;const files=[...e.clipboardData.files];if(files.length){e.preventDefault();return this.files(files)}
+   if(this.clip.length&&e.clipboardData.getData('text/plain').startsWith('STAK layers')&&this.room()){e.preventDefault();const made=[];s.edit('Paste',p=>{for(const l of this.clip){if(l.art&&!p.art[l.art])continue;const c={...structuredClone(l),id:uid(),group:null,x:l.x+(l.panel===s.ui.face?1.5:0),y:l.y-(l.panel===s.ui.face?1.5:0),panel:s.ui.face};made.push(c.id);p.layers.push(c)}});s.select(made)}})
+  // Closing the tab keeps the last change in this browser, even when the account can’t be reached in time.
+  const keep=()=>{if(this.saver.dirty&&!this.fresh)local.put('projects',s.project.id,{project:s.project,thumb:this.thumb,rev:this.saver.rev,dirty:true}).catch(()=>{})}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){keep();if(this.saver.dirty&&!this.fresh)this.saver.save()}});addEventListener('pagehide',keep)
+  addEventListener('beforeunload',e=>{if(this.saver.now==='failed'&&!this.safe){e.preventDefault();e.returnValue=''}})
+ }
+ drops(){
+  const files=e=>e.dataTransfer?.types.includes('Files');let depth=0
+  addEventListener('dragenter',e=>{if(files(e)){depth++;document.body.classList.add('dropping')}});addEventListener('dragleave',e=>{if(files(e)&&--depth<=0){depth=0;document.body.classList.remove('dropping')}});addEventListener('dragover',e=>{if(files(e))e.preventDefault()})
+  addEventListener('drop',e=>{if(!files(e))return;e.preventDefault();depth=0;document.body.classList.remove('dropping');if(!document.querySelector('dialog[open]'))this.files([...e.dataTransfer.files])})
+ }
+}
+async function start(){
+ const id=location.pathname.split('/').pop(),q=new URLSearchParams(location.search);let made,rest={fresh:true},then=null
+ try{
+  if(isId(id)){const r=await loadProject(id);made=cleanProject(r.project);if(!made)throw new SaveError('This project was made with a newer version of the studio. Reload the page.');rest={rev:r.rev,dirty:r.dirty};if(r.recovered)then=()=>toast('Your last changes were not in your account yet. They are back now.')}
+  else{
+   if(templates.some(t=>t.id===q.get('template')))made=await fromTemplate(q.get('template'))
+   made||=newProject({garment:garments[q.get('garment')]?q.get('garment'):'tee'})
+   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=()=>app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));local.drop('handoff','artwork').catch(()=>{})}
+  }
+  await Promise.all([...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont))
+ }catch(e){$('load').replaceChildren(h('h1',{},e.status===404?'Project not found':'Could not open this project'),h('p',{},e.message||'Try again in a moment.'),h('div.pair',{},h('a.primary',{href:HOME+'/project/new'},'New mockup'),h('a.outline',{href:HOME+'/projects'},'My projects')));return}
+ const app=globalThis.mockupApp=new App(made,rest);document.body.dataset.started='';$('load').remove();if(made.layers.length&&made.scene.camera.yaw)app.state.set({face:Math.abs(Math.abs(made.scene.camera.yaw)-Math.PI)<.6?'back':'front'});then?.()
+ if(rest.dirty)app.saver.touch()
+}
+start()

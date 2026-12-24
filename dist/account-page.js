@@ -8,6 +8,7 @@ const countryNames=(()=>{
 // What this browser kept for the person goes as well. The way home loads STAK afresh, without anything still in memory.
 function showDeleted(){
  for(const key of Object.keys(preferences))if(key.startsWith('stak'))delete preferences[key]
+ mockupSite.forget(true)
  $('heading').innerHTML='<section class="accountPage"><h1 class="pageHeading" tabindex="-1">Your account is deleted</h1><p>Your profile, your designs and everything else you did on STAK are gone. You are welcome back any time with a new account.</p><div class="row"><button class="primary" id="startOver">Go to the home page</button></div></section>'
  $('startOver').onclick=()=>location.assign('/')
  $('heading').querySelector('h1').focus()
@@ -41,7 +42,7 @@ function showAccount(){
   password:{label:'Password',value:'••••••••••',note:changed?'Changed on '+changed:'At least 10 characters',action:'password',save:'Change password',
    form:`<input type="email" autocomplete="username" value="${esc(account.email)}" hidden>${secret('password','Current password','current-password')}${secret('newPassword','New password','new-password','minlength="10" aria-describedby="passwordHint"')}<p id="passwordHint">Use at least 10 characters. Your other devices will be logged out.</p>`},
   delete:{label:'Your account',note:'Removes your profile, your designs and everything else you did on STAK.',button:'Delete',action:'delete',save:'Delete account',after:showDeleted,
-   form:`<p>This deletes for good:</p><ul class="goneList"><li>${works?'Your profile and '+(works===1?'your design':'your '+works+' designs')+', with their pictures':'Your profile and picture'}</li><li>Your comments, likes, ratings, moodboards and shortlists</li><li>Your briefs with their applications</li><li>The applications and collaboration requests you sent</li></ul><p>Nobody can bring it back, so save copies of your pictures first.</p>${secret('password','Current password','current-password')}`}
+   form:`<p>This deletes for good:</p><ul class="goneList"><li>${works?'Your profile and '+(works===1?'your design':'your '+works+' designs')+', with their pictures':'Your profile and picture'}</li><li>Your mockup projects and their artwork</li><li>Your comments, likes, ratings, moodboards and shortlists</li><li>Your briefs with their applications</li><li>The applications and collaboration requests you sent</li></ul><p>Nobody can bring it back, so save copies of your pictures first.</p>${secret('password','Current password','current-password')}`}
  }
  const line=key=>{
   const {label,value,note,button}=settings[key]
@@ -176,7 +177,7 @@ function showAccount(){
   catch(err){toast(unreachable(err))}
   finally{button.disabled=false}
  }
- $('logout').onclick=e=>leave(e.currentTarget,{action:'logout'},()=>{location.hash='explore'})
+ $('logout').onclick=e=>leave(e.currentTarget,{action:'logout'},()=>{mockupSite.forget();location.hash='explore'})
  $('logoutOthers').onclick=e=>leave(e.currentTarget,{action:'logoutOthers'},({ended})=>toast(ended?'Logged out '+plural(ended,'other device')+'.':'You are not logged in anywhere else.'))
  showPicture()
 }

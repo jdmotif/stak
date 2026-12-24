@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,cpSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','mockup-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 // STAK Assets is hidden for now. This copy turns it on, so the hidden code stays tested.
 writeFileSync(temp+'/dist/market.js',readFileSync(temp+'/dist/market.js','utf8').replace('assetsOpen=false','assetsOpen=true'))
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',PORT:'3189'},stdio:'inherit'})
@@ -105,7 +105,7 @@ const faq=JSON.parse(await audit.locator('script[type="application/ld+json"]').t
 assert.equal(faq['@type'],'FAQPage')
 assert.equal(faq.breadcrumb.itemListElement.length,2)
 assert.deepEqual(await audit.locator('details p').allTextContents(),faq.mainEntity.map(q=>q.acceptedAnswer.text))
-assert.equal(await audit.locator('details').count(),15)
+assert.equal(await audit.locator('details').count(),17)
 await audit.goto(url+'faq?answer=images')
 assert.equal(await audit.locator('details[open]').getAttribute('data-key'),'images')
 assert.equal(await audit.locator('[rel=canonical]').getAttribute('href'),url+'faq')

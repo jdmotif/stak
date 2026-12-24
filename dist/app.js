@@ -69,6 +69,7 @@ function renderView(){
  const all=[...posts,...samples],profile=profiles.find(p=>p.artist===id)||all.find(d=>d.artist===id)
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
+ mockupSite.leave()
  document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs',applicants:'briefs','post-brief':'briefs','edit-brief':'briefs'}[page]||page)))
  $('discoveryNote').hidden=true
  $('boards').hidden=true
@@ -76,7 +77,7 @@ function renderView(){
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
- const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','contact','about','faq','for-designers','designers','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','contact','about','faq','for-designers','mockup-studio','mockups','designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -91,6 +92,8 @@ function renderView(){
  if(page==='contact'){observer.disconnect();$('heading').innerHTML='';return}
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='for-designers'){observer.disconnect();return showJoin()}
+ if(page==='mockup-studio'){observer.disconnect();return mockupSite.intro()}
+ if(page==='mockups'){observer.disconnect();return mockupSite.projects()}
  if(page==='design')return listing(id,all)
  if(page==='designers')return finder.show()
  if(page==='board')return showBoard(id)
@@ -189,7 +192,7 @@ function route(event){
  if(section==='brief'&&lastSection==='briefs'&&!event?.state)history.replaceState({...history.state,fromHub:true},'')
  cameFromHub=!!history.state?.fromHub
  lastSection=section
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief','briefs'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(history.state,'',publicPath(routeKey())+asked)
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','mockup-studio','mockups','board','brief','briefs'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(history.state,'',publicPath(routeKey())+asked)
  // Older links and former addresses show the current one.
  else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)

@@ -113,7 +113,7 @@ function photoPicker(form,changed){
  }
  modal.addEventListener('close',()=>picks.forEach(p=>URL.revokeObjectURL(p.url)),{once:true})
  return {
-  start:draw,
+  start:draw,add,files:()=>picks.map(p=>p.file),
   count:()=>picks.length,
   ask(){
    message.textContent='Add at least one image.'
@@ -129,15 +129,15 @@ function photoPicker(form,changed){
  }
 }
 // An admin can upload for a designer who has no login yet. Then designer holds their name and what to do with the design.
-function openUpload(designer){
- if(!designer&&needsAccount('to upload your designs',()=>openUpload()))return
+function openUpload(designer,draft){
+ if(!designer&&needsAccount('to upload your designs',()=>openUpload(null,draft)))return
  if(prototypeMode)changeView(true)
  const drops=[...new Set(posts.filter(p=>(designer?p.name===designer.name:p.mine)&&p.collection).map(p=>p.collection))]
  const notice=prototypeMode?'Demo only. Refreshing clears your changes.':online?'':'Start the local server with npm start to publish.'
  modal.innerHTML=`<form class="uploadForm"><header><h2>${designer?'Upload for '+esc(designer.name):'Upload design'}</h2><button type="button" id="closeUpload" aria-label="Close">×</button></header>
  <div class="columns">
  <section aria-labelledby="photoHeading"><div><h3 id="photoHeading">Images</h3><span class="note" id="photoCountNote"></span></div>
- <ul id="picks"></ul><p id="photoMessage" role="alert"></p><p class="note" id="photoHint"></p><p id="photoStatus" class="srOnly" role="status"></p></section>
+ <ul id="picks"></ul>${designer||draft?'':`<div class="mockupHint"><p>Only have the flat artwork? Put it on a 3D garment first. It’s free.</p><button type="button" class="outline" id="makeMockup">Create a mockup</button></div>`}<p id="photoMessage" role="alert"></p><p class="note" id="photoHint"></p><p id="photoStatus" class="srOnly" role="status"></p></section>
  <section><label>Title<input required name="title" maxlength="60" placeholder="Name your design" autocomplete="off"></label>
  <fieldset><legend>What is it?</legend><div class="garments">${categories.slice(1).map((c,i)=>`<label><input type="radio" name="category" value="${c}" required>${icon(garments[i+1])}${c}</label>`).join('')}</div></fieldset>
  <label>Story <small>(optional)</small><textarea name="description" rows="3" maxlength="600" placeholder="Describe the artwork, fabric, fit or print process."></textarea></label>
@@ -163,6 +163,7 @@ function openUpload(designer){
   if(!form.elements.category.value)missing.push('a type')
   if(!form.elements.name.value.trim())missing.push('your name')
   const last=missing.pop()
+  if($('makeMockup'))$('makeMockup').textContent=picker.count()?'Create a mockup with this artwork':'Create a mockup'
   $('remaining').textContent=(last?'Still needed: '+(missing.length?missing.join(', ')+' and ':'')+last+'.':'Ready to publish.')+(notice?' '+notice:'')
  }
  const started=()=>picker.count()||form.elements.title.value.trim()||form.elements.description.value.trim()
@@ -180,6 +181,17 @@ function openUpload(designer){
  $('cancel').onclick=$('closeUpload').onclick=leave
  form.oninput=progress
  picker.start()
+ if($('makeMockup'))$('makeMockup').onclick=async()=>{
+  try{await mockupSite.create(picker.files(),form.elements.title.value.trim(),form.elements.category.value==='Hoodies'?'hoodie':'')}
+  catch{$('photoMessage').textContent='The studio could not be opened. Try again.'}
+ }
+ // Finished pictures from the Mockup Studio.
+ if(draft){
+  form.elements.title.value=draft.title.slice(0,60)
+  form.elements.category.value=draft.category
+  picker.add(draft.files)
+  modal.addEventListener('close',()=>draft.closed(),{once:true})
+ }
  modal.showModal()
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -196,6 +208,7 @@ function openUpload(designer){
     modal.close();designer.after()
    }else{
     await api('POST',design)
+    await draft?.sent()
     modal.close();location.hash='artist/'+me.artist;route()
    }
   }catch(err){message.textContent=err.message}

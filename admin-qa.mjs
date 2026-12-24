@@ -10,7 +10,7 @@ const db=new pg.Client({connectionString:process.env.DATABASE_URL})
 await db.connect()
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','make-admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','make-admin.mjs','mockups.mjs','mockup-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3192/',env={...process.env,SITE_URL:'',PORT:'3192'}
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const makeAdmin=email=>spawnSync(process.execPath,['make-admin.mjs',email],{cwd:temp,env,encoding:'utf8'})

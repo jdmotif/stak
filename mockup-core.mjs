@@ -1,0 +1,141 @@
+// The rules of a mockup project: its shape, limits and checks. The server and the editor both use this file.
+// A project never holds pictures. It names them by id, and the files are kept separately.
+export const VERSION=1
+export const limits={
+ projects:100,layers:60,colorways:24,arts:40,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:400_000,
+ name:80,text:400
+}
+export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
+export const blends=['normal','multiply','screen','overlay','darken','lighten']
+export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim']
+export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather']
+export const layerTypes=['art','text','shape','fill','texture']
+export const shapes=['rect','round','ellipse','triangle','star','burst','line','ring','bolt','sigil']
+export const textures=['halftone','grain','stripes','checker','grid','scratches']
+export const backgrounds=['transparent','solid','linear','radial','studio','concrete','industrial','street','cathedral','forest','desert','image']
+export const modes=['single','pair']
+// A panel is one piece of fabric that can be printed on. Its size in centimeters comes from the garment's model.
+export const garmentParts={
+ tee:{panels:['front','back','sleeveL','sleeveR'],parts:['front','back','sleeveL','sleeveR','collar']},
+ hoodie:{panels:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket'],parts:['front','back','sleeveL','sleeveR','hood','pocket','cuffs','waistband','cords']}
+}
+export const uid=()=>globalThis.crypto.randomUUID()
+const idText=/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
+export const isId=v=>typeof v==='string'&&idText.test(v)
+export const isHex=v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v)
+
+const num=(v,min,max,or)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):or
+const pick=(v,list,or)=>list.includes(v)?v:or
+const hex=(v,or)=>isHex(v)?v.toLowerCase():or
+const text=(v,max,or='')=>typeof v==='string'?v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,'').slice(0,max):or
+const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{}
+const list=(v,max)=>Array.isArray(v)?v.slice(0,max):[]
+
+export const defaultEffect={type:'standard',amount:.5,crack:0,fade:0,wear:0,grain:0,depth:.5,density:.5,angle:35,gloss:.3,metal:'silver',texture:.5}
+export function cleanEffect(input){
+ const v=object(input),d=defaultEffect,out={type:pick(v.type,effects,d.type),metal:pick(v.metal,['gold','silver','chrome','custom'],d.metal),angle:num(v.angle,-180,180,d.angle)}
+ for(const key of ['amount','crack','fade','wear','grain','depth','density','gloss','texture'])out[key]=num(v[key],0,1,d[key])
+ return out
+}
+export const defaultText={value:'YOUR TEXT',font:'STAK Display',size:8,weight:400,color:'#f5f5f7',align:'center',spacing:0,line:1,caps:false,stroke:0,strokeColor:'#1d1d1f',outline:false,shadow:0,shadowColor:'#1d1d1f',shape:'none',bend:50}
+function cleanText(input){
+ const v=object(input),d=defaultText
+ return {value:text(v.value,limits.text,d.value),font:text(v.font,40,d.font),size:num(v.size,.3,80,d.size),weight:num(v.weight,100,900,d.weight),color:hex(v.color,d.color),align:pick(v.align,['left','center','right'],d.align),
+  spacing:num(v.spacing,-.3,2,d.spacing),line:num(v.line,.5,3,d.line),caps:!!v.caps,stroke:num(v.stroke,0,1,d.stroke),strokeColor:hex(v.strokeColor,d.strokeColor),outline:!!v.outline,shadow:num(v.shadow,0,1,d.shadow),shadowColor:hex(v.shadowColor,d.shadowColor),
+  shape:pick(v.shape,['none','arc','valley','circle','vertical'],d.shape),bend:num(v.bend,5,100,d.bend)}
+}
+const typeNames={art:'Artwork',text:'Text',shape:'Shape',fill:'Color fill',texture:'Texture'}
+export function cleanLayer(input,garment='tee'){
+ const v=object(input),type=pick(v.type,layerTypes,null)
+ if(!type||!isId(v.id)||type==='art'&&!isId(v.art))return null
+ const out={id:v.id,type,panel:pick(v.panel,garmentParts[garment].panels,'front'),name:text(v.name,60)||typeNames[type],
+  x:num(v.x,-200,200,0),y:num(v.y,-200,200,0),w:num(v.w,.2,300,20),h:num(v.h,.2,300,20),r:num(v.r,-3600,3600,0),ratio:v.ratio!==false,
+  flipX:!!v.flipX,flipY:!!v.flipY,opacity:num(v.opacity,0,1,1),blend:pick(v.blend,blends,'normal'),visible:v.visible!==false,locked:!!v.locked,group:isId(v.group)?v.group:null,effect:cleanEffect(v.effect)}
+ if(type==='art')Object.assign(out,{art:v.art,tint:hex(v.tint,null)})
+ if(type==='text')out.text=cleanText(v.text)
+ if(type==='shape')Object.assign(out,{shape:pick(v.shape,shapes,'rect'),color:hex(v.color,'#007aff')})
+ if(type==='fill')out.color=hex(v.color,'#007aff')
+ if(type==='texture')Object.assign(out,{texture:pick(v.texture,textures,'halftone'),color:hex(v.color,'#1d1d1f'),scale:num(v.scale,.1,10,1)})
+ return out
+}
+function cleanColorway(input,garment,layerIds){
+ const v=object(input),colors={},over={}
+ for(const part of garmentParts[garment].parts)colors[part]=hex(object(v.colors)[part],'#1b1b1d')
+ for(const [id,o] of Object.entries(object(v.over)))if(layerIds.has(id)){
+  const x={}
+  if(typeof object(o).visible==='boolean')x.visible=o.visible
+  if(isHex(object(o).color))x.color=o.color.toLowerCase()
+  if(typeof object(o).opacity==='number')x.opacity=num(o.opacity,0,1,1)
+  if(Object.keys(x).length)over[id]=x
+ }
+ return {id:isId(v.id)?v.id:uid(),name:text(v.name,40)||'Colorway',colors,linked:v.linked!==false,fabric:pick(v.fabric,fabrics,garment==='hoodie'?'fleece':'heavy'),finish:pick(v.finish,finishes,'standard'),finishAmount:num(v.finishAmount,0,1,.6),over}
+}
+export const defaultScene={
+ light:{preset:'soft',intensity:1,angle:-35,height:45,temp:0,ambient:1,fill:1,rim:1,shadow:.5,softness:.5,exposure:1,turn:0},
+ background:{type:'studio',color:'#26292e',color2:'#101113',angle:180,image:null,blur:0,brightness:1},
+ mode:'single',pair:{gap:.1,scale:1,layout:'row',flip:false},
+ camera:{yaw:0,pitch:0,zoom:1,x:0,y:0},turn:{on:false,speed:.4,back:false,resume:true}
+}
+export const lightNames=['soft','bright','dark','daylight','golden','industrial','underground','neon','editorial','flash']
+function cleanScene(input){
+ const v=object(input),l=object(v.light),b=object(v.background),p=object(v.pair),c=object(v.camera),t=object(v.turn),d=defaultScene
+ return {
+  light:{preset:pick(l.preset,lightNames,'soft'),intensity:num(l.intensity,0,3,1),angle:num(l.angle,-180,180,d.light.angle),height:num(l.height,-10,90,d.light.height),temp:num(l.temp,-1,1,0),ambient:num(l.ambient,0,3,1),fill:num(l.fill,0,3,1),rim:num(l.rim,0,3,1),shadow:num(l.shadow,0,1,.5),softness:num(l.softness,0,1,.5),exposure:num(l.exposure,.2,3,1),turn:num(l.turn,-180,180,0)},
+  background:{type:pick(b.type,backgrounds,'studio'),color:hex(b.color,d.background.color),color2:hex(b.color2,d.background.color2),angle:num(b.angle,0,360,180),image:isId(b.image)?b.image:null,blur:num(b.blur,0,1,0),brightness:num(b.brightness,.1,2,1)},
+  mode:pick(v.mode,modes,'single'),pair:{gap:num(p.gap,-.4,1,.1),scale:num(p.scale,.4,1.4,1),layout:pick(p.layout,['row','column'],'row'),flip:!!p.flip},
+  camera:{yaw:num(c.yaw,-1e4,1e4,0),pitch:num(c.pitch,-1.5,1.5,0),zoom:num(c.zoom,.3,12,1),x:num(c.x,-3,3,0),y:num(c.y,-3,3,0)},
+  turn:{on:!!t.on,speed:num(t.speed,.05,2,.4),back:!!t.back,resume:t.resume!==false}
+ }
+}
+export const defaultGuides={snap:true,smart:true,grid:false,rulers:true,safe:true,area:true}
+// Rebuilds a project from anything, keeping only what is known and within limits. Returns null for something that is no project.
+export function cleanProject(input){
+ const v=object(input)
+ if(!isId(v.id)||typeof v.v!=='number'||v.v>VERSION||!Object.hasOwn(garmentParts,v.garment))return null
+ const garment=v.garment,art={}
+ for(const [id,a] of Object.entries(object(v.art)).slice(0,limits.arts)){
+  const x=object(a)
+  if(isId(id))art[id]={name:text(x.name,120)||'Artwork',type:pick(x.type,['image/png','image/jpeg','image/webp','image/svg+xml'],'image/png'),w:num(x.w,1,limits.artSide,1),h:num(x.h,1,limits.artSide,1),size:num(x.size,0,limits.artBytes*4,0),alpha:!!x.alpha,...(/^\/mockup-art-[\w-]+\.(webp|svg)$/.test(x.src)&&{src:x.src})}
+ }
+ const layers=[],seen=new Set()
+ for(const l of list(v.layers,limits.layers)){
+  const c=cleanLayer(l,garment)
+  if(c&&!seen.has(c.id)&&(c.type!=='art'||art[c.art])){seen.add(c.id);layers.push(c)}
+ }
+ const groups={}
+ for(const [id,g] of Object.entries(object(v.groups)))if(layers.some(l=>l.group===id))groups[id]={name:text(object(g).name,40)||'Group',closed:!!object(g).closed}
+ for(const l of layers)if(l.group&&!groups[l.group])l.group=null
+ const colorways=list(v.colorways,limits.colorways).map(c=>cleanColorway(c,garment,seen))
+ if(!colorways.length)colorways.push(cleanColorway({name:'Jet Black'},garment,seen))
+ const scene=cleanScene(v.scene)
+ if(scene.background.image&&!art[scene.background.image])scene.background={...scene.background,image:null,type:scene.background.type==='image'?'studio':scene.background.type}
+ const g=object(v.guides),guides={}
+ for(const key in defaultGuides)guides[key]=typeof g[key]==='boolean'?g[key]:defaultGuides[key]
+ return {v:VERSION,id:v.id,name:text(v.name,limits.name).trim()||'Untitled mockup',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
+  template:text(v.template,40),art,layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id,scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
+  palette:list(v.palette,40).filter(isHex).map(c=>c.toLowerCase()),published:list(v.published,50).filter(isId)}
+}
+export function newProject({garment='tee',name='Untitled mockup',color='#1b1b1d',colorName='Jet Black',...rest}={}){
+ const now=Date.now(),colors=Object.fromEntries(garmentParts[garment].parts.map(p=>[p,color]))
+ return cleanProject({v:VERSION,id:uid(),garment,name,created:now,updated:now,layers:[],art:{},colorways:[{id:uid(),name:colorName,colors}],scene:defaultScene,...rest})
+}
+// What the project looks like in one colorway: its own changes to a layer come before the shared ones.
+export function layersIn(project,colorway){
+ return project.layers.map(l=>{
+  const o=colorway.over?.[l.id]
+  if(!o)return l
+  const out={...l}
+  if('visible' in o)out.visible=o.visible
+  if('opacity' in o)out.opacity=o.opacity
+  if(o.color){
+   if(l.type==='text')out.text={...l.text,color:o.color}
+   else if(l.type==='art')out.tint=o.color
+   else out.color=o.color
+  }
+  return out
+ })
+}
+export const activeColorway=project=>project.colorways.find(c=>c.id===project.active)||project.colorways[0]
+// Printed dots per inch: the picture's own pixels over the printed size.
+export const dpiOf=(art,layer)=>Math.min(art.w/(layer.w/2.54),art.h/(layer.h/2.54))
+export const dpiGrade=dpi=>dpi>=299.5?'good':dpi>=149.5?'fair':'low'
