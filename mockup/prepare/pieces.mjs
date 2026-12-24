@@ -74,7 +74,9 @@ export function strip(name,us,at,flat=null){
  return s
 }
 // Light woven nylon is full of small sharp creases, more of them where it is gathered.
-export const crinkle=(noise,[x,y,z])=>{const ridge=(k,q)=>max(0,1-abs(noise(x*k+q,y*k*.8+q*3,z*k-q))*2.4)**2;return .13*ridge(.13,3)+.08*ridge(.27,11)+.03*ridge(.6,23)-.06+.018*noise(x*1.1,y*1.1,z*1.1)}
+export const crinkle=(noise,[x,y,z])=>{const ridge=(k,q)=>max(0,1-abs(noise(x*k+q,y*k*.8+q*3,z*k-q))*2.4)**2;return .17*ridge(.13,3)+.13*ridge(.27,11)+.05*ridge(.6,23)-.09+.018*noise(x*1.1,y*1.1,z*1.1)}
+// Cloth pulled together by elastic: sharp folds of uneven width and height. g is the angle around the opening, count how many folds go around.
+export const gather=(noise,g,count,seed)=>{const x=cos(g),y=sin(g);return (abs(sin(g*count/2+1.5*noise(x*3,y*3,seed)+.8*noise(x*9,y*9,seed)))**.7-.6)*(.75+.9*noise(x*6,y*6,seed+5))}
 // A round button or rivet at {p,n}.
 export const dome=(name,{p,n},r,h,rim=0)=>{const s=unit(cross(n,abs(n[1])>.9?[0,0,1]:[0,1,0])),t=cross(n,s),o=directions(sheet(name,range(0,PI*2,26),range(0,1,12),(a,v)=>{const q=v*PI/2,R=r*max(.0005,sin(q));return add(add(add(p,s,cos(a)*R),t,sin(a)*R),n,h*cos(q)**.5+rim*exp(-(((R/r-.78)/.12)**2))-(rim?h*.45*(R<r*.62?1:0):0))},{seam:()=>.8}));let k=0;for(let v=0;v<o.n.length;v+=3)k+=o.n[v]*n[0]+o.n[v+1]*n[1]+o.n[v+2]*n[2];if(k<0){for(let i=0;i<o.i.length;i+=3)[o.i[i+1],o.i[i+2]]=[o.i[i+2],o.i[i+1]];o.n=o.n.map(v=>-v)}return o}
 // Shading for folds, then one small file with one mesh for each piece. `middle` moves the product to the point it turns around.

@@ -143,7 +143,7 @@ export const garments={
  trackjacket:{
   id:'trackjacket',name:'Nylon track jacket',type:'Jacket',fit:'Boxy',gender:'Unisex',view:'Front, back and sleeves',version:1,
   about:'Light nylon with a stand collar, full zipper, side panels, piping and elastic edges.',size:'Shown in size L: 66 cm long',
-  model:'mockup-trackjacket.glb',normal:null,fabric:'shell',height:.8,width:.9,cloths:{stitch:'cotton',metal:'metal',zip:'polyester'},
+  model:'mockup-trackjacket.glb',normal:null,fabric:'shell',height:.8,width:1.06,cloths:{stitch:'cotton',metal:'metal',zip:'polyester'},
   parts:{front:'Front',back:'Back',sleeveL:'Left sleeve',sleeveR:'Right sleeve',accent:'Side panels',piping:'Piping',collar:'Collar',waistband:'Hem band',cuffs:'Cuffs',zip:'Zipper',stitch:'Stitching',metal:'Zipper puller'},ribs:[],
   panels:{
    front:{name:'Front',area:{x:0,y:-3,w:30,h:42},view:view(0)},back:{name:'Back',area:{x:0,y:1,w:34,h:48},view:view(B)},
@@ -177,7 +177,7 @@ export const garments={
 const outfit=(id,name,about,size,top,legs,up,down)=>{
  const tall=1.65,at=(g,dy)=>v=>v.zoom>1||v.y?{...v,zoom:Math.max(1,+(v.zoom*tall/Math.max(g.height,g.width)).toFixed(2)),y:+(v.y+dy).toFixed(3)}:view(v.yaw,1.5,v.x,dy*.8,v.pitch)
  const part=(g,dy)=>{const near=at(g,dy);return {panels:Object.fromEntries(Object.entries(g.panels).map(([k,p])=>[k,{...p,view:near(p.view)}])),places:g.places.map(p=>({...p,camera:near(p.camera)})),near}},a=part(top,up),b=part(legs,down)
- return {...top,id,name,about,size,type:'Set',view:'Jacket and pants, all sides',model:'mockup-'+id+'.glb',height:tall,width:.9,cloths:{...legs.cloths,...top.cloths},
+ return {...top,id,name,about,size,type:'Set',view:'Jacket and pants, all sides',model:'mockup-'+id+'.glb',height:tall,width:1.06,cloths:{...legs.cloths,...top.cloths},
   parts:{...top.parts,front:'Jacket front',back:'Jacket back',...legParts,accent:'Side panels',cuffs:'Cuffs and ankles',waistband:'Hem band and waistband',metal:'Zipper puller'},
   panels:{...a.panels,...b.panels},places:[...a.places,...b.places],
   cameras:views([['detail','Collar and chest',view(-.3,3.6,.03,up+.2,.1)],['detail-back','Side panels',view(-.8,2.6,0,.12,.05)]])}

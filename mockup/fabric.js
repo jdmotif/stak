@@ -15,7 +15,7 @@ export const fabricLooks={
  denim:{name:'Denim',tile:2,bump:.022,dark:.12,rough:.95,sheen:.04,grain:1,weft:.55,about:'Diagonal twill weave'},
  twill:{name:'Cotton twill',tile:2,bump:.02,dark:.3,rough:.9,sheen:.2,grain:.4,weft:.13,about:'Fine diagonal, for caps'},
  canvas:{name:'Canvas',tile:2.4,bump:.03,dark:.22,rough:.97,sheen:.06,about:'Heavy plain weave, for bags'},
- shell:{name:'Track nylon',tile:1.6,bump:.004,dark:.1,rough:.6,sheen:.3,about:'Light, crinkled tracksuit nylon'}
+ shell:{name:'Track nylon',tile:1.6,bump:.004,dark:.1,rough:.66,sheen:.34,crinkle:.3,about:'Light, crinkled tracksuit nylon'}
 }
 const patterns={
  knit:n=>(x,y)=>{const u=x*n%1,v=(y*n*.8+Math.abs(u-.5)*1.1)%1;return .35+.65*Math.sin(Math.PI*u)**.6*(.55+.45*Math.sin(Math.PI*v))},
@@ -43,23 +43,35 @@ const noise=()=>{
  ctx.putImageData(image,0,0)
  return textureOf(c)
 }
+// Light nylon lies smooth between fine creases: thin straight ridges, long and short, that fade out at both ends. It repeats every 26 cm.
+const creased=()=>{
+ const S=512,c=canvasOf(S),ctx=c.getContext('2d'),image=ctx.createImageData(S,S),h=new Float32Array(S*S);let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+ for(let n=0;n<150;n++){
+  const x=rnd()*S,y=rnd()*S,g=Math.PI/2+(rnd()+rnd()-1)*1.5,long=14+rnd()**2*85,wide=2.5+rnd()*5,high=(.25+.75*rnd())*Math.min(1,long/45)*(rnd()<.3?-1:1),bend=(rnd()-.5)*.006,cx=Math.cos(g),cy=Math.sin(g),R=Math.ceil(long+wide*5)
+  for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const u=i*cx+j*cy,v=-i*cy+j*cx+bend*u*u;if(Math.abs(u)>long||Math.abs(v)>wide*5)continue
+   const w=v>0?wide:wide*2.2;h[(Math.floor(y+j)+S*4)%S*S+(Math.floor(x+i)+S*4)%S]+=high*(1-(u/long)**2)**2*Math.exp(-Math.sqrt(v*v+1.5)/w)}
+ }
+ for(let i=0;i<S*S;i++){const k=Math.max(0,Math.min(255,95+h[i]*85));image.data.set([k,k,k,255],i*4)}
+ ctx.putImageData(image,0,0)
+ return textureOf(c)
+}
 const blank=()=>{const t=new CanvasTexture(canvasOf(1));t.colorSpace=NoColorSpace;return t}
 export const finishLooks={standard:'Standard',dyed:'Garment dyed',vintage:'Vintage wash',acid:'Acid wash',stone:'Stone wash',faded:'Sun faded',distressed:'Distressed',heather:'Heathered',washed:'Pigment washed',worn:'Worn denim'}
 const finishAt=Object.keys(finishLooks)
 
 const head=`
 varying vec2 vCm;varying vec4 vShade;
-uniform sampler2D uArt,uFx,uWeave,uNoise;
+uniform sampler2D uArt,uFx,uWeave,uNoise,uCrease;
 uniform vec4 uRegion,uWeaveSet,uFinish;
 uniform vec3 uCloth;
-uniform float uWeft,uMetal,uWorn,uHasArt,uRough,uFlash,uAo,uFlat;
+uniform float uCrinkle,uWeft,uMetal,uWorn,uHasArt,uRough,uFlash,uAo,uFlat;
 float onArt(vec2 p){vec2 q=step(vec2(0.),p)*step(p,vec2(1.));return uHasArt*q.x*q.y;}
 float raised(vec2 cm){
  vec2 p=(cm-uRegion.xy)*uRegion.zw;
  vec3 fx=texture2D(uFx,p).rgb*onArt(p);
  float keep=1.-clamp(fx.r*4.+fx.g*.9,0.,.92);
  float lived=uWorn>0.?uWorn*(texture2D(uNoise,cm/46.).r*.42+texture2D(uNoise,cm.yx/17.).r*.07):0.;
- return texture2D(uWeave,cm*uWeaveSet.x).r*uWeaveSet.y*(1.+.5*uWorn)*keep+fx.r*.3+lived;
+ return texture2D(uWeave,cm*uWeaveSet.x).r*uWeaveSet.y*(1.+.5*uWorn)*keep+fx.r*.3+lived+(uCrinkle>0.?uCrinkle*texture2D(uCrease,cm/26.).r:0.);
 }
 vec3 bleach(vec3 c,float k){return mix(c,vec3(.93,.915,.88)*(.45+.55*max(max(c.r,c.g),c.b))+.08,clamp(k,0.,1.));}
 vec3 finished(vec3 c){
@@ -103,7 +115,7 @@ export function clothMaterial({normalMap=null,simple=false}={}){
  const m=new MeshPhysicalMaterial({roughness:.95,metalness:0,side:FrontSide})
  if(normalMap){m.normalMap=normalMap;m.normalScale.set(.9,-.9)}
  const u=m.userData.u={
-  uArt:{value:once('blank',blank)},uFx:{value:once('blank',blank)},uWeave:{value:null},uNoise:{value:once('noise-texture',noise)},
+  uArt:{value:once('blank',blank)},uFx:{value:once('blank',blank)},uWeave:{value:null},uNoise:{value:once('noise-texture',noise)},uCrease:{value:once('blank',blank)},uCrinkle:{value:0},
   uRegion:{value:new Vector4(0,0,1,1)},uWeaveSet:{value:new Vector4(1,0,0,0)},uFinish:{value:new Vector4()},uCloth:{value:new Vector3(1,1,1)},
   uWorn:{value:0},uMetal:{value:0},uWeft:{value:0},uHasArt:{value:0},uRough:{value:.95},uFlash:{value:0},uAo:{value:1},uFlat:{value:0}
  }
@@ -127,6 +139,7 @@ export function setCloth(material,{color,fabric,finish='standard',amount=.6,simp
  u.uCloth.value.set(...c)
  u.uWeave.value=once('weave-'+fabric,()=>weave(fabric))
  u.uWeaveSet.value.set(1/look.tile,look.bump,look.dark,metal?0:look.grain||0);u.uWeft.value=metal?0:look.weft||0
+ u.uCrinkle.value=metal?0:look.crinkle||0;if(look.crinkle)u.uCrease.value=once('creased',creased)
  u.uFinish.value.set(finishAt.indexOf(finish),amount,0,0)
  u.uRough.value=metal?.42:look.rough;u.uMetal.value=metal?.85:0
  const sheen=simple?0:look.sheen

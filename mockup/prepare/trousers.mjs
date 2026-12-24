@@ -1,14 +1,14 @@
 // Builds jeans, jean shorts and mesh shorts from their measurements: four leg panels, waistband, pockets, loops and thread.
 //   node mockup/prepare/trousers.mjs jeans|jorts|shorts|trackpants [out.glb]
 // Heights go down from the waist. On a panel, `d` is the distance in centimeters from the outer seam, along the cloth.
-import {abs,add,clamp,cos,cross,crinkle,directions,dome,exp,hypot,layFlat,lining,max,min,mix,noise3,PI,random,range,sheet,sin,smooth,sqrt,stitches,strip,sub,tube,unit,write} from './pieces.mjs'
+import {abs,add,clamp,cos,cross,crinkle,gather,directions,dome,exp,hypot,layFlat,lining,max,min,mix,noise3,PI,random,range,sheet,sin,smooth,sqrt,stitches,strip,sub,tube,unit,write} from './pieces.mjs'
 import {hang} from './hang.mjs'
 const denim={band:4,crotch:-27,hips:[[0,14.6,10.2,10.4],[-4,15.4,10.6,11.1],[-11,17,11.2,12.6],[-19,18.6,11.5,13.4],[-27,18.9,11.4,12.8]]}
 const kinds={
  jeans:{...denim,hem:-104,legs:[[-27,9.45,11.4,12.8,0],[-38,9.5,10.7,11.6,.5],[-58,8.9,9.8,10,1.3],[-82,8.4,8.9,9,2.3],[-104,8.5,9,9.2,2.6]],stack:.62,wave:1},
  jorts:{...denim,hem:-45,legs:[[-27,9.45,11.4,12.8,0],[-35,10,11.6,12.5,.35],[-45,10.6,12,12.5,.7]],stack:0,wave:.95},
  shorts:{band:4.2,crotch:-30,hem:-54,hips:[[0,14.2,10.2,10.4],[-4,14.8,10.6,10.9],[-9,17.4,12,12.6],[-20,21,13.4,14.6],[-30,22.4,13.4,14.4]],legs:[[-30,11.2,13.4,14.4,0],[-40,12.3,13.9,14.6,.3],[-54,13.2,14.4,15,.8]],stack:0,wave:1.25,elastic:true},
- trackpants:{band:4,crotch:-29,hem:-94,hips:[[0,14.4,10.2,10.4],[-4,15,10.6,10.9],[-9,17.8,11.8,12.8],[-19,20,12.8,14.2],[-29,20.8,12.8,13.8]],legs:[[-29,10.4,12.8,13.8,0],[-42,11,12.4,12.8,.4],[-60,10.7,11.2,11.4,.9],[-80,9.3,9.6,9.8,2.2],[-97,7.4,7.4,7.8,4.3]],stack:0,wave:1.1,elastic:true,nylon:true}
+ trackpants:{band:4,crotch:-29,hem:-94,hips:[[0,14.4,10.2,10.4],[-4,15,10.6,10.9],[-9,18.8,12.2,13.2],[-19,22,13.8,15],[-29,23.4,14,15]],legs:[[-29,11.7,14,15,0],[-42,12.9,13.9,14.3,.3],[-60,13,13.2,13.4,.5],[-80,11.8,11.8,12,1.3],[-97,9.2,9.2,9.6,3.6]],stack:0,wave:1.1,elastic:true,nylon:true}
 }
 const kind=process.argv[2],K=kinds[kind];if(!K)throw Error('Name jeans, jorts, shorts or trackpants')
 // The hips and the legs know each other's next measure, so the cloth runs on smoothly.
@@ -28,11 +28,11 @@ function shape(front,t,y){
 const tables=new Map(),along=(front,y)=>{const key=(front?'f':'b')+y.toFixed(4);if(!tables.has(key)){const l=[0];let o=shape(front,0,y);for(let k=1;k<=48;k++){const n=shape(front,k/48,y);l.push(l[k-1]+hypot(n.x-o.x,n.z-o.z));o=n}tables.set(key,l)}return tables.get(key)}
 const wide=(front,y)=>along(front,y)[48],turn=(front,a,y)=>{const l=along(front,y),want=a*l[48];let k=1;while(k<48&&l[k]<want)k++;return (k-1+(want-l[k-1])/(l[k]-l[k-1]||1))/48}
 // The legs inside, a little smaller than the cloth. They are not drawn.
-const legs=blue?[[YC+7,8.9,8.3,9.3,9.6,.2],[YC,9.1,7.9,9.2,9.2,.2],[-42,10,7.7,8.4,8.2,1.4],[-57,10.2,6.2,6.6,6.4,2.9],[-70,10.4,5.7,5.6,6.4,.6],[-84,10.8,4.9,5,6,-1.2],[-97,11,3.9,4.6,5,-1.4],[-104,11.1,4,5,5,-1]]:K.nylon?[[YC+7,9.2,8.6,9.4,10,.2],[YC,9.4,8.4,9.5,9.6,.2],[-44,10.2,7.8,8.4,8.2,1.4],[-58,10.6,6.2,6.6,6.4,2.4],[-72,11,5.8,5.6,6.4,.4],[-86,11.4,4.7,4.8,5.6,-.8],[-97,11.7,4,4.4,4.8,-.6]]:[[YC+7,9.4,8.8,9.6,10,.2],[YC,9.6,8.9,9.8,9.8,.2],[-60,10.4,8,9,8.6,.9]]
+const legs=blue?[[YC+7,8.9,8.3,9.3,9.6,.2],[YC,9.1,7.9,9.2,9.2,.2],[-42,10,7.7,8.4,8.2,1.4],[-57,10.2,6.2,6.6,6.4,2.9],[-70,10.4,5.7,5.6,6.4,.6],[-84,10.8,4.9,5,6,-1.2],[-97,11,3.9,4.6,5,-1.4],[-104,11.1,4,5,5,-1]]:K.nylon?[[YC+7,9.8,9.2,9.8,10.4,.2],[YC,10.1,9.1,10,10.2,.2],[-44,11.2,9,9.4,9.4,1],[-58,11.7,7.8,8,7.8,1.6],[-72,12.1,7.2,7.2,7.6,.4],[-86,12.5,5.6,5.8,6.2,-.6],[-97,12.8,4,4.4,4.8,-.6]]:[[YC+7,9.4,8.8,9.6,10,.2],[YC,9.6,8.9,9.8,9.8,.2],[-60,10.4,8,9,8.6,.9]]
 const body=y=>{const o=[];if(y<=YC+7){const [cx,rx,zf,zb,cz]=table(legs,max(y,legs.at(-1)[0]));for(const s of [1,-1])o.push({x:s*cx,z:cz+(zf-zb)/2,rx,rz:(zf+zb)/2})}
  if(y>YC+7){const [X,zf,zb]=table(K.hips,y),m=(K.elastic?.86:.965)*(1-.2*(1-smooth(y,YC+7,YC+13)));o.push({x:0,z:(zf-zb)/2*m,rx:X*m,rz:(zf+zb)/2*m})}return o}
 // Elastic pulls the wide legs of track pants in at the ankle.
-const CUFF=3.4,DOWN=HEM-3.6,CX=11.7,cuffAt=g=>[CX+cos(g)*5.1,-.2+sin(g)*5.7],ankle=q=>{const [rx,zf,zb,gap]=table(K.legs,HEM),s=q[0]<0?-1:1,g=Math.atan2(q[2]/(q[2]>0?zf:zb),(abs(q[0])-gap-rx)/rx),[x,z]=cuffAt(g);return [s*x,DOWN,z]}
+const CUFF=2.6,DOWN=HEM-2.2,CX=12.8,cuffAt=g=>[CX+cos(g)*5.1,-.2+sin(g)*5.7],ankle=q=>{const [rx,zf,zb,gap]=table(K.legs,HEM),s=q[0]<0?-1:1,g=Math.atan2(q[2]/(q[2]>0?zf:zb),(abs(q[0])-gap-rx)/rx),[x,z]=cuffAt(g);return [s*x,DOWN,z]}
 const hung=hang({shape,turn,top:-band+1.2,fixedAbove:-band-.1,hem:HEM,crotch:YC,body,seed:{jeans:3,jorts:11,shorts:29,trackpants:17}[kind],floorAt:K.stack?HEM:null,stiff:blue?.2:K.nylon?.12:.05,stiffWide:blue?.03:0,shear:blue?.6:.25,hemHold:K.stack?.25:K.nylon?1:0,hemAt:K.nylon?ankle:null,gravity:K.nylon?240:420,
  slack:(y,front)=>1+0+(K.stack?.1*smooth(-y,60,76)*(1-smooth(-y,98,102))+(front?0:.05*exp(-(((y+58)/8)**2))):0)+(front?.012:.035)*smooth(-y,band+6,band+16)})
 // Beyond a seam the cloth goes on in the next panel.
@@ -41,8 +41,8 @@ function point(front,side,a,y){
  a=clamp(a,0,1);const arc=wide(front,y),d=a*arc,e=(1-a)*arc,h=.18,p=place3(front,side,d,y),[x,,z]=p,Y=clamp(y,HEM+h,-band+1.2-h)
  let m=cross(sub(place3(front,side,d+h,Y),place3(front,side,d-h,Y)),sub(place3(front,side,d,Y+h),place3(front,side,d,Y-h)));m=unit((front?1:-1)*side>0?m.map(v=>-v):m)
  let out=cloth(x*.5,y*.5,z*.5)*(blue?.05:.04)
- if(K.elastic)out+=.34*exp((y+band)/5.5)*sin(Math.atan2(z,x)*34+cloth(x*.1+50,y*.1,z*.1+100)*2.5)*smooth(-y,band-.2,band+.8)
- if(K.nylon){out+=crinkle(cloth,p);const g=Math.atan2(z+.2,abs(x)-CX);out+=.2*exp(-(y-HEM)/4.5)*sin(g*21+cloth(x*.2,y*.12,z*.2)*2)+.05*exp(-(((y+57)/.8)**2))*cloth(x*1.4,3,z*1.4)-.04*exp(-(((y+57)/.2)**2))}
+ if(K.elastic)out+=(K.nylon?.6*gather(cloth,Math.atan2(z,x),52,9):.34*sin(Math.atan2(z,x)*34+cloth(x*.1+50,y*.1,z*.1+100)*2.5))*exp((y+band)/5.5)*smooth(-y,band-.2,band+.8)
+ if(K.nylon){out+=crinkle(cloth,p);const g=Math.atan2(z+.2,abs(x)-CX);out+=.75*exp(-(y-HEM)/7)*gather(cloth,g,22,4)+.05*exp(-(((y+57)/.8)**2))*cloth(x*1.4,3,z*1.4)-.04*exp(-(((y+57)/.2)**2))}
  // Seams pull in and lie double beside the thread. Hems are double cloth. Washing shrinks the thread, and the cloth puckers along it.
  const seam=q=>-.13*exp(-((q/.13)**2))+.05*exp(-(((q-.38)/.24)**2));out+=seam(d);if(!K.elastic||y>YC)out+=seam(e)*(front&&y>YC?.5:1)
  // Creases that wear leaves in stiff cloth: sharp ridges behind the knee, at the ankle and beside the crotch.
@@ -84,7 +84,7 @@ const ringAt=(side,y)=>[...range(0,1,60).map(a=>[true,a]),...range(1,0,60).slice
 if(kind!=='jorts'&&!K.nylon)for(const side of [1,-1])pieces.push(tube('hem'+(side>0?'L':'R'),ringAt(side,HEM),.12,1,true))
 // The waistband goes once around, g from the middle of the front over the left side. On jeans the end lies over the start.
 const around=(g,y)=>{const q=((g%4)+4)%4,k=Math.floor(q),f=q-k,[front,side,a]=[[true,1,1-f],[false,1,f],[false,-1,1-f],[true,-1,f]][k],s=shape(front,turn(front,a,y),y);return {p:[s.x*side,y,s.z],n:unit([s.nx*side,0,s.nz])}}
-const crimp=g=>K.elastic?.16*sin(g*PI/2*34):0,rib=(g,off)=>{const a=around(g,-.25),b=around(g,-band+.1),w=sub(a.p,b.p).map(v=>v/2),p=add(b.p,w),dip=cloth(p[0]*.12,2,p[2]*.12)*.22;return {p:add(add(p,a.n,off+crimp(g)),[0,1,0],dip),w,m:a.n.map(v=>v*(K.elastic?.3:.13)),n:a.n}}
+const crimp=g=>K.nylon?.45*gather(cloth,g*PI/2,52,9):K.elastic?.16*sin(g*PI/2*34):0,rib=(g,off)=>{const a=around(g,-.25),b=around(g,-band+.1),w=sub(a.p,b.p).map(v=>v/2),p=add(b.p,w),dip=cloth(p[0]*.12,2,p[2]*.12)*.22;return {p:add(add(p,a.n,off+crimp(g)),[0,1,0],dip),w,m:a.n.map(v=>v*(K.nylon?.15:K.elastic?.3:.13)),n:a.n}}
 const lap=blue?.13:0,start=-lap,end=4+(blue?.02:-.0001),step=g=>blue?.03+.27*smooth(g,3.72,3.9)*(g>2?1:0):.16
 pieces.push(strip('waistband',range(start,end,K.elastic?760:360),g=>rib(g,step(g)),(j,k)=>[(k/(K.elastic?760:360))*88,(j<8?j:14-j)*.55]))
 const bandLine=(v,from,to,n)=>range(from,to,n).map(g=>{const r=rib(g,step(g));return {p:add(add(r.p,r.w,v),r.m),n:r.n}})
@@ -127,7 +127,7 @@ if(blue){
  for(const v of [-.42,.42])lines.push(bandLine(v,.02,3.98,1500))
  if(K.nylon)for(const side of [1,-1]){
   // The cuff: elastic inside a tunnel of the same nylon.
-  const at=g=>{const [x,z]=cuffAt(g),n=unit([cos(g)/5.1*side,0,sin(g)/5.7]);return {p:add([x*side,DOWN-CUFF/2+.5,z],n,.14+.15*sin(g*24)),w:[0,CUFF/2,0],m:n.map(v=>v*.26),n}}
+  const at=g=>{const [x,z]=cuffAt(g),n=unit([cos(g)/5.1*side,0,sin(g)/5.7]);return {p:add([x*side,DOWN-CUFF/2+.5,z],n,.06+.45*gather(cloth,g>PI?g-PI*2:g,22,4)),w:[0,CUFF/2,0],m:n.map(v=>v*.13),n}}
   pieces.push(strip('cuff'+(side>0?'L':'R'),range(0,PI*2,300),k=>at(k),(j,k)=>[k*.115,(j<8?j:14-j)*.5]));for(const v of [-.3,.35])lines.push(range(0,PI*2,300).map(g=>{const r=at(g);return {p:add(add(r.p,r.w,v),r.m),n:r.n}}))
  }
  if(!K.nylon)for(const side of [1,-1])for(const front of [true,false]){for(const k of [.95,1.4])lines.push(range(.02,.98,110).map(a=>on(front,side,a*wide(front,HEM+k),HEM+k)));lines.push(range(HEM+1.6,-band-.4,190).map(y=>on(front,side,.36,y)))}
