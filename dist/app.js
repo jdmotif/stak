@@ -123,7 +123,7 @@ function renderView(){
   preferences.stakFollowing=JSON.stringify([...following])
   render()
  }
- if($('share'))$('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied'}catch{prompt('Profile link',location.href)}}
+ if($('share'))$('share').onclick=()=>shareProfile(profile,all.filter(d=>d.artist===id))
  $('filters').innerHTML=categories.map((c,i)=>`<button aria-pressed="${filter===c}" class="${filter===c?'active':''}">${icon(garments[i])}${c}</button>`).join('')
  refine(all,page,id)
  const terms=searchable(q).split(' ')
@@ -173,7 +173,6 @@ function renderView(){
  if(page==='saved')boardShelf()
  if(page==='artist'&&profile)profileTabs(id)
  if(page==='artist'&&profile&&!profile.mine&&!profile.demo)addReport($('share')?.parentElement,'profile',id,profile.name)
- if(prototypeMode&&$("share"))$("share").hidden=true
 
 }
 // Keep a snapshot on each browser entry, not one shared set of filters per URL.
@@ -196,6 +195,8 @@ function route(event){
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
  if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ // Older links and former addresses show the current one.
+ else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
  modal.close()
  profileTab='designs'
@@ -274,7 +275,8 @@ async function api(method,body,path='/api/designs'){
  if(prototypeMode)return demoRequest(method,body,path)
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
- const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
+ const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));for(const p of [...posts,...result.profiles])addressBook.set(p.artist,p.address)
+ shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
 }
 $('upload').onclick=()=>openUpload()
 // The prototype fills the hero itself, with its own first label.
