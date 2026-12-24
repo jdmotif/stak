@@ -7,8 +7,8 @@ export const limits={
 }
 export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
 export const blends=['normal','multiply','screen','overlay','darken','lighten']
-export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim']
-export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather']
+export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim','twill','canvas']
+export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather','washed','worn']
 export const layerTypes=['art','text','shape','fill','texture']
 export const shapes=['rect','round','ellipse','triangle','star','burst','line','ring','bolt','sigil']
 export const textures=['halftone','grain','stripes','checker','grid','scratches']
@@ -16,10 +16,17 @@ export const textures=['halftone','grain','stripes','checker','grid','scratches'
 export const persons=['inked'],bodyPoses=['pocket','relaxed','open']
 export const backgrounds=['transparent','solid','linear','radial','studio','concrete','industrial','street','cathedral','forest','desert','image']
 export const modes=['single','pair']
-// A panel is one piece of fabric that can be printed on. Its size in centimeters comes from the garment's model.
+// A panel is one piece of fabric that can be printed on. Its size in centimeters comes from the garment's model. The first panel is where a
+// design starts. `own` names parts that keep their own color when the whole product is recolored, such as the thread on jeans.
 export const garmentParts={
  tee:{panels:['front','back','sleeveL','sleeveR'],parts:['front','back','sleeveL','sleeveR','collar']},
- hoodie:{panels:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket'],parts:['front','back','sleeveL','sleeveR','hood','pocket','cuffs','waistband','cords']}
+ cap:{panels:['front','sideL','sideR','back','brim'],parts:['front','sideL','sideR','back','brim','underbrim','button','strap','band','stitch'],fabric:'twill'},
+ dadcap:{panels:['front','sideL','sideR','back','brim'],parts:['front','sideL','sideR','back','brim','underbrim','button','strap','band','stitch'],fabric:'twill',finish:'washed',start:['#1d1e20','Washed Black']},
+ tote:{panels:['front','back'],parts:['front','back','handles','stitch'],fabric:'canvas',start:['#e9dfc9','Natural']},
+ jeans:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal'],fabric:'denim',finish:'worn',start:['#2a3a55','Indigo'],own:{stitch:'#b98242',metal:'#a9744a'}},
+ shorts:{panels:['frontL','frontR','backL','backR'],parts:['frontL','frontR','backL','backR','waistband','cords','stitch','metal'],fabric:'mesh',own:{metal:'#9a9ca1'}},
+ jorts:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal','fray'],fabric:'denim',finish:'worn',start:['#5f7ea3','Light Blue'],own:{stitch:'#c79a5c',metal:'#a9744a',fray:'#dfe4e8'}},
+ hoodie:{fabric:'fleece',panels:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket'],parts:['front','back','sleeveL','sleeveR','hood','pocket','cuffs','waistband','cords']}
 }
 export const uid=()=>globalThis.crypto.randomUUID()
 const idText=/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
@@ -50,7 +57,7 @@ const typeNames={art:'Artwork',text:'Text',shape:'Shape',fill:'Color fill',textu
 export function cleanLayer(input,garment='tee'){
  const v=object(input),type=pick(v.type,layerTypes,null)
  if(!type||!isId(v.id)||type==='art'&&!isId(v.art))return null
- const out={id:v.id,type,panel:pick(v.panel,garmentParts[garment].panels,'front'),name:text(v.name,60)||typeNames[type],
+ const out={id:v.id,type,panel:pick(v.panel,garmentParts[garment].panels,garmentParts[garment].panels[0]),name:text(v.name,60)||typeNames[type],
   x:num(v.x,-200,200,0),y:num(v.y,-200,200,0),w:num(v.w,.2,300,20),h:num(v.h,.2,300,20),r:num(v.r,-3600,3600,0),ratio:v.ratio!==false,
   flipX:!!v.flipX,flipY:!!v.flipY,opacity:num(v.opacity,0,1,1),blend:pick(v.blend,blends,'normal'),visible:v.visible!==false,locked:!!v.locked,group:isId(v.group)?v.group:null,effect:cleanEffect(v.effect)}
  if(type==='art')Object.assign(out,{art:v.art,tint:hex(v.tint,null)})
@@ -62,7 +69,7 @@ export function cleanLayer(input,garment='tee'){
 }
 function cleanColorway(input,garment,layerIds){
  const v=object(input),colors={},over={}
- for(const part of garmentParts[garment].parts)colors[part]=hex(object(v.colors)[part],'#1b1b1d')
+ for(const part of garmentParts[garment].parts)colors[part]=hex(object(v.colors)[part],garmentParts[garment].own?.[part]||'#1b1b1d')
  for(const [id,o] of Object.entries(object(v.over)))if(layerIds.has(id)){
   const x={}
   if(typeof object(o).visible==='boolean')x.visible=o.visible
@@ -70,7 +77,7 @@ function cleanColorway(input,garment,layerIds){
   if(typeof object(o).opacity==='number')x.opacity=num(o.opacity,0,1,1)
   if(Object.keys(x).length)over[id]=x
  }
- return {id:isId(v.id)?v.id:uid(),name:text(v.name,40)||'Colorway',colors,linked:v.linked!==false,fabric:pick(v.fabric,fabrics,garment==='hoodie'?'fleece':'heavy'),finish:pick(v.finish,finishes,'standard'),finishAmount:num(v.finishAmount,0,1,.6),over}
+ return {id:isId(v.id)?v.id:uid(),name:text(v.name,40)||'Colorway',colors,linked:v.linked!==false,fabric:pick(v.fabric,fabrics,garmentParts[garment].fabric||'heavy'),finish:pick(v.finish,finishes,garmentParts[garment].finish||'standard'),finishAmount:num(v.finishAmount,0,1,.6),over}
 }
 export const defaultScene={
  light:{preset:'soft',intensity:1,angle:-35,height:45,temp:0,ambient:1,fill:1,rim:1,shadow:.5,softness:.5,exposure:1,turn:0},
@@ -117,8 +124,9 @@ export function cleanProject(input){
   template:text(v.template,40),art,layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id,scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
   palette:list(v.palette,40).filter(isHex).map(c=>c.toLowerCase()),published:list(v.published,50).filter(isId)}
 }
-export function newProject({garment='tee',name='Untitled mockup',color='#1b1b1d',colorName='Jet Black',...rest}={}){
- const now=Date.now(),colors=Object.fromEntries(garmentParts[garment].parts.map(p=>[p,color]))
+export function newProject({garment='tee',name='Untitled mockup',color,colorName,...rest}={}){
+ const now=Date.now(),{own={},start=['#1b1b1d','Jet Black'],parts}=garmentParts[garment];colorName||=start[1];color||=start[0]
+ const colors=Object.fromEntries(parts.map(p=>[p,own[p]||color]))
  return cleanProject({v:VERSION,id:uid(),garment,name,created:now,updated:now,layers:[],art:{},colorways:[{id:uid(),name:colorName,colors}],scene:defaultScene,...rest})
 }
 // What the project looks like in one colorway: its own changes to a layer come before the shared ones.

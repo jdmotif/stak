@@ -1,10 +1,13 @@
 // The open project and everything that can be undone.
-import {activeColorway,cleanProject} from '../mockup-core.mjs'
+import {activeColorway,cleanProject,garmentParts} from '../mockup-core.mjs'
 const DEPTH=120
 export class State{
- constructor(project){this.project=project;this.past=[];this.future=[];this.sel=[];this.listeners=new Set();this.ui={tool:'garments',mode:'select',view:'3d',face:'front',open:true,preview:false}}
+ constructor(project){this.project=project;this.past=[];this.future=[];this.sel=[];this.listeners=new Set();this.ui={tool:'garments',mode:'select',view:'3d',face:garmentParts[project.garment].panels[0],open:true,preview:false}}
  on(fn){this.listeners.add(fn);return ()=>this.listeners.delete(fn)}
- emit(what){for(const fn of this.listeners)fn(what)}
+ emit(what){
+  // The open piece always exists on this garment: trousers have legs where a shirt has a front.
+  const {panels}=garmentParts[this.project.garment];if(!panels.includes(this.ui.face))this.ui.face=panels[0]
+  for(const fn of this.listeners)fn(what)}
  // Changes made with the same `merge` name in a row, such as one drag, undo in a single step.
  edit(name,fn,{merge='',quiet=false}={}){
   const next=structuredClone(this.project);if(fn(next)===false)return

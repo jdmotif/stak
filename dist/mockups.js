@@ -2,14 +2,14 @@
 // The editor itself is a page of its own (mockup.html). The server renders the introduction too, so it works without JavaScript.
 const mockupInfo={
  title:'Free 3D apparel mockup generator | STAK Mockup Studio',heading:'STAK Mockup Studio',
- description:'Put your artwork on a realistic 3D T-shirt or hoodie, or on a streetwear model. Choose colors, fabric and light, then save pictures without a watermark. Free.'
+ description:'Put your artwork on a realistic 3D T-shirt, hoodie, cap, tote bag, jeans or shorts, or on a streetwear model. Choose colors, fabric and light, then save pictures without a watermark. Free.'
 }
 const mockupSteps=[
  ['Add your artwork','Upload a PNG, JPG, WebP or SVG. Or start with text, shapes or a template.'],
  ['Make it yours','Drag the print into place on the 3D garment. Pick the color, fabric, print method and light.'],
  ['Show it off','See it on a streetwear model, export pictures up to 4096 pixels wide, or send your mockups to your STAK portfolio.']
 ]
-const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.']]
+const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.'],['cap','Structured cap','Firm front panels and a curved, stitched brim. Print on the front, back, both sides and the brim.'],['dadcap','Washed vintage cap','Soft, low and faded along the seams. Print on the front, back, both sides and the brim.'],['tote','Canvas tote bag','Heavy canvas with long webbing handles. Print on the front and back.'],['jeans','Straight jeans','Heavy denim with double stitching. Print on both legs, front and back, and on the back pockets.'],['shorts','Mesh shorts','Wide sports shorts with a drawstring. Print on both legs, front and back.'],['jorts','Denim shorts','Cut-off denim with a frayed edge. Print on both legs and on the back pockets.']]
 const mockupTemplates=[['racing','Racing Division'],['gothic','Gothic Archive'],['tokyo','Tokyo Nights'],['athletics','Street Athletics'],['chrome','Chrome System'],['desert','Desert Supply'],['club','Underground Club'],['minimal','Minimal Form']]
 const mockupAnswers=[
  ['Is it really free?','Yes. There is no paid plan, no export limit and no watermark.'],
@@ -132,7 +132,7 @@ const mockupSite=(()=>{
  }
  function controls(){
   const box=$('mockupPicks');box.hidden=false
-  box.innerHTML=`<div role="group" aria-label="Garment">${mockupGarments.map(([id,n],i)=>`<button data-garment="${id}" aria-pressed="${!i}">${i?'Hoodie':'T-shirt'}</button>`).join('')}</div><div role="group" aria-label="Side"><button data-side="front">Front</button><button data-side="back">Back</button></div>
+  box.innerHTML=`<div role="group" aria-label="Garment">${mockupGarments.slice(0,2).map(([id,n],i)=>`<button data-garment="${id}" aria-pressed="${!i}">${i?'Hoodie':'T-shirt'}</button>`).join('')}</div><div role="group" aria-label="Side"><button data-side="front">Front</button><button data-side="back">Back</button></div>
   <div role="group" aria-label="Color" class="mockupColors">${mockupColors.map(([n,c],i)=>`<button data-color="${c}" style="--c:${c}" title="${n}" aria-label="${n}" aria-pressed="${!i}"></button>`).join('')}</div>
   <div role="group" aria-label="Artwork">${mockupArtNames.map(([id,n],i)=>`<button data-art="${id}" aria-pressed="${!i}">${n}</button>`).join('')}<label class="mockupOwn"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">Try your own</label></div><p role="status"></p>`
   const status=box.querySelector('[role=status]')
@@ -178,14 +178,14 @@ const mockupSite=(()=>{
   try{
    const s=await load(),wait=await s.local.get('handoff','publish');if(!wait||Date.now()-wait.at>864e5)return
    const done=()=>{s.local.drop('handoff','publish').catch(()=>{});if(/[?&]publish/.test(location.search))history.replaceState(history.state,'',location.pathname)}
-   openUpload(null,{title:wait.title,category:wait.garment==='hoodie'?'Hoodies':'T-Shirts',files:wait.files,closed:done,sent:async()=>{const newest=posts.filter(p=>p.mine).sort((a,b)=>b.created-a.created)[0];if(newest)await s.published(wait.project,newest.id).catch(()=>{})}})
+   openUpload(null,{title:wait.title,category:({hoodie:'Hoodies',cap:'Headwear',dadcap:'Headwear',jeans:'Jeans',shorts:'Shorts',jorts:'Shorts',tote:'Accessories'})[wait.garment]||'T-Shirts',files:wait.files,closed:done,sent:async()=>{const newest=posts.filter(p=>p.mine).sort((a,b)=>b.created-a.created)[0];if(newest)await s.published(wait.project,newest.id).catch(()=>{})}})
   }catch(e){console.warn(e)}
  }
  async function create(files=[],title='',garment='',model=''){
   if(files.length){const s=await load();await s.local.put('handoff','artwork',{files,title,at:Date.now()})}
   location.href=newMockup+'?'+new URLSearchParams({...(files.length&&{from:'artwork'}),...(garment&&{garment}),...(model&&{model})})
  }
- const studioHTML=()=>`<section id="studioMockups"><div class="row split"><h2>My mockups</h2><div class="row"><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/mockup-studio'}">About the studio</a><a class="primary" href="${newMockup}">Create a mockup</a></div></div><div class="mockupGrid"><p>Put your artwork on a 3D T-shirt or hoodie, then publish the pictures here.</p></div></section>`
+ const studioHTML=()=>`<section id="studioMockups"><div class="row split"><h2>My mockups</h2><div class="row"><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/mockup-studio'}">About the studio</a><a class="primary" href="${newMockup}">Create a mockup</a></div></div><div class="mockupGrid"><p>Put your artwork on a 3D T-shirt, hoodie, cap or tote bag, then publish the pictures here.</p></div></section>`
  async function studio(){
   const host=$('studioMockups')?.querySelector('.mockupGrid');if(!host||prototypeMode)return
   try{const {items}=await (await load()).allProjects();if(!items.length||!host.isConnected)return;host.innerHTML=items.slice(0,4).map(p=>card(p)).join('');if(items.length>4)host.insertAdjacentHTML('afterend','<a href="/tools/mockup-studio/projects">See all '+items.length+' mockups</a>')}catch{}

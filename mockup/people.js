@@ -1,7 +1,7 @@
 // The models from the Models panel as 3D people. Each wears a shirt that was scanned on them, so the studio prints on it like on any garment.
 // To add one, run person.mjs, garment.mjs and the head-*.mjs tools in mockup/prepare (see the README), then describe them here. `middle` is what the camera looks at and
 // `floor` where the feet stand, both in meters from the middle of the shirt.
-import {cameras} from './garments.js'
+import {viewsFor} from './garments.js'
 import {Color,DoubleSide,Float32BufferAttribute,MeshPhysicalMaterial,ObjectSpaceNormalMap,SRGBColorSpace,TextureLoader} from 'three'
 export const people={
  inked:{id:'inked',garment:'tee',look:'Model with tattooed arms',cloth:'mockup-person-inked-tee.glb',body:'mockup-person-inked.glb',height:1.18,width:1.06,middle:.05,floor:-1.215,poses:{pocket:'Hand in pocket',relaxed:'Relaxed',open:'Arms out'}}
@@ -13,7 +13,7 @@ export const personOf=project=>{const p=people[project.scene.person];return p&&p
 // Views are written for a garment on its own. A person is taller, so close views move in more and stay on the same spot of the shirt.
 export const fitView=(project,v)=>{const p=personOf(project);return !p||v.zoom<=1.1&&!v.y||v.person||project.scene.mode==='pair'?v:{...v,zoom:v.zoom*1.5,y:v.y-p.middle}}
 const own=[['body','Full body',{yaw:0,pitch:.02,zoom:.6,x:0,y:-.38,person:true}],['face','Face',{yaw:-.3,pitch:.02,zoom:4.4,x:0,y:.4,person:true}]]
-export const camerasOf=project=>[...cameras.map(([id,name,v])=>[id,name,fitView(project,v)]),...(personOf(project)?own:[])].map(([id,name,{person,...v}])=>[id,name,v])
+export const camerasOf=project=>[...viewsFor(project.garment).map(([id,name,v])=>[id,name,fitView(project,v)]),...(personOf(project)?own:[])].map(([id,name,{person,...v}])=>[id,name,v])
 // Skin, hair, trousers and shoes. The pictures were taken in even light, so the studio's own light shapes them.
 export function skinMaterial(){
  const m=new MeshPhysicalMaterial({roughness:.62,metalness:0,specularIntensity:.45});m.normalScale.set(.8,.8)

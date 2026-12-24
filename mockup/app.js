@@ -1,10 +1,10 @@
 // The editor page: opens a project, connects the panels to the stage and saves.
-import {activeColorway,cleanProject,dpiGrade,dpiOf,isId,limits,newProject,uid} from '../mockup-core.mjs'
+import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,uid} from '../mockup-core.mjs'
 import {accept,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
 import {exportAll,kinds,packProject,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
-import {garments} from './garments.js'
+import {garments,sideOf} from './garments.js'
 import * as L from './layers.js'
 import {lightLooks} from './lights.js'
 import {models,wear,worn} from './models.js'
@@ -66,7 +66,7 @@ class App{
   put($('right'),right,'right','right:'+(sel.length?'layer':'mockup'))
   const b=document.body.dataset;b.open=ui.open?ui.tool==='edit'?'edit':'left':'';b.preview=ui.preview?'on':'';b.mode=ui.mode
   for(const e of $('rail').children)e.setAttribute('aria-pressed',String(ui.open&&e.dataset.tool===ui.tool));for(const e of $('modes').children)e.setAttribute('aria-pressed',String(e.dataset.mode===ui.mode));for(const e of $('split').querySelectorAll('button'))e.setAttribute('aria-pressed',String({'3D':'3d','Split':'split','2D':'flat'}[e.textContent]===ui.view))
-  for(const e of $('views').querySelectorAll('[data-view]'))e.setAttribute('aria-pressed',String(e.dataset.view==='turn'?p.scene.turn.on:ui.face===({front:'front',back:'back',left:'sleeveL',right:'sleeveR'})[e.dataset.view]))
+  for(const e of $('views').querySelectorAll('[data-view]'))e.setAttribute('aria-pressed',String(e.dataset.view==='turn'?p.scene.turn.on:ui.face===sideOf(p.garment,e.dataset.view)))
   for(const f of this.quick)f()
   for(const [id] of closer)$('views').querySelector('[data-view='+id+']').hidden=!personOf(p)
   this.undo.disabled=!state.past.length;this.redo.disabled=!state.future.length;this.undo.title='Undo'+(state.past.length?' '+state.past.at(-1).name.toLowerCase():'')+' (Ctrl+Z)';if(document.activeElement!==this.name)this.name.value=p.name;document.title=p.name+' | STAK Mockup Studio'
@@ -122,7 +122,7 @@ class App{
   const p=people[id];if(p&&p.garment!==this.state.project.garment)this.garment(p.garment);if(this.state.ui.view==='flat')this.state.set({view:'3d'})
   this.state.edit('3D model',q=>{q.scene.person=id});this.stage.look({yaw:id?-.35:0,pitch:.03});if(id)toast('Your design is on the model. Drag to turn, '+(matchMedia('(pointer: coarse)').matches?'pinch':'scroll')+' to look closer.')
  }
- view(id){const s=this.state,face={front:'front',back:'back',left:'sleeveL',right:'sleeveR'}[id];if(face)s.set({face});else if(s.ui.view==='flat')s.set({view:'3d'});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(camerasOf(s.project).find(c=>c[0]===id)[2])}
+ view(id){const s=this.state,face=sideOf(s.project.garment,id);if(face)s.set({face});else if(s.ui.view==='flat')s.set({view:'3d'});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(camerasOf(s.project).find(c=>c[0]===id)[2])}
  reset(){this.stage.sheet={zoom:1,x:0,y:0};this.stage.look({yaw:Math.round(this.stage.view.yaw/(Math.PI/2))*Math.PI/2});this.stage.draw('over')}
  step(which){const n=this.state[which]();if(!n)return}
  mode(v){this.state.edit('Layout',p=>{p.scene.mode=v});if(v==='pair')this.stage.look({yaw:0})}
@@ -265,8 +265,8 @@ class App{
     await this.ready();await rest();if(mine!==turn)return
     const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
     const made=await wear(this.state.project,model,this.pictures.get,face);if(mine!==turn)return
-    view.width=960;view.height=1200;const x=view.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(made.canvas,0,0,960,1200);view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));done=made.canvas;go.disabled=!!made.empty;add.hidden=!made.empty
-    info.textContent=made.empty?'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
+    view.width=960;view.height=1200;const x=view.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(made.canvas,0,0,960,1200);view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));done=made.canvas;go.disabled=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
+    info.textContent=made.empty?!garmentParts[this.state.project.garment].panels.includes('front')?'The models wear T-shirts, so a design for trousers or shorts does not show here.':'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
   }

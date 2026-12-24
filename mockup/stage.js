@@ -27,6 +27,8 @@ export class Stage{
   o.addEventListener('wheel',e=>this.wheel(e),{passive:false});o.addEventListener('contextmenu',e=>e.preventDefault());o.addEventListener('pointerleave',()=>{if(this.over3&&!this.drag){this.over3=null;this.draw('over')}});o.addEventListener('dblclick',e=>this.double(e))
   this.garment();this.last=0;this.spin=null;this.pace={slow:0,cut:1,still:0};this.loop=t=>{if(this.gone)return;this.frame(t);requestAnimationFrame(this.loop)};requestAnimationFrame(this.loop)
  }
+ // While another garment loads, the one on screen has other pieces.
+ get fits(){return this.model?.id===this.state.project.garment}
  async garment(){
   const id=this.state.project.garment,who=personOf(this.state.project),same=()=>id===this.state.project.garment&&who===personOf(this.state.project);this.loading=true;this.root.dataset.loading=who?'Loading model':'Loading garment';this.root.style.setProperty('--still',`url(${who?modelPhoto(who.id,true):'/mockup-'+id+'.webp'})`)
   try{const m=await loadGarment(id,who);if(!same())return;this.model=m;await this.engine?.setGarment(id,who);this.root.removeAttribute('data-loading');this.sync();this.enter();this.onMessage('ready')}
@@ -66,7 +68,7 @@ export class Stage{
  flatScale(a){const b=this.model.surfaces[this.state.ui.face].box;return Math.max(.5,Math.min((a.w-70)/(b.x1-b.x0),(a.h-90)/(b.y1-b.y0)))*this.sheet.zoom}
  flatPage(a){const b=this.model.surfaces[this.state.ui.face].box,s=this.flatScale(a),cx=a.x+a.w/2+this.sheet.x,cy=a.y+a.h/2+this.sheet.y;return (x,y)=>[cx+(x-(b.x0+b.x1)/2)*s,cy-(y-(b.y0+b.y1)/2)*s]}
  frame(t){
-  const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.model||!this.w||this.engine?.busy)return
+  const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.fits||!this.w||this.engine?.busy)return
   const turnOn=this.state.project.scene.turn,kind=this.can3D?this.state.ui.view:'flat'
   if(this.kind!==kind){const old=this.kind;this.kind=kind;if(old&&this.engine&&!calm())this.cross(old,kind,t)}
   if(this.swap){const s=this.swap,k=clamp((t-s.at)/s.time,0,1),e=k*k*(3-2*k);s.now=s.flat?e:1-e;if(k===1)this.swap=null;this.draw('scene','over')}
@@ -149,7 +151,7 @@ export class Stage{
  down(e){
   this.touch=e.pointerType!=='mouse';this.over.focus({preventScroll:true});this.over.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,[e.clientX,e.clientY]);this.rest=performance.now()+2500;this.fly=this.spin=null
   if(this.pointers.size===2){this.finish(true);const [a,b]=[...this.pointers.values()];this.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
-  if(!this.model||this.pointers.size>2)return
+  if(!this.fits||this.pointers.size>2)return
   const [px,py]=this.at(e),{ui}=this.state,base={px,py,x:e.clientX,y:e.clientY,moved:false},a=this.areas(),inSheet=a.sheet&&px>=a.sheet.x&&py>=a.sheet.y
   if(ui.mode==='pan'||this.space||e.button===1)return this.drag={...base,kind:'pan'}
   if(ui.mode==='zoom')return this.drag={...base,kind:'zoom',out:e.altKey}
@@ -236,12 +238,13 @@ export class Stage{
  }
  finish(cancel){const had=this.drag;this.drag=null;this.label=null;this.guides=[];this.state.seal();if(had?.moved&&['move','size','turn'].includes(had.kind)){if(!cancel)this.state.emit('settled');if(this.slow)this.sync()}this.over.style.cursor='';this.draw('over')}
  hover(e){
+  if(!this.fits)return
   const [px,py]=this.at(e),{mode,preview}=this.state.ui;let c='default'
   if(this.space||mode==='pan')c='grab';else if(mode==='rotate'||preview)c='grab';else if(mode==='zoom')c=e.altKey?'zoom-out':'zoom-in'
   else{const h=this.gripAt(px,py);if(h)c=h.turn?'crosshair':['nwse-resize','ns-resize','nesw-resize','ew-resize'][HANDLES.findIndex(v=>v[0]===h.i&&v[1]===h.j)%4];else{const l=this.layerAt(this.spot(px,py)),id=l?.id||null;if(id)c='move';if((this.over3||null)!==id){this.over3=id;this.draw('over')}}}
   this.over.style.cursor=c
  }
- double(e){if(this.state.ui.mode!=='select')return;const l=this.layerAt(this.spot(...this.at(e)));if(l){this.state.select([l.id]);this.onMessage('open-layer')}}
+ double(e){if(!this.fits||this.state.ui.mode!=='select')return;const l=this.layerAt(this.spot(...this.at(e)));if(l){this.state.select([l.id]);this.onMessage('open-layer')}}
  // Follows a line on the print across the folds. Parts that face away are left out.
  path(panel,from,to,sheet){
   const ctx=this.ctx,n=sheet?1:Math.min(48,Math.max(4,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/1.2)));let pen=false

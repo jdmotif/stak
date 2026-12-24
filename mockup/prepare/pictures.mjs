@@ -7,7 +7,7 @@ import {build} from 'esbuild'
 import sharp from 'sharp'
 const B=Math.PI,blank={type:'studio',color:'#8a8d93',color2:'#4a4d54'},square={width:960,height:960,to:640}
 const jobs={
- tee:{garment:'tee',back:blank,...square},hoodie:{garment:'hoodie',back:blank,...square},
+ tee:{garment:'tee',back:blank,...square},hoodie:{garment:'hoodie',back:blank,...square},cap:{garment:'cap',back:blank,view:{yaw:-.5,pitch:.16},...square},dadcap:{garment:'dadcap',back:blank,color:'#26272a',view:{yaw:-.5,pitch:.16},...square},jeans:{garment:'jeans',back:blank,color:'#33496b',view:{yaw:-.3,pitch:.04},...square},shorts:{garment:'shorts',back:blank,view:{yaw:-.3,pitch:.06},...square},jorts:{garment:'jorts',back:blank,color:'#6d8bab',view:{yaw:-.3,pitch:.06},...square},tote:{garment:'tote',back:blank,color:'#e9dfc9',view:{yaw:-.3,pitch:.08},...square},
  'template-racing':{template:'racing',view:{yaw:-.25,pitch:.04},...square},'template-gothic':{template:'gothic',view:{yaw:B-.2,pitch:.04},...square},'template-tokyo':{template:'tokyo',view:{yaw:B+.22,pitch:.04},...square},'template-athletics':{template:'athletics',view:{yaw:.2,pitch:.04},...square},
  'template-chrome':{template:'chrome',view:{yaw:.22,pitch:.03},...square},'template-desert':{template:'desert',view:{yaw:-.2,pitch:.04},...square},'template-club':{template:'club',view:{yaw:-.22,pitch:.04},...square},'template-minimal':{template:'minimal',view:{yaw:-.15,pitch:.04},...square},
  hero:{template:'gothic',width:1200,height:1112,to:900,hero:true},share:{template:'gothic',mode:'pair',width:2400,height:1260,to:1200}

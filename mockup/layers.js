@@ -80,17 +80,18 @@ export const setEffect=(state,type)=>change(state,'Print effect',l=>{l.effect={.
 // Moves a design onto another garment and keeps every layer in the same relative place.
 export function switchGarment(state,to){
  const from=state.project.garment;if(from===to)return 0
- const move={hoodL:'sleeveL',hoodR:'sleeveR',pocket:'front'};let moved=0
+ // A layer goes to the piece with the same name, or to the one that is seen from the same side.
+ const A=garments[from].panels,Z=garments[to].panels,turn=v=>Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw)),apart=(a,b)=>1-Math.cos(turn(a.view)-turn(b.view)),target=id=>Z[id]?id:Object.keys(Z).reduce((a,b)=>apart(A[id],Z[b])<apart(A[id],Z[a])-.01?b:a);let moved=0
  state.edit('Change garment',p=>{
   p.garment=to;p.garmentVersion=garments[to].version
   for(const l of p.layers){
-   const a=garments[from].panels[l.panel].area,has=garmentParts[to].panels.includes(l.panel);if(!has){l.panel=move[l.panel];moved++}
-   const b=garments[to].panels[l.panel].area,k=Math.min(1,b.w/a.w*1.08,b.h/a.h*1.08);l.x=b.x+(l.x-a.x)*b.w/a.w;l.y=b.y+(l.y-a.y)*b.h/a.h
+   const a=A[l.panel].area,to=target(l.panel);if(to!==l.panel){l.panel=to;moved++}
+   const b=Z[l.panel].area,k=Math.min(1,b.w/a.w*1.08,b.h/a.h*1.08);l.x=b.x+(l.x-a.x)*b.w/a.w;l.y=b.y+(l.y-a.y)*b.h/a.h
    if(l.w>b.w||l.h>b.h)resize(l,l.w*k,l.h*k)
   }
-  for(const c of p.colorways){const old=c.colors;c.colors=Object.fromEntries(garmentParts[to].parts.map(k=>[k,old[k]||(k==='cuffs'||k==='waistband'?old.collar:k==='collar'?old.cuffs:null)||old.front]));if([garments[from].fabric].includes(c.fabric))c.fabric=garments[to].fabric}
+  for(const c of p.colorways){const old=c.colors;c.colors=Object.fromEntries(garmentParts[to].parts.map(k=>[k,garmentParts[to].own?.[k]||old[k]||(k==='cuffs'||k==='waistband'?old.collar:k==='collar'?old.cuffs:null)||old.front||old[garmentParts[from].parts[0]]]));if([garments[from].fabric].includes(c.fabric))c.fabric=garments[to].fabric}
  })
- state.ui.face='front';return moved
+ state.ui.face=garmentParts[to].panels[0];return moved
 }
 // Is this place on the print inside the layer?
 export function holds(l,x,y,slack=0){const a=l.r*Math.PI/180,dx=x-l.x,dy=y-l.y,u=dx*Math.cos(a)-dy*Math.sin(a),v=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(u)<=l.w/2+slack&&Math.abs(v)<=l.h/2+slack}
