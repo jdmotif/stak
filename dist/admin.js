@@ -187,20 +187,21 @@ function designerForm(p,after){
  <div class="saleFields">${field('city','City (optional)',60,'autocomplete="off"')}${field('country','Country (optional)',50,'autocomplete="off"')}</div>
  ${p?'':'<label>Their email (optional)<input type="email" name="email" maxlength="254" autocomplete="off"></label>'}
  <label>Their story (optional)<textarea name="bio" rows="3" maxlength="450">${esc(old.bio||'')}</textarea></label>
- ${field('social','Instagram or other social link (optional)',150,'type="url" placeholder="https://"')}
+ ${socialFields(old)}
  ${field('link','Shop or portfolio (optional)',150,'type="url" placeholder="https://"')}
  <label class="row"><input type="checkbox" name="available" ${old.available?'checked':''}>Open for commissions</label>
  ${p?'':'<label class="row"><input type="checkbox" name="agreed" required>This designer agreed to have their name and work on STAK</label>'}
  <p id="message" role="alert"></p><div class="row"><button class="primary">${p?'Save':'Add designer'}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.removeAttribute('aria-labelledby')
  modal.showModal()
+ bindSocialFields(modal)
  $('cancel').onclick=()=>modal.close()
  modal.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   const button=e.target.querySelector('.primary'),fields=Object.fromEntries(new FormData(e.target))
   button.disabled=true
   try{
-   const {id}=await adminAct(p?'designerEdit':'designerAdd',{...fields,available:!!fields.available,...(p&&{id:p.id})})
+   const {id}=await adminAct(p?'designerEdit':'designerAdd',{...fields,...readSocialFields(e.target,old),available:!!fields.available,...(p&&{id:p.id})})
    modal.close()
    if(p)after()
    else{location.hash='admin/user/'+id;toast('Added. Now upload their designs.')}

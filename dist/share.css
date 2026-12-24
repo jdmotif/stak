@@ -1,0 +1,27 @@
+/* Share window, social logos and the social lines in profile forms. */
+.networks :is(a,span){min-height:44px;padding:8px 14px;gap:10px}
+.storeMeta .networks .row{margin-top:10px}
+.networks svg{width:20px;height:20px}
+.networks .brandLogoMark,.socialMark .brandLogoMark{fill:currentColor;stroke:none}
+.networks a:hover{border-color:var(--blue)}
+.shareProfile{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:28px;align-items:start}
+.shareProfile canvas{width:100%;height:auto;aspect-ratio:9/16;background:var(--coal);outline:1px solid var(--line)}
+.shareProfile h3:first-child{margin-top:0}
+.shareProfile h3{margin-top:30px}
+.shareProfile p{margin-top:8px}
+.shareProfile .row{flex-wrap:wrap;margin-top:14px}
+.shareProfile .shareLink{color:var(--ink);font:500 15px/1.5 var(--mono);overflow-wrap:anywhere}
+.socialFields{border:0;padding:0;margin:26px 0 0;min-width:0}
+.socialFields legend{font:600 16px/1.3 var(--text);padding:0}
+.socialField{display:grid;grid-template-columns:24px minmax(0,150px) minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
+.socialMark{display:grid;place-items:center}
+.socialMark svg{width:22px;height:22px}
+.addressField{display:flex;align-items:center;gap:6px}
+.addressField span{flex:none;color:var(--soft);font:500 14px var(--mono)}
+.addressField input{flex:1;min-width:0}
+@media(max-width:600px){
+ .shareProfile{grid-template-columns:1fr}
+ .shareProfile canvas{order:1;width:min(100%,230px);justify-self:center}
+ .socialField{grid-template-columns:22px 126px minmax(0,1fr);gap:8px}
+ .socialField select{padding-left:10px;padding-right:26px}
+}

@@ -9,13 +9,15 @@ const categoryCopy={
  Accessories:'Explore the bags and accessories that complete an independent collection.'
 }
 const publicPath=key=>{
+ const {addressBook}=globalThis.addresses
  const [section,id]=key.split('/')
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
  if(['designers','contact','about','faq','assets'].includes(section))return '/'+section
  if(section==='board')return '/boards/'+id
  if(section==='category')return '/apparel/'+id
- if(section==='design'||section==='artist')return (section==='artist'?'/designers/':'/designs/')+id
+ if(section==='design')return '/designs/'+id
+ if(section==='artist')return '/'+(addressBook.current.get(id)||'designers/'+id)
  return '/#'+key
 }
 function pageKey(path){
@@ -25,6 +27,8 @@ function pageKey(path){
  if(part==='designs')return 'design/'+id
  if(part==='boards')return 'board/'+id
  if(part==='apparel')return 'category/'+id
+ const owner=part&&!id&&globalThis.addresses.addressBook.find(part)
+ if(owner)return 'artist/'+owner
  return part||'explore'
 }
 function metadata(key,items,people,origin,preview=false,asset){
@@ -80,7 +84,7 @@ function metadata(key,items,people,origin,preview=false,asset){
   description=[design.title+' by '+design.name+'.',design.description||[design.style,design.category,design.collection].filter(Boolean).join(' · ')+'.','Explore the design and meet the designer.'].join(' ')
   index=!design.demo
   list=[design]
-  subject={'@type':'VisualArtwork',name:heading,artform:design.category,creator:{'@type':'Organization',name:design.name,url:origin+'/designers/'+design.artist}}
+  subject={'@type':'VisualArtwork',name:heading,artform:design.category,creator:{'@type':'Organization',name:design.name,url:origin+publicPath('artist/'+design.artist)}}
  }else if(type==='artist'&&person){
   heading=person.name
   title=heading+' — Apparel design portfolio | STAK'
@@ -95,7 +99,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage'}[type]||'CollectionPage'
  const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
  if(subject)schema.mainEntity={...subject,image,url}
- else if(list.some(d=>!d.demo))schema.mainEntity={'@type':'ItemList',itemListElement:list.filter(d=>!d.demo).slice(0,40).map((d,i)=>({'@type':'ListItem',position:i+1,url:origin+(type==='designers'?'/designers/'+d.artist:'/designs/'+d.id)}))}
+ else if(list.some(d=>!d.demo))schema.mainEntity={'@type':'ItemList',itemListElement:list.filter(d=>!d.demo).slice(0,40).map((d,i)=>({'@type':'ListItem',position:i+1,url:origin+(publicPath(type==='designers'?'artist/'+d.artist:'design/'+d.id))}))}
  const publisher={'@type':'Organization','@id':origin+'/#organization',name:'STAK',url:origin+'/',logo:origin+'/mark.svg'}
  schema.isPartOf.publisher=publisher
  schema.isPartOf['@id']=origin+'/#website'

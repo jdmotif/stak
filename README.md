@@ -48,6 +48,14 @@ node make-assets.mjs redraws the generated pattern files and the barcode. The di
 
 The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT license) and npm run build:stage bundles it into dist/stage.js, which loads only on the home page. dist/15.glb to dist/19.glb are full 3D models, listed in models in dist/depth.js. Other sample products are raised from their dist/cut-*.webp picture. Without WebGL the hero shows the picture. Behind the product, dist/scene-0.webp to dist/scene-4.webp give each sample label its own place (scenes in dist/discovery.js, by artist number, with the matching light color). Uploaded designs get dist/street.webp. Samples 15 to 32, the 3D models and the five scenes were generated with Runway for STAK.
 
+## Profile addresses and social links
+
+Each designer has a short address made from their name, such as /riotsupply, and can change it under Edit profile. /designers/<id> and a designer's earlier addresses (the last ten) open the same page. Addresses are kept in data/studio.json. dist/address.js holds the rules and the words nobody can take. Add the name of any new top-level page there.
+
+Share on a profile, or Share my page in the studio, copies the link and makes a 1080 × 1920 picture for Instagram Stories in the browser (dist/share.js). The picture shows the full web address only when SITE_URL is HTTPS.
+
+dist/networks.js holds the platforms, their logos and what a profile link looks like on each. A username or link is turned into the address of that profile when it is saved, on the server too. Posts, searches and links that forward elsewhere are refused, and a platform's logo only shows on a link to a profile there. Other HTTPS sites show a globe and their domain. npm run test:profiles runs the checks.
+
 ## Social features
 
 Design pages have likes, reposts, comments, moodboards and collaboration requests. There is no feed. Every visitor can read, and reacting needs a login. Without DATABASE_URL the browser cookie identifies the person, as in the rest of STAK.

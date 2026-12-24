@@ -64,8 +64,11 @@ function demoRequest(method,body,path){
  if(method==='GET')beginDemo()
  else if(!designerView)throw Error('Switch to Designer first.')
  else if(path==='/api/profile'){
-  for(const k of ['link',...socialKeys])if(body[k]&&new URL(body[k]).protocol!=='https:')throw Error('Use HTTPS links.')
+  if(body.link&&new URL(body.link).protocol!=='https:')throw Error('Use HTTPS links.')
+  const address=body.address===undefined?'':cleanAddress(body.address),problem=address&&address!==addressBook.current.get('4')&&(addressProblem(address)||addressBook.owners.has(address)&&addressBook.find(address)!=='4'&&'The address /'+address+' is taken. Choose another one.')
+  if(problem)throw Error(problem)
   if(!body.name.trim())throw Error('Enter a label name.')
+  if(address)addressBook.set('4',address)
   Object.assign(demoProfile,body,{available:!!body.available})
   posts=posts.map(d=>({...d,...demoProfile}))
   for(const d of samples)if(d.artist===demoProfile.artist)Object.assign(d,demoProfile)

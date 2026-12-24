@@ -32,7 +32,7 @@ function updatePage(asset){
 if(!prototypeMode)document.addEventListener('click',e=>{
  const a=e.target.closest('a')
  if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||a.target||a.origin!==location.origin||a.search||a.hash)return
- if(!/^\/(?:designs\/|designers(?:\/|$)|boards\/|apparel\/|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
+ if(!addressBook.find(a.pathname.slice(1))&&!/^\/(?:designs\/|designers(?:\/|$)|boards\/|apparel\/|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
  e.preventDefault()
  history.pushState(null,'',a.pathname)
  route()

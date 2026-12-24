@@ -1,12 +1,15 @@
 import './dist/asset-page.js'
 import {catalogFor} from './market.mjs'
 import './dist/catalog.js'
+import './dist/address.js'
+import {addressOf,artistAt} from './studio.mjs'
 import './dist/guide.js'
 import './dist/assets.js'
 import './dist/pages.js'
 import {readFileSync,appendFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
-const {metadata,tags,pageKey,categoryCopy}=globalThis.sitePages
+const {metadata,tags,publicPath,pageKey,categoryCopy}=globalThis.sitePages
+const {addressBook,sampleAddresses}=globalThis.addresses
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const origin=new URL(process.env.SITE_URL||'http://127.0.0.1:'+(process.env.PORT||3111)).origin
 const categoryPaths=Object.keys(categoryCopy).map(c=>'/apparel/'+c.toLowerCase())
@@ -32,7 +35,8 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
  if(path==='/robots.txt'){
   send(200,'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n');return true
  }
- const publicPaths=['/','/assets','/about','/faq','/contact','/designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
+ for(const p of [...designs,...profiles])addressBook.set(p.artist,addressOf(p.artist,p.name))
+ const publicPaths=['/','/assets','/about','/faq','/contact','/designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
  const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
@@ -43,11 +47,15 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
   send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+urls.join('')+'</urlset>','application/xml');return true
  }
  const items=[...designs.map(d=>({...d,...profiles.find(p=>p.owner===d.owner)})),...globalThis.catalog.samples]
- if(!asset&&!board&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id||path==='/designers/'+d.artist)&&!profiles.some(p=>path==='/designers/'+p.artist))return false
- const key=pageKey(path)
+ // /riotsupply opens the same page as /designers/<id>, which older links use.
+ const short=path.slice(1).toLowerCase()
+ const artist=/^\/designers\/[^/]+$/.test(path)?path.slice(11):sampleAddresses.has(short)?addressBook.find(short):artistAt(short)
+ const person=artist&&[...items,...profiles].some(p=>p.artist===artist)
+ if(!asset&&!board&&!person&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id))return false
+ const key=person?'artist/'+artist:pageKey(path)
  const m=metadata(key,items,profiles,origin,preview,board||asset)
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
- const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="/designers/'+d.artist+'">'+escape(d.name)+'</a></article>').join('')
+ const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
  let body=asset?productHTML(asset,assets,escape):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')
@@ -57,7 +65,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
  const html=readFileSync('dist/index.html','utf8')
   .replace(/<title>.*?<\/title>/,()=>tags(m,escape))
   .replace('<div id="trail"></div>',()=>'<div id="trail">'+crumbsHTML(m.crumbs,escape)+'</div>')
-  .replace('<html lang="en">','<html lang="en" data-origin="'+escape(origin)+'">')
+  .replace('<html lang="en">','<html lang="en" data-origin="'+escape(origin)+'"'+(person?' data-artist="'+escape(artist)+'"':'')+'>')
   .replace('<div id="heading"></div>',()=>'<div id="heading">'+(key==='contact'?'':body)+'</div>')
   .replace('<div id="grid"></div>',()=>'<div id="grid">'+cards+'</div>')
   .replace('id="business" hidden',key==='contact'?'id="business"':'id="business" hidden')
