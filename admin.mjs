@@ -5,7 +5,7 @@ import {allListings,removeListing} from './market.mjs'
 import {badEmail,cleanEmail,createClaim,dropClaim,endSessions,listAccounts,listClaims,renewClaim,squarePicture} from './accounts.mjs'
 import {closeReports,hidden,openReports,setHidden,setSuspended,suspended} from './moderation.mjs'
 import {edit,lookup,pictureOf,profiles,removeProfile,setPicture} from './studio.mjs'
-import {commentReports,comments,keepComment,removeComment} from './social.mjs'
+import {briefs,commentReports,comments,keepComment,removeBrief,removeComment} from './social.mjs'
 
 const pageSize=40
 const day=86400000
@@ -35,6 +35,7 @@ const designItem=d=>({kind:'design',id:d.id,title:d.title,about:d.category,image
 const assetItem=x=>({kind:'asset',id:x.id,title:x.name,about:x.group+' · '+x.format+(x.cents?' · Not shown, has a price':''),image:'/api/market?id='+x.id+'&preview=1',at:null,hidden:hidden('asset',x.id)})
 const titleOf=id=>allDesigns().find(d=>d.id===id)?.title||globalThis.catalog.samples.find(d=>d.id===id)?.title||'a design'
 const commentItem=(c,name)=>({kind:'comment',id:c.id,title:c.body,about:'On '+titleOf(c.design),design:c.design,at:c.at,hidden:false,name})
+const briefItem=b=>({kind:'brief',id:b.id,title:b.title,about:'Brief from '+b.brand+' · $'+b.budget.toLocaleString('en-US')+' · Due '+b.deadline,at:b.at,hidden:hidden('brief',b.id)})
 function page(rows,params,test){
  const words=(params.get('q')||'').toLowerCase().split(/\s+/).filter(Boolean)
  const found=words.length?rows.filter(r=>{const text=test(r).join(' ').toLowerCase();return words.every(w=>text.includes(w))}):rows
@@ -44,9 +45,9 @@ function page(rows,params,test){
 function reported(people){
  const by=new Map(people.map(p=>[p.owner,p]))
  const rows=openReports().map(({kind,id,reports})=>{
-  const source=kind==='design'?allDesigns().find(d=>d.id===id):kind==='asset'?allListings().find(x=>x.id===id):people.find(p=>p.artist===id)
+  const source=kind==='design'?allDesigns().find(d=>d.id===id):kind==='asset'?allListings().find(x=>x.id===id):kind==='brief'?briefs().find(b=>b.id===id):people.find(p=>p.artist===id)
   if(!source)return null
-  const item=kind==='design'?designItem(source):kind==='asset'?assetItem(source):{kind,id,title:source.label,about:'Designer profile',image:pictureOf(source.owner),hidden:false}
+  const item=kind==='design'?designItem(source):kind==='asset'?assetItem(source):kind==='brief'?briefItem(source):{kind,id,title:source.label,about:'Designer profile',image:pictureOf(source.owner),hidden:false}
   return {...item,by:face(by.get(source.seller||source.owner)),at:Math.max(...reports.map(r=>r.at)),
    reports:reports.map(({reporter,reason,note,at})=>({reason,note,at,from:by.get(reporter)?face(by.get(reporter)).name:'Someone without an account'}))}
  }).filter(Boolean)
@@ -63,7 +64,7 @@ const views={
   const people=await everyone(),designs=allDesigns(),since=Date.now()-7*day
   const members=people.filter(p=>!p.waiting)
   return {users:members.length,signups:members.filter(p=>p.account&&p.joined>since).length,waiting:people.filter(p=>p.waiting).length,
-   designs:designs.length,uploads:designs.filter(d=>d.created>since).length,assets:allListings().length,comments:comments().length,
+   designs:designs.length,uploads:designs.filter(d=>d.created>since).length,assets:allListings().length,comments:comments().length,briefs:briefs().length,
    suspended:people.filter(p=>p.status==='suspended').length,reports:reported(people).length,latest:people.slice(0,5).map(face)}
  },
  async users(params){
@@ -83,6 +84,7 @@ const views={
   const people=await everyone(),by=new Map(people.map(p=>[p.owner,p]))
   const kind=params.get('kind')
   const rows=kind==='comment'?comments().map(c=>({...commentItem(c),by:face(by.get(c.owner))||{name:c.name||'STAK member'}})):
+   kind==='brief'?briefs().map(b=>({...briefItem(b),by:face(by.get(b.owner))||{name:b.brand}})):
    kind==='asset'?allListings().map(x=>({...assetItem(x),by:face(by.get(x.seller))})):
    allDesigns().map(d=>({...designItem(d),by:face(by.get(d.owner))}))
   return page(rows,params,r=>[r.title,r.about,r.by?.name||''])
@@ -157,6 +159,7 @@ const actions={
   if(kind==='comment')return removeComment(id)
   const item=find(kind,id)||fail(404,'This is no longer on STAK.')
   if(kind==='design')removeDesign(item)
+  else if(kind==='brief')removeBrief(id)
   else removeListing(id)
  },
  keep({kind,id}){
@@ -164,7 +167,7 @@ const actions={
   else closeReports(kind,id)
  }
 }
-const find=(kind,id)=>(kind==='design'?allDesigns():kind==='asset'?allListings():[]).find(x=>x.id===id)
+const find=(kind,id)=>(kind==='design'?allDesigns():kind==='asset'?allListings():kind==='brief'?briefs():[]).find(x=>x.id===id)
 
 export async function adminRequest(req,send,visitor,input){
  // Everyone else gets the same answer as for a page that does not exist.

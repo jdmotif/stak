@@ -237,15 +237,17 @@ const discovery = (() => {
   }).join('')}</div>
   <p>Independent designers show their work here, share free files and take commissions.</p>
   <p>${all.length} designs<br>from ${labels} label${labels===1?'':'s'}</p>
-  <h2>Original graphics<br>Independent labels<br>One place to look</h2><a class="joinStudio primary" href="#studio">Create a free storefront ↗</a>`
+  <h2>Original graphics<br>Independent labels<br>One place to look</h2><a class="joinStudio primary" href="${prototypeMode?'#for-designers':'/for-designers'}">Join as a designer ↗</a>`
  }
  function refresh(show){
   document.body.classList.toggle('discover',show)
   look.hidden=!show||hero.hidden||filter!=='All'||Object.values(options).some(Boolean)||!everything().some(d=>d.id==='4')
   if(!look.hidden)closing()
   document.querySelector('.ticker')?.remove()
+  joinBand(false)
   if(show&&!hero.hidden){
    ticker()
+   joinBand(true)
    if(currentView&&!hero.querySelector('canvas'))raise(currentView)
   }
   if(show){

@@ -212,7 +212,8 @@ try{
  // Logging out closes the profile here, even with the original browser cookie, but not elsewhere.
  await p.click('#logout')
  await p.waitForSelector('#account:text-is("Log in")')
- await p.click('nav a[href="#studio"]')
+ // Logged out, the desktop bar shows For designers in place of My studio.
+ await p.click('footer a[href="#studio"]')
  await p.waitForSelector('#heading h2:text-is("Build your designer profile")')
  for(const cookie of ['stak='+oldCookie,'stak_session='+session.value]){
   const seen=await (await fetch(url+'api/designs',{headers:{Cookie:cookie}})).json()

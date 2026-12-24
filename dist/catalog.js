@@ -1,11 +1,11 @@
 const styles=['Other','Gothic','Illustration','Tribal','Vintage','Motorsport','Minimal','Streetwear','Typography','Abstract']
 const categories=['All','T-Shirts','Hoodies','Jeans','Sweatpants','Shorts','Tracksuits','Headwear','Accessories']
 const labels=[
- ['Void Studio','Berlin, Germany'],
- ['Sora Ink','Kyoto, Japan'],
- ['Thorn Works','London, UK'],
- ['Fieldwork','Portland, USA'],
- ['Riot Supply','Los Angeles, USA']
+ ['Void Studio','Berlin, Germany','I draw gothic lettering and skeletons for washed cotton tees in Berlin.'],
+ ['Sora Ink','Kyoto, Japan','My linework starts with a brush and blue ink in Kyoto.'],
+ ['Thorn Works','London, UK','I screen print thorn motifs by hand on heavyweight fleece in London.'],
+ ['Fieldwork','Portland, USA','I embroider wildflowers from the trails around Portland.'],
+ ['Riot Supply','Los Angeles, USA','I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.']
 ]
 const samples=[]
 // Ids are permanent: 1, 8, 9, 12 and 14 belonged to designs that were taken down.
@@ -39,8 +39,8 @@ for(const [id,title,artist,category,style,collection,description] of [
  ['31','High Flight',1,7,'Vintage','Hanami','A crane crosses a red sun on a foam-front trucker cap with a rope over the brim.'],
  ['32','Viper',2,1,'Gothic','Thorns','A viper winds around a dagger between thorned roses, engraved in bone white and acid green.']
 ]){
- const [name,city]=labels[artist]
- samples.push({id,title,name,city,country:city.split(', ')[1],artist:String(artist),category:categories[category],style,collection,...(description&&{description}),image:id+'.webp',demo:true})
+ const [name,city,bio]=labels[artist]
+ samples.push({id,title,name,city,country:city.split(', ')[1],artist:String(artist),bio,category:categories[category],style,collection,...(description&&{description}),image:id+'.webp',demo:true})
 }
 
 globalThis.catalog={categories,samples}

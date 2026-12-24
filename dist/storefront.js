@@ -54,7 +54,7 @@ function storefrontHero(p,works,t,compact=false){
  return `<div class="brandHero${product.kind==='cut '?' productProfile':''}" data-layout="${layout}" data-region="hero">
  ${image?`<img src="${esc(product.kind==='cut '?product.src:image)}" alt="" style="object-position:50% 45%">`:''}
  <div class="brandContent"><div class="brandLine"><div class="brandLogo">${v.logo?`<img src="${esc(mediaURL(v.logo))}" alt="${esc(v.alt===p.name?'':v.alt)}">`:p.picture?`<img class="portrait" src="${esc(p.picture)}" alt="">`:esc(initials)}</div></div>
- <small>${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
+ <small>${p.demo?'Sample designer · ':''}${esc([p.city,p.city?.includes(p.country)?'':p.country].filter(Boolean).join(' · ')||'Independent designer')}</small>
  <h1>${esc(p.name)}</h1><p>${esc(t.tagline)}</p></div>${featured}</div>`
 }
 function studioStorefront(){
@@ -76,7 +76,7 @@ function storeMarkup(p,works,t,preview=false){
  <section data-region="profile"><div class="shopBar row"><div class="shopBio"><p>${esc(p.bio||'')}</p>${p.available?'<p class="availability">Open for commissions</p>':''}</div>
  <div class="row">${own?'<button id="customizeStore" class="primary">Customize storefront</button><a class="outline row" href="#studio">My studio</a>':`<button ${preview?'':'id="shopFollow"'} class="primary">+ Follow</button>${p.available&&works.length?'<button class="outline" data-inquire>Request collaboration</button>':''}`}
  ${p.link?`<a href="${esc(p.link||'#')}" data-out="${p.artist}" target="_blank" rel="noopener noreferrer" class="outline row">Visit store ↗</a>`:''}</div></div>
- <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Copy link ↗</button>'}</div></section>
+ <div class="storeMeta">${socialLinks(p)}${preview?'':'<button class="shareStore">Share ↗</button>'}</div></section>
  <div data-region="featured"><div class="shopNav row"><button data-shop="designs" aria-pressed="true">Designs</button><button data-shop="files" aria-pressed="false">Digital assets</button><button data-shop="reposts" aria-pressed="false">Reposts</button></div>
  <div class="row collectionLine"><h2>${c?'Featured · '+esc(c):'All designs'}</h2><select aria-label="Store collection"><option value="">All designs</option>${collections.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
  <div class="storeChoices" aria-label="Collections" role="group">${['',...collections].map(name=>'<button data-collection="'+esc(name)+'" aria-pressed="'+(name===c)+'">'+esc(name||'All designs')+' <span>'+works.filter(d=>!name||d.collection===name).length+'</span></button>').join('')}</div></div>
@@ -91,10 +91,7 @@ function showStorefront(p,all){
  root.innerHTML=storeMarkup(p,works,t)
  styleStore(root.firstElementChild,t)
  const share=root.querySelector('.shareStore')
- share.onclick=async()=>{
-  try{await navigator.clipboard.writeText(location.href);share.textContent='Link copied'}
-  catch{prompt('Storefront link',location.href)}
- }
+ share.onclick=()=>shareProfile(p,works)
  if(!own&&!p.demo)addReport(share.parentElement,'profile',p.artist,p.name)
  const inquire=root.querySelector('[data-inquire]')
  if(inquire)inquire.onclick=()=>{

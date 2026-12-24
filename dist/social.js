@@ -201,19 +201,20 @@ function paintBell(){
 }
 const noticeText={
  like:()=>'liked',repost:()=>'reposted',comment:()=>'commented on',reply:()=>'replied to you on',collab:()=>'wants to collaborate:',
- answer:n=>n.accepted?'accepted your request:':'declined your request:'
+ answer:n=>n.accepted?'accepted your request:':'declined your request:',
+ briefReply:()=>'replied to your brief:'
 }
-const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check'}
+const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',briefReply:'go'}
 let noticeRows=[],jumpTo=null
 function paintNotices(state){
  const unread=noticeRows.some(n=>!n.read)
  notices.innerHTML=`<div class="split row"><h2 id="noticesTitle">Notifications</h2><button class="iconOnly" id="closeNotices" aria-label="Close notifications">${glyph('close')}</button></div>
  ${unread?'<button class="textAct" id="readAll">Mark all as read</button>':''}
- <ul>${noticeRows.map((n,i)=>`<li class="${n.read?'':'unread'}"><a data-notice="${i}" href="${['collab','answer'].includes(n.kind)?'#studio/requests':'#design/'+n.design}">
+ <ul>${noticeRows.map((n,i)=>`<li class="${n.read?'':'unread'}"><a data-notice="${i}" href="${['collab','answer'].includes(n.kind)?'#studio/requests':n.brief?'#brief/'+n.brief:'#design/'+n.design}">
  <span class="noticeIcon">${glyph(n.kind==='answer'&&!n.accepted?'close':noticeGlyph[n.kind])}</span>
  <span><strong>${esc(n.by.name)}</strong> ${noticeText[n.kind](n)} <em>${esc(n.title)}</em>${n.excerpt?`<q>${esc(n.excerpt)}</q>`:''}${when(n.at)}${n.read?'':'<span class="srOnly">Unread</span>'}</span></a>
  ${n.read?'':`<button class="iconOnly" data-read="${i}" aria-label="Mark as read" title="Mark as read">${glyph('check')}</button>`}</li>`).join('')}</ul>
- ${state?`<p role="status">${state}</p>`:noticeRows.length?'':'<p class="quiet">Nothing yet. Likes, reposts, comments and collaboration requests on your designs show up here.</p>'}`
+ ${state?`<p role="status">${state}</p>`:noticeRows.length?'':'<p class="quiet">Nothing yet. Likes, reposts, comments, collaboration requests and replies to your briefs show up here.</p>'}`
 }
 async function markRead(i){
  const rows=i===undefined?noticeRows.filter(n=>!n.read):[noticeRows[i]].filter(n=>!n.read)

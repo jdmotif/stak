@@ -168,6 +168,30 @@ try{
  await a.waitForSelector('.adminRow:has-text("Nice lettering")',{state:'detached'})
  assert.equal((await post('social',{action:'comment',design:work.id,body:'Second comment'},hers)).status,200)
 
+ // A reported brief shows its brand and terms. Hiding and removing work from the same row.
+ const terms={brand:'Northline',title:'Back print '+stamp,kind:'Graphic for a garment',description:'One print',budget:'900',deadline:new Date(Date.now()+9e8).toISOString().slice(0,10)}
+ const brief=await (await post('social',{action:'briefPost',...terms},hers)).json()
+ const open=async(cookie='')=>(await fetch(url+'briefs/'+brief.id,{headers:{Cookie:cookie}})).status
+ await v.goto(url+'briefs/'+brief.id)
+ await v.click('.reportLink')
+ await v.click('dialog form .primary')
+ await v.waitForSelector('#toast:text("Thanks.")')
+ await a.goto(url+'#admin/reports')
+ await a.waitForSelector('.adminRow:has-text("Brief from Northline · $900")')
+ await shot(a,'reported-brief')
+ await a.click('[data-act=hide]')
+ await a.waitForSelector('.adminIntro:text("No open reports")')
+ assert.deepEqual([await open(),await open(hers),await open(boss_)],[404,200,200])
+ assert.equal((await (await fetch(url+'api/social?view=briefs')).json()).total,0)
+ await a.goto(url+'#admin/content/brief')
+ await a.click('[data-act=show]')
+ await a.waitForSelector('.state',{state:'detached'})
+ assert.equal(await open(),200)
+ await a.click('[data-act=remove]')
+ await a.waitForSelector('.adminList:has-text("Nothing here yet.")')
+ assert.equal(await open(hers),404)
+ const kept=await (await post('social',{action:'briefPost',...terms},hers)).json()
+
  // Suspending logs the designer out and takes everything out of sight. Reactivating brings it back.
  await a.goto(url+'#admin/users')
  await a.fill('#adminQuery',artist)
@@ -178,6 +202,7 @@ try{
  assert(!gone.posts.some(p=>p.name===label)&&!gone.profiles.some(p=>p.name===label))
  const talk=async()=>(await (await fetch(url+'api/social?view=comments&id='+work.id)).text())
  assert(!(await talk()).includes('Second comment'))
+ assert.equal((await fetch(url+'briefs/'+kept.id)).status,404)
  assert.equal((await gallery(hers)).me,null)
  const login=await post('account',{action:'login',email:artist,password})
  assert.equal(login.status,403)
@@ -185,6 +210,7 @@ try{
  await a.waitForSelector('.userTop .state',{state:'detached'})
  assert.equal((await post('account',{action:'login',email:artist,password})).status,200)
  assert((await talk()).includes('Second comment'))
+ assert.equal((await fetch(url+'briefs/'+kept.id)).status,200)
  // An admin account can't be suspended.
  const me=JSON.parse(await (await fetch(url+'api/admin?view=users&q='+boss,{headers:{Cookie:boss_}})).text()).items[0]
  assert.equal((await post('admin',{action:'suspend',id:me.id,on:true},boss_)).status,403)

@@ -75,13 +75,13 @@ function renderView(){
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
  const directory=page==='designers'
- document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved'}[page]||page)))
+ document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs'}[page]||page)))
  $('discoveryNote').hidden=true
  $('boards').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
- const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
- const studio=storefront||['studio','account','admin','claim','contact','about','faq','assets','asset'].includes(page)
+ const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','contact','about','faq','for-designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -95,10 +95,13 @@ function renderView(){
  if(page==='assets'){observer.disconnect();return showAssets()}
  if(page==='contact'){observer.disconnect();$('heading').innerHTML='';return}
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
+ if(page==='for-designers'){observer.disconnect();return showJoin()}
  if(page==='design')return listing(id,all)
  if(page==='board')return showBoard(id)
  if(page==='account'){observer.disconnect();return showAccount()}
  if(page==='admin'){observer.disconnect();return showAdmin()}
+ if(page==='briefs'){observer.disconnect();return showBriefs(id)}
+ if(page==='brief'){observer.disconnect();return showBrief(id)}
  if(page==='claim'){observer.disconnect();return showClaim(id)}
  if(studio)return showStudio(id)
  const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
@@ -122,7 +125,7 @@ function renderView(){
   preferences.stakFollowing=JSON.stringify([...following])
   render()
  }
- if($('share'))$('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied'}catch{prompt('Profile link',location.href)}}
+ if($('share'))$('share').onclick=()=>shareProfile(profile,all.filter(d=>d.artist===id))
  $('filters').innerHTML=categories.map((c,i)=>`<button aria-pressed="${filter===c}" class="${filter===c?'active':''}">${icon(garments[i])}${c}</button>`).join('')
  refine(all,page,id)
  const terms=searchable(q).split(' ')
@@ -172,14 +175,13 @@ function renderView(){
  if(page==='saved')boardShelf()
  if(page==='artist'&&profile)profileTabs(id)
  if(page==='artist'&&profile&&!profile.mine&&!profile.demo)addReport($('share')?.parentElement,'profile',id,profile.name)
- if(prototypeMode&&$("share"))$("share").hidden=true
 
 }
 // Keep a snapshot on each browser entry, not one shared set of filters per URL.
 let previous='#explore', listingOrigin=null, currentViewState=null
 function rememberBrowse(){
  const key=routeKey()
- if(!/^(explore|designers|artist|store|category|saved|following|assets|design)(\/|$)/.test(key))return
+ if(!/^(explore|designers|artist|store|category|saved|following|assets|design|briefs)(\/|$)/.test(key))return
  currentViewState={key,y:scrollY,query:$('query').value,filter,options:{...options},
   sort:$('sort').selectedIndex,expanded:$('adjust').getAttribute('aria-expanded'),
   collection:document.querySelector('.storefront .collectionLine select')?.value,
@@ -194,7 +196,9 @@ function route(event){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ // Older links and former addresses show the current one.
+ else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
  modal.close()
  profileTab='designs'
@@ -273,12 +277,13 @@ async function api(method,body,path='/api/designs'){
  if(prototypeMode)return demoRequest(method,body,path)
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
- const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
+ const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));for(const p of [...posts,...result.profiles])addressBook.set(p.artist,p.address)
+ shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
 }
 $('upload').onclick=()=>openUpload()
 // The prototype fills the hero itself, with its own first label.
 if(!prototypeMode)spotlight()
-api('GET').catch(()=>{}).finally(route)
+api('GET').catch(()=>{}).finally(()=>route(afterUpdate()))
 
 
 

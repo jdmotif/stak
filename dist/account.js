@@ -5,6 +5,7 @@ function setAccount(next){
  link.hidden=!account.enabled||prototypeMode&&!account.email
  link.textContent=account.email?'Account':'Log in'
  $('adminLink').hidden=!account.admin||prototypeMode
+ markMember()
 }
 async function accountAction(body){
  if(prototypeMode)return demoAccountAction(body)

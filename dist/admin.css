@@ -6,7 +6,7 @@
 .adminPage .shopNav a:hover{color:var(--ink)}
 .adminPage .shopNav [aria-current]{color:var(--ink);border-color:var(--blue);font-weight:700}
 #adminBody{padding-top:28px}
-.adminStats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:1px solid var(--line)}
+.adminStats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-block:1px solid var(--line)}
 .adminStats a{padding:18px;font:500 12px/1.4 var(--mono);text-transform:uppercase;color:var(--soft)}
 .adminStats a+a{border-left:1px solid var(--line)}
 .adminStats a:first-child{padding-left:0}
@@ -67,7 +67,7 @@
 .claim li:only-child{grid-column:1/-1}
 .claim li img{width:100%;height:100%;object-fit:cover}
 
-@media(max-width:1180px){.adminStats{grid-template-columns:repeat(3,minmax(0,1fr))}.adminStats a:nth-child(4){border-left:0;padding-left:0}.adminStats a:nth-child(n+4){border-top:1px solid var(--line)}}
+@media(max-width:1180px){.adminStats{grid-template-columns:repeat(4,minmax(0,1fr))}.adminStats a:nth-child(5){border-left:0;padding-left:0}.adminStats a:nth-child(n+5){border-top:1px solid var(--line)}}
 @media(max-width:800px){
  .adminStats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .adminStats a:nth-child(n){border-left:1px solid var(--line);padding-left:18px}
@@ -81,8 +81,12 @@
  .handover,.claim{grid-template-columns:minmax(0,1fr)}
 }
 /* The admin has one more link in the desktop bar than everyone else. */
-@media(min-width:961px) and (max-width:1280px){
+@media(min-width:961px) and (max-width:1440px){
  #primary:has(#adminLink:not([hidden])){gap:10px}
  #primary:has(#adminLink:not([hidden])) a{font-size:16px}
- body>header:has(#adminLink:not([hidden])) .search{min-width:84px;margin-inline:8px 2px}
+ body>header:has(#adminLink:not([hidden])) .search{margin-inline:8px 2px}
+}
+@media(min-width:961px) and (max-width:1080px){
+ #primary:has(#adminLink:not([hidden])){gap:7px}
+ #primary:has(#adminLink:not([hidden])) a{font-size:15px}
 }

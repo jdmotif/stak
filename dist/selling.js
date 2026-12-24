@@ -27,7 +27,7 @@ function saleCards(rows){
  return rows.map(x=>`<article>
  <a href="${assetHref(x)}" class="assetArt" data-sale="${x.id}" aria-label="Preview ${esc(x.name)}"><img src="${assetURL(x,true)}" alt="${esc(x.name)}" loading="lazy"><span>${x.format}</span></a>
  <div class="row"><div><a href="${assetHref(x)}" class="assetName" data-sale="${x.id}">${esc(x.name)}</a>
- <p>${esc(x.group)} · <a href="${prototypeMode?'#artist/':'/designers/'}${x.artist}">${esc(x.creator)}</a></p></div>
+ <p>${esc(x.group)} · <a href="${prototypeMode?'#artist/'+x.artist:publicPath('artist/'+x.artist)}">${esc(x.creator)}</a></p></div>
  <a class="assetDownload" aria-label="Download ${esc(x.name)}" href="${assetURL(x)}" download="STAK-${x.id}.${x.format.toLowerCase()}">${assetArrow}</a></div>
  ${x.mine?`<p>${fileStatus(x)}</p>`:''}</article>`).join('')
 }

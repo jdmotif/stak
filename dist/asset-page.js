@@ -7,7 +7,7 @@ function productHTML(item,items,escape,preview=false){
  const image=r=>r.file?'/'+r.file:preview?assetURL(r,true):'/api/market?id='+r.id+'&preview=1'
  const original=x.file?'/'+x.file:preview?assetURL(x):'/api/market?id='+x.id
  const creator=x.creator||'STAK'
- const profile=x.file?(preview?'#about':'/about'):(preview?'#artist/':'/designers/')+x.artist
+ const profile=x.file?(preview?'#about':'/about'):preview?'#artist/'+x.artist:globalThis.sitePages.publicPath('artist/'+x.artist)
  const details=[['File format',x.format],[x.size?'Dimensions':'File size',x.size?x.size+' px':x.bytes<1e6?Math.max(1,Math.round(x.bytes/1000))+' KB':(x.bytes/1e6).toFixed(1)+' MB'],['Category',x.group],['License',x.license||'Not specified']]
  const score=r=>Number(r.group===x.group)*4+Number(x.artist&&x.artist===r.artist||false)*2+Number(r.format===x.format)
  const more=items.filter(r=>r!==x&&r.active!==false).sort((a,b)=>score(b)-score(a)).slice(0,3)

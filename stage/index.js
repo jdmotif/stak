@@ -66,13 +66,39 @@ function setup() {
     }
   })
   canvas.addEventListener('dragstart', (e) => e.preventDefault())
-  canvas.addEventListener('webglcontextlost', () => box?.classList.remove('live'))
+  const own = renderer
+  canvas.addEventListener('webglcontextlost', () => {
+    if (renderer === own) drop()
+  })
   watcher = new ResizeObserver(resize)
   visible = new IntersectionObserver(([entry]) => {
     shown = entry.isIntersecting ? 1 : 0
     if (shown) wake()
   })
-  document.addEventListener('visibilitychange', wake)
+}
+document.addEventListener('visibilitychange', wake)
+/* The browser can take the graphics away, for example after sleep or a driver reset. A dead canvas is an
+   opaque box, so take it off the page to show the photo. The next product gets a new canvas. */
+function drop() {
+  const old = renderer
+  cancelAnimationFrame(running)
+  watcher.disconnect()
+  visible.disconnect()
+  box?.classList.remove('live')
+  old.domElement.remove()
+  renderer = product = box = null
+  running = shown = 0
+  pointer.id = null
+  old.dispose()
+  if (!old.getContext().isContextLost()) old.forceContextLoss()
+}
+// The corner of a good picture is clear, because the product never reaches it. A solid corner means a box.
+// Browsers that hide canvas pixels from pages return random values here, which must not count as solid.
+function painted() {
+  const gl = renderer.getContext(),
+    corner = new Uint8Array(4 * 4 * 4)
+  gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, corner)
+  return !gl.isContextLost() && corner.some((value, i) => i % 4 === 3 && value < 255)
 }
 function resize() {
   if (!box?.clientWidth) return
@@ -251,11 +277,12 @@ export function prepare(glb, image) {
 }
 export async function show(host, { model: glb, image, inspect = false, light = '#007aff', signal }) {
   if (!host.isConnected || signal?.aborted) return false
-  if (!renderer) setup()
   const ticket = (show.ticket = (show.ticket || 0) + 1)
   const next = await prepare(glb, image)
   if (inspect && !next.userData.fullModel) return false
   if (ticket !== show.ticket || signal?.aborted || !host.isConnected) return false
+  if (renderer?.getContext().isContextLost()) drop()
+  if (!renderer) setup()
   watcher.disconnect()
   visible.disconnect()
   box = host
@@ -276,6 +303,10 @@ export async function show(host, { model: glb, image, inspect = false, light = '
   cancelAnimationFrame(running)
   last = performance.now()
   frame(last)
+  if (!painted()) {
+    drop()
+    return false
+  }
   box.classList.add('live')
   return true
 }

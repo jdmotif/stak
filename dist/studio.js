@@ -26,7 +26,7 @@ function identity(p,all){
  <p class="bio">${esc(p.bio||'')}</p><div class="row">
  ${p.mine?'<a class="primary" href="#studio">My studio</a>':`<button class="primary" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
  ${external(p.link,'Visit store')}
- <button class="outline" id="share">Copy profile link</button></div>${socialLinks(p)}</div></section>`
+ <button class="outline" id="share">Share</button></div>${socialLinks(p)}</div></section>`
 }
 document.addEventListener('click',e=>{
  const out=e.target.closest('[data-out]')
@@ -53,21 +53,25 @@ function editProfile(after){
  const field=(k,label,max=150,type='text')=>`<label>${label}<input type="${type}" name="${k}" maxlength="${max}" value="${esc((me?me[k]:['city','country'].includes(k)&&account[k])||'')}" ${k==='name'?'required':''}></label>`
  modal.innerHTML=`<h2>Designer profile</h2><form>
  ${field('name','Designer or label',42)}
+ <label>STAK address<span class="addressField"><span>${esc(publicSite()?new URL(siteOrigin()).host:'STAK')} /</span><input name="address" maxlength="30" value="${esc(me?profileAddress(me):'')}" placeholder="yourname" autocomplete="off" autocapitalize="none" spellcheck="false"></span></label>
+ <p>${me?'Links to your earlier address keep working.':'Leave it empty to use your name.'}</p>
  ${field('city','City',60)}${field('country','Country',50)}
  <label>Your story and creative process<textarea name="bio" maxlength="450" rows="4">${esc(me?.bio||'')}</textarea></label>
  ${field('link','Store or portfolio URL (https)',150,'url')}
- <h3>Social profiles</h3><p>Paste up to five HTTPS links. STAK displays the network name automatically.</p>
- ${socialKeys.map((key,i)=>field(key,'Profile URL '+(i+1),150,'url')).join('')}
+ ${socialFields(me)}
  <label>Featured design<select name="cover"><option value="">Latest upload</option>${posts.filter(d=>d.mine).map(d=>`<option value="${d.id}" ${d.id===me?.cover?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>
  <label class="row"><input type="checkbox" name="available" ${me?.available?'checked':''}>Open for commissions</label>
  <p>${prototypeMode?'Your changes stay in this preview.':'These details are public. Your country also contributes to audience statistics when you visit a profile.'}</p>
  <p id="message" role="alert"></p><div class="row"><button class="primary">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.showModal()
+ bindSocialFields(modal)
  $('cancel').onclick=()=>modal.close()
  modal.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   try{
-   await api('POST',Object.fromEntries(new FormData(e.target)),'/api/profile')
+   const fields={...Object.fromEntries(new FormData(e.target)),...readSocialFields(e.target,me)}
+   if(!fields.address.trim())delete fields.address
+   await api('POST',fields,'/api/profile')
    modal.close();render();if(typeof after==="function")after()
   }catch(err){$('message').textContent=err.message}
  }
@@ -77,7 +81,7 @@ function showStudio(section){
  $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
  <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?'This browser manages your profile. Create an account to keep it and open it on any device.':'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
  <div class="row"><button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>
- ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
+ ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a><button class="outline" id="shareMine">Share my page</button>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}${!prototypeMode&&account.enabled&&!account.email?'<button class="outline" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>
  ${me?studioStorefront():''}
  <section id="requests"></section>
@@ -102,6 +106,7 @@ function showStudio(section){
  }
  $('heading').append(navigation)
  $('edit').onclick=()=>editProfile()
+ if($('shareMine'))$('shareMine').onclick=()=>shareProfile({...me,mine:true},storeWorks(me))
  if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
  $('manageAssets').onclick=()=>{assetSection='selling'}

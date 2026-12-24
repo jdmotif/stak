@@ -32,8 +32,8 @@ An admin sees Admin in the menu (#admin). To make one, run:
 If the email has an account, it becomes an admin. If not, the command prints a private link to choose a password. Nothing about who is an admin is in the code, and the test account is refused because its password is public. The admin area needs the accounts database.
 
 - Users: search, open someone, suspend or reactivate. Suspending logs the person out, refuses new logins and hides their profile, storefront, designs, assets and comments. Reactivating brings everything back. Admin accounts can't be suspended.
-- Content: hide, show again or remove designs and assets, and remove comments. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
-- Reports: designs, assets and profiles have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
+- Content: hide, show again or remove designs, assets and briefs, and remove comments. A hidden brief is visible to its brand and to admins. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
+- Reports: designs, assets, profiles and briefs have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
 - Add a designer: the admin makes the profile and uploads designs for a designer who agreed to it. The page is public right away. A private link then lets the designer choose an email and password and take over. It works once, for 30 days, and a new link turns off the old one. STAK cannot send email, so copy the link and send it yourself. After the designer takes over, the admin can moderate the page but no longer edit it.
 
 admin.mjs answers /api/admin and gives everyone else a 404. moderation.mjs keeps hidden items, suspensions and reports in data/moderation.json. Unused private links are in the claims table, as digests. node admin-qa.mjs (npm run test:admin) runs the checks.
@@ -47,6 +47,23 @@ Every input type="color" opens the STAK picker in dist/color.js and dist/color.c
 node make-assets.mjs redraws the generated pattern files and the barcode. The dist/cut-*.webp files are the sample garments with their backgrounds removed. Uploaded designs keep their own photos.
 
 The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT license) and npm run build:stage bundles it into dist/stage.js, which loads only on the home page. dist/15.glb to dist/19.glb are full 3D models, listed in models in dist/depth.js. Other sample products are raised from their dist/cut-*.webp picture. Without WebGL the hero shows the picture. Behind the product, dist/scene-0.webp to dist/scene-4.webp give each sample label its own place (scenes in dist/discovery.js, by artist number, with the matching light color). Uploaded designs get dist/street.webp. Samples 15 to 32, the 3D models and the five scenes were generated with Runway for STAK.
+
+## Protecting designers' work
+
+- Watermark: off by default. A designer turns it on in the upload box, or later on the design's page. watermarkSVG in dist/protect.js draws it. The original in data is never changed. While the watermark is on, pictureFile in designs.mjs answers every request for the picture, the designer's own included, with a marked copy from data/marked. Those copies are made when first asked for and can be deleted at any time. A new label name makes new ones.
+- Turning the watermark on does not reach copies that people or search engines saved before.
+- Uploaded designs show "© year name. All rights reserved." under their pictures. It is also in the page's structured data. Samples don't show it.
+- The promise never to train AI on uploads is aiPromise in dist/guide.js. The FAQ, the About page and the upload box all use that text. It is a commitment to designers, so change it only on purpose, and don't pass uploads to a service that trains on them.
+
+node protect-qa.mjs (npm run test:protect) runs the checks.
+
+## Profile addresses and social links
+
+Each designer has a short address made from their name, such as /riotsupply, and can change it under Edit profile. /designers/<id> and a designer's earlier addresses (the last ten) open the same page. Addresses are kept in data/studio.json. dist/address.js holds the rules and the words nobody can take. Add the name of any new top-level page there.
+
+Share on a profile, or Share my page in the studio, copies the link and makes a 1080 × 1920 picture for Instagram Stories in the browser (dist/share.js). The picture shows the full web address only when SITE_URL is HTTPS.
+
+dist/networks.js holds the platforms, their logos and what a profile link looks like on each. A username or link is turned into the address of that profile when it is saved, on the server too. Posts, searches and links that forward elsewhere are refused, and a platform's logo only shows on a link to a profile there. Other HTTPS sites show a globe and their domain. npm run test:profiles runs the checks.
 
 ## Social features
 
@@ -62,6 +79,26 @@ Design pages have likes, reposts, comments, moodboards and collaboration request
 - Limits per person: 80 reactions and 6 comments a minute, 5 requests an hour. They reset when the server restarts. Add a limit per IP address at the reverse proxy before going public, because anyone can create several accounts.
 
 Run node social-qa.mjs (npm run test:social) for the automated checks. Back up data/social.db with the rest of data. If STAK is running, copy social.db-wal and social.db-shm along with it.
+
+## For designers page
+
+/for-designers invites designers to join. dist/join.js holds the text and dist/join.css the look. Only promise there what STAK does, and change it when a feature changes. The desktop bar shows For designers to people without a profile or account, and My studio to everyone else. The phone menu always has My studio, and the footer has both. The home page adds one line under the banner for the same people. node join-qa.mjs runs the checks.
+
+## Updates and open tabs
+
+Every page carries a version made from the files in dist (siteVersion in seo.mjs). An open tab asks /api/version every 45 seconds and when someone comes back to it. If the files changed, dist/update.js reloads the page and returns to the same place, search and filters. It waits while a window or menu is open, or while someone is filling in a form. The prototype never reloads. node update-qa.mjs runs the checks.
+
+## Briefs
+
+At /briefs a brand posts what it needs, a budget in US dollars and a deadline. Designers reply with a message, one to six of their designs and a contact email. The list starts empty, and STAK handles no money: the budget is only information.
+
+- Everyone can read open briefs. Posting and replying need a login, and replying needs at least one design on STAK.
+- Only the brand sees the replies and their emails. The public page shows how many there are. The brand gets a notification for each reply.
+- A brief is public right away. It closes a day after its deadline or when the brand stops taking replies. The brand can edit, reopen or delete it. Deleting removes the replies too.
+- Each person can post 5 briefs and send 20 replies an hour, and have 20 open briefs.
+- STAK does not check who a brand is. Briefs have a Report button, and an admin can hide or remove them. Single briefs are not indexed by search engines.
+
+The rules are in dist/social-core.js with the other social features, the rows are in data/social.db, and the screens are dist/briefs.js and dist/briefs.css. Run node briefs-qa.mjs (npm run test:briefs) for the automated checks.
 
 ## Business inquiries
 

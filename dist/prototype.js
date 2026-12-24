@@ -2,7 +2,7 @@ const prototypeMode=new URLSearchParams(location.search).has('prototype')
 const preferences=prototypeMode?{}:localStorage
 const demoProfile={
  artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',available:true,
- bio:'I turn trackside photos and hand-painted pit signs into oversized prints. Afterburn started as a sketch on the back of a race ticket.',
+ bio:samples.find(d=>d.artist==='4').bio,
  link:'',social:'',cover:'4'
 }
 const demoAccount={email:'hello@riotsupply.example',name:'',picture:'',passwordChanged:null}
@@ -23,12 +23,8 @@ function changeView(designer){
  $('demoHint').textContent=designer?'Customize your free storefront or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
 }
 function beginDemo(){
- const stories=['I draw gothic lettering and skeletons for washed cotton tees in Berlin.','My linework starts with a brush and blue ink in Kyoto.','I screen print thorn motifs by hand on heavyweight fleece in London.','I embroider wildflowers from the trails around Portland.']
  posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false}]
- for(const d of samples){
-  const {bio,available}=d.artist===demoProfile.artist?demoProfile:{bio:stories[d.artist],available:d.artist%2===0}
-  Object.assign(d,{bio,available})
- }
+ for(const d of samples)d.available=d.artist%2===0
  profiles=[demoProfile]
  const bar=document.createElement('aside')
  bar.id='demoBar'
@@ -60,25 +56,39 @@ function demoAccountAction({action,name,email,newPassword,photo,...changes}){
  setAccount({enabled:true,...demoAccount})
  return {ended:0}
 }
+async function demoWatermark(d,on){
+ const originals=d.originals||designPhotos(d)
+ const images=on?await Promise.all(originals.map(src=>markPicture(src,d.name))):originals
+ Object.assign(d,{originals,images,image:images[0],watermark:on})
+ spotlight()
+}
 function demoRequest(method,body,path){
+ let marking
  if(method==='GET')beginDemo()
  else if(!designerView)throw Error('Switch to Designer first.')
  else if(path==='/api/profile'){
-  for(const k of ['link',...socialKeys])if(body[k]&&new URL(body[k]).protocol!=='https:')throw Error('Use HTTPS links.')
+  if(body.link&&new URL(body.link).protocol!=='https:')throw Error('Use HTTPS links.')
+  const address=body.address===undefined?'':cleanAddress(body.address),problem=address&&address!==addressBook.current.get('4')&&(addressProblem(address)||addressBook.owners.has(address)&&addressBook.find(address)!=='4'&&'The address /'+address+' is taken. Choose another one.')
+  if(problem)throw Error(problem)
   if(!body.name.trim())throw Error('Enter a label name.')
+  if(address)addressBook.set('4',address)
   Object.assign(demoProfile,body,{available:!!body.available})
   posts=posts.map(d=>({...d,...demoProfile}))
   for(const d of samples)if(d.artist===demoProfile.artist)Object.assign(d,demoProfile)
- }else if(method==='DELETE'){
+ }else if(method==='PATCH')return demoWatermark(posts.find(d=>d.id===body.id),body.watermark)
+ else if(method==='DELETE'){
   posts=posts.filter(d=>d.id!==body.id)
   demoSocial.forget(body.id)
  }else{
   const {photos,...fields}=body
   if(!photos.every(photo=>/^data:image\/(png|jpeg|webp);base64,/.test(photo)))throw Error('Choose a JPG, PNG or WebP file.')
-  posts.unshift({...fields,...demoProfile,id:crypto.randomUUID(),image:photos[0],images:photos,mine:true})
+  const made={...fields,watermark:false,created:Date.now(),...demoProfile,id:crypto.randomUUID(),image:photos[0],images:photos,mine:true}
+  posts.unshift(made)
+  if(fields.watermark)marking=demoWatermark(made,true)
  }
  online=true
  slide=0
  spotlight()
+ return marking
 }
 

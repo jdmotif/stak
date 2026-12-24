@@ -50,7 +50,7 @@ async function adminOverview(body,live){
  const n=await adminRead('overview')
  if(!live())return
  const tile=(label,value,note,to)=>`<a href="#${to}">${label}<strong>${value}</strong><span>${note}</span></a>`
- body.innerHTML=`<div class="adminStats">${tile('Users',n.users,n.signups+' new this week','admin/users')}${tile('Designs',n.designs,n.uploads+' new this week','admin/content')}${tile('Assets',n.assets,'In STAK Assets','admin/content/asset')}${tile('Comments',n.comments,'On all designs','admin/content/comment')}${tile('Waiting',n.waiting,'Designers you added','admin/users/waiting')}${tile('Reports',n.reports,n.reports?'Need your answer':'Nothing to check','admin/reports')}</div>
+ body.innerHTML=`<div class="adminStats">${tile('Users',n.users,n.signups+' new this week','admin/users')}${tile('Designs',n.designs,n.uploads+' new this week','admin/content')}${tile('Assets',n.assets,'In STAK Assets','admin/content/asset')}${tile('Comments',n.comments,'On all designs','admin/content/comment')}${tile('Briefs',n.briefs,'From brands','admin/content/brief')}${tile('Waiting',n.waiting,'Designers you added','admin/users/waiting')}${tile('Reports',n.reports,n.reports?'Need your answer':'Nothing to check','admin/reports')}</div>
  <h2>Latest users</h2><ul class="adminList">${n.latest.map(userRow).join('')||'<li><p>Nobody has joined yet. Add your first designer.</p></li>'}</ul>`
 }
 // A searchable list that loads forty rows at a time.
@@ -82,7 +82,7 @@ async function adminUsers(body,live,status=''){
  $('adminStatus').onchange=()=>load(true)
  await load(true)
 }
-const itemPlace=x=>x.hidden?'':x.kind==='comment'?'/designs/'+x.design:x.kind==='profile'?'/designers/'+x.id:x.kind==='asset'?'/assets/'+x.id:'/designs/'+x.id
+const itemPlace=x=>x.kind==='brief'?'/briefs/'+x.id:x.hidden?'':x.kind==='comment'?'/designs/'+x.design:x.kind==='profile'?'/designers/'+x.id:x.kind==='asset'?'/assets/'+x.id:'/designs/'+x.id
 function itemRow(x,actions){
  const to=x.by?.status==='suspended'?'':itemPlace(x)
  const title=esc(x.title)
@@ -92,7 +92,7 @@ function itemRow(x,actions){
  ${x.reports?`<ul class="reasonList">${x.reports.map(r=>`<li><b>${esc(r.reason)}</b>${r.note?' “'+esc(r.note)+'”':''}${r.from?' <span>'+esc(r.from)+', '+dayOf(r.at)+'</span>':''}</li>`).join('')}</ul>`:''}</div>
  <div class="rowActs">${actions(x)}</div></li>`
 }
-const itemActs=x=>`${x.kind==='asset'?`<a class="outline" href="/api/market?id=${x.id}" download>Download</a>`:''}${x.kind==='design'||x.kind==='asset'?`<button class="outline" data-act="${x.hidden?'show':'hide'}">${x.hidden?'Show again':'Hide'}</button>`:''}${x.kind==='profile'?'':'<button class="outline" data-act="remove">Remove</button>'}`
+const itemActs=x=>`${x.kind==='asset'?`<a class="outline" href="/api/market?id=${x.id}" download>Download</a>`:''}${['design','asset','brief'].includes(x.kind)?`<button class="outline" data-act="${x.hidden?'show':'hide'}">${x.hidden?'Show again':'Hide'}</button>`:''}${x.kind==='profile'?'':'<button class="outline" data-act="remove">Remove</button>'}`
 function bindItems(list,items,after){
  for(const button of list.querySelectorAll('[data-act]'))button.onclick=async()=>{
   const x=items.find(i=>i.id===button.closest('[data-item]').dataset.item),act=button.dataset.act
@@ -101,16 +101,16 @@ function bindItems(list,items,after){
   button.disabled=true
   try{
    await adminAct(act==='show'?'hide':act,{kind:x.kind,id:x.id,...(['hide','show'].includes(act)&&{on:act==='hide'})})
-   toast({hide:'Hidden. Only its designer can still see it.',show:'Visible again.',remove:'Removed.',keep:'Kept. The report is closed.'}[act])
+   toast({hide:'Hidden. Only '+(x.kind==='brief'?'its brand':'its designer')+' can still see it.',show:'Visible again.',remove:'Removed.',keep:'Kept. The report is closed.'}[act])
    await after()
   }catch(err){toast(err.message)}
   finally{button.disabled=false}
  }
 }
 async function adminContent(body,live,kind='design'){
- const kinds={design:'Designs',asset:'Assets',comment:'Comments'}
+ const kinds={design:'Designs',asset:'Assets',comment:'Comments',brief:'Briefs'}
  if(!kinds[kind])kind='design'
- const load=adminList(body,live,{label:kind==='comment'?'Search comments':'Search title or designer',
+ const load=adminList(body,live,{label:kind==='comment'?'Search comments':kind==='brief'?'Search briefs':'Search title or designer',
   controls:`<div class="row kinds">${Object.entries(kinds).map(([k,name])=>`<a class="outline" href="#admin/content/${k}" ${k===kind?'aria-current="page"':''}>${name}</a>`).join('')}</div>`,
   params:{view:'content',read:()=>({kind}),word:()=>kind},row:x=>itemRow(x,itemActs),empty:()=>'Nothing here yet.',ready:bindItems})
  await load(true)
@@ -187,20 +187,21 @@ function designerForm(p,after){
  <div class="saleFields">${field('city','City (optional)',60,'autocomplete="off"')}${field('country','Country (optional)',50,'autocomplete="off"')}</div>
  ${p?'':'<label>Their email (optional)<input type="email" name="email" maxlength="254" autocomplete="off"></label>'}
  <label>Their story (optional)<textarea name="bio" rows="3" maxlength="450">${esc(old.bio||'')}</textarea></label>
- ${field('social','Instagram or other social link (optional)',150,'type="url" placeholder="https://"')}
+ ${socialFields(old)}
  ${field('link','Shop or portfolio (optional)',150,'type="url" placeholder="https://"')}
  <label class="row"><input type="checkbox" name="available" ${old.available?'checked':''}>Open for commissions</label>
  ${p?'':'<label class="row"><input type="checkbox" name="agreed" required>This designer agreed to have their name and work on STAK</label>'}
  <p id="message" role="alert"></p><div class="row"><button class="primary">${p?'Save':'Add designer'}</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.removeAttribute('aria-labelledby')
  modal.showModal()
+ bindSocialFields(modal)
  $('cancel').onclick=()=>modal.close()
  modal.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   const button=e.target.querySelector('.primary'),fields=Object.fromEntries(new FormData(e.target))
   button.disabled=true
   try{
-   const {id}=await adminAct(p?'designerEdit':'designerAdd',{...fields,available:!!fields.available,...(p&&{id:p.id})})
+   const {id}=await adminAct(p?'designerEdit':'designerAdd',{...fields,...readSocialFields(e.target,old),available:!!fields.available,...(p&&{id:p.id})})
    modal.close()
    if(p)after()
    else{location.hash='admin/user/'+id;toast('Added. Now upload their designs.')}

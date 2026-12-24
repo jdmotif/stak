@@ -1,7 +1,7 @@
 // Reporting a design, an asset or a profile. Reported comments have their own box in discussion.js.
 function openItemReport(kind,id,name){
- openSheet('Report '+{design:'design',asset:'asset',profile:'designer'}[kind],`<form><fieldset class="reasons"><legend>What is wrong with “${esc(name)}”?</legend>${socialTools.reportReasons.map(r=>`<label class="row"><input type="radio" name="reason" value="${esc(r)}" ${r==='Stolen artwork'?'checked':''}>${esc(r)}</label>`).join('')}</fieldset>
- <label>Details (optional)<textarea name="note" rows="3" maxlength="500" placeholder="For stolen artwork, add a link to the original."></textarea></label>
+ openSheet('Report '+{design:'design',asset:'asset',profile:'designer',brief:'brief'}[kind],`<form><fieldset class="reasons"><legend>What is wrong with “${esc(name)}”?</legend>${socialTools.reportReasons.map(r=>`<label class="row"><input type="radio" name="reason" value="${esc(r)}" ${r===(kind==='brief'?'Spam or advertising':'Stolen artwork')?'checked':''}>${esc(r)}</label>`).join('')}</fieldset>
+ <label>Details (optional)<textarea name="note" rows="3" maxlength="500" placeholder="${kind==='brief'?'Tell us what is wrong.':'For stolen artwork, add a link to the original.'}"></textarea></label>
  <p>Only the STAK team sees your report.</p><p role="alert" id="message"></p><div class="row"><button class="primary">Send report</button></div></form>`)
  modal.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
@@ -20,7 +20,7 @@ function addReport(box,kind,id,name){
  if(prototypeMode||!box)return
  const button=document.createElement('button')
  button.className='reportLink'
- button.textContent='Report this '+{design:'design',asset:'asset',profile:'designer'}[kind]
+ button.textContent='Report this '+{design:'design',asset:'asset',profile:'designer',brief:'brief'}[kind]
  button.onclick=()=>openItemReport(kind,id,name)
  box.append(button)
 }
