@@ -21,10 +21,10 @@ function identity(p,all){
  const cover=all.find(d=>d.id===p.cover)||all.find(d=>d.artist===p.artist)
  const external=(url,label)=>url?`<a class="outline" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-out="${p.artist}">${label} ↗</a>`:''
  return `<section class="identity panel">${cover?`<img src="${cover.image}" alt="${esc(cover.title)}">`:''}<div>
- <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}${p.available?' · Open for commissions':''}</small>
+ <small>${p.demo?'Sample designer':p.verified?'Verified designer ✓':'Independent designer'}</small>
  ${p.picture?portrait(p):''}<h1 class="pageHeading">${esc(p.name)}</h1><p>${esc([...new Set([p.city,p.country])].filter(Boolean).join(' · '))}</p>
- <p class="bio">${esc(p.bio||'')}</p><div class="row">
- ${p.mine?'<a class="primary" href="#studio">My studio</a>':`<button class="primary" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
+ <p class="hireLine">${hireStatus(p)}</p><p class="bio">${esc(p.bio||'')}</p><div class="row">
+ ${p.mine?'<a class="primary" href="#studio">My Studio</a>':`${inquireButton(p)}<button class="outline" id="follow" aria-pressed="${following.has(p.artist)}">${following.has(p.artist)?'Following':'+ Follow'}</button>`}
  ${external(p.link,'Visit store')}
  <button class="outline" id="share">Share</button></div>${socialLinks(p)}</div></section>`
 }
@@ -33,7 +33,7 @@ document.addEventListener('click',e=>{
  if(out&&out.textContent.includes('Visit'))track('click',out.dataset.out)
 })
 function matches(d){
- return Object.entries(options).every(([k,v])=>!v||(k==='licensed'?curation.hasLicense(d):d[k]===v))
+ return Object.entries(options).every(([k,v])=>!v||(k==='licensed'?curation.hasLicense(d):k==='available'?!d.demo&&takesWork(workState(d)):d[k]===v))
 }
 function refine(all,page,id){
  const source=page==='artist'?all.filter(d=>d.artist===id):all
@@ -43,7 +43,7 @@ function refine(all,page,id){
  $('refine').innerHTML=Object.entries(fields).map(([k,label])=>{
   const values=[...new Set(source.map(d=>d[k]).filter(Boolean))].sort()
   return `<select aria-label="${label}" data-key="${k}"><option value="">${label}</option>${values.map(v=>`<option value="${esc(v)}" ${options[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`
- }).join('')+(page==='artist'?'':`<button class="outline" id="available" aria-pressed="${!!options.available}">Open for commissions</button>`)+
+ }).join('')+(['artist','designers'].includes(page)?'':`<button class="outline" id="available" aria-pressed="${!!options.available}">Available for work</button>`)+
  (page==='explore'?curation.licenseButton():'')+(hint&&page!=='explore'?`<p>${hint}</p>`:'')
  $('refine').onchange=e=>{const key=e.target.dataset.key;options[key]=e.target.value;render();$('refine').querySelector('[data-key="'+key+'"]').focus({preventScroll:true})}
  if(page==='explore')curation.bindLicense()
@@ -61,7 +61,7 @@ function editProfile(after){
  ${field('link','Store or portfolio URL (https)',150,'url')}
  ${socialFields(me)}
  <label>Featured design<select name="cover"><option value="">Latest upload</option>${posts.filter(d=>d.mine).map(d=>`<option value="${d.id}" ${d.id===me?.cover?'selected':''}>${esc(d.title)}</option>`).join('')}</select></label>
- <label class="row"><input type="checkbox" name="available" ${me?.available?'checked':''}>Open for commissions</label>
+ ${availabilityField(me)}
  <p>${prototypeMode?'Your changes stay in this preview.':'These details are public. Your country also contributes to audience statistics when you visit a profile.'}</p>
  <p id="message" role="alert"></p><div class="row"><button class="primary">Save profile</button><button type="button" class="outline" id="cancel">Cancel</button></div></form>`
  modal.showModal()
@@ -80,12 +80,12 @@ function editProfile(after){
 function showStudio(section){
  const locked=!prototypeMode&&account.enabled&&!account.email
  observer.disconnect()
- $('heading').innerHTML=`<section class="panel"><small>My studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
+ $('heading').innerHTML=`<section class="panel"><small>My Studio</small><h2>${esc(me?.name||'Build your designer profile')}</h2>
  <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?(me?'Create an account to keep this profile and change it from any device.':'Create an account to make your profile and upload designs.'):'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
  <div class="row">${locked?'<button class="primary" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':`<button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>`}
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a><button class="outline" id="shareMine">Share my page</button>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}</div></section>
  <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>
- ${me?studioStorefront():''}
+ ${me?studioAvailability()+studioStorefront():''}
  <section id="requests"></section>
  <div class="row split"><h2>Analytics</h2><select id="range" aria-label="Analytics period">${[7,30,90].map(n=>`<option value="${n}" ${period===n?'selected':''}>Last ${n} days</option>`).join('')}</select></div>
  <div id="report">Loading activity…</div>`
@@ -93,7 +93,7 @@ function showStudio(section){
  navigation.className='studioIndex'
  navigation.setAttribute('role','navigation')
  navigation.setAttribute('aria-label','Studio sections')
- const sections=[['Profile','.panel'],['Storefront','.shopSetup'],['Requests','#requests'],['Analytics','.split']]
+ const sections=[['Profile','.panel'],['Availability','.workStatus'],['Portfolio','.shopSetup'],['Requests','#requests'],['Analytics','.split']]
  for(const [label,selector] of sections){
   const area=$('heading').querySelector(':scope > '+selector)
   if(!area)continue
@@ -110,7 +110,7 @@ function showStudio(section){
  if($('edit'))$('edit').onclick=()=>editProfile()
  if($('shareMine'))$('shareMine').onclick=()=>shareProfile({...me,mine:true},storeWorks(me))
  if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
- if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore}
+ if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore;mountAvailability()}
  $('manageAssets').onclick=()=>{assetSection='selling'}
  $('range').onchange=e=>{period=Number(e.target.value);render()}
  mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})

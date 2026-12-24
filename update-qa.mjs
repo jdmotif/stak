@@ -60,7 +60,13 @@ try{
   assert((await page.innerText('.shopBio')).length>30)
   assert.equal(await page.locator('.networks svg').count(),3)
   assert.match(await page.innerText('.networks'),/sample socials/i)
-  assert.equal(await page.locator('.storefront .availability,.storefront [data-inquire]').count(),0)
+  // No made-up availability. The note says it is a sample before anyone writes a request, and there is no form.
+  assert.equal(await page.locator('.storefront .availability').count(),0)
+  assert.match(await page.innerText('.shopBio .sampleNote'),/can’t be hired/)
+  await page.click('.storefront [data-inquire]')
+  await page.waitForSelector('.sheet [data-brief]')
+  assert.equal(await page.locator('.collabForm').count(),0)
+  await page.click('#closeSheet')
   assert(await page.locator('.storefront [data-region=designs] article').count()>=2)
  }
  await page.click('[data-shop=files]')

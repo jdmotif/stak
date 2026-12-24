@@ -86,7 +86,7 @@ function socialBar(d){
  const button=(kind,shape,label,count=true)=>`<button data-social="${kind}" class="act" aria-label="${label}" title="${label}">${glyph(shape)}<span class="${count?'count">–':'word">Save'}</span></button>`
  return `<div class="socialBar" id="socialBar" role="group" aria-label="React to this design"><div class="acts">
  ${button('like','heart','Like')}${button('repost','repost','Repost')}${button('comments','comment','Comments')}${button('board','board','Save to moodboard',false)}</div>
- ${ownDesign(d)?`<a class="collabCta" href="#studio/requests">Collaboration requests ${glyph('go')}</a>`:`<button class="collabCta" id="requestCollab">Request collaboration ${glyph('go')}</button>`}</div>`
+ ${ownDesign(d)?`<a class="collabCta" href="#studio/requests">Collaboration requests ${glyph('go')}</a>`:`${sampleNote(d)}<button class="collabCta" id="requestCollab">Request collaboration ${glyph('go')}</button>`}</div>`
 }
 let refreshBar=()=>{}
 function mountSocial(d){
@@ -152,7 +152,7 @@ function mountSocial(d){
   siteDepth.go($('discussion'))
  }
  at('board').onclick=()=>openBoards(d)
- if($('requestCollab'))$('requestCollab').onclick=()=>openCollab(d)
+ if($('requestCollab'))$('requestCollab').onclick=()=>openCollab(d,d)
  refreshBar=async counts=>{
   if(!bar.isConnected)return
   if(counts){Object.assign(state,counts);return paint()}

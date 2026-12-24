@@ -11,23 +11,25 @@
 #hero .scene{position:absolute;inset:0;z-index:-1}
 #hero .scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
 #hero .scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#090b10e8,#090b1085 30%,transparent 49% 66%,#090b10b8),linear-gradient(#090b10ea,transparent 32% 64%,#090b10db)}
-#hero .showcase{display:grid;grid-template-columns:35% 47% 18%;grid-template-areas:"intro intro intro" ". art works" "copy art works" "links art works" ". art works" "nav nav nav";grid-template-rows:auto 1fr auto auto 1fr auto;min-height:clamp(620px,min(53vw,90svh),900px);padding-block:102px 24px;position:relative}
-#hero .platformIntro{grid-area:intro;margin-bottom:22px;padding-bottom:15px;border-bottom:1px solid #ffffff38;color:inherit;text-shadow:0 1px 5px #000}
-#hero .platformIntro strong{font:400 clamp(22px,2.1vw,36px)/1 var(--display);text-transform:uppercase;text-wrap:balance}
-#hero .featureCopy{grid-area:copy;align-self:end}
+#hero .showcase{display:grid;grid-template-columns:36% 46% 18%;grid-template-areas:"intro art works" "copy art works" "nav nav nav";grid-template-rows:auto 1fr auto;min-height:clamp(620px,min(53vw,90svh),900px);padding-block:calc(var(--bar,0px) + clamp(28px,5svh,64px)) 24px;position:relative}
+/* The platform speaks first and largest. The featured designer sits under it, smaller, with plain actions. */
+#hero .platformIntro{grid-area:intro;color:inherit;position:relative;z-index:1}
+#hero h1{font-size:clamp(46px,min(5.3vw,9.6svh),92px);line-height:.88;max-width:8.4em}
+#hero .platformIntro p{color:#f5f5f7e6;font-size:clamp(16px,1.2vw,20px);line-height:1.5;max-width:40ch;margin:clamp(14px,2.2svh,24px) 0 clamp(18px,2.8svh,30px)}
+.platformActs{display:flex;flex-wrap:wrap;gap:10px}
+.platformActs :is(a,button){min-height:54px;padding-inline:clamp(16px,1.6vw,28px);font-size:14px}
+.platformActs .outline{border-color:var(--white);background:#1d1d1f80;font-weight:700}
+.platformActs .outline:hover{background:var(--white);color:var(--coal)}
+#hero .featureCopy{grid-area:copy;align-self:end;margin-top:32px;padding-top:18px;border-top:1px solid #ffffff38;max-width:460px;position:relative;z-index:1}
 #hero .spotLabel,#hero .spotCity,#hero .heroFoot,#hero .spotActions{font:600 12px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.035em}
 #hero .spotLabel{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
 #hero .featureCopy .spotLabel:before{content:'';width:25px;height:7px;transform:skew(-32deg);background:repeating-linear-gradient(90deg,var(--rim) 0 6px,transparent 6px 9px)}
-#hero h1{font-size:clamp(76px,min(9vw,14svh),162px);line-height:.83;margin:24px 0 18px;max-width:3.85em}
-#hero h1.long{font-size:clamp(44px,5vw,86px);max-width:100%}
-#hero .spotCity{color:#ddd}
-#hero .mission{color:inherit;font:450 clamp(15px,1.14vw,19px)/1.5 var(--text);max-width:34ch;margin:16px 0 0;text-wrap:pretty;overflow-wrap:anywhere}
-#hero .spotActions{grid-area:links;display:flex;align-self:start;gap:10px;margin-top:24px}
-#hero .spotActions a{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 clamp(10px,1.2vw,24px);min-height:48px;border-radius:4px;transition:background .2s,color .2s}
-#hero .viewPiece{background:var(--white);color:var(--coal)}
-#hero .spotActions svg{width:16px}
-#hero .pill{border:1px solid #ffffff80;background:#10111460}
-#hero .spotActions a:hover{background:var(--blue);color:white}
+#hero h2{font-size:clamp(30px,2.7vw,48px);line-height:.95;margin:12px 0 8px}
+#hero .spotCity{display:flex;flex-wrap:wrap;gap:4px 16px;color:#ddd}
+#hero .spotActions{display:flex;gap:6px 24px;margin-top:8px}
+#hero .spotActions a{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:underline;text-decoration-color:#ffffff80;text-underline-offset:6px;transition:text-decoration-color .2s}
+#hero .spotActions svg{width:14px}
+#hero .spotActions a:hover{text-decoration-color:var(--blue);text-decoration-thickness:2px}
 #hero .artStage{grid-area:art;position:absolute;inset:-1% 0 -9%;isolation:isolate}
 #hero.cutout .artStage:before{content:'';position:absolute;inset:93% 15% -1%;background:radial-gradient(ellipse,#000a,transparent 70%)}
 #hero .displayArt{height:100%;position:relative}
@@ -59,26 +61,25 @@
  @keyframes spotIn{from{opacity:0;translate:14px 0}}
 }
 @media(max-width:960px){
- #hero .showcase{grid-template-columns:100%;grid-template-areas:"intro" "copy" "art" "works" "links" "nav";grid-template-rows:auto auto min(79vw,445px) auto auto auto;min-height:0;padding-block:20px 12px}
- #hero .platformIntro{margin-bottom:16px;padding-bottom:14px}
- #hero .platformIntro strong{font-size:clamp(16px,5.25vw,28px)}
- #hero .scene:after{background:linear-gradient(#101114f5,#10111499 22%,transparent 45%,#10111440 58%,#101114fa 78%)}
- #hero h1,#hero h1.long{max-width:100%;margin:10px 0;font-size:clamp(40px,12vw,80px);line-height:.95}
- #hero h1.long{font-size:clamp(30px,8vw,60px)}
- #hero .spotCity{display:none}
- #hero .mission{min-height:2.7em;max-width:52ch;margin:0;font-size:14px;line-height:1.35}
+ #hero .showcase{grid-template-columns:100%;grid-template-areas:"intro" "art" "works" "copy" "nav";grid-template-rows:auto min(76vw,445px) auto auto auto;min-height:0;padding-block:26px 12px}
+ #hero .scene:after{background:linear-gradient(#101114f5,#101114b8 34%,transparent 52%,#10111440 60%,#101114fa 78%)}
+ #hero h1{font-size:clamp(38px,11.4vw,84px);line-height:.9}
+ #hero .platformIntro p{font-size:clamp(15px,4.1vw,18px);margin:12px 0 18px;max-width:46ch}
+ .platformActs{flex-wrap:nowrap}
+ .platformActs :is(a,button){flex:1;max-width:280px;min-height:52px;padding-inline:6px;font-size:clamp(12px,3.4vw,14px)}
  #hero .artStage,#hero.framed .artStage{inset:3% 0 1%}
+ #hero .featureCopy{margin-top:16px;padding-top:16px;max-width:none}
+ #hero h2{font-size:clamp(28px,8vw,48px);margin:10px 0 6px}
  #hero .picker{margin:0}
  #hero.cutout .picker .spotLabel,#hero .angles small,#hero .angles button[aria-pressed=true]:after{display:none}
  #hero .angles{display:flex;justify-content:center;gap:12px}
  #hero .angles button{width:auto;justify-content:center;min-height:44px;border:0;border-bottom:2px solid transparent;text-align:center;font:600 clamp(10px,2.7vw,13px)/1.2 var(--mono)}
- #hero .spotActions{margin-top:14px;justify-content:center;font-size:clamp(10px,2.9vw,13px)}
- #hero .spotActions a{flex:1;max-width:230px;padding:0 4px;min-height:44px}
- #hero .heroFoot{margin-top:10px;font-size:11px}
+ #hero .heroFoot{margin-top:8px;font-size:11px}
  #hero .controls i{width:36px}
  #hero .controls span{gap:6px;margin-right:2px}
 }
 @media(max-width:420px){#hero .controls span{display:none}}
+@media(max-width:350px){#hero .jump{gap:5px;font-size:10px}}
 
 
 /* Every label's name on a running strip under the hero */

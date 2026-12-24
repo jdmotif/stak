@@ -24,7 +24,7 @@ function labelsToWatch(all){
    const {src,kind}=coverImage(w)
    return '<img loading="lazy" class="'+kind+'" src="'+esc(src)+'" alt="'+esc(w.title)+'">'
   }).join('')}</div>
-  <div><strong>${esc(d.name)}</strong><span>${esc(d.city||d.country||d.style||'Independent designer')}</span></div>
+  <div><strong>${esc(d.name)}</strong><span>${esc(d.city||d.country||d.style||'Independent designer')}</span><span class="hireLine">${hireStatus(d)}</span></div>
   <b aria-hidden="true">↗</b></a>`
  }).join('')}</div>
  <button id="openPicks">Explore Underground Picks ↓</button></section>`

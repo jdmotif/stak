@@ -28,7 +28,7 @@ function contrast(a,b){
  return Math.max(ratio,1/ratio)
 }
 async function customizeStore(){
- if(needsAccount('to change your storefront',customizeStore))return
+ if(needsAccount('to edit your portfolio',customizeStore))return
  const creator=me
  const works=storeWorks(creator)
  let record
@@ -39,7 +39,7 @@ async function customizeStore(){
  const groups=['Brand',...Object.keys(fieldsByGroup)]
  const opts=(values,selected)=>values.map(v=>`<option value="${esc(v)}" ${String(v)===String(selected)?'selected':''}>${esc(v)}</option>`).join('')
  modal.innerHTML=`<section class="builder">
- <div class="buildTop row"><div><small>${prototypeMode?'Prototype':'My studio'}</small><h2>Storefront</h2></div>
+ <div class="buildTop row"><div><small>${prototypeMode?'Prototype':'My Studio'}</small><h2>Edit portfolio</h2></div>
  <span id="saveState" role="status"></span>
  <button id="undoTheme" class="outline">Undo</button><button id="redoTheme" class="outline">Redo</button>
  <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="primary">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>
@@ -69,7 +69,7 @@ async function customizeStore(){
  }
  const leave=e=>{if(dirty()||busy){e.preventDefault();e.returnValue=true}}
  window.addEventListener('beforeunload',leave)
- guardTheme=()=>!busy&&(!dirty()||confirm('Discard unsaved storefront edits?'))
+ guardTheme=()=>!busy&&(!dirty()||confirm('Discard unsaved portfolio edits?'))
  guardTheme.url=location.href
  window.stakColors=()=>JSON.stringify([t.global,t.sections]).match(/#[0-9a-f]{6}/gi)||[]
  modal.oncancel=e=>{if(!guardTheme())e.preventDefault()}
@@ -135,11 +135,11 @@ async function customizeStore(){
   const v=resolveStyle(t,scope),local=scope?t.sections[scope]||{}:t.global
   const file=(key,name)=>`<input type="file" name="${name}" data-file="${key}" accept="image/png,image/jpeg,image/webp"><button type="button" class="mini" data-remove="${key}">Remove image</button>`
   if(group==='Brand'){
-   form.innerHTML=`<fieldset class="layoutChoices"><legend>Storefront layout</legend>
+   form.innerHTML=`<fieldset class="layoutChoices"><legend>Portfolio layout</legend>
    ${shopLayouts.map(name=>'<button type="button" data-layout="'+name+'" aria-pressed="'+((t.layout||shopLayouts[0])===name)+'"><span aria-hidden="true"></span>'+name+'</button>').join('')}</fieldset>
    <label>Featured design<select name="spotlight"><option value="">Use profile cover</option>${works.map(w=>'<option value="'+esc(w.id)+'" '+(w.id===t.spotlight?'selected':'')+'>'+esc(w.title)+'</option>').join('')}</select></label>
    <label>Tagline<input name="tagline" maxlength="95" value="${esc(t.tagline)}"></label>
-   <label>Storefront address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
+   <label>Portfolio address · #store/<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(t.slug)}"></label>
    <label>Featured collection<select name="collection"><option value="">All designs</option>${opts([...new Set(works.map(d=>d.collection).filter(Boolean))],t.collection)}</select></label>
    <label>Accent<input type="color" name="accent" value="${v.PrimaryFill==='transparent'?'#f5f5f7':v.PrimaryFill}"></label>
    <label>Font preset<select name="font"><option value="">Choose preset</option>${opts(Object.keys(presets),'')}</select></label>

@@ -3,14 +3,15 @@
 <title>STAK — Independent apparel designers</title>
 <link rel="preload" href="/stak-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/color.css"><link rel="stylesheet" href="/editor.css"><link rel="stylesheet" href="/discovery.css"><link rel="stylesheet" href="/social.css"><link rel="stylesheet" href="/account.css"><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/share.css"><link rel="stylesheet" href="/briefs.css"><link rel="stylesheet" href="/join.css"></head><body>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/color.css"><link rel="stylesheet" href="/editor.css"><link rel="stylesheet" href="/discovery.css"><link rel="stylesheet" href="/social.css"><link rel="stylesheet" href="/account.css"><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/share.css"><link rel="stylesheet" href="/briefs.css"><link rel="stylesheet" href="/join.css"><link rel="stylesheet" href="/hiring.css"></head><body>
 <header><div class="wrap row">
 <a class="logo" href="#explore"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M8 1H36L31 9H3ZM5 12H33L28 20H0ZM8 23H36L31 31H3Z"/></svg>STAK</a>
-<nav id="primary" aria-label="Main" class="row"><a href="#explore">Explore</a><a href="#designers">Designers</a><a href="#briefs">Briefs</a><a href="/assets">STAK Assets</a><a href="#following">Following</a><a href="/for-designers">For designers</a><a href="#studio">My studio</a><a href="#account" id="account" hidden>Log in</a><a href="#admin" id="adminLink" hidden>Admin</a></nav>
+<nav id="primary" aria-label="Main" class="row"><a href="#explore">Explore</a><a href="#designers">Designers</a><a href="#briefs">Briefs</a><a href="/assets">STAK Assets</a><a href="#following">Following</a><a href="/for-designers">For Designers</a><a href="#studio">My Studio</a><a href="#account" id="account" hidden>Log in</a><a href="#admin" id="adminLink" hidden>Admin</a><a href="#saved" class="menuOnly">Saved designs</a><div class="menuOnly menuActs"><button class="primary" data-brief>Post a brief</button><button class="outline" data-upload>Upload a design</button></div></nav>
 <label class="row search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="query" type="search" placeholder="Search designs, designers..." aria-label="Search designs and designers"></label>
 <a href="#saved" aria-label="Saved designs" title="Saved designs" id="saved"></a>
 <button id="bell" aria-label="Notifications" aria-expanded="false" aria-controls="notices" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V10A6 6 0 0 1 18 10V17L20 19H4ZM10 22H14"/></svg><b></b></button>
-<button id="upload" class="primary">Upload</button>
+<button id="headerBrief" class="primary" data-brief>Post a brief</button>
+<button id="upload" class="outline" title="Upload a design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></svg><span>Upload</span></button>
 <button id="menuToggle" aria-controls="primary" aria-expanded="false" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H21M3 12H21M3 19H21"/></svg></button>
 </div></header>
 <main class="wrap"><div id="trail"></div>
@@ -18,7 +19,7 @@
 <div class="pitch"><small>Business inquiries</small><h1>Work with<br><em>STAK</em></h1>
 <p>Looking for an independent designer for your next drop? Tell us about your brand, the pieces you have in mind and your timeline.</p>
 <p>We also welcome editorial features, event invitations and partnerships with independent labels.</p>
-<a class="outline row" href="/designers">Browse designers</a><a href="/briefs">Post a brief for designers</a><a href="/faq">Frequently asked questions</a></div>
+<a class="outline row" href="/designers">Browse designers</a><a href="/briefs">Post a brief</a><a href="/faq">Frequently asked questions</a></div>
 <form id="inquiry" action="/api/contact" method="post"><noscript>Enable JavaScript to send a business inquiry.</noscript>
 <h2>Start a conversation</h2>
 <div class="pair"><label>Your name<input name="name" autocomplete="name" required maxlength="100"></label>
@@ -32,6 +33,7 @@
 </form>
 </section>
 <section id="hero"></section>
+<section id="hire" class="hire" aria-labelledby="hireTitle" hidden></section>
 <section id="boards" hidden></section>
 <div id="browse"><div id="heading"></div>
 <div id="browseBar" hidden><span role="status" id="total"></span><button id="resetBrowse" hidden>Clear filters</button><button id="adjust" class="outline" aria-expanded="false" aria-controls="more filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h6m4 0h10M2 17h10m4 0h6"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg><span>Filters</span></button></div>
@@ -46,11 +48,11 @@
 <div><a class="logo" href="/"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M8 1H36L31 9H3ZM5 12H33L28 20H0ZM8 23H36L31 31H3Z"/></svg>STAK</a><p>Find independent apparel graphic designers, download free files or commission a custom design.</p></div>
 <div><small>Explore</small><a href="/">All designs</a><a href="/assets">STAK Assets</a><a href="/designers">Designer directory</a></div>
 <div><small>Apparel</small><div class="footCategories"><a href="/apparel/t-shirts">T-Shirts</a><a href="/apparel/hoodies">Hoodies</a><a href="/apparel/jeans">Jeans</a><a href="/apparel/sweatpants">Sweatpants</a><a href="/apparel/shorts">Shorts</a><a href="/apparel/tracksuits">Tracksuits</a><a href="/apparel/headwear">Headwear</a><a href="/apparel/accessories">Accessories</a></div></div>
-<div><small>Collaborate</small><a href="/for-designers">For designers</a><a href="#studio">My studio</a><a href="/briefs">Briefs from brands</a><a href="/contact">Business inquiries</a><a href="/about">About STAK</a><a href="/faq">FAQ</a><a href="/?prototype">Try the prototype</a></div>
+<div><small>Collaborate</small><a href="/for-designers">For Designers</a><a href="#studio">My Studio</a><a href="/briefs">Briefs from brands</a><a href="/contact">Business inquiries</a><a href="/about">About STAK</a><a href="/faq">FAQ</a><a href="/?prototype">Try the prototype</a></div>
 </div><div class="footEnd row"><span>© STAK</span><span>Sample profiles are fictional.</span><button id="backTop">Back to top</button><img src="/barcode.svg" alt="" width="250" height="40"></div>
 </div></footer>
 <dialog id="modal"></dialog>
 <div id="notices" popover role="dialog" aria-labelledby="noticesTitle"></div>
 <div id="toast" popover="manual" role="status" hidden></div>
-<script src="/catalog.js"></script><script src="/address.js"></script><script src="/guide.js"></script><script src="/market.js"></script><script src="/selling.js"></script><script src="/asset-page.js"></script><script src="/assets.js"></script><script src="/protect.js"></script><script src="/join.js"></script><script src="/pages.js"></script><script src="/networks.js"></script><script src="/share.js"></script><script src="/prototype.js"></script><script src="/theme.js"></script><script src="/color.js"></script><script src="/editor.js"></script><script src="/storefront.js"></script><script src="/studio.js"></script><script src="/ratings.js"></script><script src="/gallery.js"></script><script src="/upload.js"></script><script src="/listing.js"></script><script src="/business.js"></script><script src="/navigation.js"></script><script src="/lenis.js"></script><script src="/depth.js"></script><script src="/editorial.js"></script><script src="/discovery.js"></script><script src="/account.js"></script><script src="/account-page.js"></script><script src="/claim.js"></script><script src="/report.js"></script><script src="/admin.js"></script><script src="/social-core.js"></script><script src="/social-demo.js"></script><script src="/social.js"></script><script src="/discussion.js"></script><script src="/boards.js"></script><script src="/requests.js"></script><script src="/briefs.js"></script><script src="/curation.js"></script><script src="/update.js"></script><script src="/app.js"></script></body></html>
+<script src="/catalog.js"></script><script src="/availability.js"></script><script src="/address.js"></script><script src="/guide.js"></script><script src="/market.js"></script><script src="/selling.js"></script><script src="/asset-page.js"></script><script src="/assets.js"></script><script src="/protect.js"></script><script src="/join.js"></script><script src="/pages.js"></script><script src="/networks.js"></script><script src="/share.js"></script><script src="/prototype.js"></script><script src="/theme.js"></script><script src="/color.js"></script><script src="/editor.js"></script><script src="/storefront.js"></script><script src="/studio.js"></script><script src="/ratings.js"></script><script src="/gallery.js"></script><script src="/upload.js"></script><script src="/listing.js"></script><script src="/business.js"></script><script src="/navigation.js"></script><script src="/lenis.js"></script><script src="/depth.js"></script><script src="/editorial.js"></script><script src="/hiring.js"></script><script src="/discovery.js"></script><script src="/account.js"></script><script src="/account-page.js"></script><script src="/claim.js"></script><script src="/report.js"></script><script src="/admin.js"></script><script src="/social-core.js"></script><script src="/social-demo.js"></script><script src="/social.js"></script><script src="/discussion.js"></script><script src="/boards.js"></script><script src="/requests.js"></script><script src="/briefs.js"></script><script src="/curation.js"></script><script src="/update.js"></script><script src="/app.js"></script></body></html>
 

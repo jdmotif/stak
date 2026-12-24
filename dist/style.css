@@ -47,7 +47,7 @@ strong{display:block;font-weight:600;overflow-wrap:anywhere}
 .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* Labels: small monospaced capitals in square brackets */
-small,.tag,.crumbs,.by,nav.row,.primary,.outline,.mini,.modes button,#filters button,select,dt,th,#total,#resetBrowse,.shopNav button,.marketTabs button,#assetTotal,.availability,.footEnd,.controls,.jump,.pill,.clearVote,#rating>span,.priceLine,#demoBar{
+small,.tag,.crumbs,.by,nav.row,.primary,.outline,.mini,.modes button,#filters button,select,dt,th,#total,#resetBrowse,.shopNav button,.marketTabs button,#assetTotal,.availability,.sampleMark,.footEnd,.controls,.jump,.pill,.clearVote,#rating>span,.priceLine,#demoBar{
  font:500 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:0
 }
 small{display:block;color:var(--soft)}
@@ -176,11 +176,6 @@ article>strong a:hover,.by:hover{text-decoration:underline;text-underline-offset
 article>p,article .kind{font:500 12px/1.5 var(--mono);text-transform:uppercase;color:var(--soft)}
 .by{color:var(--soft);display:block;overflow-wrap:anywhere;margin-top:8px}
 #grid>p{font-size:18px}
-#grid .pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:12px}
-#grid .pieces a{aspect-ratio:1;overflow:hidden;background:var(--tint)}
-#grid .pieces img{width:100%;height:100%;object-fit:cover;}
-body[data-page=designers] #grid article>strong{font:400 clamp(24px,2vw,34px)/1 var(--display)}
-body[data-page=designers] #grid article>p{margin-top:6px}
 
 /* Design page */
 .listingNav{justify-content:space-between;flex-wrap:wrap;margin:20px 0 24px}
@@ -215,8 +210,6 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}
 dt{color:var(--soft)}
 dd{margin:3px 0 0;font-weight:600}
 .summary>:is(a.primary,a.outline,button.primary,button.outline),#designOffers :is(a,button){width:100%;margin-top:10px}
-.availability{color:var(--ink)}
-.availability:before{content:'';display:inline-block;width:8px;height:8px;background:var(--blue);border-radius:50%;margin-right:9px}
 .networks{margin:24px 0 0}
 .networks .row{flex-wrap:wrap;gap:8px;margin-top:10px}
 .networks :is(span,a){display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:6px;padding:8px 11px;font-size:14px;max-width:100%;overflow-wrap:anywhere}
@@ -423,7 +416,6 @@ dialog:has(.uploadForm){width:min(96vw,1080px);max-height:94dvh;padding:0}
 .shopBar,.collectionLine{justify-content:space-between;flex-wrap:wrap}
 .shopBar>.row{flex-wrap:wrap}
 .shopBio{flex:1 1 400px;max-width:68ch;overflow-wrap:anywhere}
-.shopBio .availability{margin-top:12px}
 .shopNav{margin-top:0}
 .collectionLine h2{margin:0;overflow-wrap:anywhere}
 body:is([data-page=store],[data-page=artist]) .storefront{margin-top:10px}
@@ -465,10 +457,13 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  body>header :is(#saved,#bell):is(:hover,[aria-expanded=true]){background:var(--tint);color:var(--ink)}
  body>header #saved.active{background:none;color:var(--ink)}
  #bell b{top:0;right:-2px}
- #upload{margin-left:14px;padding-inline:20px}
+ #headerBrief,#upload{min-height:40px}
+ #headerBrief{margin-left:14px}
+ #upload{margin-left:8px}
+ .menuOnly{display:none!important}
 }
-/* Seven links share the bar with the search field, so it tightens in two steps. */
-@media(min-width:961px) and (max-width:1440px){
+/* Seven links share the bar with the search field, so it tightens in steps. */
+@media(min-width:961px) and (max-width:1520px){
  #primary{gap:14px}
  #primary a{font-size:17px}
 }
@@ -476,13 +471,20 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  body>header .logo{font-size:30px;margin-right:16px}
  body>header .logo svg{width:28px;height:25px}
  body>header .search{margin-inline:12px 4px}
- #upload{margin-left:6px;padding-inline:12px}
+ #headerBrief{margin-left:6px;padding-inline:12px}
+ #upload{margin-left:6px}
 }
-@media(min-width:961px) and (max-width:1080px){
- body>header .logo{margin-right:10px}
+@media(min-width:961px) and (max-width:1120px){
+ body>header .logo{margin-right:16px}
  #primary{gap:9px}
  #primary a{font-size:15px}
  body>header .search{margin-inline:8px 2px}
+}
+@media(min-width:961px) and (max-width:1000px){
+ body>header .logo{font-size:27px;margin-right:12px}
+ #primary{gap:6px}
+ body>header .search{margin-inline:6px 2px}
+ #headerBrief{margin-left:4px}
 }
 @media(prefers-reduced-motion:reduce){#primary a:after{transition:none}}
 @media(max-width:1180px){

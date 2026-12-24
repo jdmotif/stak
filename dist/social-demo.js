@@ -9,7 +9,8 @@ const demoSocial=(()=>{
    return n&&{artist:n,name:labels[n][0]}
   },
   picture:owner=>owner==='designer'&&demoProfile.picture||'',
-  owner:artist=>artist===demoProfile.artist?'designer':'label-'+artist,
+  owner:artist=>artist===demoProfile.artist?'designer':labels[artist]&&'label-'+artist,
+  sample:artist=>labels.some((_,i)=>String(i)===artist),
   owned:owner=>everyDesign().filter(d=>ownerOf(d)===owner),
   taken:(_,name)=>labels.some(([label])=>label.toLowerCase()===name.toLowerCase())
  }

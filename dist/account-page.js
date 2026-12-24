@@ -41,7 +41,7 @@ function showAccount(){
  heading.innerHTML=`<div class="accountPage"><h1 class="pageHeading">Your account</h1>
  ${group('Personal info','Who you are and where you are based.',`<div class="accountRow" data-setting="picture"></div>`+line('name')+line('country')+line('city'))}
  ${group('Login','What you use to get into STAK.',line('email')+line('password'))}
- ${group('Designer profile','The page other people see.',`<div class="accountRow"><h3>Profile</h3><div class="settingValue"><strong class="${me?'':'unset'}">${esc(me?.name||'Not created yet')}</strong><p>Label name, story, links and commissions</p></div><button class="outline" id="accountProfile" aria-label="${me?'Edit':'Create'} designer profile">${me?'Edit':'Create'}</button></div>`)}
+ ${group('Designer profile','The page other people see.',`<div class="accountRow"><h3>Profile</h3><div class="settingValue"><strong class="${me?'':'unset'}">${esc(me?.name||'Not created yet')}</strong><p>Label name, story, links and availability</p></div><button class="outline" id="accountProfile" aria-label="${me?'Edit':'Create'} designer profile">${me?'Edit':'Create'}</button></div>`)}
  ${group('Log out','Your designs and moodboards stay saved.',`<div class="accountRow"><h3>This device</h3><div class="settingValue"><p>You will need your password to come back.</p></div><button class="outline" id="logout">Log out</button></div>
  <div class="accountRow"><h3>Other devices</h3><div class="settingValue"><p>Use this if you logged in on a device you no longer have.</p></div><button class="outline" id="logoutOthers" aria-label="Log out other devices">Log out</button></div>`)}</div>`
  const row=key=>heading.querySelector(`[data-setting=${key}]`)

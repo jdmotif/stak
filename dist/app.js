@@ -20,7 +20,7 @@ let posts=[],slide=0,filter='All',online=false
 const following=new Set(JSON.parse(preferences.stakFollowing||'[]'))
 const saved=new Set(JSON.parse(preferences.stakSaved||'[]'))
 const modal=$('modal')
-const by=d=>`<a class="by" href="#artist/${d.artist}">${esc(d.name)}${d.verified?" ✓":""}</a>`
+const by=d=>`<a class="by" href="#artist/${d.artist}">${esc(d.name)}${d.verified?" ✓":""}${d.demo?' <i class="sampleTag">Sample</i>':''}</a>`
 const saveButton=(d,full=false)=>`<button class="${full?'outline':'round'} ${saved.has(d.id)?'marked':''}" data-save="${d.id}" aria-pressed="${saved.has(d.id)}" aria-label="Save design">${bookmark}${full?(saved.has(d.id)?'Saved':'Save'):''}</button>`
 function spotlight(){
  const featured=posts.filter((d,i)=>posts.findIndex(x=>x.artist===d.artist)===i).map(d=>posts.find(x=>x.id===d.cover)||d)
@@ -43,11 +43,6 @@ function spotlight(){
 function searchable(value){
  return value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
    .replace(/\b(?:t[- ]?shirts?|tees?)\b/g,'tshirt').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
-}
-function portfolio(d,works){
- const preview=works.filter(w=>w.id!==d.id).slice(0,3)
- return '<p>'+esc(d.city)+(d.available?' · Open for work':'')+'</p>'+
-   '<div class="pieces">'+preview.map(w=>'<a href="#design/'+w.id+'" title="'+esc(w.title)+'"><img loading="lazy" src="'+esc(w.image)+'" alt="'+esc(w.title)+'"></a>').join('')+'</div>'
 }
 $('adjust').onclick=()=>{
  const expanded=$('adjust').getAttribute('aria-expanded')==='true'
@@ -88,7 +83,7 @@ function renderView(){
   const storeId=prototypeMode?(id===storeSettings.slug?'4':null):[...shops].find(([,theme])=>theme.slug===id)?.[0]
   const brand=page==='store'?(profiles.find(p=>p.artist===storeId)||all.find(d=>d.artist===storeId)):profile
   if(brand)showStorefront(brand,all)
-  else $('heading').innerHTML='<h2>Storefront unavailable</h2><a href="#explore">Explore designs →</a>'
+  else $('heading').innerHTML='<h2>Portfolio unavailable</h2><a href="#explore">Explore designs →</a>'
   return
  }
  if(page==='asset'){observer.disconnect();return showProduct(id)}
@@ -107,7 +102,7 @@ function renderView(){
  const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
  if(page==='category')$('heading').innerHTML='<h1 class="pageHeading">'+esc(filter)+'</h1><p class="categoryIntro">'+esc(categoryCopy[filter]||'')+'</p>'
- if(page==='designers')$('heading').innerHTML='<h1 class="pageHeading">Independent apparel designers</h1>'
+ if(directory)$('heading').innerHTML=directoryHeading()
  if(page==='explore'){
   const modes=document.createElement('div')
   modes.className='row modes'
@@ -150,17 +145,19 @@ function renderView(){
   list=list.filter(d=>!seen.has(d.artist)&&seen.add(d.artist))
  }
  const applied=Object.values(options).filter(Boolean).length+Number(filter!=='All'&&page!=='category')
- $('total').textContent=list.length+(directory?' designer':' design')+(list.length===1?'':'s')+(q?' matching “'+$('query').value.trim()+'”':'')
+ // Samples are not people you can hire, so they are counted apart.
+ const fictional=directory?list.filter(isSample).length:0,found=list.length-fictional
+ $('total').textContent=(directory?plural(found,'designer')+(fictional?' · '+plural(fictional,'sample'):''):plural(found,'design'))+(q?' matching “'+$('query').value.trim()+'”':'')
  $('adjust').querySelector('span').textContent='Filters'+(applied?' ('+applied+')':'')
  $('resetBrowse').hidden=!q&&!applied&&$('sort').selectedIndex===0
  $('resetBrowse').textContent=q?'Clear search & filters':'Reset'
  const key=directory?'name':'title'
  if($('sort').selectedIndex===1)list.sort((a,b)=>a[key].localeCompare(b[key]))
  if($('sort').selectedIndex===2)list.reverse()
- $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}">${coverLink(d,'#'+(directory?'artist/'+d.artist:'design/'+d.id))}
- ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):'<p class="kind">'+esc(d.category)+(d.style?' / '+esc(d.style):'')+'</p>'+by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
+ $('grid').innerHTML=directory?directoryCards(list,works):list.map(d=>`<article data-post="${d.id}">${coverLink(d)}
+ ${saveButton(d)}<strong><a href="#design/${d.id}">${esc(d.title)}</a></strong><p class="kind">${esc(d.category)}${d.style?' / '+esc(d.style):''}</p>${by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
  if(!list.length&&options.licensed){
-  $('grid').innerHTML='<div class="licenseEmpty"><h3>No free artwork here yet</h3><p>Looking for custom work? Browse designers taking commissions and request a collaboration from a design page.</p><button class="outline">Show open commissions</button></div>'
+  $('grid').innerHTML='<div class="licenseEmpty"><h3>No free artwork here yet</h3><p>Looking for custom work? Browse designers who are available and request a collaboration, or post a brief.</p><button class="outline">Show available designers</button></div>'
   $('grid').querySelector('button').onclick=()=>{
    options={available:true}
    filter='All'
@@ -174,6 +171,7 @@ function renderView(){
  observeCards()
  if(page==='saved')boardShelf()
  if(page==='artist'&&profile)profileTabs(id)
+ if(page==='artist'&&profile&&!profile.mine)mountInquire(profile)
  if(page==='artist'&&profile&&!profile.mine&&!profile.demo)addReport($('share')?.parentElement,'profile',id,profile.name)
 
 }

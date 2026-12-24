@@ -26,12 +26,11 @@ function listing(id,all){
  ${d.hidden?'<p class="hiddenNote">The STAK team hid this design. Only you can see it.</p>':''}
  ${d.description?`<p class="bio">${esc(d.description)}</p>`:''}
  <div id="rating"></div>
- <a class="maker row" href="#artist/${d.artist}">${portrait(d)}<div>Designed by<strong>${esc(d.name)}${d.verified?' ✓':''}</strong></div></a>
+ <a class="maker row" href="#artist/${d.artist}">${portrait(d)}<div>Designed by<strong>${esc(d.name)}${d.verified?' ✓':''}</strong>${hireStatus(d)}</div></a>
  <div id="designOffers"></div>
  ${socialBar(d)}
  <dl>${facts.filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
- ${d.available?'<p class="availability">Open for commissions</p>':''}
- <a class="primary row" href="#artist/${d.artist}">View designer ${icon('M5 12H19M13 6L19 12L13 18')}</a>
+ <a class="outline row" href="#artist/${d.artist}">View portfolio ${icon('M5 12H19M13 6L19 12L13 18')}</a>
  ${d.link?`<a class="outline row" data-out="${d.artist}" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">Visit store ↗</a>`:''}
  ${socialLinks(d)}
  ${d.bio?`<h3>About ${esc(d.name)}</h3><p class="bio">${esc(d.bio)}</p>`:''}

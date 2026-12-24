@@ -1,7 +1,7 @@
 const prototypeMode=new URLSearchParams(location.search).has('prototype')
 const preferences=prototypeMode?{}:localStorage
 const demoProfile={
- artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',available:true,
+ artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',availability:'open',
  bio:samples.find(d=>d.artist==='4').bio,
  link:'',social:'',cover:'4'
 }
@@ -20,11 +20,10 @@ function changeView(designer){
  demoSocial.refresh()
  setAccount({enabled:true,email:null,...(designer&&demoAccount)})
  for(const b of document.querySelectorAll('#demoBar button'))b.setAttribute('aria-pressed',String((b.id==='creator')===designer))
- $('demoHint').textContent=designer?'Customize your free storefront or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
+ $('demoHint').textContent=designer?'Edit your portfolio, set your availability or upload a design. Changes reset on refresh.':'Save a piece or follow Riot Supply, then open Designer to see the impact.'
 }
 function beginDemo(){
  posts=[{...samples.splice(samples.findIndex(d=>d.id==='4'),1)[0],...demoProfile,demo:false}]
- for(const d of samples)d.available=d.artist%2===0
  profiles=[demoProfile]
  const bar=document.createElement('aside')
  bar.id='demoBar'
@@ -66,13 +65,16 @@ function demoRequest(method,body,path){
  let marking
  if(method==='GET')beginDemo()
  else if(!designerView)throw Error('Switch to Designer first.')
- else if(path==='/api/profile'){
+ else if(path==='/api/profile'&&method==='PATCH'){
+  demoProfile.availability=body.availability
+  posts=posts.map(d=>({...d,availability:body.availability}))
+ }else if(path==='/api/profile'){
   if(body.link&&new URL(body.link).protocol!=='https:')throw Error('Use HTTPS links.')
   const address=body.address===undefined?'':cleanAddress(body.address),problem=address&&address!==addressBook.current.get('4')&&(addressProblem(address)||addressBook.owners.has(address)&&addressBook.find(address)!=='4'&&'The address /'+address+' is taken. Choose another one.')
   if(problem)throw Error(problem)
   if(!body.name.trim())throw Error('Enter a label name.')
   if(address)addressBook.set('4',address)
-  Object.assign(demoProfile,body,{available:!!body.available})
+  Object.assign(demoProfile,body)
   posts=posts.map(d=>({...d,...demoProfile}))
   for(const d of samples)if(d.artist===demoProfile.artist)Object.assign(d,demoProfile)
  }else if(method==='PATCH')return demoWatermark(posts.find(d=>d.id===body.id),body.watermark)
