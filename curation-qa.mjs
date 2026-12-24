@@ -31,7 +31,8 @@ try{
  await p.waitForSelector('#licensed[aria-pressed=true]')
  assert.equal((await ids()).length,0)
  await p.click('.licenseEmpty button')
- assert((await ids()).length>0)
+ // Sample labels never count as available for work.
+ assert.equal((await ids()).length,0)
  assert.equal(await p.getAttribute('#available','aria-pressed'),'true')
  await p.click('#resetBrowse')
  await p.click('#grid [data-post="15"] a.cover')

@@ -167,10 +167,18 @@ try{
    assert.deepEqual(bad,[],path+' at '+width)
   }
  }
- // Prototype: the label you can edit still says that it is made up.
+ // Prototype: no label starts out available. The one you can edit shows what you choose, and still says that it is made up.
  await v.goto(url+'/?prototype#artist/4')
  await v.waitForSelector('.shopBio .sampleNote')
- assert(await v.isVisible('.shopBio .availability.open'))
+ assert.equal(await v.locator('.shopBio .availability').count(),0)
+ await v.click('#creator')
+ await v.waitForSelector('.workChoices')
+ await v.click('.workChoices [data-state=limited]')
+ await v.waitForSelector('.workChoices [data-state=limited][aria-pressed=true]')
+ await v.click('#visitor')
+ await v.evaluate(()=>{location.hash='artist/4'})
+ await v.waitForSelector('.shopBio .availability.limited')
+ assert(await v.isVisible('.shopBio .sampleNote'))
  await v.goto(url+'/?prototype#artist/0')
  await v.waitForSelector('.shopBio .sampleNote')
  assert.equal(await v.locator('.shopBio .availability').count(),0)

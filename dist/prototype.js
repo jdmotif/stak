@@ -1,7 +1,7 @@
 const prototypeMode=new URLSearchParams(location.search).has('prototype')
 const preferences=prototypeMode?{}:localStorage
 const demoProfile={
- artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',availability:'open',
+ artist:'4',name:'Riot Supply',city:'Los Angeles',country:'USA',availability:'',
  bio:samples.find(d=>d.artist==='4').bio,
  link:'',social:'',cover:'4'
 }
