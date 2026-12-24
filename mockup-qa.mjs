@@ -110,6 +110,11 @@ try{
    await q.goto(studio);await q.waitForSelector('.mockupView.live canvas');await fits('introduction')
    await q.goto(studio+'/projects');await q.waitForSelector('.mockupEmpty');await fits('projects')
    await q.goto(studio+'/project/new?template=desert');await ready(q);await fits('editor')
+   // Preview fills the window with the garment, and Close brings the tools back.
+   await q.click('#top button[title="Preview (P)"]');await q.waitForTimeout(400)
+   const seen=await sharp(await q.locator('#gl').screenshot()).stats(),place=await q.locator('#gl').boundingBox()
+   assert(place.width>width*.95&&place.height>400&&seen.channels.some(c=>c.stdev>8),'the garment shows in Preview at '+width+' '+JSON.stringify(place))
+   await q.click('#quit button');await q.waitForSelector('#top button[title="Preview (P)"]:visible');assert.equal(await q.locator('#quit').isVisible(),false)
    if(width<900){await q.tap('#rail [data-tool=colors]');await q.waitForSelector('#left h2:text-is("Garment colors")');await fits('panel')}
    await q.context().close()
   }
