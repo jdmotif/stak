@@ -95,12 +95,31 @@ Run node social-qa.mjs (npm run test:social) for the automated checks. Back up d
 
 STAK connects brands with apparel graphic designers, so hiring is one press away: Find a Designer and Post a Brief in the home banner, a hiring section under it, Post a brief in the bar and Request collaboration on every portfolio and design page.
 
-- dist/availability.js holds the three states: available, limited and unavailable. Designers switch them in My Studio (PATCH /api/profile) or under Edit profile. Someone who never chose one shows none. A profile from before the three states counts as available if its old box was ticked, and as not chosen if it was empty. The Available for work filter includes limited.
+- dist/availability.js holds the three states: available, limited and unavailable. Designers switch them in My Studio (PATCH /api/profile) or under Edit profile. Someone who never chose one shows none. A profile from before the three states counts as available if its old box was ticked, and as not chosen if it was empty. The Available Now tab in the directory includes limited, and its filter lists the two apart.
 - Samples never show an availability, sit under their own heading in the directory and carry a note before the request button. On the real site that button explains this and offers a brief instead. In the prototype it opens a demonstration form.
 - Post a brief leads in the bar. For designers Upload leads. On phones the bar has room for one of them and the menu holds both.
 - The hiring screens are in dist/hiring.js and dist/hiring.css. Any button marked data-brief opens the brief form.
 
 node hiring-qa.mjs (npm run test:hiring) runs the checks, at ten screen widths.
+
+## Designer directory
+
+/designers is where brands look for a designer. dist/talent.js holds every rule: which specialties, apparel and services exist, what search matches, the filters, tabs, orders and Designers to Watch. The browser, the server and the prototype all use that file.
+
+- dist/directory.js draws the page and quick view, dist/shortlists.js the follow and save buttons and the private shortlists on the Saved page, dist/directory-studio.js the card settings in My Studio, and dist/directory.css the look.
+- The address holds the search and filters (/designers?style=gothic&open=available-for-work), so a link and the Back button bring them back. Only filters that a published designer matches are offered.
+- Designers choose specialties, apparel, services, how they work and up to four designs for their card (PATCH /api/profile). Without a choice, the styles and garments of their published designs fill the card. Services, remote work and commissions show only when the designer turned them on.
+- Recommended weighs recent uploads, availability, engagement, completeness and a turn that changes every day, and keeps one of every four places for a new or rarely seen designer. Trending counts people, not clicks, over 14 days. New Talent joined in the last 60 days. The weights are at the top of the Recommended section in talent.js.
+- directory.mjs collects the numbers. Follower counts are public. Saves, views and trending leave the server only as a place between 0 and 1.
+- Designers to Watch shows three real designers with three designs and a bio, changes every week and alternates new and established ones. With fewer than three it stays hidden. An admin can pick someone on their page under Admin, Users, and picks come first.
+- The Verified mark comes only from data/verified.json, a list of artist ids that the operator keeps by hand.
+- Samples follow under their own heading until twelve designers have joined. They can't be hired on the real site.
+- Uploaded pictures have smaller copies (?w=360 and ?w=720), made on first use in data/marked.
+- The server renders the cards with links to every portfolio and applies the same filters. Filtered addresses point search engines to /designers. For a landing page such as Gothic designers, add a route in seo.mjs that calls directoryHTML with fixed filters, its own title and text, and add it to the sitemap once enough designers match.
+
+Follows, shortlists and saved designers are rows in data/social.db (kinds follow, talent and talentItem). Card settings and admin picks are in data/studio.json. Older data needs no migration.
+
+npm run test:directory runs the checks.
 
 ## For designers page
 

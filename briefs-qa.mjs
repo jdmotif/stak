@@ -4,10 +4,11 @@ import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync} from 'node:fs'
 import {spawn} from 'node:child_process'
+import './dist/talent.js'
 import './dist/social-core.js'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','designs.mjs','moderation.mjs','admin.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3194/'
 const server=spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3194'},stdio:'inherit'})
 const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})

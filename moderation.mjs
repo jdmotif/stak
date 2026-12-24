@@ -1,5 +1,6 @@
 // What the admin hid, who is suspended, and open reports on designs, assets and profiles.
 // Reported comments live in data/social.db with the comments.
+import './dist/talent.js'
 import './dist/social-core.js'
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 

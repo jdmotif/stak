@@ -29,15 +29,15 @@ try{
  await page.click('#close')
  await page.waitForSelector('#hero.cutout')
  assert(Math.abs(await page.evaluate(()=>scrollY)-y)<3)
- for(const [route,selector] of [['designers','#grid article'],['artist/4','.brandHero'],['assets','.assetHero'],['asset/speed','.assetZoom'],['design/4','.photos button'],['studio','.shopSetup'],['account','.accountGroup'],['faq','.questionGroup'],['contact','.pitch']]){
+ for(const [route,selector] of [['designers','.talentCard'],['artist/4','.brandHero'],['assets','.assetHero'],['asset/speed','.assetZoom'],['design/4','.photos button'],['studio','.shopSetup'],['account','.accountGroup'],['faq','.questionGroup'],['contact','.pitch']]){
   await page.evaluate(key=>location.hash=key,route)
   await page.locator(selector).first().waitFor()
   await page.waitForTimeout(250)
   await sharp(await page.screenshot()).resize(830).png().toFile('data/view-'+route.split('/')[0]+'.png')
   assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),route)
  }
- // The interface itself uses only the four palette colors, at any opacity.
- for(const route of ['explore','design/4','studio','account','assets','contact','faq']){
+ // The interface itself uses only the four palette colors, at any opacity. Availability dots may be green and orange, and the home banner has its own colors.
+ for(const route of ['explore','designers','design/4','studio','account','assets','contact','faq']){
   await page.evaluate(key=>location.hash=key,route)
   await page.waitForTimeout(250)
   const strays=await page.evaluate(()=>{
@@ -45,7 +45,7 @@ try{
    for(const el of document.querySelectorAll('body,body *'))for(const pseudo of [null,'::before','::after']){
     const css=getComputedStyle(el,pseudo)
     for(const key of ['color','backgroundColor','borderTopColor','backgroundImage','boxShadow'])for(const [,rgb,alpha] of css[key].matchAll(/rgba?\((\d+, \d+, \d+)(?:, ([\d.]+))?\)/g))
-     if(alpha!=='0'&&!allowed.includes(rgb))found.add(el.tagName+'.'+el.className+' '+key+' '+rgb)
+     if(alpha!=='0'&&!el.closest('#hero')&&!allowed.includes(rgb)&&!(pseudo&&el.closest('.availability')))found.add(el.tagName+'.'+el.className+' '+key+' '+rgb)
    }
    return [...found]
   })

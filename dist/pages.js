@@ -33,6 +33,12 @@ function pageKey(path){
  if(owner)return 'artist/'+owner
  return part||'explore'
 }
+// One designer for search engines. Only what the designer filled in, and a person only when they said so.
+function agent(p,origin){
+ const does=[...(p.styles||[]),...(p.services||[])]
+ return {'@type':p.maker==='person'?'Person':'Organization',name:p.name,...(origin&&{url:origin+publicPath('artist/'+p.artist)}),...(p.bio&&{description:p.bio}),
+  ...((p.city||p.country)&&{address:{'@type':'PostalAddress',...(p.city&&{addressLocality:p.city}),...(p.country&&{addressCountry:p.country})}}),...(does.length&&{knowsAbout:does})}
+}
 function metadata(key,items,people,origin,preview=false,asset){
  const [type,id]=key.split('/')
  const design=items.find(d=>d.id===id)
@@ -85,8 +91,9 @@ function metadata(key,items,people,origin,preview=false,asset){
   description='Contact STAK about apparel design commissions, brand collaborations, editorial features and creative partnerships.'
   list=[]
  }else if(type==='designers'){
-  title='Independent apparel designer directory | STAK'
-  description='Meet independent apparel designers. Browse their collections, find social profiles and check commission availability.'
+  heading='Find your next designer.'
+  title='Find apparel graphic designers for hire | STAK'
+  description='Discover independent apparel graphic designers. Filter by style, garment, service, location and availability, see their work and request a collaboration.'
   list=items.filter((d,i)=>items.findIndex(x=>x.artist===d.artist)===i)
  }else if(type==='category'&&category){
   heading=category
@@ -107,7 +114,7 @@ function metadata(key,items,people,origin,preview=false,asset){
   description=person.bio||'Explore '+heading+'’s apparel designs'+(person.city?' from '+person.city:'')+' and discover their collections on STAK.'
   list=items.filter(d=>d.artist===id)
   index=!person.demo&&list.length>0
-  subject={'@type':'Organization',name:heading,sameAs:[person.link,person.social,person.social2,person.social3,person.social4,person.social5].filter(Boolean)}
+  subject={...agent(person),sameAs:[person.link,person.social,person.social2,person.social3,person.social4,person.social5].filter(Boolean)}
  }else if(type!=='explore')index=false
  const path=publicPath(key),url=origin+path
  const cover=list.find(d=>d.id===d.cover)||list[0]||{image:'4.webp'}
@@ -115,7 +122,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage'}[type]||'CollectionPage'
  const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
  if(subject)schema.mainEntity={...subject,image,url}
- else if(list.some(d=>!d.demo))schema.mainEntity={'@type':'ItemList',itemListElement:list.filter(d=>!d.demo).slice(0,40).map((d,i)=>({'@type':'ListItem',position:i+1,url:origin+(publicPath(type==='designers'?'artist/'+d.artist:'design/'+d.id))}))}
+ else if(list.some(d=>!d.demo))schema.mainEntity={'@type':'ItemList',itemListElement:list.filter(d=>!d.demo).slice(0,40).map((d,i)=>({'@type':'ListItem',position:i+1,...(type==='designers'?{item:{...agent({...d,...people.find(p=>p.artist===d.artist)},origin),image:origin+'/'+d.image.replace(/^\//,'')}}:{url:origin+publicPath('design/'+d.id)})}))}
  const publisher={'@type':'Organization','@id':origin+'/#organization',name:'STAK',url:origin+'/',logo:origin+'/mark.svg'}
  schema.isPartOf.publisher=publisher
  schema.isPartOf['@id']=origin+'/#website'

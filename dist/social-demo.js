@@ -10,7 +10,7 @@ const demoSocial=(()=>{
   },
   picture:owner=>owner==='designer'&&demoProfile.picture||'',
   owner:artist=>artist===demoProfile.artist?'designer':labels[artist]&&'label-'+artist,
-  sample:artist=>labels.some((_,i)=>String(i)===artist),
+  sample:artist=>artist!==demoProfile.artist&&labels.some((_,i)=>String(i)===artist),
   owned:owner=>everyDesign().filter(d=>ownerOf(d)===owner),
   taken:(_,name)=>labels.some(([label])=>label.toLowerCase()===name.toLowerCase())
  }

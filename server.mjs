@@ -1,12 +1,13 @@
 import {readTheme,saveTheme,storefronts} from './themes.mjs'
 import {allListings,market} from './market.mjs'
-import {gallery,analytics,lookup,edit,pictureOf,record,setAvailability,taken,profiles} from './studio.mjs'
+import {gallery,analytics,lookup,edit,pictureOf,record,adjust,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact,siteVersion} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
 import {briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
-import {allDesigns,pictureFile,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
+import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {report,suspended,withheld} from './moderation.mjs'
+import {directoryStats} from './directory.mjs'
 import {adminRequest} from './admin.mjs'
 import {connectionOf,spend} from './limits.mjs'
 import http from 'node:http'
@@ -42,8 +43,8 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
   if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000')
-  const send=(code,value,type='text/plain')=>{
-    res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+  const send=(code,value,type='text/plain',cache='no-store')=>{
+    res.writeHead(code,{'Content-Type':type,'Cache-Control':cache,'X-Content-Type-Options':'nosniff'})
     res.end(value)
   }
   try{
@@ -61,7 +62,11 @@ const server=http.createServer(async(req,res)=>{
           const visitor=await identify(req).catch(()=>({}))
           if(visitor.owner!==design.owner&&!visitor.admin)return send(404,'Missing file')
         }
-        if(design)return send(200,await pictureFile(design,file.slice(1)),type)
+        if(design){
+          // Cards ask for a smaller copy, so a page of designers doesn't load full-size pictures.
+          const width=Number(new URL(req.url,'http://localhost').searchParams.get('w'))||0
+          return send(200,await pictureFile(design,file.slice(1),width),type,pictureWidths.includes(width)?'private, max-age=600':undefined)
+        }
       }
       return send(200,readFileSync(dir+file),type)
     }
@@ -130,7 +135,7 @@ const server=http.createServer(async(req,res)=>{
         if(spend('events',connectionOf(req)))record(owner,input,designs)
         return send(204,'')
       }else if(path==='/api/profile'){
-        const problem=req.method==='PATCH'?setAvailability(owner,input.availability,allDesigns()):edit(owner,input,allDesigns())
+        const problem=req.method==='PATCH'?adjust(owner,input,allDesigns()):edit(owner,input,allDesigns())
         if(problem)return send(400,problem)
       }else if(req.method==='PATCH'){
         const item=designs.find(d=>d.id===input.id&&d.owner===owner)
@@ -149,7 +154,7 @@ const server=http.createServer(async(req,res)=>{
     }
     // Read again, because the request may have added or removed a design.
     const now=designsFor(owner)
-    send(200,JSON.stringify({...gallery(owner,now),storefronts:storefronts(),social:socialMe(visitor,now),account:{enabled:accountsEnabled,email:visitor.email||null,admin:!!visitor.admin,...visitor.details,picture:visitor.email?pictureOf(owner):''}}),'application/json')
+    send(200,JSON.stringify({...gallery(owner,now),directory:directoryStats(now),storefronts:storefronts(),social:socialMe(visitor,now),account:{enabled:accountsEnabled,email:visitor.email||null,admin:!!visitor.admin,...visitor.details,picture:visitor.email?pictureOf(owner):''}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
 })
 // A large original can take longer than Node's five minutes on a slow connection. Stalled ones still close.

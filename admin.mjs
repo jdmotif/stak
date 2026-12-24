@@ -4,7 +4,7 @@ import {allDesigns,publishDesign,removeDesign} from './designs.mjs'
 import {allListings,removeListing} from './market.mjs'
 import {badEmail,cleanEmail,createClaim,dropClaim,endSessions,listAccounts,listClaims,renewClaim,squarePicture} from './accounts.mjs'
 import {closeReports,hidden,openReports,setHidden,setSuspended,suspended} from './moderation.mjs'
-import {edit,lookup,pictureOf,profiles,removeProfile,setPicture} from './studio.mjs'
+import {edit,lookup,pictureOf,profiles,removeProfile,setPicture,setWatched,watched} from './studio.mjs'
 import {briefs,commentReports,comments,keepComment,removeBrief,removeComment} from './social.mjs'
 
 const pageSize=40
@@ -77,7 +77,7 @@ const views={
   const p=(await everyone()).find(p=>p.id===params.get('id'))
   if(!p)return null
   const {artist,name,owner,...profile}=lookup(p.owner)||{}
-  return {...face(p),fullName:p.fullName||'',expires:p.expires||null,profile:lookup(p.owner)?{name,...profile}:null,
+  return {...face(p),watch:!!p.artist&&watched(p.artist),fullName:p.fullName||'',expires:p.expires||null,profile:lookup(p.owner)?{name,...profile}:null,
    works:[...allDesigns().filter(d=>d.owner===p.owner).map(designItem),...allListings().filter(x=>x.seller===p.owner).map(assetItem)]}
  },
  async content(params){
@@ -149,6 +149,13 @@ const actions={
    await endSessions(person.owner)
    if(person.artist)closeReports('profile',person.artist)
   }
+ },
+ // Designers to watch in the directory. Without picks it takes turns by itself.
+ async designerWatch(input){
+  const person=(await everyone()).find(p=>p.id===input.id)||fail(404,'This person is no longer on STAK.')
+  if(typeof input.on!=='boolean')fail(400,'Unknown choice.')
+  if(input.on&&!person.designs)fail(409,'This designer has no designs yet.')
+  setWatched(person.artist,input.on)
  },
  hide({kind,id,on}){
   if(typeof on!=='boolean'||!find(kind,id))fail(404,'This is no longer on STAK.')

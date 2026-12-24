@@ -28,6 +28,7 @@
     "test:profiles": "node profile-qa.mjs",
     "test:update": "node update-qa.mjs",
     "test:hiring": "node hiring-qa.mjs",
+    "test:directory": "node directory-qa.mjs",
     "test:briefs": "node briefs-qa.mjs",
     "test:accounts": "node --env-file-if-exists=.env account-qa.mjs",
     "test:protect": "node protect-qa.mjs",

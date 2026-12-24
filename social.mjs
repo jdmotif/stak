@@ -1,3 +1,4 @@
+import './dist/talent.js'
 import './dist/social-core.js'
 import './dist/catalog.js'
 import {DatabaseSync} from 'node:sqlite'
@@ -46,6 +47,8 @@ export const comments=()=>fresh().comments()
 export const commentReports=()=>fresh().reports()
 export const removeComment=id=>fresh().removeComment(id)
 export const keepComment=id=>fresh().moderate(id,false)
+// Followers and saves per designer, for the directory.
+export const talentCounts=()=>fresh().talentCounts()
 export const briefs=()=>fresh().briefs()
 export function removeBrief(id){
  fresh().removeBrief(id)

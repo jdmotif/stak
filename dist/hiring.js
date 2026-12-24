@@ -37,8 +37,9 @@ function mountAvailability(){
   buttons.forEach(b=>{b.disabled=true})
   try{
    await api('PATCH',{availability:state},'/api/profile')
+   mountStudioCard()
    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-   note.textContent={open:'People looking to hire see that you are available.',limited:'People see that your time is limited. You still show up under Available for work.',closed:'You no longer show up under Available for work. Your portfolio stays public.'}[state]
+   note.textContent={open:'People looking to hire see that you are available.',limited:'People see that your time is limited. You still show up under Available Now in the directory.',closed:'You no longer show up under Available Now. Your portfolio stays public.'}[state]
   }catch(err){note.textContent=err.message}
   finally{buttons.forEach(b=>{b.disabled=false});if(button.isConnected)button.focus({preventScroll:true})}
  }
@@ -92,31 +93,3 @@ function mountInquire(p){
  watch.observe(button)
 }
 
-// Designer directory
-function directoryHeading(){
- return `<h1 class="pageHeading">Independent apparel designers</h1><p class="directoryIntro">Find a designer for your next graphic or collection. Open a portfolio and request a collaboration, or post a brief and let designers come to you.</p>
- <div class="directoryActs"><button class="outline" id="available" aria-pressed="${!!options.available}"><span class="availability open">Available for work</span></button></div>`
-}
-// What someone does, from the designs they published: the looks and the garments they show most.
-function specialties(works){
- const most=(key,n)=>{
-  const count=new Map()
-  for(const d of works)if(d[key]&&d[key]!=='Other')count.set(d[key],(count.get(d[key])||0)+1)
-  return [...count].sort((a,b)=>b[1]-a[1]).slice(0,n).map(([name])=>name)
- }
- return [most('style',3).join(', '),most('category',3).join(', ')].filter(Boolean)
-}
-function designerCard(d,works){
- const page='#artist/'+d.artist,rest=works.filter(w=>w.id!==d.id).slice(0,2)
- return `<article class="designerCard" data-post="${d.id}"><div class="cardWork ${rest.length?'':'single'}">${coverLink(d,page)}${rest.length?`<div class="pieces">${rest.map(w=>coverLink(w)).join('')}</div>`:''}</div>
- <div class="cardWho">${portrait(d)}<div><h2><a href="${page}">${esc(d.name)}</a></h2>${d.city||d.country?`<p>${esc([d.city,d.city?.includes(d.country)?'':d.country].filter(Boolean).join(', '))}</p>`:''}</div></div>
- <p class="cardStatus">${hireStatus(d)||'<span>Availability not shared</span>'}</p>
- <p class="cardSkills">${specialties(works).map(esc).join('<br>')}</p>
- <a class="outline" href="${page}" aria-label="View portfolio of ${esc(d.name)}">View portfolio ${glyph('go')}</a></article>`
-}
-// Real designers first. The samples follow under their own heading.
-function directoryCards(list,works){
- const real=list.filter(d=>!isSample(d)),samples=list.filter(isSample),cards=group=>group.map(d=>designerCard(d,works.get(d.artist))).join('')
- return (real.length?cards(real):`<div class="directoryEmpty"><h2>${options.available?'No designers are available right now':Object.values(options).some(Boolean)||filter!=='All'||$('query').value.trim()?'No designers match':'The first designers are still to come'}</h2><p>Post a brief with your budget and deadline. Every designer who joins can read it and reply with their work.</p><button class="primary" data-brief>Post a brief</button></div>`)+
-  (samples.length?`<div class="sampleSplit"><h2>Sample designers</h2><p>These labels are fictional. They show what a portfolio can look like and can’t be hired.</p></div>${cards(samples)}`:'')
-}

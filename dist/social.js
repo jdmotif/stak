@@ -1,5 +1,5 @@
 // Likes, reposts and the bar on design pages. discussion.js, boards.js and requests.js hold the larger pieces.
-let mySocial={signedIn:false,name:null,boards:[],unread:0}
+let mySocial={signedIn:false,name:null,boards:[],lists:[],following:[],unread:0}
 const glyphs={
  heart:'M12 20.5L4 12.6A5.2 5.2 0 0 1 12 6A5.2 5.2 0 0 1 20 12.6Z',
  repost:'M17 2L21 6L17 10M3 12V6H21M7 22L3 18L7 14M21 12V18H3',
@@ -33,20 +33,28 @@ async function socialAct(action,input={}){
  return res.json()
 }
 let toastTimer
-function toast(text){
+// "act" is an optional [label, function] for a button next to the text.
+function toast(text,act){
  const box=$('toast')
  box.textContent=text
+ if(act){
+  const button=document.createElement('button')
+  button.textContent=act[0]
+  button.onclick=()=>{box.hidden=true;box.hidePopover?.();act[1]()}
+  box.append(button)
+ }
  box.hidden=false
  // A modal dialog sits above the page, so the message has to join that layer.
  if(box.showPopover){box.hidePopover();box.showPopover()}
  clearTimeout(toastTimer)
- toastTimer=setTimeout(()=>{box.hidden=true;if(box.showPopover)box.hidePopover()},4200)
+ toastTimer=setTimeout(()=>{box.hidden=true;if(box.showPopover)box.hidePopover()},act?7000:4200)
 }
 function setSocial(next){
  mySocial={...mySocial,...next}
  saved.clear()
  const local=mySocial.signedIn&&!prototypeMode?[]:JSON.parse(preferences.stakSaved||'[]')
  for(const id of [...local,...mySocial.boards.flatMap(b=>b.designs)])saved.add(id)
+ setPeople()
  paintBell()
 }
 // Designs saved in this browser before logging in move to the account. The browser copy goes only once the server has them.
