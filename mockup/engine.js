@@ -74,8 +74,8 @@ export class Engine{
   const g=this.model.config,layers=layersIn(project,colorway).filter(l=>l.visible&&l.opacity>0);let missing=0
   lineCloth(this.model.body,colorway,partOf)
   for(const [name,m] of this.materials){
-   const part=partOf(name),fabric=g.cloths?.[name]||(g.ribs.includes(part)?'rib':part==='cords'?'cotton':colorway.fabric),key=[colorway.colors[part],fabric,colorway.finish,colorway.finishAmount].join()
-   if(m.userData.key!==key){m.userData.key=key;setCloth(m,{color:colorway.colors[part],fabric,finish:colorway.finish,amount:colorway.finishAmount,simple:this.low})}
+   const part=partOf(name),metal=g.cloths?.[name]==='metal',fabric=metal?'polyester':g.cloths?.[name]||(g.ribs.includes(part)?'rib':part==='cords'?'cotton':colorway.fabric),key=[colorway.colors[part],fabric,colorway.finish,colorway.finishAmount].join()
+   if(m.userData.key!==key){m.userData.key=key;setCloth(m,{color:colorway.colors[part],fabric,finish:colorway.finish,amount:colorway.finishAmount,simple:this.low,metal})}
   }
   for(const name in g.panels){
    const own=layers.filter(l=>l.panel===name),m=this.materials.get(name),u=m.userData.u,cloth=colorway.colors[partOf(name)]
@@ -92,6 +92,8 @@ export class Engine{
    t.art.needsUpdate=t.fx.needsUpdate=true
    const side=size/frame.ppcm;u.uRegion.value.set(frame.x0,frame.y1-side,1/side,1/side);u.uHasArt.value=1
   }
+  // Thread that lies under a print shows the print too.
+  const thread=this.materials.get('frontStitch')?.userData.u,under=this.materials.get('front')?.userData.u;if(thread&&under){for(const k of ['uArt','uFx','uHasArt'])thread[k].value=under[k].value;thread.uRegion.value.copy(under.uRegion.value)}
   this.light(project.scene.light)
   this.place(project.scene)
   return missing

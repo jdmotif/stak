@@ -37,8 +37,8 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
 .mockupSteps li{counter-increment:step;border-top:3px solid var(--blue);padding-top:18px}
 .mockupSteps li:before{content:counter(step);font:400 clamp(52px,5vw,84px)/1 var(--display)}
 .mockupSteps p{max-width:38ch}
-.mockupKinds>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,40px);margin-top:clamp(28px,3vw,48px)}
-.mockupKinds img{width:100%;height:auto;aspect-ratio:1.25;object-fit:cover}
+.mockupKinds>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.4vw,40px);margin-top:clamp(28px,3vw,48px)}
+.mockupKinds img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 .mockupKinds p{max-width:46ch}
 .mockupStarts>p{margin-top:14px}
 .mockupStarts>div,.mockupGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,2vw,32px) clamp(12px,1.4vw,24px);margin-top:28px}
@@ -56,7 +56,7 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
 .mockupEmpty{grid-column:1/-1}.mockupEmpty .row{margin-top:20px}
 .mockupGrid>p{grid-column:1/-1}
 .mockupHint{padding:14px 16px;border:1px solid var(--line);display:grid;gap:10px;justify-items:start}
-@media(max-width:900px){.mockupHero,.mockupAsk{grid-template-columns:minmax(0,1fr)}.mockupStarts>div,.mockupGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.mockupKinds>div{grid-template-columns:1fr 1fr}.mockupHero,.mockupAsk{grid-template-columns:minmax(0,1fr)}.mockupStarts>div,.mockupGrid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.mockupHero h1{font-size:clamp(40px,14.4vw,92px)}.mockupHero p{font-size:17px}.mockupSteps ol,.mockupKinds>div{grid-template-columns:minmax(0,1fr)}.mockupPicks>div{max-width:100%}.mockupPicks :is(button:not(.link),.mockupOwn){padding:0 11px}.mockupCard .row .outline{padding-inline:10px}}
 /* The same steps as the other links in the bar. */
 @media(min-width:961px) and (max-width:1520px){.navTools>button{font-size:17px}}

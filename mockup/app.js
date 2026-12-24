@@ -1,5 +1,5 @@
 // The editor page: opens a project, connects the panels to the stage and saves.
-import {activeColorway,cleanProject,dpiGrade,dpiOf,isId,limits,newProject,uid} from '../mockup-core.mjs'
+import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,uid} from '../mockup-core.mjs'
 import {accept,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
@@ -265,8 +265,8 @@ class App{
     await this.ready();await rest();if(mine!==turn)return
     const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
     const made=await wear(this.state.project,model,this.pictures.get,face);if(mine!==turn)return
-    view.width=960;view.height=1200;const x=view.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(made.canvas,0,0,960,1200);view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));done=made.canvas;go.disabled=!!made.empty;add.hidden=!made.empty
-    info.textContent=made.empty?'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
+    view.width=960;view.height=1200;const x=view.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(made.canvas,0,0,960,1200);view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));done=made.canvas;go.disabled=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
+    info.textContent=made.empty?!garmentParts[this.state.project.garment].panels.includes('front')?'The models wear T-shirts, so a design for trousers or shorts does not show here.':'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
   }

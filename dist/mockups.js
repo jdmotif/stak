@@ -2,14 +2,14 @@
 // The editor itself is a page of its own (mockup.html). The server renders the introduction too, so it works without JavaScript.
 const mockupInfo={
  title:'Free 3D apparel mockup generator | STAK Mockup Studio',heading:'STAK Mockup Studio',
- description:'Put your artwork on a realistic 3D T-shirt, hoodie, cap or tote bag, or on a streetwear model. Choose colors, fabric and light, then save pictures without a watermark. Free.'
+ description:'Put your artwork on a realistic 3D T-shirt, hoodie, cap, tote bag, jeans or shorts, or on a streetwear model. Choose colors, fabric and light, then save pictures without a watermark. Free.'
 }
 const mockupSteps=[
  ['Add your artwork','Upload a PNG, JPG, WebP or SVG. Or start with text, shapes or a template.'],
  ['Make it yours','Drag the print into place on the 3D garment. Pick the color, fabric, print method and light.'],
  ['Show it off','See it on a streetwear model, export pictures up to 4096 pixels wide, or send your mockups to your STAK portfolio.']
 ]
-const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.'],['cap','Baseball cap','Six panels and a curved, stitched brim. Print on the front, back, both sides and the brim.'],['tote','Canvas tote bag','Heavy canvas with long webbing handles. Print on the front and back.']]
+const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.'],['cap','Structured cap','Firm front panels and a curved, stitched brim. Print on the front, back, both sides and the brim.'],['dadcap','Washed vintage cap','Soft, low and faded along the seams. Print on the front, back, both sides and the brim.'],['tote','Canvas tote bag','Heavy canvas with long webbing handles. Print on the front and back.'],['jeans','Straight jeans','Heavy denim with double stitching. Print on both legs, front and back, and on the back pockets.'],['shorts','Mesh shorts','Wide sports shorts with a drawstring. Print on both legs, front and back.'],['jorts','Denim shorts','Cut-off denim with a frayed edge. Print on both legs and on the back pockets.']]
 const mockupTemplates=[['racing','Racing Division'],['gothic','Gothic Archive'],['tokyo','Tokyo Nights'],['athletics','Street Athletics'],['chrome','Chrome System'],['desert','Desert Supply'],['club','Underground Club'],['minimal','Minimal Form']]
 const mockupAnswers=[
  ['Is it really free?','Yes. There is no paid plan, no export limit and no watermark.'],
@@ -178,7 +178,7 @@ const mockupSite=(()=>{
   try{
    const s=await load(),wait=await s.local.get('handoff','publish');if(!wait||Date.now()-wait.at>864e5)return
    const done=()=>{s.local.drop('handoff','publish').catch(()=>{});if(/[?&]publish/.test(location.search))history.replaceState(history.state,'',location.pathname)}
-   openUpload(null,{title:wait.title,category:({hoodie:'Hoodies',cap:'Headwear',tote:'Accessories'})[wait.garment]||'T-Shirts',files:wait.files,closed:done,sent:async()=>{const newest=posts.filter(p=>p.mine).sort((a,b)=>b.created-a.created)[0];if(newest)await s.published(wait.project,newest.id).catch(()=>{})}})
+   openUpload(null,{title:wait.title,category:({hoodie:'Hoodies',cap:'Headwear',dadcap:'Headwear',jeans:'Jeans',shorts:'Shorts',jorts:'Shorts',tote:'Accessories'})[wait.garment]||'T-Shirts',files:wait.files,closed:done,sent:async()=>{const newest=posts.filter(p=>p.mine).sort((a,b)=>b.created-a.created)[0];if(newest)await s.published(wait.project,newest.id).catch(()=>{})}})
   }catch(e){console.warn(e)}
  }
  async function create(files=[],title='',garment='',model=''){

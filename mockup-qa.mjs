@@ -224,7 +224,7 @@ try{
    await q.evaluate(()=>mockupApp.text());await q.waitForTimeout(200);assert.equal(await q.evaluate(()=>mockupApp.state.project.layers[0].panel),garmentParts[id].panels[0])
    await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');const m=await sharp(readFileSync(await (await wait).path())).metadata();assert(m.width>1000);await q.keyboard.press('Escape')
    // The design moves to the hoodie and back, and nothing is lost.
-   const to=async n=>{await q.evaluate(n=>mockupApp.garment(n),n);await q.waitForFunction(n=>mockupApp.stage.model?.id===n&&!mockupApp.stage.loading,n)};await to('hoodie');await to(id);assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
+   const to=async n=>{await q.evaluate(n=>mockupApp.garment(n),n);await q.waitForFunction(n=>mockupApp.stage.model?.id===n&&!mockupApp.stage.loading,n)};await to('hoodie');await q.evaluate(()=>mockupApp.state.set({view:'flat'}));await to(id);await q.waitForTimeout(200);await q.evaluate(()=>mockupApp.state.set({view:'3d'}));assert(await q.evaluate(()=>mockupApp.stage.model.surfaces[mockupApp.state.ui.face]),'the open piece is on this garment');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
    await none.goto(studio+'/project/new?garment='+id);await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat')
   }
  }

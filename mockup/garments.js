@@ -10,6 +10,10 @@ export const cameras=[
 ]
 // A product that is no top names its own close views, and can change the shared ones.
 const views=(close,change={})=>[...cameras.slice(0,-2).map(c=>change[c[0]]?[c[0],c[1],change[c[0]]]:c),...close]
+// Trousers and shorts share their parts. Sizes and heights differ, so each gives its own print areas.
+const legParts={frontL:'Left leg, front',frontR:'Right leg, front',backL:'Left leg, back',backR:'Right leg, back'},pocketParts={pocketL:'Left back pocket',pocketR:'Right back pocket'}
+const legs=(area,zoom,y)=>Object.fromEntries(Object.entries(legParts).map(([id,name])=>[id,{name,area:{...area,x:id==='frontL'||id==='backR'?area.x:-area.x},view:view(id.startsWith('back')?B:0,zoom,id==='frontL'||id==='backR'?.09:-.09,y)}]))
+const pockets=y=>({pocketL:{name:'Left back pocket',area:{x:0,y:0,w:11.5,h:11},view:view(B,3,-.09,y)},pocketR:{name:'Right back pocket',area:{x:0,y:0,w:11.5,h:11},view:view(B,3,.09,y)}})
 export const garments={
  tee:{
   id:'tee',name:'Oversized T-shirt',type:'T-shirt',fit:'Oversized',gender:'Unisex',view:'Front, back and sleeves',version:1,
@@ -47,9 +51,26 @@ export const garments={
   ]
  },
  cap:{
-  id:'cap',name:'Baseball cap',type:'Headwear',fit:'Structured',gender:'Unisex',view:'Front, both sides, back and brim',version:1,
-  about:'Six panels, a curved brim with eight rows of stitching and an adjustable strap.',size:'Shown in one size: 58 cm around',
-  model:'mockup-cap.glb',normal:null,fabric:'twill',height:.2,width:.22,floor:-.071,deep:.3,cloths:{stitch:'cotton',band:'cotton',strap:'twill'},
+  id:'cap',name:'Structured cap',type:'Headwear',fit:'Structured',gender:'Unisex',view:'Front, both sides, back and brim',version:1,
+  about:'Firm front panels, a curved brim with tonal stitching and an adjustable strap.',size:'Shown in one size: 58 cm around',
+  model:'mockup-cap.glb',normal:null,fabric:'twill',height:.2,width:.22,floor:-.06,deep:.3,cloths:{stitch:'cotton',band:'cotton',strap:'twill'},
+  parts:{front:'Front',sideL:'Left side',sideR:'Right side',back:'Back',brim:'Brim',underbrim:'Under the brim',button:'Button and air holes',strap:'Strap',band:'Sweatband',stitch:'Stitching'},ribs:[],
+  sides:{front:'front',back:'back',left:'sideL',right:'sideR'},
+  panels:{
+   front:{name:'Front',area:{x:0,y:-1,w:13,h:7.8},view:view(0,1.3,0,.01,.05)},back:{name:'Back',area:{x:0,y:-2.7,w:13,h:3.6},view:view(B,1.3,0,.01,.08)},
+   sideL:{name:'Left side',area:{x:0,y:-1.6,w:8,h:7},view:view(L,1.3,0,.01,.05)},sideR:{name:'Right side',area:{x:0,y:-1.6,w:8,h:7},view:view(R,1.3,0,.01,.05)},
+   brim:{name:'Brim',area:{x:0,y:-.2,w:13,h:5.4},view:view(0,1.3,0,-.15,.95)}
+  },
+  places:[
+   place('front','Front','front',0,-1,11,6.4,view(0,1.7,0,.01,.05)),place('front-large','Large front','front',0,-1,13,7.8,view(0,1.5,0,.01,.05)),place('front-small','Small front','front',0,-1.8,6,3.5,view(0,2,0,0,.05)),
+   place('left-side','Left side','sideL',0,-2,6.5,4.5,view(L,1.8,0,0,.05)),place('right-side','Right side','sideR',0,-2,6.5,4.5,view(R,1.8,0,0,.05)),place('back','Back','back',0,-2.7,10,2.8,view(B,1.8,0,.01,.08)),place('brim','Brim','brim',0,-.2,9,3.6,view(0,1.7,0,-.17,.95))
+  ],
+  cameras:views([['detail','Front detail',view(-.35,2.6,0,.01,.08)],['detail-back','Strap detail',view(B-.3,2.6,0,-.03,.05)]],{front:view(0,1,0,0,.08),back:view(B,1,0,0,.08),left:view(L,1,0,0,.04),right:view(R,1,0,0,.04),angle:view(-.62,1.02,0,0,.26),above:view(-.3,1,0,0,.75),low:view(-.45,1.05,0,0,-.12)})
+ },
+ dadcap:{
+  id:'dadcap',name:'Washed vintage cap',type:'Headwear',fit:'Low and soft',gender:'Unisex',view:'Front, both sides, back and brim',version:1,
+  about:'Soft, unlined cotton that is lighter along its seams, with folded seams and a well curved brim.',size:'Shown in one size: 58 cm around',
+  model:'mockup-dadcap.glb',normal:null,fabric:'twill',height:.2,width:.22,floor:-.06,deep:.3,cloths:{stitch:'cotton',band:'cotton',strap:'twill'},
   parts:{front:'Front',sideL:'Left side',sideR:'Right side',back:'Back',brim:'Brim',underbrim:'Under the brim',button:'Button and air holes',strap:'Strap',band:'Sweatband',stitch:'Stitching'},ribs:[],
   sides:{front:'front',back:'back',left:'sideL',right:'sideR'},
   panels:{
@@ -74,10 +95,54 @@ export const garments={
    place('full-back','Full back','back',0,-1.5,26,29,view(B,1.45,0,-.14)),place('large-back','Large back','back',0,-1.5,32,34,view(B,1.35,0,-.14)),place('small-back','Small logo on the back','back',0,10,9,6,view(B,2.4,0,-.05))
   ],
   cameras:views([['detail','Front detail',view(-.25,3,.03,-.12,.05)],['handles','Handle detail',view(-.35,3,.05,.07,.12)],['detail-back','Back detail',view(B-.25,3,-.03,-.12,.05)]])
+ },
+ jeans:{
+  id:'jeans',name:'Straight jeans',type:'Bottoms',fit:'Relaxed',gender:'Unisex',view:'Front, back and back pockets',version:1,
+  about:'Heavy denim with double stitching, rivets and two printable back pockets.',size:'Shown in waist 32, length 32',
+  model:'mockup-jeans.glb',normal:null,fabric:'denim',height:1.05,width:.42,cloths:{stitch:'cotton',metal:'metal'},
+  parts:{...legParts,...pocketParts,waistband:'Waistband and loops',stitch:'Stitching',metal:'Button and rivets'},ribs:[],sides:{front:'frontL',back:'backL'},
+  panels:{...legs({x:0,y:-8,w:19,h:78},1.05,0),...pockets(.3)},places:[
+   ...[['L',1],['R',-1]].flatMap(([s,k])=>{const n=s==='L'?'Left':'Right';return [place('thigh-'+s,n+' thigh','front'+s,0,20,13,14,view(0,2.4,.1*k,.26)),
+    place('knee-'+s,n+' knee','front'+s,0,-4,13,13,view(0,2.4,.11*k,.0)),
+    place('lower-leg-'+s,n+' lower leg','front'+s,0,-33,12,16,view(0,2.2,.11*k,-.3)),
+    place('leg-'+s,n+' leg, full length','front'+s,0,-6,15,70,view(0,1.15,.05*k)),
+    place('back-pocket-'+s,n+' back pocket','pocket'+s,0,0.3,9,8,view(B,3.2,-.08*k,.3)),
+    place('back-thigh-'+s,n+' thigh, back','back'+s,0,8,13,14,view(B,2.4,-.1*k,.12)),
+    place('back-leg-'+s,n+' leg, back','back'+s,0,-14,14,54,view(B,1.3,-.05*k,-.1))]})
+  ],
+  cameras:views([['detail','Pocket detail',view(-.35,3.2,.06,.38,.05)],['detail-back','Back pockets',view(B-.2,2.6,0,.33,.05)]])
+ },
+ shorts:{
+  id:'shorts',name:'Mesh shorts',type:'Bottoms',fit:'Loose',gender:'Unisex',view:'Front and back of both legs',version:1,
+  about:'Wide sports shorts with an elastic waistband and a drawstring.',size:'Shown in size L: 54 cm long',
+  model:'mockup-shorts.glb',normal:null,fabric:'mesh',height:.56,width:.56,cloths:{stitch:'cotton',metal:'metal',cords:'cotton',waistband:'polyester'},
+  parts:{...legParts,waistband:'Waistband',cords:'Drawstring',stitch:'Stitching',metal:'Eyelets and cord ends'},ribs:[],sides:{front:'frontL',back:'backL'},
+  panels:legs({x:0,y:-3,w:27,h:36},1.35,0),
+  places:[
+   ...[['L',1],['R',-1]].flatMap(([s,k])=>{const n=s==='L'?'Left':'Right';return [place('leg-'+s,n+' leg','front'+s,0,-8,18,18,view(0,1.8,.12*k,-.08)),
+    place('leg-large-'+s,n+' leg, large','front'+s,0,-3,27,36,view(0,1.35,.08*k)),
+    place('leg-small-'+s,n+' leg, small logo','front'+s,4*k,-15,8,6,view(0,2.6,.17*k,-.15)),
+    place('back-leg-'+s,n+' leg, back','back'+s,0,-8,18,18,view(B,1.8,-.12*k,-.08)),
+    place('back-large-'+s,n+' leg, back, large','back'+s,0,-3,27,36,view(B,1.35,-.08*k))]})
+  ],
+  cameras:views([['detail','Drawstring detail',view(-.25,2.8,0,.15,.05)],['detail-back','Back detail',view(B-.25,2.6,-.03,.1,.05)]])
+ },
+ jorts:{
+  id:'jorts',name:'Denim shorts',type:'Bottoms',fit:'Relaxed',gender:'Unisex',view:'Front, back and back pockets',version:1,
+  about:'Cut-off denim with a frayed edge, double stitching and two printable back pockets.',size:'Shown in waist 32: 45 cm long',
+  model:'mockup-jorts.glb',normal:null,fabric:'denim',height:.5,width:.46,cloths:{stitch:'cotton',metal:'metal'},
+  parts:{...legParts,...pocketParts,waistband:'Waistband and loops',stitch:'Stitching',metal:'Button and rivets',fray:'Loose threads'},ribs:[],sides:{front:'frontL',back:'backL'},
+  panels:{...legs({x:0,y:-4,w:21,h:24},1.4,0),...pockets(.05)},places:[
+   ...[['L',1],['R',-1]].flatMap(([s,k])=>{const n=s==='L'?'Left':'Right';return [place('leg-'+s,n+' leg','front'+s,0,-6,16,15,view(0,1.9,.09*k,-.06)),
+    place('hem-'+s,n+' hem','front'+s,0,-13,14,6,view(0,2.4,.1*k,-.14)),
+    place('back-pocket-'+s,n+' back pocket','pocket'+s,0,0.3,9,8,view(B,2.4,-.08*k,.03)),
+    place('back-leg-'+s,n+' leg, back','back'+s,0,-13,15,6,view(B,2.4,-.1*k,-.14))]})
+  ],
+  cameras:views([['detail','Pocket detail',view(-.35,2.4,.05,.12,.05)],['detail-back','Back pockets',view(B-.2,1.7,0,.06,.05)]])
  }
 }
 // The piece that a button such as Left shows, and the views a product offers.
 export const sideOf=(garment,view)=>(garments[garment].sides||{front:'front',back:'back',left:'sleeveL',right:'sleeveR'})[view]
 export const viewsFor=garment=>garments[garment].cameras||cameras
 // Which color a piece of the model takes.
-export const partOf=name=>{const n=name.replace(/-in$/,'');return n==='hoodL'||n==='hoodR'?'hood':n==='cuffL'||n==='cuffR'?'cuffs':n==='eyelets'||n==='hole'?'button':n==='tape'?'band':n==='frontHem'?'front':n==='backHem'?'back':n}
+export const partOf=name=>{const n=name.replace(/-in$/,'');return n==='hoodL'||n==='hoodR'?'hood':n==='cuffL'||n==='cuffR'?'cuffs':n==='eyelets'||n==='hole'?'button':n==='tape'?'band':n==='frontHem'?'front':n==='backHem'?'back':n==='frontStitch'?'stitch':n==='loops'?'waistband':/^hem[LR]$/.test(n)?'front'+n.at(-1):n}
