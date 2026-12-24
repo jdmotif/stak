@@ -6,6 +6,7 @@ import {addressOf,artistAt} from './studio.mjs'
 import './dist/guide.js'
 import './dist/assets.js'
 import './dist/join.js'
+import './dist/mockups.js'
 import './dist/protect.js'
 import './dist/pages.js'
 import './dist/availability.js'
@@ -78,7 +79,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  const {assetsOpen}=globalThis.marketTools
  // Temporary, so search engines keep the addresses for when STAK Assets returns.
  if(!assetsOpen&&/^\/assets(\/|$)/.test(path)){res.writeHead(302,{Location:preview?'/?prototype':'/'});res.end();return true}
- const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
+ const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs','/tools/mockup-studio',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
  // A brief has one address. Its earlier titles, and links from before briefs had readable ones, lead there.
  if(shared?.slug&&path!=='/briefs/'+shared.slug){res.writeHead(301,{Location:'/briefs/'+shared.slug+new URL(req.url,origin).search});res.end();return true}
@@ -92,6 +93,8 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
   const urls=[...new Set(publicPaths)].map(p=>'<url><loc>'+escape(origin+p)+'</loc>'+(images.get(p)||[]).map(image=>'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>').join('')+'</url>')
   send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+urls.join('')+'</urlset>','application/xml');return true
  }
+ if(path==='/tools'){res.writeHead(302,{Location:'/tools/mockup-studio'});res.end();return true}
+ publicPaths.push('/tools/mockup-studio/projects')
  const items=[...designs.map(d=>({...d,...profiles.find(p=>p.owner===d.owner)})),...globalThis.catalog.samples]
  // /riotsupply opens the same page as /designers/<id>, which older links use.
  const short=path.slice(1).toLowerCase()
@@ -105,7 +108,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
  const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):briefList?briefsHTML(briefList):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
- let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
+ let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():key==='mockup-studio'?globalThis.mockupPage.mockupHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')
  if(key==='faq'&&globalThis.guideData.answerKeys.includes(answer)){
   body=body.replace('<details data-key="'+answer+'"','<details open data-key="'+answer+'"')

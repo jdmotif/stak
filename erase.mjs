@@ -7,6 +7,7 @@ import {removeTheme} from './themes.mjs'
 import {forgetRatings} from './ratings.mjs'
 import {erasePerson} from './social.mjs'
 import {tidy} from './brief-files.mjs'
+import {eraseMockups} from './mockups.mjs'
 import {closeReports,forgetReporter} from './moderation.mjs'
 
 export function eraseOwner(owner){
@@ -16,6 +17,7 @@ export function eraseOwner(owner){
  for(const x of assets)removeListing(x.id)
  forgetRatings(owner,[...designs.map(d=>'design/'+d.id),...assets.map(x=>'asset/'+x.id)])
  removeTheme(owner)
+ eraseMockups(owner)
  erasePerson(owner,artist)
  // Pictures of the briefs that just went.
  tidy()

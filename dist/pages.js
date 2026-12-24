@@ -13,6 +13,8 @@ const publicPath=key=>{
  const [section,id]=key.split('/')
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
+ if(section==='mockup-studio')return '/tools/mockup-studio'
+ if(section==='mockups')return '/tools/mockup-studio/projects'
  if(['designers','for-designers','briefs','contact','about','faq','assets'].includes(section))return '/'+section
  if(section==='board')return '/boards/'+id
  if(section==='brief')return '/briefs/'+id
@@ -24,6 +26,7 @@ const publicPath=key=>{
 function pageKey(path){
  const [,part,id]=path.split('/')
  if(part==='assets'&&id)return 'asset/'+id
+ if(part==='tools')return path.endsWith('/projects')?'mockups':'mockup-studio'
  if(part==='designers'&&id)return 'artist/'+id
  if(part==='designs')return 'design/'+id
  if(part==='boards')return 'board/'+id
@@ -97,6 +100,16 @@ function metadata(key,items,people,origin,preview=false,asset){
  }else if(type==='for-designers'){
   ;({title,description,heading}=globalThis.joinPage.info)
   list=[]
+ }else if(type==='mockup-studio'){
+  ;({title,description,heading}=globalThis.mockupPage.info)
+  list=[]
+  picture='/mockup-share.webp'
+  subject={'@type':'SoftwareApplication',name:heading,applicationCategory:'DesignApplication',operatingSystem:'Any, in a web browser',description,offers:{'@type':'Offer',price:0,priceCurrency:'USD'}}
+ }else if(type==='mockups'){
+  heading='My mockups'
+  title='My mockups | STAK'
+  list=[]
+  index=false
  }else if(type==='contact'){
   heading='Work with STAK'
   title='Business inquiries & creative partnerships | STAK'
@@ -131,7 +144,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  const path=publicPath(type==='brief'&&asset?.slug?'brief/'+asset.slug:key),url=origin+path
  const cover=list.find(d=>d.id===d.cover)||list[0]||{image:'4.webp'}
  const image=picture?origin+picture:type==='asset'&&asset?origin+(asset.file?'/'+asset.file:'/api/market?id='+asset.id+'&preview=1'):type==='assets'?origin+'/assets-hero.webp':origin+'/'+cover.image.replace(/^\//,'')
- const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage'}[type]||'CollectionPage'
+ const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage','mockup-studio':'WebPage'}[type]||'CollectionPage'
  const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
  if(type==='brief'&&asset)schema.author={'@type':'Organization',name:asset.brand}
  if(subject)schema.mainEntity=subject['@type']==='ItemList'?subject:{...subject,image,url}
@@ -142,6 +155,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  if(type==='faq')schema.mainEntity=questions.map(([,q,a],i)=>({'@type':'Question',url:url+'?answer='+globalThis.guideData.answerKeys[i],name:q,acceptedAnswer:{'@type':'Answer',text:a}}))
  if(type==='assets')schema.mainEntity={'@type':'ItemList',itemListElement:globalThis.assetLibrary.resources.map((x,i)=>({'@type':'ListItem',position:i+1,name:x.name,url:origin+'/assets/'+x.file.split('.')[0]}))}
  if(type==='about')schema.mainEntity=publisher
+ if(type==='mockup-studio')schema.hasPart={'@type':'FAQPage',mainEntity:globalThis.mockupPage.answers.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}
  const crumbs=[]
  if(type!=='explore'&&!path.includes('#')){
   crumbs.push(['STAK','/'])

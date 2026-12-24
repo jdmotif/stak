@@ -1,0 +1,63 @@
+/* STAK Tools in the menu, and the pages of the Mockup Studio around the editor */
+.navTools{position:relative}
+.navTools>button{font:500 12px/1.4 var(--mono);text-transform:uppercase;min-height:44px}
+.navTools>button:before{content:'[ ';content:'[ '/''}.navTools>button:after{content:' ]';content:' ]'/''}
+.navList{display:none;position:absolute;top:100%;left:-14px;min-width:230px;padding:8px;background:var(--bg);border:1px solid var(--line);z-index:30}
+.navTools.open .navList{display:grid}
+nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10px}
+@media(min-width:961px){.navTools{height:100%}.navTools>button{position:relative;height:100%;font:400 clamp(18px,1.45vw,21px)/1 var(--display);letter-spacing:.01em;color:var(--soft);white-space:nowrap}.navTools>button:is(:hover,[aria-expanded=true]),.navTools:has(.active)>button{color:var(--ink)}
+.navTools>button:before{content:none}.navTools>button:after{content:'';position:absolute;inset:auto 0 0;height:5px;background:var(--blue);transform:skewX(-32deg) scaleX(0);transform-origin:0 100%;transition:transform .28s var(--ease)}.navTools>button[aria-expanded=true]:after,.navTools:has(.active)>button:after{transform:skewX(-32deg)}
+#primary .navList a{height:auto}#primary .navList a:after{content:none}}
+@media(max-width:960px){.navTools>button{display:none}.navList{display:contents}nav.row .navList a{padding:0}}
+.link{color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-weight:600;display:inline}
+.mockupHero{--bg:var(--coal);--ink:var(--white);--soft:#f5f5f7c7;--line:#f5f5f738;--fill:var(--white);--onFill:var(--coal);color-scheme:dark;color:var(--ink);margin:0 calc(-1*var(--edge));padding:clamp(28px,3.4vw,64px) var(--edge);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(20px,4vw,72px);align-items:center;background:radial-gradient(ellipse 40% 70% at 74% 48%,#aaaaaa66,transparent),var(--coal)}
+.mockupHero h1{font-size:clamp(50px,6.5vw,116px);line-height:.9}
+.mockupHero h1 span{display:block;white-space:nowrap}
+.mockupHero p{max-width:46ch;font-size:18px;margin:26px 0}
+.mockupHero .row{flex-wrap:wrap}
+.mockupView{position:relative;aspect-ratio:1.08;touch-action:pan-y}
+.mockupView :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mockupView canvas{cursor:grab;touch-action:pan-y}.mockupView canvas:active{cursor:grabbing}
+.mockupView.live img{visibility:hidden}
+.mockupPicks{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center}
+.mockupPicks>div{display:flex;border:1px solid var(--line)}
+.mockupPicks :is(button:not(.link),.mockupOwn){min-height:40px;padding:0 13px;font:500 12px/1.4 var(--mono);display:flex;align-items:center;cursor:pointer}
+.mockupPicks>div button[aria-pressed=true]{background:var(--fill);color:var(--onFill)}
+
+.mockupOwn{white-space:nowrap;border-left:1px solid var(--line);position:relative}.mockupOwn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:0}
+.mockupOwn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.mockupPicks>.mockupColors{border:0;gap:8px;align-items:center}
+.mockupPicks .mockupColors button{width:32px;min-height:32px;padding:0;background:var(--c)!important;border:1px solid #f5f5f773}
+.mockupPicks .mockupColors button[aria-pressed=true]{outline:2px solid var(--white);outline-offset:3px}
+.mockupPicks p{width:100%;margin:0;text-align:center;font-size:15px}.mockupPicks p:empty{display:none}
+.mockupIntro>section:not(.mockupHero){padding-top:clamp(60px,7.5vw,120px)}
+.mockupIntro h2{margin:0;font-size:clamp(38px,4.6vw,76px);line-height:.92}
+.mockupIntro h3{font:400 clamp(22px,1.9vw,30px)/1.05 var(--display);text-transform:uppercase;margin:16px 0 6px}
+.mockupSteps ol{list-style:none;counter-reset:step;margin:clamp(28px,3vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,56px)}
+.mockupSteps li{counter-increment:step;border-top:3px solid var(--blue);padding-top:18px}
+.mockupSteps li:before{content:counter(step);font:400 clamp(52px,5vw,84px)/1 var(--display)}
+.mockupSteps p{max-width:38ch}
+.mockupKinds>div{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2.4vw,40px);margin-top:clamp(28px,3vw,48px)}
+.mockupKinds img{width:100%;height:auto;aspect-ratio:1.25;object-fit:cover}
+.mockupKinds p{max-width:46ch}
+.mockupStarts>p{margin-top:14px}
+.mockupStarts>div,.mockupGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,2vw,32px) clamp(12px,1.4vw,24px);margin-top:28px}
+.mockupStarts img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.mockupStarts h3{margin-top:12px}
+@media(hover:hover){:is(.mockupStarts,.mockupKinds) a:hover h3{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}}
+.mockupAsk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,6vw,110px);align-items:start;padding-bottom:0}
+.mockupAsk details:last-child{border-bottom:1px solid var(--line)}
+.mockupEnd{display:grid;justify-items:start;gap:28px}
+.mockupEnd h2{font-size:clamp(44px,7vw,124px)!important;max-width:12ch}
+.mockupHead{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}.mockupHead .pageHeading{margin-bottom:10px}
+.mockupCard .cover{display:block;aspect-ratio:1;overflow:hidden;background:#1d1d1f}
+.mockupCard .cover img{width:100%;height:100%;object-fit:cover}
+.mockupCard strong{margin-top:12px}.mockupCard p{font-size:15px}.mockupCard .row{margin-top:10px;gap:8px}
+.mockupEmpty{grid-column:1/-1}.mockupEmpty .row{margin-top:20px}
+.mockupGrid>p{grid-column:1/-1}
+.mockupHint{padding:14px 16px;border:1px solid var(--line);display:grid;gap:10px;justify-items:start}
+@media(max-width:900px){.mockupHero,.mockupAsk{grid-template-columns:minmax(0,1fr)}.mockupStarts>div,.mockupGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.mockupHero h1{font-size:clamp(40px,14.4vw,92px)}.mockupHero p{font-size:17px}.mockupSteps ol,.mockupKinds>div{grid-template-columns:minmax(0,1fr)}.mockupPicks>div{max-width:100%}.mockupPicks :is(button:not(.link),.mockupOwn){padding:0 11px}.mockupCard .row .outline{padding-inline:10px}}
+/* The same steps as the other links in the bar. */
+@media(min-width:961px) and (max-width:1520px){.navTools>button{font-size:17px}}
+@media(min-width:961px) and (max-width:1120px){.navTools>button{font-size:15px}}

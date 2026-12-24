@@ -19,7 +19,7 @@ After a computer restart, run npm run setup again to start the database. docker 
 
 The account page (#account) changes the profile picture, full name, country, city, email and password, and logs out this or other devices. The full name and email are never public. An admin can see them. Country and city also show on the designer profile, if there is one. The picture is public, cropped to 512 px and stored in data next to the designs. A new email or password needs the current password, with eight tries per 15 minutes. A new password logs out every other device. A changed email is not verified, so the page can only trust what was typed.
 
-Delete account, at the bottom of the account page, asks for the password and removes everything at once: profile, address, designs, files, pictures, likes, ratings, comments, boards, shortlists, briefs, applications, requests, then the login. There is no waiting period and no copy. What other people wrote stays: replies keep their place under a removed comment, and requests sent to the person show as closed. Reports the person sent stay open without their id. Anonymous visit counts and contact messages in data/inquiries.jsonl stay too. The only admin can't delete their account. A copy of data or the database made earlier still holds everything, so decide how long to keep backups. erase.mjs does the work. A new feature that keeps something about people has to be cleared there too. npm run test:delete checks that nothing is left.
+Delete account, at the bottom of the account page, asks for the password and removes everything at once: profile, address, designs, files, pictures, mockups, likes, ratings, comments, boards, shortlists, briefs, applications, requests, then the login. There is no waiting period and no copy. What other people wrote stays: replies keep their place under a removed comment, and requests sent to the person show as closed. Reports the person sent stay open without their id. Anonymous visit counts and contact messages in data/inquiries.jsonl stay too. The only admin can't delete their account. A copy of data or the database made earlier still holds everything, so decide how long to keep backups. erase.mjs does the work. A new feature that keeps something about people has to be cleared there too. npm run test:delete checks that nothing is left.
 
 Without DATABASE_URL in .env, STAK runs without login and a browser cookie identifies each visitor. npm run test:accounts checks sign-up, login on a second browser, the account page and logout. It needs Edge, or set BROWSER to chrome.
 
@@ -185,6 +185,36 @@ When it is on, designers share files here and every file is free to download. ST
 Uploaded originals and previews persist in data/market. Originals can be up to 500 MB (maxOriginalBytes in dist/market.js) and are written to disk as they arrive. A reverse proxy needs a request limit above that, such as client_max_body_size 510m in nginx. node upload-qa.mjs tests large files and needs about 1.5 GB of free disk space. In /?prototype#assets all edits are in memory until refresh.
 
 Before going public, add file scanning. Real payments would need authenticated purchases, provider-verified payment and seller payouts.
+
+## Mockup Studio
+
+/tools/mockup-studio introduces the studio, /tools/mockup-studio/projects lists somebody's mockups and /tools/mockup-studio/project/{id} is the editor. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap.
+
+- dist/mockups.js and mockups.css: the introduction, the project list, the My Studio section and the Tools menu. They are part of the normal site and small.
+- mockup/: the editor's source (three.js). npm run build:mockup turns it into dist/mockup.js (the editor), dist/mockup-view.js (the live preview on the introduction) and dist/mockup-store.js (saved projects). Run it after every change in mockup/ and commit the result. No other page loads these files.
+- mockup-core.mjs: what a project may hold, with every limit. The editor and the server clean each project with the same function.
+- mockups.mjs: /api/mockups and /api/mockup-art. Projects are in data/mockups. Every read and write checks the owner, and originals never get a public address. erase.mjs removes them with the account.
+
+With an account, projects save on STAK. Without one they stay in the browser (IndexedDB) and the editor says so. A project that was open in two places asks which version to keep.
+
+How a print reaches the garment: each garment is split into panels (front, back, sleeves, hood, pocket). Every panel has its own flat coordinates in centimeters, so 30 cm in the editor is 30 cm of fabric. The layers of a panel are drawn on one canvas (mockup/surface.js) and that canvas is part of the fabric's material, with separate maps for height, roughness and metal. The print follows the folds and takes the same light as the cloth. Print effects are a visual simulation, not a production proof.
+
+Adding things:
+
+- Garment: make a model in which each component has its own plain color. Add its size, colors and direction to garments in mockup/prepare/garment.mjs, and run node mockup/prepare/garment.mjs name raw.glb dist/mockup-name.glb. It finds the pieces, closes gaps, flattens every panel and reports how much each one stretches. More than 5% on a printed panel is worth a closer look. Then name its panels and parts in garmentParts (mockup-core.mjs) and describe it in mockup/garments.js. The raw models are large and not in the repository.
+- Print area or placement: areas and places in mockup/garments.js, in centimeters from the middle of the panel, x to the viewer's right and y up.
+- Fabric or finish: the name in fabrics or finishes (mockup-core.mjs) and its look in mockup/fabric.js.
+- Print effect: the name in effects (mockup-core.mjs), its look and controls in mockup/effects.js.
+- Template: mockup/templates.js. Then run node mockup/prepare/pictures.mjs to make its picture, which also renews the pictures of the introduction.
+- Export size or format: sizes and kinds in mockup/export.js. The largest side is limited in the same file.
+- Upload format: formats and accept in mockup/art.js, and the matching check in mockups.mjs.
+- Font: a woff2 file in dist, its line in mockup/type.js and its license in dist/font-licenses.txt.
+
+Never rename an id that is already in use, because saved projects contain it.
+
+The two garments were generated with Runway for STAK and then rebuilt by the script above. The sample artwork is made for pictures of about 150 DPI, not for printing. Without WebGL the editor opens in 2D, where exports are not available.
+
+node mockup-qa.mjs (npm run test:mockup) checks the rules, the storage and the whole way from an upload to a published design, at ten screen widths. npm run test:delete checks that a deleted account leaves no mockups.
 
 ## Portfolio editor
 

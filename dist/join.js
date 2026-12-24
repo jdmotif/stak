@@ -19,12 +19,13 @@ const joinRows=[
  ['A card in the designer directory','Choose your specialties, services and up to four designs. Brands search and filter by them.',['See the directory','/designers']],
  ['A turn for new names','Underground Picks shows one design per designer, starting with the least seen.'],
  ['Your work stays yours','Every design is labeled all rights reserved, you can add a watermark, and STAK never uses uploads to train AI.',['Read our AI promise','/faq?answer=ai-training','faq']],
+ ['Mockups without a photo shoot','Put your artwork on a 3D T-shirt or hoodie, choose the color, fabric and light, and save the pictures without a watermark.',['Open Mockup Studio','/tools/mockup-studio','mockup-studio']],
  ['A link worth sharing','Your page gets a short address with your name in it, and a ready-made picture for Instagram Stories.'],
  ['Numbers only you see','Profile visits, impressions, design opens, saves and store clicks. Your own visits don’t count.']
 ]
 const joinSteps=[
  ['Create an account','An email and a password. That’s all.'],
- ['Upload a design','Add images, a title and your name. This makes your page.'],
+ ['Upload a design','Add images, a title and your name. This makes your page. No photos yet? Make them in Mockup Studio.'],
  ['Set your availability','Available, limited or unavailable. Switch it in My Studio, so people looking to hire can filter for you.']
 ]
 const joinAnswers=[

@@ -5,6 +5,7 @@ import pg from 'pg'
 import assert from 'node:assert/strict'
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
+import {newProject} from './mockup-core.mjs'
 
 assert(process.env.DATABASE_URL,'Run npm run setup first.')
 const db=new pg.Client({connectionString:process.env.DATABASE_URL})
@@ -75,6 +76,16 @@ try{
  file.set('original',new Blob([png],{type:'image/png'}),'grain.png')
  file.set('preview',new Blob([png],{type:'image/png'}),'preview.png')
  const asset=(await ann.ok('/api/market',file)).find(x=>x.mine)
+
+ // Private mockup projects with artwork. Without an account they are not kept on STAK.
+ const mockup=async p=>{
+  const id=crypto.randomUUID(),project=newProject({name:p.name+' mockup',art:{[id]:{name:'Art',type:'image/png',w:400,h:500}}})
+  assert.equal((await fetch(site+'/api/mockup-art?id='+id,{method:'POST',body:png,headers:{'Content-Type':'image/png',Origin:site,Cookie:p.cookie}})).status,200)
+  await p.ok('/api/mockups',{project});return {id,project:project.id}
+ }
+ const annMockup=await mockup(ann),bobMockup=await mockup(bob),guest=new Person('Guest')
+ await guest.ok('/api/designs');assert.equal((await guest.call('/api/mockups',{project:newProject()})).status,401)
+ assert.equal((await fetch(site+'/api/mockup-art?id='+annMockup.id,{headers:{Cookie:bob.cookie}})).status,404)
 
  // Both sides of everything social.
  for(const [who,design] of [[ann,his.id],[bob,hers.id]]){
@@ -172,7 +183,7 @@ try{
  assert(!(await context.cookies()).some(c=>c.name==='stak_session'||c.value===ann.owner))
 
  // Nothing in data, the database or the site knows Ann.
- for(const text of [ann.owner,ann.artist,ann.email,ann.name,'Annwords','Annbrand','Annbio','Secretname','ann-'+stamp,'ann'+stamp,'Ann hoodie','Ann draft','Ann grain',hers.id,asset.id,media,annCover])assert.deepEqual(holding(text),[],text)
+ for(const text of [ann.owner,ann.artist,ann.email,ann.name,'Annwords','Annbrand','Annbio','Secretname','ann-'+stamp,'ann'+stamp,'Ann hoodie','Ann draft','Ann grain',hers.id,asset.id,media,annCover,annMockup.id,annMockup.project])assert.deepEqual(holding(text),[],text)
  assert.equal((await db.query('select 1 from accounts where owner=$1 union all select 1 from sessions where account=$2',[ann.owner,ann.id])).rowCount,0)
  // Every picture that is left belongs to Bob, smaller copies included.
  const known=[...his.images.map(image=>image.slice(1,37)),bobCover.slice(-41,-5)]
@@ -184,6 +195,8 @@ try{
  assert.equal((await ann.ok('/api/designs')).me,null)
 
  // Bob and Cat keep theirs.
+ assert(files().some(f=>f.endsWith(annMockup.id))===false&&files().some(f=>f.endsWith(bobMockup.id)))
+ assert.equal((await bob.ok('/api/mockups')).items.length,1)
  assert(before.filter(f=>f.endsWith('.webp')).every(f=>files().includes(f)))
  const left=await comments()
  assert.deepEqual(left.map(c=>[c.body,c.gone,c.replies.map(r=>r.body)]).sort(),[['',true,['Bob answers Ann']],['Cat says',false,[]],['First',false,[]]].sort())

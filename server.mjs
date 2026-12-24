@@ -7,6 +7,7 @@ import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from
 import {briefApplications,briefList,briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
 import {addBriefImage,briefImage} from './brief-files.mjs'
 import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
+import {addMockupArt,mockupArt,mockupChange,mockupList} from './mockups.mjs'
 import {departed,report,suspended,withheld} from './moderation.mjs'
 import {directoryStats} from './directory.mjs'
 import {adminRequest} from './admin.mjs'
@@ -51,7 +52,9 @@ const server=http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact'].includes(path)){
+    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact','/api/mockups','/api/mockup-art'].includes(path)){
+      // The studio editor is a page of its own. Projects are private, so search engines stay out.
+      if(/^\/tools\/mockup-studio\/project\/(new|[\da-f-]{36})$/.test(path)){res.setHeader('X-Robots-Tag','noindex');return send(200,readFileSync('dist/mockup.html'),types.html)}
       if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
       if(path.startsWith('/brief-images/'))return briefImage(path,Number(new URL(req.url,'http://localhost').searchParams.get('w')),await identify(req).catch(()=>({})),send)
       const file=path==='/'?'/index.html':path
@@ -71,7 +74,8 @@ const server=http.createServer(async(req,res)=>{
           return send(200,await pictureFile(design,file.slice(1),width),type,pictureWidths.includes(width)?'private, max-age=600':undefined)
         }
       }
-      return send(200,readFileSync(dir+file),type)
+      // Garment models and sample art are large and rarely change.
+      return send(200,readFileSync(dir+file),type,/^\/mockup-.+\.(glb|webp)$/.test(file)?'max-age=3600':undefined)
     }
     if(path==='/api/version')return send(200,siteVersion())
     let visitor
@@ -88,6 +92,9 @@ const server=http.createServer(async(req,res)=>{
     if(req.method!=='GET'&&suspended(owner)&&path!=='/api/account')return send(403,'This profile is suspended. Use the contact page if you think this is a mistake.')
     // Removing your own work stays possible without an account.
     if((req.method==='POST'&&['/api/brief-image','/api/designs','/api/profile','/api/theme'].includes(path)||req.method==='PATCH'&&path==='/api/profile')&&!mayPublish(visitor))return send(401,'Create an account or log in to share your work.')
+    const query=new URL(req.url,'http://localhost').search
+    if(path==='/api/mockups'&&req.method==='GET')return mockupList(visitor,query,send)
+    if(path==='/api/mockup-art')return req.method==='GET'?mockupArt(visitor,query,send):req.method==='POST'?await addMockupArt(req,visitor,query,send):send(405,'Unsupported method')
     const designs=designsFor(owner)
     if(path==='/api/admin'&&req.method==='GET')return await adminRequest(req,send,visitor)
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
@@ -137,6 +144,7 @@ const server=http.createServer(async(req,res)=>{
         if(!spend('ratings',connectionOf(req)))return send(429,'Too many ratings from this connection. Try again in an hour.')
         return ratingRequest(req,send,owner,designs,input)
       }
+      if(path==='/api/mockups')return mockupChange(req.method,visitor,input,send)
       if(path==='/api/brief-image')return await addBriefImage(owner,input,send)
       if(path==='/api/social'){
         // Views need no login, so they are limited per connection.
