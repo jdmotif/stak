@@ -12,7 +12,7 @@ const questions=[
  ['Designers','Can I manage my profile on a different device?','Yes. Log in with the same email and password on your other device. Select Account at the top of the page to change your email, password or country. If you made a profile before you had an account, create one from My Studio in the browser that holds it.'],
  ['Designers','Is my work used to train AI?',aiPromise+' This covers your pictures, files and descriptions. STAK can’t control what others do with pictures that are public on the web. A watermark keeps your name on them.'],
  ['Designers','How is my work protected?','Your work stays yours. Every design you upload shows your name and “All rights reserved”. You can also add a watermark that repeats your name across the pictures. Turn it on when you upload, or later on the design’s page. STAK keeps your original picture unchanged, so you can turn the watermark off again. If someone uploads your work as their own, use Report on that page.'],
- ['Ratings','How do I rate a design or asset?','Open the design or asset page and select one to five stars. Your rating contributes to the public average. Creators cannot rate their own work.'],
+ ['Ratings','How do I rate a design?','Open the design page and select one to five stars. Your rating contributes to the public average. Creators cannot rate their own work.'],
  ['Ratings','Are saved designs public?','Only if you share them. Saved designs is always private, and a moodboard is private until you make it public. Anyone with the link can open a public board. Saved designers and shortlists are always private. What you save or follow without logging in stays in your browser, and moves to your account when you log in.'],
  ['Ratings','Can I update or remove a rating?','Use the same browser to choose a different star or select Remove rating. Changing your score replaces your previous rating.'],
 
@@ -21,7 +21,7 @@ const questions=[
  ['Business','How do briefs work?','A brand describes its project in seven short steps, with a budget, deadlines and the creative direction. Designers with at least one design on STAK apply with a proposal, a price and up to six of their designs. No free samples or test work. Only the brand can read the applications, and My Applications shows designers where each one stands. STAK does not handle payments, so agree on the price and pay each other directly.','See open briefs','/briefs']
 ]
 const info={
- faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and assets and partnering with STAK.'},
+ faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and partnering with STAK.'},
  about:{title:'About STAK | Independent apparel design',heading:'About STAK',description:'STAK helps independent apparel designers share their work and helps brands discover creative partners across streetwear, denim, headwear and accessories.'}
 }
 function guideHTML(key,preview=false){

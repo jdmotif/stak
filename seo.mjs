@@ -75,11 +75,14 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
   send(200,'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n');return true
  }
  for(const p of [...designs,...profiles])addressBook.set(p.artist,addressOf(p.artist,p.name))
- const publicPaths=['/','/assets','/about','/faq','/contact','/designers','/for-designers','/briefs',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
+ const {assetsOpen}=globalThis.marketTools
+ // Temporary, so search engines keep the addresses for when STAK Assets returns.
+ if(!assetsOpen&&/^\/assets(\/|$)/.test(path)){res.writeHead(302,{Location:preview?'/?prototype':'/'});res.end();return true}
+ const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
  // A brief has one address. Its earlier titles, and links from before briefs had readable ones, lead there.
  if(shared?.slug&&path!=='/briefs/'+shared.slug){res.writeHead(301,{Location:'/briefs/'+shared.slug+new URL(req.url,origin).search});res.end();return true}
- const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
+ const assets=assetsOpen?[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]:[]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
  publicPaths.push(...assets.filter(x=>x.active!==false).map(x=>'/assets/'+assetKey(x)))
  if(path==='/sitemap.xml'){

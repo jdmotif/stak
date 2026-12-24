@@ -38,10 +38,10 @@ function assetEdit(){
 }
 function homepageEdits(cards,all,layout){
  // Complete each group before inserting a full-width feature.
- const groups=[cards.slice(0,8),cards.slice(8,16),cards.slice(16)]
+ const groups=assetsOpen?[cards.slice(0,8),cards.slice(8,16),cards.slice(16)]:[cards.slice(0,8),cards.slice(8)]
  for(const group of groups)layout(group)
  const at=(index,html)=>cards[Math.min(index,cards.length)-1]?.insertAdjacentHTML('afterend',html)
- at(16,assetEdit())
+ if(assetsOpen)at(16,assetEdit())
  at(8,labelsToWatch(all))
  const picks=$('openPicks')
  if(picks)picks.onclick=()=>{

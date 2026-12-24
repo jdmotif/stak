@@ -69,8 +69,7 @@ try{
   await page.click('#closeSheet')
   assert(await page.locator('.storefront [data-region=designs] article').count()>=2)
  }
- await page.click('[data-shop=files]')
- await page.waitForSelector('text=No digital assets published yet.')
+ assert.equal(await page.locator('[data-shop=files]').count(),0,'STAK Assets is hidden')
  await page.click('[data-shop=reposts]')
  await page.waitForSelector('text=No reposts yet.')
 

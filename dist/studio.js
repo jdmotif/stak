@@ -44,9 +44,9 @@ function refine(all,page,id){
   const values=[...new Set(source.map(d=>d[k]).filter(Boolean))].sort()
   return `<select aria-label="${label}" data-key="${k}"><option value="">${label}</option>${values.map(v=>`<option value="${esc(v)}" ${options[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`
  }).join('')+(['artist','designers'].includes(page)?'':`<button class="outline" id="available" aria-pressed="${!!options.available}">Available for work</button>`)+
- (page==='explore'?curation.licenseButton():'')+(hint&&page!=='explore'?`<p>${hint}</p>`:'')
+ (page==='explore'&&assetsOpen?curation.licenseButton():'')+(hint&&page!=='explore'?`<p>${hint}</p>`:'')
  $('refine').onchange=e=>{const key=e.target.dataset.key;options[key]=e.target.value;render();$('refine').querySelector('[data-key="'+key+'"]').focus({preventScroll:true})}
- if(page==='explore')curation.bindLicense()
+ if(page==='explore'&&assetsOpen)curation.bindLicense()
  if($('available'))$('available').onclick=()=>{options.available=!options.available;render();$('available').focus({preventScroll:true})}
 }
 function editProfile(after){
@@ -84,7 +84,7 @@ function showStudio(section){
  <p>${prototypeMode?(me?'You’re editing a sample label. Refresh to reset this preview.':'Switch to Designer above to open the studio of a sample label.'):online?(account.email?'Logged in as '+esc(account.email)+'. You can manage this profile from any device.':account.enabled?(me?'Create an account to keep this profile and change it from any device.':'Create an account to make your profile and upload designs.'):'This browser manages your profile. Clearing its cookies removes your access.'):'Connect to the local STAK server to use your studio.'}</p>
  <div class="row">${locked?'<button class="primary" id="studioSignup">Create account</button><button class="outline" id="studioLogin">Log in</button>':`<button class="primary" id="edit" ${online?'':'disabled'}>${me?'Edit':'Create'} profile</button>`}
  ${me?`<a class="outline viewProfile" href="#artist/${me.artist}">View profile ↗</a><button class="outline" id="shareMine">Share my page</button>`:''}${account.email?'<a class="outline" href="#account">Account settings</a>':''}</div></section>
- <div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>
+ ${assetsOpen?`<div class="row"><a class="outline row" href="${prototypeMode?'#assets':'/assets'}" id="manageAssets">My files ↗</a></div>`:''}
  ${me?studioAvailability()+studioCard()+studioStorefront():''}
  <section id="studioBriefs"></section>
  <section id="requests"></section>
@@ -112,7 +112,7 @@ function showStudio(section){
  if($('shareMine'))$('shareMine').onclick=()=>shareProfile({...me,mine:true},storeWorks(me))
  if($('studioSignup')){$('studioSignup').onclick=()=>openAccount(true);$('studioLogin').onclick=()=>openAccount()}
  if(me){styleStore($('studioThumb'),themeFor(me));$('customizeStore').onclick=customizeStore;mountAvailability();mountStudioCard()}
- $('manageAssets').onclick=()=>{assetSection='selling'}
+ if(assetsOpen)$('manageAssets').onclick=()=>{assetSection='selling'}
  $('range').onchange=e=>{period=Number(e.target.value);render()}
  mountStudioBriefs()
  mountRequests().then(()=>{if(section==='requests'&&$('requests'))siteDepth.go($('requests'))})

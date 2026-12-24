@@ -117,7 +117,7 @@ const server=http.createServer(async(req,res)=>{
       if(path==='/api/report'){
         const {kind,id}=input
         const target=kind==='design'?designs.find(d=>d.id===id):kind==='profile'?[...profilesFor(owner),...designs].find(p=>p.artist===id):
-          kind==='asset'?allListings().find(x=>x.id===id&&x.active&&!withheld('asset',x.id,x.seller)):
+          kind==='asset'&&globalThis.marketTools.assetsOpen?allListings().find(x=>x.id===id&&x.active&&!withheld('asset',x.id,x.seller)):
           kind==='brief'?briefs().find(b=>b.id===id&&b.state!=='draft'&&!withheld('brief',b.id,b.owner)):
           // Only the brand that received an application can report it.
           kind==='application'?briefApplications().find(r=>r.id===id&&briefs().find(b=>b.id===r.brief)?.owner===owner):null

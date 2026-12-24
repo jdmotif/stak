@@ -19,7 +19,7 @@ function listing(id,all){
  ${!prototypeMode||d.id.length<3?'<button id="copyDesign" class="outline">Copy link</button>':''}</div></div>
  <section class="listing">
  <div class="artwork">${models[id]&&!d.watermark?modelControls():''}${photoGallery(d,photos)}
- ${d.demo?'':`<p class="rights"><strong>${esc(rightsNotice(d))}</strong> Ask the designer before you use this design. Files shared for free have their own license.</p>`}</div>
+ ${d.demo?'':`<p class="rights"><strong>${esc(rightsNotice(d))}</strong> Ask the designer before you use this design.${assetsOpen?' Files shared for free have their own license.':''}</p>`}</div>
  <div class="summary">
  <small>${icon(garments[categories.indexOf(d.category)])} ${esc(d.category)}</small>
  <h1>${esc(d.title)}</h1>

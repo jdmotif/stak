@@ -174,7 +174,11 @@ Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run nod
 
 ## STAK Assets
 
-Designers share files here and every file is free to download. STAK has no payments, prices or subscriptions. They were a demo, removed in one change so it can be reverted. Files that were saved with a price keep it in data/market/listings.json (cents), together with their old demo orders. Only their owner can open them, and an admin in the admin area. data/demo-plans.json from the old Premium demo is no longer read.
+STAK Assets is hidden for now, so STAK stays about finding and hiring designers. The code and every file in data/market are kept. assetsOpen in dist/market.js is the switch: set it to true and restart to bring everything back.
+
+While it is hidden there are no links to it, /assets and its pages lead to the home page, sharing files is refused, and only the owner and an admin can still download a file. An admin still sees the files under Content. The general texts (footer, FAQ, page descriptions) no longer mention files either and would need a line again. node hidden-assets-qa.mjs (npm run test:assets) checks this. qa.mjs, security-qa.mjs and upload-qa.mjs turn the switch on in their own copy, so the hidden code stays tested. The checks that run against a started site skip the asset steps while it is hidden.
+
+When it is on, designers share files here and every file is free to download. STAK has no payments, prices or subscriptions. They were a demo, removed in one change so it can be reverted. Files that were saved with a price keep it in data/market/listings.json (cents), together with their old demo orders. Only their owner can open them, and an admin in the admin area. data/demo-plans.json from the old Premium demo is no longer read.
 
 Uploaded originals and previews persist in data/market. Originals can be up to 500 MB (maxOriginalBytes in dist/market.js) and are written to disk as they arrive. A reverse proxy needs a request limit above that, such as client_max_body_size 510m in nginx. node upload-qa.mjs tests large files and needs about 1.5 GB of free disk space. In /?prototype#assets all edits are in memory until refresh.
 
