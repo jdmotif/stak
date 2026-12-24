@@ -3,6 +3,7 @@ import {catalogFor} from './market.mjs'
 import './dist/catalog.js'
 import './dist/guide.js'
 import './dist/assets.js'
+import './dist/join.js'
 import './dist/pages.js'
 import {readFileSync,appendFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
@@ -32,7 +33,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
  if(path==='/robots.txt'){
   send(200,'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n');return true
  }
- const publicPaths=['/','/assets','/about','/faq','/contact','/designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
+ const publicPaths=['/','/assets','/about','/faq','/contact','/designers','/for-designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,'/designers/'+d.artist])]
  const {assetKey,productHTML}=globalThis.assetPages
  const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
@@ -49,7 +50,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
  const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="/designers/'+d.artist+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
- let body=asset?productHTML(asset,assets,escape):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
+ let body=asset?productHTML(asset,assets,escape):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')
  if(key==='faq'&&globalThis.guideData.answerKeys.includes(answer)){
   body=body.replace('<details data-key="'+answer+'"','<details open data-key="'+answer+'"')

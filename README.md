@@ -63,6 +63,10 @@ Design pages have likes, reposts, comments, moodboards and collaboration request
 
 Run node social-qa.mjs (npm run test:social) for the automated checks. Back up data/social.db with the rest of data. If STAK is running, copy social.db-wal and social.db-shm along with it.
 
+## For designers page
+
+/for-designers invites designers to join. dist/join.js holds the text and dist/join.css the look. Only promise there what STAK does, and change it when a feature changes. The desktop bar shows For designers to people without a profile or account, and My studio to everyone else. The phone menu always has My studio, and the footer has both. The home page adds one line under the banner for the same people. node join-qa.mjs runs the checks.
+
 ## Business inquiries
 
 The contact form appends one JSON record per submission in data/inquiries.jsonl. Read this file privately on the server. No notification email is sent. The prototype never submits. Keep data outside the public directory and exclude it from version control.

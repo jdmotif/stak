@@ -32,11 +32,11 @@ function updatePage(asset){
 if(!prototypeMode)document.addEventListener('click',e=>{
  const a=e.target.closest('a')
  if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||a.target||a.origin!==location.origin||a.search||a.hash)return
- if(!/^\/(?:designs\/|designers(?:\/|$)|boards\/|apparel\/|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
+ if(!/^\/(?:designs\/|designers(?:\/|$)|boards\/|apparel\/|for-designers$|contact$|assets(?:\/|$)|faq$|about$|$)/.test(a.pathname))return
  e.preventDefault()
  history.pushState(null,'',a.pathname)
  route()
 })
 if(prototypeMode){
- for(const a of document.querySelectorAll('header a[href="/assets"],#business a[href^="/"],footer a[href^="/"]'))if(!a.search)a.href='#'+pageKey(a.pathname)
+ for(const a of document.querySelectorAll('header a[href="/assets"],header a[href="/for-designers"],#business a[href^="/"],footer a[href^="/"]'))if(!a.search)a.href='#'+pageKey(a.pathname)
 }

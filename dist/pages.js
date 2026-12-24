@@ -12,7 +12,7 @@ const publicPath=key=>{
  const [section,id]=key.split('/')
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
- if(['designers','contact','about','faq','assets'].includes(section))return '/'+section
+ if(['designers','for-designers','contact','about','faq','assets'].includes(section))return '/'+section
  if(section==='board')return '/boards/'+id
  if(section==='category')return '/apparel/'+id
  if(section==='design'||section==='artist')return (section==='artist'?'/designers/':'/designs/')+id
@@ -58,6 +58,9 @@ function metadata(key,items,people,origin,preview=false,asset){
   title=info[type].title
   description=info[type].description
   heading=info[type].heading
+  list=[]
+ }else if(type==='for-designers'){
+  ;({title,description,heading}=globalThis.joinPage.info)
   list=[]
  }else if(type==='contact'){
   heading='Work with STAK'

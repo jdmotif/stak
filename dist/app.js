@@ -81,7 +81,7 @@ function renderView(){
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
- const studio=storefront||['studio','account','admin','claim','contact','about','faq','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','contact','about','faq','for-designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -95,6 +95,7 @@ function renderView(){
  if(page==='assets'){observer.disconnect();return showAssets()}
  if(page==='contact'){observer.disconnect();$('heading').innerHTML='';return}
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
+ if(page==='for-designers'){observer.disconnect();return showJoin()}
  if(page==='design')return listing(id,all)
  if(page==='board')return showBoard(id)
  if(page==='account'){observer.disconnect();return showAccount()}
@@ -194,7 +195,7 @@ function route(event){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
  modal.close()
  profileTab='designs'
