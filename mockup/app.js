@@ -302,7 +302,7 @@ async function start(){
    if(templates.some(t=>t.id===q.get('template')))made=await fromTemplate(q.get('template'))
    const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(garments[q.get('garment')]?q.get('garment'):'tee')})
    if(person)then=()=>{app.open('models');app.onModel(person)}
-   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=()=>app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));local.drop('handoff','artwork').catch(()=>{})}
+   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}
   }
   await Promise.all([...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont))
  }catch(e){$('load').replaceChildren(h('h1',{},e.status===404?'Project not found':'Could not open this project'),h('p',{},e.message||'Try again in a moment.'),h('div.pair',{},h('a.primary',{href:HOME+'/project/new'},'New mockup'),h('a.outline',{href:HOME+'/projects'},'My projects')));return}

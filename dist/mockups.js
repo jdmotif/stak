@@ -25,13 +25,14 @@ const mockupColors=[['Jet Black','#1b1b1d'],['Off White','#efece4'],['Heather Gr
 const newMockup='/tools/mockup-studio/project/new'
 // The models, shown on the home page and in the introduction. Their pictures and dist/worn.js come from mockup/prepare/worn.mjs.
 // A picture is the model in a blank garment with the print of one sample design on top, so another design is one small file.
-const wornArts=[['tokyo','Crane'],['racing','Race car'],['desert','Desert'],['club','Sound system'],['gothic','Angel']]
+const wornArts=[['tokyo','Crane'],['racing','Race car'],['desert','Desert'],['club','Sound system'],['golden','Golden hour'],['gothic','Angel']]
 // First the five on the home page, then the rest of the cast. The design is the one they wear at first.
 const wornFirst=[['store','racing'],['towers','desert'],['gold','gothic'],['court','tokyo'],['locs','club']]
+const wornLook={hijab:'golden',inked:'gothic',copper:'desert',curls:'racing',bob:'racing',mullet:'club',rooftop:'tokyo',slate:'golden',concrete:'gothic',tunnel:'racing',petrol:'desert',camera:'tokyo'}
 const wornCast=()=>globalThis.wornModels||[]
-// Pale line art can't be seen on a pale shirt.
-const wornFits=(m,art)=>art!=='gothic'||m.dark
-const wornStart=m=>wornFirst.find(([id])=>id===m.id)?.[1]||'tokyo'
+// Pale designs can't be seen on a pale shirt, and the red sound system doesn't suit the woman in the hijab.
+const wornFits=(m,art)=>art==='gothic'||art==='golden'?!!m.dark:art!=='club'||m.id!=='hijab'
+const wornStart=m=>wornFirst.find(([id])=>id===m.id)?.[1]||wornLook[m.id]||'tokyo'
 const wornPrint=(m,art)=>`<img class="print" src="/worn-${m.id}-${art}.webp" alt="" loading="lazy" style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%">`
 const wornPicture=(m,art,alt='')=>`<span class="worn"><img src="/worn-${m.id}.webp" alt="${alt}" loading="lazy" width="1000" height="1250">${wornPrint(m,art)}</span>`
 const wornAlt=m=>m.look+' in '+(/^[aeiou]/i.test(m.name)?'an ':'a ')+m.name.toLowerCase()+' with a sample design'
@@ -101,13 +102,15 @@ const mockupSite=(()=>{
   const root=$('mockupPeople');if(!root)return
   const cast=wornCast(),stage=root.querySelector('.wornStage'),arts=root.querySelector('.wornArts'),who=root.querySelector('.wornCast'),use=$('wornUse')
   let m=cast.find(x=>x.id===who.querySelector('[aria-pressed=true]').dataset.person),art=arts.querySelector('[aria-pressed=true]').dataset.print
+  // Everybody wears what suits them until the visitor picks a design.
+  let touched=false
   const suit=()=>{for(const b of arts.children)b.disabled=!wornFits(m,b.dataset.print)}
   suit()
-  arts.onclick=e=>{const b=e.target.closest('button');if(!b)return;art=b.dataset.print;press(arts,b);print(stage,m,art)}
+  arts.onclick=e=>{const b=e.target.closest('button');if(!b)return;touched=true;art=b.dataset.print;press(arts,b);print(stage,m,art)}
   who.onclick=e=>{
    const b=e.target.closest('button');if(!b)return
    m=cast.find(x=>x.id===b.dataset.person);press(who,b);suit()
-   if(!wornFits(m,art)){art='tokyo';press(arts,arts.querySelector('[data-print=tokyo]'))}
+   if(!touched||!wornFits(m,art)){art=wornStart(m);press(arts,arts.querySelector('[data-print='+art+']'))}
    stage.innerHTML=wornPicture(m,art,wornAlt(m));use.href=wornLink(m)
   }
   root.querySelector('input').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)create([file],file.name.replace(/\.\w+$/,''),m.garment,m.id).catch(()=>{root.querySelector('.wornNote').textContent='“'+file.name+'” could not be opened here. Open the studio and add it there.'})}

@@ -161,7 +161,7 @@ try{
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
  const shown=async()=>{ // the models on the home page and in the introduction
-  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['tokyo','racing','desert','club','gothic'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
+  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['tokyo','racing','desert','club','golden','gothic'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
   for(const m of cast)for(const end of ['',...arts.map(a=>'-'+a)])assert((await sharp('dist/worn-'+m.id+end+'.webp').metadata()).width,m.id+end)
   assert(intro.includes('Put it on a model.')&&intro.includes('made with AI'),'the introduction shows them without JavaScript')
   for(const width of [320,390,768,1024,1440]){
@@ -177,7 +177,7 @@ try{
    assert.equal(await q.locator('.wornStage .print').getAttribute('src'),'/worn-'+pale.id+'-tokyo.webp','pale line art is not put on a pale shirt');assert.match(await q.getAttribute('#wornUse','href'),new RegExp('model='+pale.id+'$'))
    if(width===1440){
     await q.click('#wornUse');await ready(q);await q.waitForSelector('dialog[open] [data-model='+pale.id+'][aria-pressed=true]')
-    await q.goto(studio);await q.setInputFiles('.wornOwn input',{name:'red.png',mimeType:'image/png',buffer:png});await ready(q);await q.waitForSelector('dialog[open] .worn:not([data-busy])');await q.waitForSelector('dialog footer .primary:enabled');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
+    await q.goto(studio);await q.setInputFiles('.wornOwn input','dist/mockup-art-tokyo.webp');await ready(q);await q.waitForSelector('dialog[open] .worn:not([data-busy])');await q.waitForSelector('dialog footer .primary:enabled');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
    }
    await q.context().close()
   }

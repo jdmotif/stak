@@ -4,7 +4,7 @@ import {Pictures} from '../art.js'
 import {garments} from '../garments.js'
 import {fitIn} from '../layers.js'
 import {models,wear} from '../models.js'
-const arts={gothic:[1356,1700],tokyo:[1347,1700],racing:[1692,1667],desert:[1396,1472],club:[1267,1700]}
+const arts={gothic:[1356,1700],tokyo:[1347,1700],racing:[1692,1667],desert:[1396,1472],club:[1267,1700],golden:[1385,1700]}
 // The largest print on a photo 1000 wide, with room for the bend of the chest.
 const box=({quad})=>{const x=quad.map(p=>p[0]),y=quad.map(p=>p[1]),l=Math.floor(Math.min(...x)-16),t=Math.floor(Math.min(...y)-26),w=Math.ceil(Math.max(...x)+16)-l;return [l,t,w,Math.min(1250-t,Math.ceil(Math.max(w*1.32,Math.max(...y)-t+30)))]}
 globalThis.cast={arts:Object.keys(arts),models:models.map(({id,name,look,garment,dark,quad})=>({id,name,look,garment,dark,box:box({quad})}))}
