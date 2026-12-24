@@ -29,7 +29,7 @@ export function contact(owner,input,send){
  last.set(owner,Date.now())
  send(201,'Inquiry received.')
 }
-export function webPage(req,res,path,send,designs,profiles,actor,board){
+export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
  if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
   res.writeHead(301,{Location:path==='/index.html'?'/':'/'+path.slice(1,-1).replace(/^\/+/, '')});res.end();return true
@@ -38,7 +38,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
   send(200,'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n');return true
  }
  for(const p of [...designs,...profiles])addressBook.set(p.artist,addressOf(p.artist,p.name))
- const publicPaths=['/','/assets','/about','/faq','/contact','/designers','/for-designers',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
+ const publicPaths=['/','/assets','/about','/faq','/contact','/designers','/for-designers','/briefs',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
  const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
@@ -53,9 +53,9 @@ export function webPage(req,res,path,send,designs,profiles,actor,board){
  const short=path.slice(1).toLowerCase()
  const artist=/^\/designers\/[^/]+$/.test(path)?path.slice(11):sampleAddresses.has(short)?addressBook.find(short):artistAt(short)
  const person=artist&&[...items,...profiles].some(p=>p.artist===artist)
- if(!asset&&!board&&!person&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id))return false
+ if(!asset&&!shared&&!person&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id))return false
  const key=person?'artist/'+artist:pageKey(path)
- const m=metadata(key,items,profiles,origin,preview,board||asset)
+ const m=metadata(key,items,profiles,origin,preview,shared||asset)
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
  const cards=m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData

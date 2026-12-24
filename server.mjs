@@ -4,7 +4,7 @@ import {gallery,analytics,lookup,edit,pictureOf,record,taken,profiles} from './s
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest} from './accounts.mjs'
-import {socialMe,socialRequest,sharedBoard} from './social.mjs'
+import {briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
 import {allDesigns,pictureFile,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {report,suspended,withheld} from './moderation.mjs'
 import {adminRequest} from './admin.mjs'
@@ -24,8 +24,9 @@ catch(err){
 async function page(req,res,path,send){
   const visitor=await identify(req).catch(()=>({}))
   const designs=designsFor(visitor.owner)
-  const board=/^\/boards\/[\da-f-]{36}$/.test(path)?sharedBoard(path.slice(8),visitor,designs):null
-  return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,board)
+  const shared=/^\/boards\/[\da-f-]{36}$/.test(path)?sharedBoard(path.slice(8),visitor,designs):
+    /^\/briefs\/[\da-f-]{36}$/.test(path)?sharedBrief(path.slice(8),visitor,designs):null
+  return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared)
 }
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 const server=http.createServer(async(req,res)=>{
@@ -94,7 +95,8 @@ const server=http.createServer(async(req,res)=>{
       if(path==='/api/report'){
         const {kind,id}=input
         const target=kind==='design'?designs.find(d=>d.id===id):kind==='profile'?[...profilesFor(owner),...designs].find(p=>p.artist===id):
-          kind==='asset'?allListings().find(x=>x.id===id&&x.active&&!withheld('asset',x.id,x.seller)):null
+          kind==='asset'?allListings().find(x=>x.id===id&&x.active&&!withheld('asset',x.id,x.seller)):
+          kind==='brief'?briefs().find(b=>b.id===id&&!withheld('brief',b.id,b.owner)):null
         if(req.method!=='POST'||!target)return send(404,'This is no longer on STAK.')
         if((target.owner||target.seller)===owner)return send(403,'You can’t report your own work.')
         return report(kind,id,owner,input,send)

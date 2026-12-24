@@ -1,8 +1,9 @@
-// Rules for likes, reposts, comments, moodboards, collaboration requests and notifications.
+// Rules for likes, reposts, comments, moodboards, collaboration requests, briefs and notifications.
 // social.mjs runs them on the server and keeps the rows in SQLite. The prototype runs them in memory.
 const collabKinds=['Custom apparel graphic','Existing design licensing','Brand collaboration','Collection development','Freelance opportunity','Other']
+const briefKinds=['Graphic for a garment','Full collection','Logo or lettering','Pattern or all-over print','Embroidery or patch','Something else']
 const reportReasons=['Spam or advertising','Harassment or hate','Stolen artwork','Something else']
-const socialLimits={react:[80,60000],comment:[6,60000],board:[80,60000],report:[10,3600000],collab:[5,3600000]}
+const socialLimits={react:[80,60000],comment:[6,60000],board:[80,60000],report:[10,3600000],collab:[5,3600000],brief:[5,3600000],briefReply:[20,3600000]}
 
 function refuse(status,message){throw Object.assign(Error(message),{status})}
 // Keeps plain text only: no control characters, and none that reorder or hide text.
@@ -14,9 +15,36 @@ function cleanText(value,max,label,lines=false){
  if([...text].length>max)refuse(400,'Keep '+label+' under '+max+' characters.')
  return text
 }
+const dayLength=86400000
+function wholeDollars(value){
+ const amount=String(value??'').trim()
+ if(amount&&(!/^\d{1,7}$/.test(amount)||!Number(amount)))refuse(400,'Enter the budget in whole US dollars.')
+ return amount?Number(amount):null
+}
+function futureDay(value,now){
+ const day=String(value??'')
+ if(!day)return null
+ const at=/^\d{4}-\d\d-\d\d$/.test(day)?Date.parse(day+'T00:00:00Z'):NaN
+ if(Number.isNaN(at)||new Date(at).toISOString().slice(0,10)!==day)refuse(400,'Enter a valid deadline.')
+ if(at<now-2*dayLength||at>now+3660*dayLength)refuse(400,'Choose a deadline in the future.')
+ return day
+}
+function contactEmail(value){
+ const email=cleanText(value,254,'a contact email')
+ if(!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email))refuse(400,'Enter a valid contact email.')
+ return email
+}
+function brandSite(value){
+ if(value===undefined||value===''||value===null)return null
+ const text=cleanText(value,150,'the website')
+ let url
+ try{url=new URL(/^[a-z][a-z\d+.-]*:/i.test(text)?text:'https://'+text)}catch{refuse(400,'Enter a valid website, such as brand.com.')}
+ if(url.protocol!=='https:'||url.username||url.password||!url.hostname.includes('.'))refuse(400,'Enter a valid website that starts with https://.')
+ return url.href
+}
 
 // Rows live in tables of groups, for example like → design → owner. Each key exists once, so nobody can like twice.
-function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
+function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withheldBrief=()=>false}){
  let tables={}
  let pending=[]
  const spent=new Map()
@@ -44,7 +72,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
   const [most,span]=socialLimits[kind],id=kind+actor,at=now()
   if(spent.size>5000)for(const [k,times] of spent)if(at-times.at(-1)>3600000)spent.delete(k)
   const times=(spent.get(id)||[]).filter(t=>at-t<span)
-  if(times.length>=most)refuse(429,kind==='collab'?'You sent several requests this hour. Try again later.':'You’re going fast. Wait a moment, then try again.')
+  if(times.length>=most)refuse(429,kind==='collab'?'You sent several requests this hour. Try again later.':kind==='brief'?'You posted several briefs this hour. Try again later.':kind==='briefReply'?'You sent many replies this hour. Try again later.':'You’re going fast. Wait a moment, then try again.')
   spent.set(id,[...times,at])
  }
  function face(owner,{actor,directory}){
@@ -94,6 +122,37 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
   return first
  }
 
+ // A brief stays open until its deadline has passed everywhere, or until the brand closes it.
+ const briefOpen=b=>!b.closed&&Date.parse(b.deadline)+1.5*dayLength>now()
+ const briefPublic=b=>!blocked(b.owner)&&!withheldBrief(b.id)
+ const briefReplies=id=>[...all('briefReply',id).values()].filter(r=>!blocked(r.owner))
+ function findBrief({actor,admin},id){
+  const b=all('brief').get(id)
+  if(!b||b.owner!==actor&&!admin&&!briefPublic(b))refuse(404,'This brief is no longer available.')
+  return b
+ }
+ function ownBrief(context,id){
+  const b=findBrief(context,id)
+  if(b.owner!==context.actor)refuse(403,'Only the brand that posted this brief can change it.')
+  return b
+ }
+ const briefShape=(b,{actor})=>{
+  const {owner,closed,...rest}=b
+  return {...rest,open:briefOpen(b),closed:!!closed,hidden:withheldBrief(b.id),mine:owner===actor,replies:briefReplies(b.id).length,replied:all('briefReply',b.id).has(actor)}
+ }
+ const replyShape=({owner,...r},context)=>({...r,designs:r.designs.filter(id=>context.directory.design(id)),who:face(owner,context)})
+ function briefFields(input){
+  const brand=cleanText(input.brand,60,'the brand name'),title=cleanText(input.title,100,'what you need')
+  if(!briefKinds.includes(input.kind))refuse(400,'Choose a type of work.')
+  return {brand,title,kind:input.kind,site:brandSite(input.site),description:cleanText(input.description,3000,'a description',true),
+   budget:wholeDollars(input.budget)||refuse(400,'Enter a budget.'),deadline:futureDay(input.deadline,now())||refuse(400,'Choose a deadline.')}
+ }
+ function dropBrief(id){
+  for(const who of all('briefReply',id).keys())drop('briefReply',id,who)
+  for(const [to,box] of tables.notice||[])for(const [key,n] of box)if(n.brief===id)drop('notice',to,key)
+  drop('brief','',id)
+ }
+
  const views={
   me({actor,signedIn,directory}){
    if(!signedIn)return {signedIn:false,name:null,boards:[],unread:0}
@@ -136,7 +195,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
    return [...all('notice',context.actor)].sort((a,b)=>b[1].at-a[1].at).slice(0,60).map(([key,n])=>{
     const d=n.design&&context.directory.design(n.design)
     const c=n.comment&&all('comment',n.design).get(n.comment)
-    return {id:key,kind:n.kind,at:n.at,read:n.read,by:face(n.by,context),design:n.design||null,title:n.title||d?.title||'',comment:n.comment||null,
+    return {id:key,kind:n.kind,at:n.at,read:n.read,by:face(n.by,context),design:n.design||null,title:n.title||d?.title||'',comment:n.comment||null,brief:n.brief||null,
      excerpt:c&&!gone(c)?[...c.body].slice(0,90).join(''):'',accepted:n.accepted}
    })
   },
@@ -150,6 +209,21 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
    }
    const order=(a,b)=>Number(b.status==='pending')-Number(a.status==='pending')||b.at-a.at
    return {incoming:incoming.sort(order),outgoing:outgoing.sort(order)}
+  },
+  // Everyone can read open briefs. Replies are only counted here.
+  briefs(context,{scope='open',kind='',skip=0}){
+   if(scope!=='open'&&!context.signedIn)refuse(401,'Log in first.')
+   const list=[...all('brief').values()].filter(b=>scope==='mine'?b.owner===context.actor:
+    briefPublic(b)&&(scope==='replied'?all('briefReply',b.id).has(context.actor):briefOpen(b)&&(!kind||b.kind===kind)))
+   list.sort((a,b)=>b.at-a.at)
+   const from=Math.max(0,Math.floor(Number(skip))||0)
+   return {total:list.length,more:list.length>from+20,items:list.slice(from,from+20).map(b=>briefShape(b,context))}
+  },
+  // The brand gets every reply. A designer gets only their own.
+  brief(context,{id}){
+   const b=findBrief(context,id),own=all('briefReply',b.id).get(context.actor)
+   return {...briefShape(b,context),reply:own?replyShape(own,context):null,
+    answers:b.owner===context.actor?briefReplies(b.id).sort((x,y)=>y.at-x.at).map(r=>replyShape(r,context)):null}
   },
   // Counts only. Board names, savers and request details never leave this function.
   analytics({actor,directory},{days}){
@@ -329,20 +403,11 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
    const title=cleanText(input.title,100,'a project title')
    if(!collabKinds.includes(input.kind))refuse(400,'Choose a collaboration type.')
    const description=cleanText(input.description,3000,'a project description',true)
-   const amount=String(input.budget??'').trim()
-   if(amount&&(!/^\d{1,7}$/.test(amount)||!Number(amount)))refuse(400,'Enter the budget in whole US dollars.')
-   const deadline=String(input.deadline??'')
-   if(deadline){
-    const at=/^\d{4}-\d\d-\d\d$/.test(deadline)?Date.parse(deadline+'T00:00:00Z'):NaN
-    if(Number.isNaN(at)||new Date(at).toISOString().slice(0,10)!==deadline)refuse(400,'Enter a valid deadline.')
-    if(at<now()-2*86400000||at>now()+3660*86400000)refuse(400,'Choose a deadline in the future.')
-   }
-   const email=cleanText(input.email,254,'a contact email')
-   if(!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email))refuse(400,'Enter a valid contact email.')
+   const budget=wholeDollars(input.budget),deadline=futureDay(input.deadline,now()),email=contactEmail(input.email)
    if([...all('collab').values()].some(r=>r.from===actor&&r.design===d.id&&r.status==='pending'))refuse(409,'Your request for this design is still waiting for an answer.')
    spend('collab',actor)
    const id=crypto.randomUUID()
-   put('collab','',id,{id,from:actor,to:d.owner,design:d.id,designTitle:d.title,title,kind:input.kind,description,budget:amount?Number(amount):null,deadline:deadline||null,email,status:'pending',at:now()})
+   put('collab','',id,{id,from:actor,to:d.owner,design:d.id,designTitle:d.title,title,kind:input.kind,description,budget,deadline,email,status:'pending',at:now()})
    notify(d.owner,actor,'collab:'+id,{kind:'collab',title})
    return ()=>views.collabs(context)
   },
@@ -355,6 +420,54 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
    if(status==='withdrawn')unnotify(r.to,'collab:'+id)
    else notify(r.from,actor,'answer:'+id,{kind:'answer',title:r.title,accepted:status==='accepted'})
    return ()=>views.collabs(context)
+  },
+  briefPost(context,input){
+   const {actor}=context,fields=briefFields(input)
+   const own=[...all('brief').values()].filter(b=>b.owner===actor&&briefOpen(b))
+   if(own.some(b=>b.title===fields.title&&b.description===fields.description))refuse(409,'You already posted this brief.')
+   if(own.length>=20)refuse(409,'You have 20 open briefs. Close one to post another.')
+   spend('brief',actor)
+   const id=crypto.randomUUID()
+   put('brief','',id,{id,owner:actor,...fields,at:now()})
+   return ()=>views.brief(context,{id})
+  },
+  briefEdit(context,input){
+   const b=ownBrief(context,input.id),fields=briefFields(input)
+   spend('board',context.actor)
+   put('brief','',b.id,{...b,...fields,edited:now()})
+   return ()=>views.brief(context,{id:b.id})
+  },
+  briefClose(context,input){
+   const b=ownBrief(context,input.id)
+   if(typeof input.on!=='boolean')refuse(400,'Unknown choice.')
+   if(!input.on&&!briefOpen({...b,closed:false}))refuse(409,'The deadline has passed. Edit the brief and choose a later one first.')
+   put('brief','',b.id,{...b,closed:input.on})
+   return ()=>views.brief(context,{id:b.id})
+  },
+  briefDelete(context,input){
+   dropBrief(ownBrief(context,input.id).id)
+  },
+  briefReply(context,input){
+   const {actor,directory}=context,b=findBrief(context,input.id)
+   if(b.owner===actor)refuse(403,'You can’t reply to your own brief.')
+   if(!briefPublic(b)||!briefOpen(b))refuse(409,'This brief is closed.')
+   if(!directory.person(actor))refuse(409,'Create your designer profile first.')
+   if(all('briefReply',b.id).has(actor))refuse(409,'You already replied to this brief.')
+   const mine=new Set(directory.owned(actor).map(d=>d.id))
+   const designs=Array.isArray(input.designs)?[...new Set(input.designs)]:[]
+   if(!designs.length||designs.length>6||!designs.every(id=>mine.has(id)))refuse(400,'Choose one to six of your own designs.')
+   const message=cleanText(input.message,1500,'a message',true),email=contactEmail(input.email)
+   spend('briefReply',actor)
+   const id=crypto.randomUUID()
+   put('briefReply',b.id,actor,{id,owner:actor,message,designs,email,at:now()})
+   notify(b.owner,actor,'briefReply:'+id,{kind:'briefReply',brief:b.id,title:b.title})
+   return ()=>views.brief(context,{id:b.id})
+  },
+  briefWithdraw(context,input){
+   const {actor}=context,b=findBrief(context,input.id),r=all('briefReply',b.id).get(actor)||refuse(404,'You have not replied to this brief.')
+   drop('briefReply',b.id,actor)
+   if(all('notice',b.owner).has('briefReply:'+r.id))drop('notice',b.owner,'briefReply:'+r.id)
+   return ()=>views.brief(context,{id:b.id})
   },
   read(context,{id}){
    for(const [key,n] of all('notice',context.actor))if(!n.read&&(id===undefined||key===id))put('notice',context.actor,key,{...n,read:true})
@@ -395,6 +508,14 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
   comments(){
    return [...tables.comment||[]].flatMap(([design,list])=>[...list.values()].filter(c=>!c.gone).map(c=>({id:c.id,design,owner:c.owner,name:all('name').get(c.owner)?.name||'',body:c.body,at:c.at}))).sort((a,b)=>b.at-a.at)
   },
+  // Every brief with its author, for the admin area.
+  briefs:()=>[...all('brief').values()].sort((a,b)=>b.at-a.at),
+  removeBrief(id){
+   if(!all('brief').has(id))refuse(404,'This brief is no longer available.')
+   pending=[]
+   dropBrief(id)
+   commit()
+  },
   removeComment(id){
    pending=[]
    for(const [design,list] of tables.comment||[]){
@@ -423,4 +544,4 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false}){
   }
  }
 }
-globalThis.socialTools={socialStore,collabKinds,reportReasons}
+globalThis.socialTools={socialStore,collabKinds,briefKinds,reportReasons}

@@ -32,8 +32,8 @@ An admin sees Admin in the menu (#admin). To make one, run:
 If the email has an account, it becomes an admin. If not, the command prints a private link to choose a password. Nothing about who is an admin is in the code, and the test account is refused because its password is public. The admin area needs the accounts database.
 
 - Users: search, open someone, suspend or reactivate. Suspending logs the person out, refuses new logins and hides their profile, storefront, designs, assets and comments. Reactivating brings everything back. Admin accounts can't be suspended.
-- Content: hide, show again or remove designs and assets, and remove comments. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
-- Reports: designs, assets and profiles have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
+- Content: hide, show again or remove designs, assets and briefs, and remove comments. A hidden brief is visible to its brand and to admins. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
+- Reports: designs, assets, profiles and briefs have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
 - Add a designer: the admin makes the profile and uploads designs for a designer who agreed to it. The page is public right away. A private link then lets the designer choose an email and password and take over. It works once, for 30 days, and a new link turns off the old one. STAK cannot send email, so copy the link and send it yourself. After the designer takes over, the admin can moderate the page but no longer edit it.
 
 admin.mjs answers /api/admin and gives everyone else a 404. moderation.mjs keeps hidden items, suspensions and reports in data/moderation.json. Unused private links are in the claims table, as digests. node admin-qa.mjs (npm run test:admin) runs the checks.
@@ -83,6 +83,18 @@ Run node social-qa.mjs (npm run test:social) for the automated checks. Back up d
 ## For designers page
 
 /for-designers invites designers to join. dist/join.js holds the text and dist/join.css the look. Only promise there what STAK does, and change it when a feature changes. The desktop bar shows For designers to people without a profile or account, and My studio to everyone else. The phone menu always has My studio, and the footer has both. The home page adds one line under the banner for the same people. node join-qa.mjs runs the checks.
+
+## Briefs
+
+At /briefs a brand posts what it needs, a budget in US dollars and a deadline. Designers reply with a message, one to six of their designs and a contact email. The list starts empty, and STAK handles no money: the budget is only information.
+
+- Everyone can read open briefs. Posting and replying need a login, and replying needs at least one design on STAK.
+- Only the brand sees the replies and their emails. The public page shows how many there are. The brand gets a notification for each reply.
+- A brief is public right away. It closes a day after its deadline or when the brand stops taking replies. The brand can edit, reopen or delete it. Deleting removes the replies too.
+- Each person can post 5 briefs and send 20 replies an hour, and have 20 open briefs.
+- STAK does not check who a brand is. Briefs have a Report button, and an admin can hide or remove them. Single briefs are not indexed by search engines.
+
+The rules are in dist/social-core.js with the other social features, the rows are in data/social.db, and the screens are dist/briefs.js and dist/briefs.css. Run node briefs-qa.mjs (npm run test:briefs) for the automated checks.
 
 ## Business inquiries
 

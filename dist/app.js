@@ -75,13 +75,13 @@ function renderView(){
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
  const directory=page==='designers'
- document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved'}[page]||page)))
+ document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs'}[page]||page)))
  $('discoveryNote').hidden=true
  $('boards').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id))
- const studio=storefront||['studio','account','admin','claim','contact','about','faq','for-designers','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','contact','about','faq','for-designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -100,6 +100,8 @@ function renderView(){
  if(page==='board')return showBoard(id)
  if(page==='account'){observer.disconnect();return showAccount()}
  if(page==='admin'){observer.disconnect();return showAdmin()}
+ if(page==='briefs'){observer.disconnect();return showBriefs(id)}
+ if(page==='brief'){observer.disconnect();return showBrief(id)}
  if(page==='claim'){observer.disconnect();return showClaim(id)}
  if(studio)return showStudio(id)
  const title=page==='following'?'Following':directory?'Designers':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
@@ -179,7 +181,7 @@ function renderView(){
 let previous='#explore', listingOrigin=null, currentViewState=null
 function rememberBrowse(){
  const key=routeKey()
- if(!/^(explore|designers|artist|store|category|saved|following|assets|design)(\/|$)/.test(key))return
+ if(!/^(explore|designers|artist|store|category|saved|following|assets|design|briefs)(\/|$)/.test(key))return
  currentViewState={key,y:scrollY,query:$('query').value,filter,options:{...options},
   sort:$('sort').selectedIndex,expanded:$('adjust').getAttribute('aria-expanded'),
   collection:document.querySelector('.storefront .collectionLine select')?.value,
@@ -194,7 +196,7 @@ function route(event){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
  const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey()))
  // Older links and former addresses show the current one.
  else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)

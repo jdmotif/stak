@@ -3,7 +3,7 @@ import './dist/catalog.js'
 import {DatabaseSync} from 'node:sqlite'
 import {mkdirSync} from 'node:fs'
 import {accountsEnabled} from './accounts.mjs'
-import {suspended} from './moderation.mjs'
+import {forget,hidden,suspended} from './moderation.mjs'
 import {lookup,pictureOf,profiles,publicProfile,taken} from './studio.mjs'
 
 mkdirSync('data',{recursive:true})
@@ -20,7 +20,7 @@ function save(changes){
   db.exec('commit')
  }catch(err){db.exec('rollback');throw err}
 }
-export const social=globalThis.socialTools.socialStore({rows:rows(),save,blocked:suspended})
+export const social=globalThis.socialTools.socialStore({rows:rows(),save,blocked:suspended,withheldBrief:id=>hidden('brief',id)})
 // data_version moves when another process, such as moderate.mjs, changes the file.
 const version=()=>db.prepare('pragma data_version').get().data_version
 let seen=version()
@@ -33,7 +33,7 @@ const samples=new Map(globalThis.catalog.samples.map(d=>[d.id,d]))
 function contextOf(visitor,designs){
  const by=new Map(designs.map(d=>[d.id,d]))
  const person=owner=>suspended(owner)?null:publicProfile(lookup(owner)||designs.find(d=>d.owner===owner),null)
- return {actor:visitor.owner,signedIn:!!visitor.owner&&(!accountsEnabled||!!visitor.email),directory:{
+ return {actor:visitor.owner,admin:!!visitor.admin,signedIn:!!visitor.owner&&(!accountsEnabled||!!visitor.email),directory:{
   design:id=>by.get(id)||samples.get(id),person,picture:owner=>suspended(owner)?'':pictureOf(owner),
   owner:artist=>(profiles.find(p=>p.artist===artist)||designs.find(d=>d.artist===artist))?.owner,
   owned:owner=>designs.filter(d=>d.owner===owner),
@@ -45,9 +45,17 @@ export const comments=()=>fresh().comments()
 export const commentReports=()=>fresh().reports()
 export const removeComment=id=>fresh().removeComment(id)
 export const keepComment=id=>fresh().moderate(id,false)
+export const briefs=()=>fresh().briefs()
+export function removeBrief(id){
+ fresh().removeBrief(id)
+ forget('brief',id)
+}
 export const socialMe=(visitor,designs)=>fresh().read('me',contextOf(visitor,designs))
 export function sharedBoard(id,visitor,designs){
  try{return fresh().read('board',contextOf(visitor,designs),{id})}catch{return null}
+}
+export function sharedBrief(id,visitor,designs){
+ try{return fresh().read('brief',contextOf(visitor,designs),{id})}catch{return null}
 }
 export function socialRequest(req,send,visitor,designs,input){
  const context=contextOf(visitor,designs)
@@ -56,7 +64,10 @@ export function socialRequest(req,send,visitor,designs,input){
   if(req.method==='GET'){
    const {view,...params}=Object.fromEntries(new URL(req.url,'http://localhost').searchParams)
    result=fresh().read(view,context,params)
-  }else if(req.method==='POST')result=fresh().act(input?.action,context,input)
+  }else if(req.method==='POST'){
+   result=fresh().act(input?.action,context,input)
+   if(input.action==='briefDelete')forget('brief',input.id)
+  }
   else return send(405,'POST required')
   return send(200,JSON.stringify(result),'application/json')
  }catch(err){
