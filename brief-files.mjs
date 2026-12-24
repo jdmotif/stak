@@ -3,13 +3,14 @@ import {existsSync,mkdirSync,readFileSync,readdirSync,unlinkSync,writeFileSync} 
 import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
 import {quota,roomFor,spend} from './limits.mjs'
+import {departed} from './moderation.mjs'
 import {addBriefFile,briefFileOpen,briefFilesOf,dropUnusedFiles} from './social.mjs'
 
 const dir='data/briefs/',day=86400000
 mkdirSync(dir,{recursive:true})
 const small=name=>name.replace('.webp','-720.webp')
 // Pictures that no brief uses anymore go after a week, which leaves time to finish a draft.
-function tidy(){
+export function tidy(){
  dropUnusedFiles(7*day)
  for(const file of readdirSync(dir)){
   const name=file.replace('-720.webp','.webp')
@@ -30,6 +31,7 @@ export async function addBriefImage(owner,input,send){
   const picture=sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate(),sized=width=>picture.clone().resize(width,width,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer()
   files=await Promise.all([sized(1800),sized(720)])
  }catch{return send(400,'This picture could not be read. Choose a JPG, PNG or WebP picture.')}
+ if(departed.has(owner))return send(401,'This account was deleted.')
  const name=randomUUID()+'.webp',image='/brief-images/'+name
  writeFileSync(dir+name,files[0])
  writeFileSync(dir+small(name),files[1])

@@ -5,7 +5,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import sharp from 'sharp'
 import {lookup,taken} from './studio.mjs'
 import {social} from './social.mjs'
-import {forget} from './moderation.mjs'
+import {departed,forget} from './moderation.mjs'
 import {quota,roomFor} from './limits.mjs'
 
 // Marked copies live in their own folder, which no web address reaches directly.
@@ -77,6 +77,7 @@ export async function publishDesign(owner,input){
  if(!roomFor())return [507,'STAK is out of space right now. Please try again later.']
  const id=randomUUID(),files=[]
  for(const photo of photos)files.push(await sharp(Buffer.from(photo.split(',')[1],'base64'),{limitInputPixels:40000000}).rotate().resize(1800,1800,{fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer())
+ if(departed.has(owner))return [401,'This account was deleted.']
  const previous=lookup(owner)||designs.find(d=>d.owner===owner)
  if(taken(owner,name,designs))return [409,'Designer name already taken']
  const style=String(input.style||'').trim().slice(0,40)

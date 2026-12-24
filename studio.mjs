@@ -94,11 +94,14 @@ export function setPicture(owner,image){
   persist()
   if(old&&existsSync('data/'+old))unlinkSync('data/'+old)
 }
-// Only for profiles the admin made that no designer took over yet.
-export function removeProfile(owner){
+// Someone can have designs without a profile, so the artist id may come from a design.
+export function removeProfile(owner,artist=lookup(owner)?.artist){
   setPicture(owner,null)
-  delete state.addresses[lookup(owner)?.artist]
-  state.watch=state.watch.filter(id=>id!==lookup(owner)?.artist)
+  delete state.addresses[artist]
+  state.watch=state.watch.filter(id=>id!==artist)
+  let kept=0
+  for(const e of events)if(e.artist!==artist)events[kept++]=e
+  events.length=kept
   profiles.splice(0,profiles.length,...profiles.filter(p=>p.owner!==owner))
   persist()
 }

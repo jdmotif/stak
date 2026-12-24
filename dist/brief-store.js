@@ -169,6 +169,19 @@ globalThis.briefStore=({all,put,drop,tables,refuse,cleanText,wholeDollars,contac
   for(const [to,box] of tables().notice||[])for(const [key,n] of box)if(n.brief===id)drop('notice',to,key)
   drop('brief','',id)
  }
+ // Someone deletes their account. The rows with their own id are gone already.
+ function leave(owner){
+  for(const b of every())if(b.owner===owner){
+   const waiting=applicants(b)
+   dropBrief(b.id)
+   for(const who of (tables().briefSave||new Map()).keys())drop('briefSave',who,b.id)
+   if(b.state!=='draft')for(const r of waiting)notify(r.owner,'','briefGone:'+b.id,{kind:'briefLeft',title:b.title})
+  }else{
+   // A brand that already dealt with an application should know why it is missing.
+   const r=all('briefReply',b.id).get(owner)
+   if(r&&live(jobRow(r))&&(jobRow(r).short||!['submitted','declined'].includes(jobRow(r).status)))notify(b.owner,'','briefQuit:'+r.id,{kind:'briefQuit',brief:b.id,title:b.title})
+  }
+ }
  // What applicants and people who saved a brief should hear about.
  const matters={budget:['min','max','negotiable'],'application deadline':['deadline'],'delivery deadline':['delivery'],deliverables:['count','outputs','formats'],'project type':['kind'],usage:['usage']}
  const changesOf=(a,b)=>Object.entries(matters).filter(([,keys])=>keys.some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))).map(([name])=>name)
@@ -423,7 +436,7 @@ globalThis.briefStore=({all,put,drop,tables,refuse,cleanText,wholeDollars,contac
  }
  // Own open briefs, for the invite buttons on portfolios.
  const forMe=({actor})=>every().filter(b=>b.owner===actor&&shown(b)&&R.isOpen(b,now())).sort((a,b)=>b.at-a.at).map(b=>({id:b.id,title:b.title}))
- return {views,actions,due,noticeMore,forMe,dropBrief,row,
+ return {views,actions,due,noticeMore,forMe,dropBrief,leave,row,
   list:()=>every().sort((a,b)=>b.at-a.at),
   open:()=>openNow(),
   applications:()=>[...all('brief').keys()].flatMap(id=>[...all('briefReply',id).values()].map(r=>({...jobRow(r),brief:id}))).filter(live),

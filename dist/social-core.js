@@ -507,6 +507,34 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
    for(const [to,box] of tables.notice||[])for(const [key,n] of box)if(n.design===design)drop('notice',to,key)
    commit()
   },
+  // Someone who deletes their account takes everything they did along. Their designs are removed first, with forget.
+  erase:(owner,artist)=>change(()=>{
+   const comments=[...tables.comment||[]].flatMap(([design,list])=>[...list.values()].filter(c=>c.owner===owner).map(c=>({design,c})))
+   const reports=[...tables.report||[]].filter(([,people])=>people.has(owner)).map(([id,people])=>[id,people.get(owner)])
+   const sent=[...all('collab').values()].filter(r=>r.to===owner&&r.from!==owner)
+   for(const b of boardsOf(owner))for(const id of all('item',b.id).keys())drop('item',b.id,id)
+   for(const l of listsOf(owner))for(const id of all('talentItem',l.id).keys())drop('talentItem',l.id,id)
+   // Any table that names this person, as the key of a group or a row or as its author.
+   for(const [table,groups] of Object.entries(tables))for(const [group,people] of groups)for(const [key,row] of people)
+    if([group,key,row.owner,row.by,row.from].includes(owner)||artist&&(table==='follow'&&group===artist||table==='talentItem'&&key===artist))drop(table,group,key)
+   // From here on rows are written again, so this has to follow the sweep.
+   for(const [id,report] of reports)put('report',id,crypto.randomUUID(),report)
+   const mine=new Set(comments.map(({c})=>c.id))
+   for(const {design,c} of comments){
+    const others=id=>[...all('comment',design).values()].some(r=>r.parent===id&&!r.gone&&!mine.has(r.id))
+    // Replies by other people stay under a placeholder that keeps nothing this person wrote.
+    if(!c.parent&&others(c.id))strike(design,c)
+    else dropComment(design,c)
+    if(c.parent&&all('comment',design).get(c.parent)?.gone&&!others(c.parent))drop('comment',design,c.parent)
+   }
+   // Requests other people wrote stay theirs, but nobody is left to answer them.
+   for(const r of sent){
+    const open=['pending','accepted'].includes(r.status)
+    put('collab','',r.id,{...r,to:'',status:open?'closed':r.status,updated:now()})
+    if(open)notify(r.from,'','left:'+r.id,{kind:'left',title:r.title})
+   }
+   briefs.leave(owner)
+  }),
   // Every comment with its author, for the admin area.
   comments(){
    return [...tables.comment||[]].flatMap(([design,list])=>[...list.values()].filter(c=>!c.gone).map(c=>({id:c.id,design,owner:c.owner,name:all('name').get(c.owner)?.name||'',body:c.body,at:c.at}))).sort((a,b)=>b.at-a.at)

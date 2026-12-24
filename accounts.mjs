@@ -3,7 +3,7 @@ import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:cry
 import {promisify} from 'node:util'
 import sharp from 'sharp'
 import {lookup,place,setPicture} from './studio.mjs'
-import {suspended} from './moderation.mjs'
+import {departed,suspended} from './moderation.mjs'
 import {connectionOf,refund,reset,spend} from './limits.mjs'
 
 const derive=promisify(scrypt)
@@ -72,6 +72,8 @@ export async function identify(req){
    return {id,owner,email,token,admin,details:{...details,passwordChanged:password_changed}}
   }
  }
+ // A browser that was used to sign up still has the id of an account that is deleted now.
+ if(departed.has(owner))return {}
  // Once an account owns a profile, the old browser cookie no longer opens it. A profile that waits for its designer only opens with the private link.
  if(owner&&(await pool.query('select 1 from accounts where owner::text=$1 union all select 1 from claims where owner::text=$1',[owner])).rowCount)return {}
  return {owner}
@@ -130,7 +132,7 @@ export async function squarePicture(photo){
  catch{return null}
 }
 // Everything the account page can change. The person is already logged in here.
-async function changeAccount(input,visitor,designs,send){
+async function changeAccount(input,visitor,designs,send,erase){
  const {action}=input
  const done=(result={})=>send(200,JSON.stringify(result),'application/json')
  const others=async()=>(await pool.query('delete from sessions where account=$1 and token<>$2 and expires>now()',[visitor.id,digest(visitor.token)])).rowCount
@@ -140,6 +142,7 @@ async function changeAccount(input,visitor,designs,send){
   if(photo===null){setPicture(visitor.owner,null);return done()}
   const image=await squarePicture(photo)
   if(!image)return send(400,'This picture could not be read. Choose a JPG, PNG or WebP picture.')
+  if(departed.has(visitor.owner))return send(401,'This account was deleted.')
   setPicture(visitor.owner,image)
   return done()
  }
@@ -162,6 +165,7 @@ async function changeAccount(input,visitor,designs,send){
  const {rows:[row]}=await pool.query('select password from accounts where id=$1',[visitor.id])
  if(current.length>200||!await verify(current,row.password))return send(403,'That is not your current password.')
  reset('password',key)
+ if(action==='delete')return deleteAccount(visitor,send,erase)
  if(action==='email'){
   const email=cleanEmail(input.email)
   if(badEmail(email))return send(400,'Enter a valid email.')
@@ -180,7 +184,21 @@ async function changeAccount(input,visitor,designs,send){
  await pool.query('update accounts set password=$2,password_changed=now() where id=$1',[visitor.id,await hash(next)])
  return done({ended:await others()})
 }
-export async function accountRequest(req,res,send,visitor,input,designs){
+// The work goes first and the login last, so someone can try again if anything goes wrong in between.
+async function deleteAccount(visitor,send,erase){
+ if(visitor.admin&&!(await pool.query('select 1 from accounts where admin and id<>$1',[visitor.id])).rowCount)return send(409,'You are the only admin, so nobody could look after STAK. Make someone else an admin first.')
+ departed.add(visitor.owner)
+ try{
+  erase(visitor.owner)
+  await pool.query('delete from accounts where id=$1',[visitor.id])
+ }catch(err){
+  departed.delete(visitor.owner)
+  throw err
+ }
+ return send(200,'{}','application/json')
+}
+// "erase" removes everything someone made. It comes from the server, because the setup scripts use this file without the data.
+export async function accountRequest(req,res,send,visitor,input,designs,erase){
  if(!pool)return send(503,'Accounts are not set up. Run npm run setup, then restart STAK.')
  if(req.method!=='POST')return send(405,'POST required')
  const secure=process.env.SITE_URL?.startsWith('https:')?'; Secure':''
@@ -191,8 +209,15 @@ export async function accountRequest(req,res,send,visitor,input,designs){
   cookie('',0)
   return send(204,'')
  }
- if(['details','picture','email','password','logoutOthers'].includes(action)){
+ if(['details','picture','email','password','logoutOthers','delete'].includes(action)){
   if(!visitor.email)return send(401,'Your login has ended. Log in again to make changes.')
+  if(action==='delete')return changeAccount(input,visitor,designs,(code,...rest)=>{
+   if(code===200){
+    cookie('',0)
+    res.appendHeader('Set-Cookie','stak=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'+secure)
+   }
+   return send(code,...rest)
+  },erase)
   return changeAccount(input,visitor,designs,send)
  }
  if(action==='claimInfo'){

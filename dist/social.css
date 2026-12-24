@@ -233,7 +233,7 @@ article>p+.by{margin-top:0}
 .request .row{margin-top:18px;flex-wrap:wrap}
 .status{flex:none}
 .status.accepted{background:var(--white)}
-.status:is(.declined,.withdrawn){background:var(--steel)}
+.status:is(.declined,.withdrawn,.closed){background:var(--steel)}
 .engage{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:10px}
 .engage>div{padding:18px;background:var(--coal);color:var(--steel);font:500 12px/1.4 var(--mono);text-transform:uppercase;clip-path:var(--chamfer)}
 .engage strong{font:400 clamp(38px,3.6vw,60px)/1 var(--display);color:var(--white);margin:26px 0 6px}

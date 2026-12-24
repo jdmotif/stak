@@ -4,6 +4,7 @@ import './dist/talent.js'
 import './dist/brief-core.js'
 import './dist/brief-store.js'
 import './dist/social-core.js'
+import {randomUUID} from 'node:crypto'
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 
 mkdirSync('data',{recursive:true})
@@ -17,6 +18,16 @@ function persist(){
  renameSync(file+'.tmp',file)
 }
 export const suspended=owner=>Object.hasOwn(state.suspended,owner)
+// People who deleted their account since STAK started. A request that was still on its way must not bring anything back.
+export const departed=new Set()
+// Reports someone sent stay open for the admin, without a trace of who sent them.
+export function forgetReporter(owner){
+ for(const people of Object.values(state.reports))if(Object.hasOwn(people,owner)){
+  people[randomUUID()]=people[owner]
+  delete people[owner]
+ }
+ persist()
+}
 export const hidden=(kind,id)=>Object.hasOwn(state.hidden,kind+'/'+id)
 // Hidden work and everything of a suspended person is out of sight for others.
 export const withheld=(kind,id,owner)=>hidden(kind,id)||suspended(owner)

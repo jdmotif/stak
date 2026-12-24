@@ -7,9 +7,10 @@ import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from
 import {briefApplications,briefList,briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
 import {addBriefImage,briefImage} from './brief-files.mjs'
 import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
-import {report,suspended,withheld} from './moderation.mjs'
+import {departed,report,suspended,withheld} from './moderation.mjs'
 import {directoryStats} from './directory.mjs'
 import {adminRequest} from './admin.mjs'
+import {eraseOwner} from './erase.mjs'
 import {connectionOf,spend} from './limits.mjs'
 import http from 'node:http'
 import {readFileSync,existsSync} from 'node:fs'
@@ -106,8 +107,9 @@ const server=http.createServer(async(req,res)=>{
         if(raw.length>({'/api/designs':41000000,'/api/admin':visitor.admin?41000000:1000,'/api/social':100000}[path]||(mayPublish(visitor)?12000000:100000)))return send(413,'Choose smaller images')
       }
       const input=JSON.parse(raw)
+      if(departed.has(owner))return send(401,'This account was deleted.')
       if(path==='/api/account'){
-        try{return await accountRequest(req,res,send,visitor,input,designs)}
+        try{return await accountRequest(req,res,send,visitor,input,designs,eraseOwner)}
         catch(err){
           console.error('Account request failed:',err.message)
           return send(503,'Accounts are unavailable. Please try again shortly.')

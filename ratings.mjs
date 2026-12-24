@@ -2,6 +2,16 @@ import {readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {catalogFor} from './market.mjs'
 const file='data/ratings.json'
 const votes=existsSync(file)?JSON.parse(readFileSync(file)):{}
+function save(next){
+ writeFileSync(file+'.tmp',JSON.stringify(next))
+ renameSync(file+'.tmp',file)
+}
+// Takes out the stars someone gave, and every rating of their own work ("design/<id>" or "asset/<id>").
+export function forgetRatings(owner,works){
+ for(const key of works)delete votes[key]
+ for(const ratings of Object.values(votes))delete ratings[owner]
+ save(votes)
+}
 export function ratingRequest(req,send,actor,designs,input){
  const params=new URL(req.url,'http://localhost').searchParams
  const kind=params.get('kind'),id=params.get('id')
@@ -18,8 +28,7 @@ export function ratingRequest(req,send,actor,designs,input){
   if(score===null)delete ratings[actor]
   else if(Number.isInteger(score)&&score>=1&&score<=5)ratings[actor]=score
   else return send(400,'Choose one to five stars.')
-  writeFileSync(file+'.tmp',JSON.stringify({...votes,[key]:ratings}))
-  renameSync(file+'.tmp',file)
+  save({...votes,[key]:ratings})
   votes[key]=ratings
  }
  const values=Object.values(ratings)
