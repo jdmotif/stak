@@ -80,7 +80,7 @@ function metadata(key,items,people,origin,preview=false,asset){
   description=[design.title+' by '+design.name+'.',design.description||[design.style,design.category,design.collection].filter(Boolean).join(' · ')+'.','Explore the design and meet the designer.'].join(' ')
   index=!design.demo
   list=[design]
-  subject={'@type':'VisualArtwork',name:heading,artform:design.category,creator:{'@type':'Organization',name:design.name,url:origin+'/designers/'+design.artist}}
+  subject={'@type':'VisualArtwork',name:heading,artform:design.category,...(!design.demo&&{copyrightNotice:globalThis.protection.rightsNotice(design),creditText:design.name}),creator:{'@type':'Organization',name:design.name,url:origin+'/designers/'+design.artist}}
  }else if(type==='artist'&&person){
   heading=person.name
   title=heading+' — Apparel design portfolio | STAK'

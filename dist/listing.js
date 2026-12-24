@@ -18,7 +18,8 @@ function listing(id,all){
  <div class="listingNav row">${back}<div class="row">
  ${!prototypeMode||d.id.length<3?'<button id="copyDesign" class="outline">Copy link</button>':''}</div></div>
  <section class="listing">
- <div class="artwork">${models[id]?modelControls():''}${photoGallery(d,photos)}</div>
+ <div class="artwork">${models[id]&&!d.watermark?modelControls():''}${photoGallery(d,photos)}
+ ${d.demo?'':`<p class="rights"><strong>${esc(rightsNotice(d))}</strong> Ask the designer before you use this design. Files shared for free have their own license.</p>`}</div>
  <div class="summary">
  <small>${icon(garments[categories.indexOf(d.category)])} ${esc(d.category)}</small>
  <h1>${esc(d.title)}</h1>
@@ -34,6 +35,7 @@ function listing(id,all){
  ${d.link?`<a class="outline row" data-out="${d.artist}" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">Visit store ↗</a>`:''}
  ${socialLinks(d)}
  ${d.bio?`<h3>About ${esc(d.name)}</h3><p class="bio">${esc(d.bio)}</p>`:''}
+ ${d.mine?`<div class="protect"><label class="row"><input type="checkbox" id="watermark" ${d.watermark?'checked':''} ${online?'':'disabled'}>Watermark on my pictures</label><p>Repeats your name across the pictures for everyone. Your originals stay unchanged.</p></div>`:''}
  ${d.mine?'<button id="remove" class="outline">Remove design</button>':''}
  <p role="alert" id="listingError"></p>
  </div></section>
@@ -52,7 +54,8 @@ function listing(id,all){
   catch(e){$('listingError').textContent=e.message}
  }
  mountGallery(d,photos)
- if(models[id])mountModel(d)
+ if(models[id]&&!d.watermark)mountModel(d)
+ mountWatermark(d)
  mountSocial(d)
  mountDiscussion(d)
  document.querySelectorAll('.related article').forEach(el=>observer.observe(el))

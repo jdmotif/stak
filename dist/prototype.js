@@ -60,7 +60,14 @@ function demoAccountAction({action,name,email,newPassword,photo,...changes}){
  setAccount({enabled:true,...demoAccount})
  return {ended:0}
 }
+async function demoWatermark(d,on){
+ const originals=d.originals||designPhotos(d)
+ const images=on?await Promise.all(originals.map(src=>markPicture(src,d.name))):originals
+ Object.assign(d,{originals,images,image:images[0],watermark:on})
+ spotlight()
+}
 function demoRequest(method,body,path){
+ let marking
  if(method==='GET')beginDemo()
  else if(!designerView)throw Error('Switch to Designer first.')
  else if(path==='/api/profile'){
@@ -69,16 +76,20 @@ function demoRequest(method,body,path){
   Object.assign(demoProfile,body,{available:!!body.available})
   posts=posts.map(d=>({...d,...demoProfile}))
   for(const d of samples)if(d.artist===demoProfile.artist)Object.assign(d,demoProfile)
- }else if(method==='DELETE'){
+ }else if(method==='PATCH')return demoWatermark(posts.find(d=>d.id===body.id),body.watermark)
+ else if(method==='DELETE'){
   posts=posts.filter(d=>d.id!==body.id)
   demoSocial.forget(body.id)
  }else{
   const {photos,...fields}=body
   if(!photos.every(photo=>/^data:image\/(png|jpeg|webp);base64,/.test(photo)))throw Error('Choose a JPG, PNG or WebP file.')
-  posts.unshift({...fields,...demoProfile,id:crypto.randomUUID(),image:photos[0],images:photos,mine:true})
+  const made={...fields,watermark:false,created:Date.now(),...demoProfile,id:crypto.randomUUID(),image:photos[0],images:photos,mine:true}
+  posts.unshift(made)
+  if(fields.watermark)marking=demoWatermark(made,true)
  }
  online=true
  slide=0
  spotlight()
+ return marking
 }
 

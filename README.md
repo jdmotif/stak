@@ -48,6 +48,15 @@ node make-assets.mjs redraws the generated pattern files and the barcode. The di
 
 The home hero shows products in 3D. stage/index.js holds the code (three.js, MIT license) and npm run build:stage bundles it into dist/stage.js, which loads only on the home page. dist/15.glb to dist/19.glb are full 3D models, listed in models in dist/depth.js. Other sample products are raised from their dist/cut-*.webp picture. Without WebGL the hero shows the picture. Behind the product, dist/scene-0.webp to dist/scene-4.webp give each sample label its own place (scenes in dist/discovery.js, by artist number, with the matching light color). Uploaded designs get dist/street.webp. Samples 15 to 32, the 3D models and the five scenes were generated with Runway for STAK.
 
+## Protecting designers' work
+
+- Watermark: off by default. A designer turns it on in the upload box, or later on the design's page. watermarkSVG in dist/protect.js draws it. The original in data is never changed. While the watermark is on, pictureFile in designs.mjs answers every request for the picture, the designer's own included, with a marked copy from data/marked. Those copies are made when first asked for and can be deleted at any time. A new label name makes new ones.
+- Turning the watermark on does not reach copies that people or search engines saved before.
+- Uploaded designs show "© year name. All rights reserved." under their pictures. It is also in the page's structured data. Samples don't show it.
+- The promise never to train AI on uploads is aiPromise in dist/guide.js. The FAQ, the About page and the upload box all use that text. It is a commitment to designers, so change it only on purpose, and don't pass uploads to a service that trains on them.
+
+node protect-qa.mjs (npm run test:protect) runs the checks.
+
 ## Social features
 
 Design pages have likes, reposts, comments, moodboards and collaboration requests. There is no feed. Every visitor can read, and reacting needs a login. Without DATABASE_URL the browser cookie identifies the person, as in the rest of STAK.
