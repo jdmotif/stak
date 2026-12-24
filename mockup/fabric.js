@@ -12,8 +12,8 @@ export const fabricLooks={
  mesh:{name:'Mesh',tile:2.4,bump:.05,dark:.6,rough:.66,sheen:.05,about:'Open sportswear knit'},
  nylon:{name:'Nylon',tile:2.5,bump:.012,dark:.08,rough:.4,sheen:.02,about:'Crisp ripstop weave'},
  rib:{name:'Rib knit',tile:3,bump:.07,dark:.3,rough:.95,sheen:.16,about:'Raised vertical ribs'},
- denim:{name:'Denim',tile:2,bump:.03,dark:.34,rough:.93,sheen:.04,about:'Diagonal twill weave'},
- twill:{name:'Cotton twill',tile:2,bump:.013,dark:.24,rough:1,sheen:.12,about:'Fine diagonal, for caps'},
+ denim:{name:'Denim',tile:2,bump:.022,dark:.12,rough:.95,sheen:.04,grain:1,weft:.55,about:'Diagonal twill weave'},
+ twill:{name:'Cotton twill',tile:2,bump:.02,dark:.3,rough:.9,sheen:.2,grain:.4,weft:.13,about:'Fine diagonal, for caps'},
  canvas:{name:'Canvas',tile:2.4,bump:.03,dark:.22,rough:.97,sheen:.06,about:'Heavy plain weave, for bags'}
 }
 const patterns={
@@ -42,7 +42,7 @@ const noise=()=>{
  return textureOf(c)
 }
 const blank=()=>{const t=new CanvasTexture(canvasOf(1));t.colorSpace=NoColorSpace;return t}
-export const finishLooks={standard:'Standard',dyed:'Garment dyed',vintage:'Vintage wash',acid:'Acid wash',stone:'Stone wash',faded:'Sun faded',distressed:'Distressed',heather:'Heathered',washed:'Pigment washed'}
+export const finishLooks={standard:'Standard',dyed:'Garment dyed',vintage:'Vintage wash',acid:'Acid wash',stone:'Stone wash',faded:'Sun faded',distressed:'Distressed',heather:'Heathered',washed:'Pigment washed',worn:'Worn denim'}
 const finishAt=Object.keys(finishLooks)
 
 const head=`
@@ -50,7 +50,7 @@ varying vec2 vCm;varying vec4 vShade;
 uniform sampler2D uArt,uFx,uWeave,uNoise;
 uniform vec4 uRegion,uWeaveSet,uFinish;
 uniform vec3 uCloth;
-uniform float uMetal,uWorn,uHasArt,uRough,uFlash,uAo,uFlat;
+uniform float uWeft,uMetal,uWorn,uHasArt,uRough,uFlash,uAo,uFlat;
 float onArt(vec2 p){vec2 q=step(vec2(0.),p)*step(p,vec2(1.));return uHasArt*q.x*q.y;}
 float raised(vec2 cm){
  vec2 p=(cm-uRegion.xy)*uRegion.zw;
@@ -71,6 +71,10 @@ vec3 finished(vec3 c){
  if(type<4.5)return bleach(c,k*(.12+.34*smoothstep(.4,.8,dots*.5+fine*.5)+.4*seam*(.3+fine)+.2*max(0.,ridge)));
  if(type<5.5)return bleach(c,k*(.12+.5*smoothstep(.25,.85,wide)+.24*max(0.,ridge)));
  if(type<6.5){float scar=smoothstep(.62,.8,texture2D(uNoise,vCm/vec2(4.,26.)).b);return bleach(c,k*(.08+.75*seam*seam*(.35+fine)+.4*scar*smoothstep(.45,.7,low)+.3*max(0.,ridge)));}
+ if(type>8.5){ // Rubbed pale on the thighs and knees, on every ridge, and in short dashes along the seams.
+  seam*=.82;float yarn=texture2D(uNoise,vCm*vec2(.5,.05)).b*.6+texture2D(uNoise,vCm/5.).b*.4,rope=texture2D(uNoise,vCm*vec2(.09,.09)+.6).b,worn=smoothstep(.02,.95,seam);
+  float rub=worn*(.42+.9*(yarn-.4))+.4*seam*seam*smoothstep(.47,.6,rope)+.5*max(0.,ridge)*(.6+yarn)-.16*max(0.,-ridge)+.1*(low-.5);
+  return mix(c,vec3(.74,.8,.86)*.85+c*.2,clamp(k*(.03+rub),0.,.9));}
  if(type>7.5){float salt=texture2D(uNoise,vCm/3.4).b*.65+texture2D(uNoise,vCm.yx/7.).b*.35,g=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(g),.2*k);return mix(c,vec3(.6,.6,.59)+.35*c,clamp(k*(.06+.1*low+(salt-.5)*1.15+.46*seam*(.35+fine*.8)+.14*max(0.,ridge)),0.,1.));}
  float strand=texture2D(uNoise,vCm*vec2(.34,.055)).b*.6+texture2D(uNoise,vCm.yx*vec2(.05,.4)+.2).b*.4;
  return clamp(c+(strand-.5)*.62*k,0.,1.);
@@ -81,6 +85,10 @@ const paint=`
  float thread=texture2D(uWeave,vCm*uWeaveSet.x).r;
  vec3 cloth=finished(uCloth);
  cloth*=1.-uWeaveSet.z*(1.-thread);
+ // Twill shows the pale threads underneath between its diagonals, and its yarn is uneven: thick and thin, along and across.
+ if(uWeaveSet.w>0.){float along=texture2D(uNoise,vCm*vec2(.62,.035)).b-.5,across=texture2D(uNoise,vCm*vec2(.05,.8)+.3).b-.5,salt=texture2D(uNoise,vCm/2.3).b-.5;
+  cloth+=(cloth*.8+.06)*(along*.85+across*.5+salt*.5)*uWeaveSet.w;
+  cloth=clamp(mix(cloth,vec3(.8,.83,.86),uWeft*(1.-thread)*(1.-thread)*(1.+salt*1.6)),0.,1.);}
  vec3 ink=art.rgb*(1.-uWeaveSet.z*.55*(1.-thread)*(1.-clamp(fx.g*2.+fx.r*3.,0.,1.)));
  vec3 mixed=cloth*(1.-art.a)+ink;
  diffuseColor.rgb=pow(max(mixed,0.),vec3(2.2));
@@ -95,7 +103,7 @@ export function clothMaterial({normalMap=null,simple=false}={}){
  const u=m.userData.u={
   uArt:{value:once('blank',blank)},uFx:{value:once('blank',blank)},uWeave:{value:null},uNoise:{value:once('noise-texture',noise)},
   uRegion:{value:new Vector4(0,0,1,1)},uWeaveSet:{value:new Vector4(1,0,0,0)},uFinish:{value:new Vector4()},uCloth:{value:new Vector3(1,1,1)},
-  uWorn:{value:0},uMetal:{value:0},uHasArt:{value:0},uRough:{value:.95},uFlash:{value:0},uAo:{value:1},uFlat:{value:0}
+  uWorn:{value:0},uMetal:{value:0},uWeft:{value:0},uHasArt:{value:0},uRough:{value:.95},uFlash:{value:0},uAo:{value:1},uFlat:{value:0}
  }
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u)
@@ -116,7 +124,7 @@ export function setCloth(material,{color,fabric,finish='standard',amount=.6,simp
  const look=fabricLooks[fabric],u=material.userData.u,c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255)
  u.uCloth.value.set(...c)
  u.uWeave.value=once('weave-'+fabric,()=>weave(fabric))
- u.uWeaveSet.value.set(1/look.tile,look.bump,look.dark,0)
+ u.uWeaveSet.value.set(1/look.tile,look.bump,look.dark,metal?0:look.grain||0);u.uWeft.value=metal?0:look.weft||0
  u.uFinish.value.set(finishAt.indexOf(finish),amount,0,0)
  u.uRough.value=metal?.42:look.rough;u.uMetal.value=metal?.85:0
  const sheen=simple?0:look.sheen

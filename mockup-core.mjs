@@ -8,7 +8,7 @@ export const limits={
 export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
 export const blends=['normal','multiply','screen','overlay','darken','lighten']
 export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim','twill','canvas']
-export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather','washed']
+export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather','washed','worn']
 export const layerTypes=['art','text','shape','fill','texture']
 export const shapes=['rect','round','ellipse','triangle','star','burst','line','ring','bolt','sigil']
 export const textures=['halftone','grain','stripes','checker','grid','scratches']
@@ -21,11 +21,11 @@ export const modes=['single','pair']
 export const garmentParts={
  tee:{panels:['front','back','sleeveL','sleeveR'],parts:['front','back','sleeveL','sleeveR','collar']},
  cap:{panels:['front','sideL','sideR','back','brim'],parts:['front','sideL','sideR','back','brim','underbrim','button','strap','band','stitch'],fabric:'twill'},
- dadcap:{panels:['front','sideL','sideR','back','brim'],parts:['front','sideL','sideR','back','brim','underbrim','button','strap','band','stitch'],fabric:'twill',finish:'washed',start:['#26272a','Washed Black']},
+ dadcap:{panels:['front','sideL','sideR','back','brim'],parts:['front','sideL','sideR','back','brim','underbrim','button','strap','band','stitch'],fabric:'twill',finish:'washed',start:['#1d1e20','Washed Black']},
  tote:{panels:['front','back'],parts:['front','back','handles','stitch'],fabric:'canvas',start:['#e9dfc9','Natural']},
- jeans:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal'],fabric:'denim',finish:'vintage',start:['#33496b','Indigo'],own:{stitch:'#b98242',metal:'#a9744a'}},
+ jeans:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal'],fabric:'denim',finish:'worn',start:['#2a3a55','Indigo'],own:{stitch:'#b98242',metal:'#a9744a'}},
  shorts:{panels:['frontL','frontR','backL','backR'],parts:['frontL','frontR','backL','backR','waistband','cords','stitch','metal'],fabric:'mesh',own:{metal:'#9a9ca1'}},
- jorts:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal','fray'],fabric:'denim',finish:'vintage',start:['#6d8bab','Light Blue'],own:{stitch:'#c79a5c',metal:'#a9744a',fray:'#dfe4e8'}},
+ jorts:{panels:['frontL','frontR','backL','backR','pocketL','pocketR'],parts:['frontL','frontR','backL','backR','pocketL','pocketR','waistband','stitch','metal','fray'],fabric:'denim',finish:'worn',start:['#5f7ea3','Light Blue'],own:{stitch:'#c79a5c',metal:'#a9744a',fray:'#dfe4e8'}},
  hoodie:{fabric:'fleece',panels:['front','back','sleeveL','sleeveR','hoodL','hoodR','pocket'],parts:['front','back','sleeveL','sleeveR','hood','pocket','cuffs','waistband','cords']}
 }
 export const uid=()=>globalThis.crypto.randomUUID()

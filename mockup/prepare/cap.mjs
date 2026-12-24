@@ -4,7 +4,7 @@
 // Angles go around the head: 0 is the front, a quarter turn is the wearer's left, half a turn is the back.
 import {abs,add,clamp,cos,directions,exp,hypot,layFlat,lining,max,min,mix,noise3,PI,range,sheet,sin,smooth,sqrt,stitches,sub,tube,unit,cross,write} from './pieces.mjs'
 const kinds={
- cap:{top:11.9,front:.5,back:.62,firm:.55,dent:.75,arch:.03,slope:.24,flare:.5,thread:.021,rows:[.55,1.35,2.15,2.95,3.75,4.55],tilt:4,seed:7},
+ cap:{top:11.9,front:.5,back:.62,firm:.7,dent:.42,arch:.03,slope:.24,flare:.5,thread:.021,rows:[.55,1.35,2.15,2.95,3.75,4.55],tilt:4,seed:7},
  dadcap:{top:10.7,front:.56,back:.64,firm:0,dent:.8,arch:.05,slope:.4,flare:.05,thread:.03,rows:[1.5,1.95,2.4,2.85],tilt:5,seed:19,felled:true}
 }
 const kind=process.argv[2],K=kinds[kind];if(!K)throw Error('Name cap or dadcap')
@@ -16,7 +16,7 @@ const seams=[0,1,2,3,4,5].map(k=>k*PI/3)
 function crown(q,t){
  const c=cos(q),front=smooth(c,-.1,.85),f=t*PI/2,y0=edgeY(q),e=mix(K.back,K.front,front),r=max(0,cos(f))**e,y=y0+(TOP-y0)*sin(f)**mix(1.05,1,front)+.22*wool(sin(q)*1.4+7,3,c*1.4)*sin(PI*t)
  // Each panel is a little rounder in its middle, and sinks where two are sewn together.
- let near=9;for(const s of seams)near=min(near,abs(wrap(q-s)));const cm=near*9*r,puff=.2*sin(min(1,near/(PI/6))*PI/2)*sin(PI*clamp(t*1.05,0,1))**.7,pull=K.felled?.075*(1-smooth(cm,.44,.54))-.09*exp(-(((cm-.57)/.1)**2))-.05*exp(-((cm/.09)**2)):-.11*exp(-((cm/.16)**2))+.035*exp(-(((cm-.36)/.17)**2))
+ let near=9;for(const s of seams)near=min(near,abs(wrap(q-s)));const cm=near*9*r,puff=.2*sin(min(1,near/(PI/6))*PI/2)*sin(PI*clamp(t*1.05,0,1))**.7,pull=K.felled?.075*(1-smooth(cm,.44,.54))-.09*exp(-(((cm-.57)/.1)**2))-.05*exp(-((cm/.09)**2)):-.11*exp(-((cm/.16)**2))+.03*exp(-(((cm-.52)/.2)**2))-.022*exp(-(((cm-.34)/.07)**2))
  const x=sin(q)*A*r,z=c*B*r,soft=(1-front*K.firm)*K.dent,
   // Worn cloth: wide dents, a few long creases in the unlined back, and small puckers where the thread pulls.
   dent=wool(x*.2+4,y*.24,z*.2)*.5+wool(x*.42,y*.36,z*.42)*.34+wool(x*.95+9,y*.8,z*.95)*.12,warp=wool(x*.3,y*.3,z*.3)*1.3,crease=max(0,1-abs(wool(x*.22+z*.1+warp+2,y*.4+warp,z*.22-x*.1))*1.7)**2*.12*(1-front*K.firm),
@@ -75,7 +75,7 @@ lines.push(range(-PI/2+.12,PI/2-.12,120).map(a=>{const q=PI+(HALF+.075)*sin(a),w
 const top=face(1);for(const r of ROWS){const list=range(-1,1,320).filter(u=>long(u)>r+.25);lines.push(list.map(u=>{const v=1-r/long(u);return {p:top(u,v),n:billUp(u,v)}}))}
 for(const [y,d] of [[.32,.06],[2.04,.06]])lines.push(range(-.6,.17,70).map(a=>({p:ring(PI+a,y,d),n:unit(sub(ring(PI+a,y,1),ring(PI+a,y,0)))})))
 for(const a of [.17,-.02])lines.push(range(.32,2.04,14).map(y=>({p:ring(PI+a,y,.06),n:unit(sub(ring(PI+a,y,1),ring(PI+a,y,0)))})))
-const thread={long:.2,gap:.085,wide:K.thread};pieces.push(stitches(lines,thread))
+const thread={long:.2,gap:.085,wide:K.thread,lift:K.felled?-.25:-.05};pieces.push(stitches(lines,thread))
 // Thread down the middle of the front lies under a print, so it knows its place on it.
 if(middle.length){const t=stitches(middle,{...thread,name:'frontStitch'});t.cm=[];for(let v=0;v<t.p.length;v+=3){let at=0,best=1e9;for(let k=0;k<front.p.length;k+=3){const d=(front.p[k]-t.p[v])**2+(front.p[k+1]-t.p[v+1])**2+(front.p[k+2]-t.p[v+2])**2;if(d<best){best=d;at=k/3}}t.cm.push(front.cm[at*2],front.cm[at*2+1])}pieces.push(t)}
 // The cap leans back a little, so it rests on its brim and its back edge.

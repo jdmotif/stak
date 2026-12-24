@@ -2,6 +2,7 @@
 //   node mockup/prepare/trousers.mjs jeans|jorts|shorts [out.glb]
 // Heights go down from the waist. On a panel, `d` is the distance in centimeters from the outer seam, along the cloth.
 import {abs,add,clamp,cos,cross,directions,exp,hypot,layFlat,lining,max,min,mix,noise3,PI,random,range,sheet,sin,smooth,sqrt,stitches,sub,tube,unit,write} from './pieces.mjs'
+import {hang} from './hang.mjs'
 const denim={band:4,crotch:-27,hips:[[0,14.6,10.2,10.4],[-4,15.4,10.6,11.1],[-11,17,11.2,12.6],[-19,18.6,11.5,13.4],[-27,18.9,11.4,12.8]]}
 const kinds={
  jeans:{...denim,hem:-104,legs:[[-27,9.45,11.4,12.8,0],[-38,9.5,10.7,11.6,.5],[-58,8.9,9.8,10,1.3],[-82,8.4,8.9,9,2.3],[-104,8.5,9,9.2,2.6]],stack:.62,wave:1},
@@ -25,25 +26,33 @@ function shape(front,t,y){
 // Even steps along the cloth instead of even angles.
 const tables=new Map(),along=(front,y)=>{const key=(front?'f':'b')+y.toFixed(4);if(!tables.has(key)){const l=[0];let o=shape(front,0,y);for(let k=1;k<=48;k++){const n=shape(front,k/48,y);l.push(l[k-1]+hypot(n.x-o.x,n.z-o.z));o=n}tables.set(key,l)}return tables.get(key)}
 const wide=(front,y)=>along(front,y)[48],turn=(front,a,y)=>{const l=along(front,y),want=a*l[48];let k=1;while(k<48&&l[k]<want)k++;return (k-1+(want-l[k-1])/(l[k]-l[k-1]||1))/48}
+// The legs inside, a little smaller than the cloth. They are not drawn.
+const legs=blue?[[YC+7,8.9,8.3,9.3,9.6,.2],[YC,9.1,7.9,9.2,9.2,.2],[-42,10,7.7,8.4,8.2,1.4],[-57,10.2,6.2,6.6,6.4,2.9],[-70,10.4,5.7,5.6,6.4,.6],[-84,10.8,4.9,5,6,-1.2],[-97,11,3.9,4.6,5,-1.4],[-104,11.1,4,5,5,-1]]:[[YC+7,9.4,8.8,9.6,10,.2],[YC,9.6,8.9,9.8,9.8,.2],[-60,10.4,8,9,8.6,.9]]
+const body=y=>{const o=[];if(y<=YC+7){const [cx,rx,zf,zb,cz]=table(legs,max(y,legs.at(-1)[0]));for(const s of [1,-1])o.push({x:s*cx,z:cz+(zf-zb)/2,rx,rz:(zf+zb)/2})}
+ if(y>YC+7){const [X,zf,zb]=table(K.hips,y),m=(K.elastic?.86:.965)*(1-.2*(1-smooth(y,YC+7,YC+13)));o.push({x:0,z:(zf-zb)/2*m,rx:X*m,rz:(zf+zb)/2*m})}return o}
+const hung=hang({shape,turn,top:-band,hem:HEM,crotch:YC,body,seed:{jeans:3,jorts:11,shorts:29}[kind],floorAt:K.stack?HEM:null,stiff:blue?.2:.05,stiffWide:blue?.03:0,shear:blue?.6:.25,hemHold:K.stack?.25:0,
+ slack:(y,front)=>1+(K.stack?.1*smooth(-y,60,76)*(1-smooth(-y,98,102))+(front?0:.05*exp(-(((y+58)/8)**2))):0)+(front?.012:.035)*smooth(-y,band+6,band+16)})
+// Beyond a seam the cloth goes on in the next panel.
+const place3=(front,side,d,y)=>{const arc=wide(front,y);if(d<0)return hung(!front,side,-d/wide(!front,y),y);if(d>arc)return y<=YC?hung(!front,side,1-(d-arc)/wide(!front,y),y):hung(front,-side,1-(d-arc)/arc,y);return hung(front,side,d/arc,y)}
 function point(front,side,a,y){
- a=clamp(a,0,1);const s=shape(front,turn(front,a,y),y),arc=wide(front,y),d=a*arc,e=(1-a)*arc,x=s.x*side,z=s.z,l=hypot(s.nx,s.nz),low=smooth(-y,band,band+12),face=smooth(front?z:-z,0,5)
- // Folds. They depend on the place in space, so they meet at the seams.
- const n=(k,o)=>cloth(x*k+o,y*k,z*k+o*2),r=hypot(x,y-YC),ang=Math.atan2(y-YC,abs(x)+.01)
- let out=K.wave*low*(n(.075,3)*.95+n(.17,9)*.42+cloth(x*.3,y*.05,z*.3)*.4)
- out+=face*(front?.34:.26)*K.wave*sin(ang*11+n(.1,20)*3.2)*exp(-(((r-11)/6.5)**2))
- if(K.stack){const up=y-HEM;out+=K.stack*(front?1:.8)*sin(y*.95+n(.09,31)*4.5+x*.12)*exp(-up/11)*smooth(up,.8,4);const knee=exp(-(((y+58)/9)**2));out+=knee*(front?.35+.18*sin(y*.8+n(.12,40)*4):.42*sin(y*1.05+n(.1,44)*4))*smooth(front?z:-z,0,6)*.9}
- if(K.elastic)out+=.34*exp((y+band)/5.5)*sin(Math.atan2(z,x)*34+n(.1,50)*2.5)*smooth(-y,band-.2,band+.8)
- // Seams pull in and lie double beside the thread. Hems are double cloth.
+ a=clamp(a,0,1);const arc=wide(front,y),d=a*arc,e=(1-a)*arc,h=.18,p=place3(front,side,d,y),[x,,z]=p,Y=clamp(y,HEM+h,-band-h)
+ let m=cross(sub(place3(front,side,d+h,Y),place3(front,side,d-h,Y)),sub(place3(front,side,d,Y+h),place3(front,side,d,Y-h)));m=unit((front?1:-1)*side>0?m.map(v=>-v):m)
+ let out=cloth(x*.5,y*.5,z*.5)*(blue?.05:.04)
+ if(K.elastic)out+=.34*exp((y+band)/5.5)*sin(Math.atan2(z,x)*34+cloth(x*.1+50,y*.1,z*.1+100)*2.5)*smooth(-y,band-.2,band+.8)
+ // Seams pull in and lie double beside the thread. Hems are double cloth. Washing shrinks the thread, and the cloth puckers along it.
  const seam=q=>-.13*exp(-((q/.13)**2))+.05*exp(-(((q-.38)/.24)**2));out+=seam(d);if(!K.elastic||y>YC)out+=seam(e)
- const cuff=y-HEM;out+=.07*(1-smooth(cuff,1.35,1.5))
+ // Creases that wear leaves in stiff cloth: sharp ridges behind the knee, at the ankle and beside the crotch.
+ if(blue){const crease=(u,v,w)=>max(0,1-abs(cloth(u,v,w))*2.6)**2.2,at=K.stack?.8*smooth(-y,74,90)+(front?.3:.85)*exp(-(((y+56)/8)**2)):0,groin=(front?.75:.55)*exp(-(((y-YC-2)/6)**2))*exp(-((e/7)**2)),slant=(front?1:-1)*(e-6)*.5
+  out+=.5*at*crease(d*.1+side*7,y*.27+d*.05,front?2:8)+.36*groin*crease(d*.1,(y+slant)*.36,side*4+(front?0:9))}
+ const cuff=y-HEM;if(kind!=='jorts')out+=.07*(1-smooth(cuff,1.35,1.5))
+ if(blue)out+=.13*cloth(x*.95,y*1.25,z*.95+20)*min(1,exp(-(((d-.5)/.7)**2))+exp(-(((e-.5)/.7)**2))+(K.stack?exp(-(((cuff-.9)/1.1)**2)):0))
  if(front){const v=-band-y,o=blue?(d/11)**2+(v/8.6)**2:(d/3.4)**4+((v-9)/8.5)**4;if(v>=0&&blue)out-=.2*(1-smooth(o,.93,1.02))*smooth(d,0,.6);if(!blue)out-=.22*exp(-(((d-.75)/.3)**2))*smooth(v,1.5,3)*(1-smooth(v,15,17))
   if(blue&&side>0&&y>YC+8)out+=.09*(1-smooth(e,3.9,4.1))*smooth(e,0,.4)}
  else if(blue){const v=-band-y-yoke(e,arc);out+=.07*(1-smooth(v,-.1,.12))}
- let px=s.nx/l*out;if(y>YC)px*=1-smooth(a,.86,1)*smooth(y,YC,YC+1.2)
- return [(s.x+px)*side,y,z+s.nz/l*out]
+ return add(p,m,out)
 }
 function yoke(e,arc){return 3.4+3.6*(1-e/arc)**0*(e/arc<1?1-min(1,e/arc):0)}
-const facing=(front,side,a,y)=>{const h=.12/wide(front,y),A=clamp(a,h,1-h),Y=clamp(y,HEM+.12,-band+1),u=sub(point(front,side,A+h,Y),point(front,side,A-h,Y)),v=sub(point(front,side,A,Y+.1),point(front,side,A,Y-.1)),n=unit(cross(u,v)),s=shape(front,turn(front,A,Y),Y);return n[0]*s.nx*side+n[2]*s.nz<0?n.map(c=>-c):n}
+const facing=(front,side,a,y)=>{const h=.12/wide(front,y),A=clamp(a,h,1-h),Y=clamp(y,HEM+.12,-band+1),u=sub(point(front,side,A+h,Y),point(front,side,A-h,Y)),v=sub(point(front,side,A,Y+.1),point(front,side,A,Y-.1)),n=unit(cross(u,v));return (front?1:-1)*side>0?n.map(c=>-c):n}
 const on=(front,side,d,y,lift=0)=>{const a=d/wide(front,y),n=facing(front,side,a,y);return {p:add(point(front,side,a,y),n,lift),n}}
 // Panels.
 const cols=range(-PI/2,PI/2,78).map(a=>(sin(a)*.4+a/(PI/2)*.6)/2+.5),fine=blue?.62:.5
@@ -55,7 +64,7 @@ for(const front of [true,false])for(const side of [1,-1]){
  directions(p);const o=facing(front,side,.5,mid),v=(Math.floor(rows.length/2)*cols.length+39)*3;if(p.n[v]*o[0]+p.n[v+2]*o[2]<0)throw Error(name+' is inside out')
  layFlat(p,[0,0]);names.push(name)
  // Denim is palest where it is worn: the front of the thigh, the knee, and the seat.
- if(blue)p.fade=rows.flatMap(y=>cols.map(a=>{const m=exp(-(((a-.47)/.2)**2));return front?m*(.62*exp(-(((y-YC+13)/17)**2))+(K.stack?.3*exp(-(((y+58)/9)**2)):0)):m*.42*exp(-(((y-YC-5)/9)**2))}))
+ if(blue)p.fade=rows.flatMap(y=>cols.map(a=>{const m=exp(-(((a-.47)/.2)**2)),torn=kind==='jorts'?.95*exp(-(((y-HEM)/.55)**2)):0;return torn+(1-torn)*(front?m*(.62*exp(-(((y-YC+13)/17)**2))+(K.stack?.3*exp(-(((y+58)/9)**2)):0)):m*.42*exp(-(((y-YC-5)/9)**2)))}))
  pieces.push(p,lining(p,.16))
 }
 // Rounded edges at the ends of the legs.
@@ -64,7 +73,7 @@ if(kind!=='jorts')for(const side of [1,-1])pieces.push(tube('hem'+(side>0?'L':'R
 // A strip of cloth with rounded edges and closed ends. at(u) gives {p,w,m}: middle, half width and half thickness as arrows.
 const RING=[[-1,-.5],[-1,.5],[-.95,1],[-.5,1],[0,1],[.5,1],[.95,1],[1,.5],[1,-.5],[.95,-1],[.5,-1],[0,-1],[-.5,-1],[-.95,-1],[-1,-.5]]
 function strip(name,us,at,flat=null){
- const frames=us.map(at),s=directions(sheet(name,range(0,14,14),range(0,us.length-1,us.length-1),(j,k)=>add(add(frames[k].p,frames[k].w,RING[j][0]),frames[k].m,RING[j][1]),{flat:flat||((j,k)=>[k*.4,(j<8?j:14-j)*.5]),seam:()=>.5}))
+ const frames=us.map(at),s=directions(sheet(name,range(0,14,14),range(0,us.length-1,us.length-1),(j,k)=>add(add(frames[k].p,frames[k].w,RING[j][0]),frames[k].m,RING[j][1]),{flat:flat||((j,k)=>[k*.4,(j<8?j:14-j)*.5]),seam:j=>.35+(1-abs(RING[j][0]))*3.2}))
  let o=0;for(let v=0;v<s.p.length/3;v++){const c=frames[Math.floor(v/15)].p;for(let q=0;q<3;q++)o+=(s.p[v*3+q]-c[q])*s.n[v*3+q]}
  if(o<0){for(let t=0;t<s.i.length;t+=3)[s.i[t+1],s.i[t+2]]=[s.i[t+2],s.i[t+1]];s.n=s.n.map(v=>-v)}
  for(const [k,to] of [[0,1],[us.length-1,us.length-2]]){const dir=unit(sub(frames[k].p,frames[to].p)),first=s.p.length/3;s.p.push(...frames[k].p);s.n.push(...dir);s.cm.push(0,0);s.seam.push(.3);for(let j=0;j<15;j++){s.p.push(...s.p.slice((k*15+j)*3,(k*15+j)*3+3));s.n.push(...dir);s.cm.push(...s.cm.slice((k*15+j)*2,(k*15+j)*2+2));s.seam.push(.3)}
@@ -100,9 +109,10 @@ if(blue){
  lines.push(range(-band-.2,YC+3,60).map(y=>on(true,1,wide(true,y)-.34,y)))
  // Back pockets: cloth of their own, so they can be printed.
  for(const side of [1,-1]){
-  const right=-side,PW=7.1,PH=7.9,D0=.56,Y0=-band-15.4,edge=v=>v<-PH+3?PW-.25-(1-(v+PH)/3)*0:PW,bottom=u=>-PH+(1-abs(u)/PW)*-0+abs(u)*.0
+  const right=-side,PW=7.1,PH=7.9,D0=.56,Y0=-band-14.6
   const flatAt=(s,t)=>{const u=s*mix(PW-.75,PW,(t+1)/2),v=t>0?t*PH:t*PH*(1-.32*abs(s)**1.25);return [u,v]}
-  const place=(u,v,lift)=>{const y=Y0+v+u*right*.05*-1,w=wide(false,y),d=D0*w-u*-right*-1*1;return on(false,side,w-(w-D0*w)-u*right*1*-1*-1,y,lift)}
+  // Pockets are cut straight: they keep their distance from the middle of the panel.
+  const shift=(D0-.5)*wide(false,Y0),place=(u,v,lift)=>{const y=Y0+v-u*right*.05;return on(false,side,.5*wide(false,y)+shift-u*right,y,lift)}
   const name='pocket'+(side>0?'L':'R'),us=range(-PI/2,PI/2,44).map(a=>sin(a)*.5+a/(PI/2)*.5)
   const p=sheet(name,us,us,(s,t)=>{const [u,v]=flatAt(s,t),q=1-max(abs(s),abs(t));return place(u,v,.13+.07*smooth(q,0,.045)+.05*smooth(t,.72,.76)+.13*cloth(u*.28,v*.24,side*9)*smooth(q,0,.4)).p},{flat:(s,t)=>flatAt(s,t),seam:(s,t)=>(1-max(abs(s),abs(t)))*7})
   directions(p);const m=(22*45+22)*3,o=facing(false,side,D0,Y0);if(p.n[m]*o[0]+p.n[m+2]*o[2]<0){for(let t=0;t<p.i.length;t+=3)[p.i[t+1],p.i[t+2]]=[p.i[t+2],p.i[t+1]];p.n=p.n.map(v=>-v)}
@@ -122,9 +132,9 @@ if(blue){
 // Cut-off legs end in loose threads.
 if(kind==='jorts'){
  const o={name:'fray',p:[],n:[],cm:[],seam:[],i:[]},rnd=random(77)
- for(const side of [1,-1])for(let k=0;k<2300;k++){const front=rnd()<.5,a=rnd(),{p,n}=on(front,side,a*wide(front,HEM+.15),HEM+.15),t=unit(cross([0,1,0],n)),long=(.5+rnd()**2.2*2)*(rnd()<.03?1.8:1),lean=(rnd()-.5)*1.1,curl=(rnd()-.5)*1.3,outw=(rnd()-.35)*.5,w=.016+rnd()*.014,first=o.p.length/3,deep=-.02-rnd()*.14
-  for(let q=0;q<=5;q++){const f=q/5,c=add(add(add(p,[0,-1,0],long*f-.12),t,lean*f*long*.4+curl*f*f*.5),n,deep+outw*f*f*long*.5);for(const [x,z] of [[-1,-.5],[1,-.5],[0,1]]){o.p.push(...add(add(c,t,x*w*(1-f*.5)),n,z*w*(1-f*.5)));o.n.push(...unit(add(t.map(v=>v*x*.8),n,z+.3)));o.cm.push(k*.37%9,f*long);o.seam.push(99)}}
-  for(let q=0;q<5;q++)for(let j=0;j<3;j++){const A=first+q*3+j,B=first+q*3+(j+1)%3;o.i.push(A,A+3,B,B,A+3,B+3)}}
+ for(const side of [1,-1])for(let k=0;k<3300;k++){const front=rnd()<.5,a=rnd(),{p,n}=on(front,side,a*wide(front,HEM+.15),HEM+.15),t=unit(cross([0,1,0],n)),tuft=.55+.45*cloth(a*wide(front,HEM)*1.6,side*5,front?3:9),long=.2+(.35+rnd()*.65)*tuft+rnd()**7*.9,lean=(rnd()-.5)*1.5,curl=(rnd()-.5)*2.4,outw=(rnd()-.35)*.5,w=.032+rnd()*.024,first=o.p.length/3,deep=.02-rnd()*.18
+  for(let q=0;q<=3;q++){const f=q/3,c=add(add(add(p,[0,-1,0],long*f-.12),t,lean*f*long*.4+curl*f*f*.5),n,deep+outw*f*f*long*.5);for(const [x,z] of [[-1,-.5],[1,-.5],[0,1]]){o.p.push(...add(add(c,t,x*w*(1-f*.3)),n,z*w*(1-f*.3)));o.n.push(...unit(add(t.map(v=>v*x*.8),n,z+.3)));o.cm.push(k*.37%9,f*long);o.seam.push(99)}}
+  for(let q=0;q<3;q++)for(let j=0;j<3;j++){const A=first+q*3+j,B=first+q*3+(j+1)%3;o.i.push(A,A+3,B,B,A+3,B+3)}}
  const [a,b,c]=[0,1,2].map(e=>o.p.slice(o.i[e]*3,o.i[e]*3+3)),q=cross(sub(b,a),sub(c,a)),m=o.n.slice(o.i[0]*3,o.i[0]*3+3);if(q[0]*m[0]+q[1]*m[1]+q[2]*m[2]<0)for(let t=0;t<o.i.length;t+=3)[o.i[t+1],o.i[t+2]]=[o.i[t+2],o.i[t+1]];pieces.push(o)
 }
 pieces.push(stitches(lines,blue?{long:.3,gap:.1,wide:.045}:{long:.24,gap:.1,wide:.026}))

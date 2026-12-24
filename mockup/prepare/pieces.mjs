@@ -48,14 +48,14 @@ export const range=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n)
 export const tube=(name,line,rad,flatK=1,closed=false)=>{const o={name,p:[],cm:[],seam:[],i:[]},R=10;line.forEach((c,k)=>{const a=line[closed?(k+line.length-1)%line.length:max(0,k-1)].p,b=line[closed?(k+1)%line.length:min(line.length-1,k+1)].p,t=unit(sub(b,a)),s=unit(cross(t,c.n));for(let j=0;j<=R;j++){const g=j/R*PI*2;o.p.push(...add(add(c.p,c.n,cos(g)*rad*flatK),s,sin(g)*rad));o.cm.push(k*.2,j*.1);o.seam.push(.2)}});const n=line.length;for(let k=0;k<(closed?n:n-1);k++)for(let j=0;j<R;j++){const a=k*(R+1)+j,b=((k+1)%n)*(R+1)+j;o.i.push(a,a+1,b,a+1,b+1,b)}
  directions(o);let d=0;for(let v=0;v<o.p.length/3;v++){const c=line[floor(v/(R+1))].p;d+=(o.p[v*3]-c[0])*o.n[v*3]+(o.p[v*3+1]-c[1])*o.n[v*3+1]+(o.p[v*3+2]-c[2])*o.n[v*3+2]}if(d<0){for(let t=0;t<o.i.length;t+=3)[o.i[t+1],o.i[t+2]]=[o.i[t+2],o.i[t+1]];o.n=o.n.map(v=>-v)}return o}
 // Real thread: a row of small stitches along a line of {p,n}, each half sunk into the cloth.
-export function stitches(lines,{long=.3,gap=.13,wide=.034,name='stitch',seed=5}={}){
+export function stitches(lines,{long=.3,gap=.13,wide=.034,name='stitch',lift=.35,seed=5}={}){
  const o={name,p:[],n:[],cm:[],seam:[],i:[]},r=random(seed),ring=6
  for(const line of lines){
   const at=[0];for(let k=1;k<line.length;k++)at.push(at[k-1]+hypot(...sub(line[k].p,line[k-1].p)));const total=at.at(-1),count=max(1,floor((total+gap)/(long+gap))),step=total/count;let k=1
   const spot=d=>{d=clamp(d,0,total);while(k>1&&at[k-1]>d)k--;while(k<line.length-1&&at[k]<d)k++;const t=(d-at[k-1])/(at[k]-at[k-1]||1),a=line[k-1],b=line[k];return {p:a.p.map((v,c)=>mix(v,b.p[c],t)),n:unit(a.n.map((v,c)=>mix(v,b.n[c],t)))}}
   for(let s=0;s<count;s++){
    const len=step-gap,mid=(s+.5)*step+(r()-.5)*.02,off=(r()-.5)*.02,first=o.p.length/3,rows=[[-.5,.25],[-.36,.8],[0,1],[.36,.8],[.5,.25]]
-   for(const [q,w] of rows){const {p,n}=spot(mid+q*len),e=spot(mid+q*len+.03),b=spot(mid+q*len-.03),t=unit(sub(e.p,b.p)),side=unit(cross(n,t));for(let a=0;a<ring;a++){const g=a/ring*PI*2,d=add(side.map(v=>v*cos(g)),n,sin(g));o.p.push(...add(add(add(p,side,off),n,wide*.35*w),d,wide*w));o.n.push(...d);o.cm.push(0,0);o.seam.push(99)}}
+   for(const [q,w] of rows){const {p,n}=spot(mid+q*len),e=spot(mid+q*len+.03),b=spot(mid+q*len-.03),t=unit(sub(e.p,b.p)),side=unit(cross(n,t));for(let a=0;a<ring;a++){const g=a/ring*PI*2,d=add(side.map(v=>v*cos(g)),n,sin(g));o.p.push(...add(add(add(p,side,off),n,wide*lift*w),d,wide*w));o.n.push(...d);o.cm.push(0,0);o.seam.push(99)}}
    for(let q=0;q<4;q++)for(let a=0;a<ring;a++){const x=first+q*ring+a,y=first+q*ring+(a+1)%ring;o.i.push(x,x+ring,y,y,x+ring,y+ring)}
   }
  }
@@ -86,7 +86,7 @@ export async function write(file,product,list,middle=[0,0,0]){
    const s=n[2]<0?-1:1,a=-1/(s+n[2]),b=n[0]*n[1]*a;ray.origin.set(...add(p,n,.1))
    for(const d of sky){ray.direction.set(d[0]*(1+s*n[0]*n[0]*a)+d[1]*b+d[2]*n[0],d[0]*s*b+d[1]*(s+n[1]*n[1]*a)+d[2]*n[1],-d[0]*s*n[0]-d[1]*n[1]+d[2]*n[2]);const h=tree.raycastFirst(ray,2);open+=h?min(1,h.distance/(product.reach||45))**.8*d[2]:d[2]}
    for(let c=0;c<3;c++){const k=Math.round((p[c]-middle[c])/60*32767);if(abs(k)>32767)throw Error('Too large');pos[i*4+c]=k;hi[c]=max(hi[c],k);lo[c]=min(lo[c],k);nor[i*4+c]=Math.round(n[c]*127)}
-   flat[i*2]=q.cm[v*2];flat[i*2+1]=q.cm[v*2+1];col.set([(q.name.toLowerCase().endsWith('stitch')?max(.8,min(1,open/(R/2))):min(1,open/(R/2)))*(q.dim??1)*255,max(exp(-q.seam[v]/1.6),q.fade?.[v]||0)*255,clamp(.5+bend[v]*2.2,0,1)*255,255],i*4)
+   flat[i*2]=q.cm[v*2];flat[i*2+1]=q.cm[v*2+1];col.set([(/stitch$|^fray$/i.test(q.name)?max(.8,min(1,open/(R/2))):min(1,open/(R/2)))*(q.dim??1)*255,max(exp(-q.seam[v]/1.6),q.fade?.[v]||0)*255,clamp(.5+bend[v]*2.2,0,1)*255,255],i*4)
   }
   const short=unique<65536,ix=short?Uint16Array.from(idx):idx
   json.meshes.push({primitives:[{attributes:{POSITION:put(pos,unique,8,'ATTRIBUTES',null,{componentType:5122,normalized:true,type:'VEC3',min:lo,max:hi},34962),NORMAL:put(nor,unique,4,'ATTRIBUTES',null,{componentType:5120,normalized:true,type:'VEC3'},34962),TEXCOORD_1:put(MeshoptEncoder.encodeFilterExp(flat,unique,8,14),unique,8,'ATTRIBUTES','EXPONENTIAL',{componentType:5126,type:'VEC2'},34962),COLOR_0:put(col,unique,4,'ATTRIBUTES',null,{componentType:5121,normalized:true,type:'VEC4'},34962)},indices:put(ix,ix.length,short?2:4,'TRIANGLES',null,{componentType:short?5123:5125,type:'SCALAR'},34963)}]})
