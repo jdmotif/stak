@@ -42,7 +42,7 @@ try{
  await page.setViewportSize({width:1366,height:860})
  // The page's own links lead to the features it promises.
  await page.click('.joinGets a:text("See the briefs")')
- await page.waitForSelector('#postBrief')
+ await page.waitForSelector('#heading [data-brief]')
  await page.goBack()
  await page.click('.joinGets a:text("Read our AI promise")')
  await page.waitForSelector('details[open][data-key=ai-training]')

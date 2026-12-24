@@ -43,8 +43,8 @@ An admin sees Admin in the menu (#admin). To make one, run:
 If the email has an account, it becomes an admin. If not, the command prints a private link to choose a password. Nothing about who is an admin is in the code, and the test account is refused because its password is public. The admin area needs the accounts database.
 
 - Users: search, open someone, suspend or reactivate. Suspending logs the person out, refuses new logins and hides their profile, portfolio, designs, assets and comments. Reactivating brings everything back. Admin accounts can't be suspended.
-- Content: hide, show again or remove designs, assets and briefs, and remove comments. A hidden brief is visible to its brand and to admins. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
-- Reports: designs, assets, profiles and briefs have a Report button that works without an account. Reported comments show here too, as well as in npm run reports.
+- Content: hide, show again or remove designs, assets and briefs, and remove comments. An open brief with a picture can also be featured on the briefs page. A hidden brief is visible to its brand and to admins. A hidden design or asset is visible only to its owner, and its picture and file stop loading for everyone else.
+- Reports: designs, assets, profiles and briefs have a Report button that works without an account. A brand can also report an application it received, and only then can an admin read that application. Reported comments show here too, as well as in npm run reports.
 - Add a designer: the admin makes the profile and uploads designs for a designer who agreed to it. The page is public right away. A private link then lets the designer choose an email and password and take over. It works once, for 30 days, and a new link turns off the old one. STAK cannot send email, so copy the link and send it yourself. After the designer takes over, the admin can moderate the page but no longer edit it.
 
 admin.mjs answers /api/admin and gives everyone else a 404. moderation.mjs keeps hidden items, suspensions and reports in data/moderation.json. Unused private links are in the claims table, as digests. node admin-qa.mjs (npm run test:admin) runs the checks.
@@ -98,7 +98,7 @@ STAK connects brands with apparel graphic designers, so hiring is one press away
 - dist/availability.js holds the three states: available, limited and unavailable. Designers switch them in My Studio (PATCH /api/profile) or under Edit profile. Someone who never chose one shows none. A profile from before the three states counts as available if its old box was ticked, and as not chosen if it was empty. The Available Now tab in the directory includes limited, and its filter lists the two apart.
 - Samples never show an availability, sit under their own heading in the directory and carry a note before the request button. On the real site that button explains this and offers a brief instead. In the prototype it opens a demonstration form.
 - Post a brief leads in the bar. For designers Upload leads. On phones the bar has room for one of them and the menu holds both.
-- The hiring screens are in dist/hiring.js and dist/hiring.css. Any button marked data-brief opens the brief form.
+- The hiring screens are in dist/hiring.js and dist/hiring.css. Any button marked data-brief opens the brief form at #post-brief.
 
 node hiring-qa.mjs (npm run test:hiring) runs the checks, at ten screen widths.
 
@@ -131,15 +131,34 @@ Every page carries a version made from the files in dist (siteVersion in seo.mjs
 
 ## Briefs
 
-At /briefs a brand posts what it needs, a budget in US dollars and a deadline. Designers reply with a message, one to six of their designs and a contact email. The list starts empty, and STAK handles no money: the budget is only information.
+/briefs is where brands post paid projects and designers find them. Anyone can read open briefs. Posting, saving and applying need a login, and applying needs at least one design on STAK. STAK handles no money: a budget is only information. A real site starts with no briefs, and none are made up.
 
-- Everyone can read open briefs. Posting and replying need a login, and replying needs at least one design on STAK.
-- Only the brand sees the replies and their emails. The public page shows how many there are. The brand gets a notification for each reply.
-- A brief is public right away. It closes a day after its deadline or when the brand stops taking replies. The brand can edit, reopen or delete it. Deleting removes the replies too.
-- Each person can post 5 briefs and send 20 replies an hour, and have 20 open briefs.
-- STAK does not check who a brand is. Briefs have a Report button, and an admin can hide or remove them. Single briefs are not indexed by search engines.
+For designers
 
-The rules are in dist/social-core.js with the other social features, the rows are in data/social.db, and the screens are dist/briefs.js and dist/briefs.css. Run node briefs-qa.mjs (npm run test:briefs) for the automated checks.
+- Tabs for all briefs, For You, new ones, ones that close soon, saved briefs, My Applications and My Briefs. Search, filters, sorting and the tab are part of the address, so a view can be shared and the Back button returns to it.
+- For You compares specialties, services, apparel, published designs, saved briefs, earlier applications and a budget preference with each brief, and says why it fits. The rules are in match in dist/brief-core.js. How known a designer is plays no part.
+- An application holds a proposal, one to six own designs, a price, a delivery time and a contact email. It can be changed until the brand opens it, and withdrawn at any time. Withdrawing takes its text and email away from the brand. Designers never see who else applied, only how many did.
+
+For brands
+
+- The form has seven steps, checks each one, and can save a draft. An unfinished form also stays in that browser. The last step shows the page as designers will see it.
+- A brief is new for 3 days, closing soon in its last 3 days, and expires when its deadline day has ended everywhere on earth. The brand can also set it to in review, designer selected or closed. Waiting applicants hear about it.
+- Applicants can be sorted, shortlisted, written to, accepted and declined. The brand writes first, then both can. My Studio sums it up for both sides.
+- Invite designers from the brief, the directory or a portfolio, up to 30 per brief and once per designer. Designers who are unavailable, turned invitations off or muted the brand can't be invited, and samples can't either.
+
+What the numbers mean: a view counts again after 30 minutes, a visitor is one person or browser, and neither includes the brand. Conversion is the share of visitors who applied. The brand sees counts and never who looked.
+
+Notifications are inside STAK only. There are no emails. Reminders (a saved brief closes soon, an own brief ends, new briefs that fit) are made when someone opens STAK, so nothing runs in the background. Matches come once a day at most. Each kind can be turned off under Preferences on the briefs page.
+
+Limits: 5 briefs, 20 applications, 10 invitations and 30 messages an hour, 20 open briefs, 20 drafts, 60 pictures an hour and 300 in total per person. STAK does not check who a brand is. Briefs have a Report button, and an admin can hide, remove or feature them. Featured can't be bought.
+
+Data: the rows are in data/social.db, in the same table as the other social features, under brief, briefReply, briefSave, briefSeen, briefInvite, briefMute, briefPref, briefAlert and briefFile. Briefs and replies from before 2026-12-24 stay as they are and are read in the new shape (modern in dist/brief-core.js), so there is no migration to run. Pictures are in data/briefs, made anew as WebP without their metadata. Those that no brief uses are deleted after a week.
+
+Search engines: a brief lives at /briefs/its-title-1a2b3c4d. Older addresses lead there. An open brief with at least 120 characters of description is indexed and in the sitemap. Closed, hidden and filtered pages are not. Landing pages, such as briefs for one style, are not built. To add them, give each one its own path and text in dist/pages.js, reuse browse in dist/brief-core.js for the list, and only publish one while it has several open briefs.
+
+The prototype shows twelve example briefs from fictional brands (dist/brief-demo.js), each marked as an example. They exist only there and never reach the real site.
+
+Files: dist/brief-core.js has the fields, checks, statuses, filters and matching, dist/brief-store.js what people may do, and brief-files.mjs the pictures. The screens are dist/briefs.js (the list), brief-page.js (one brief and applying), brief-form.js (the seven steps), brief-manage.js (applicants, invitations, My Studio, home page) and briefs.css. node briefs-qa.mjs (npm run test:briefs) runs the checks.
 
 ## Business inquiries
 

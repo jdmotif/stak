@@ -5,7 +5,7 @@ import {allListings,removeListing} from './market.mjs'
 import {badEmail,cleanEmail,createClaim,dropClaim,endSessions,listAccounts,listClaims,renewClaim,squarePicture} from './accounts.mjs'
 import {closeReports,hidden,openReports,setHidden,setSuspended,suspended} from './moderation.mjs'
 import {edit,lookup,pictureOf,profiles,removeProfile,setPicture,setWatched,watched} from './studio.mjs'
-import {briefs,commentReports,comments,keepComment,removeBrief,removeComment} from './social.mjs'
+import {briefApplications,briefs,commentReports,comments,featureBrief,keepComment,removeApplication,removeBrief,removeComment} from './social.mjs'
 
 const pageSize=40
 const day=86400000
@@ -35,7 +35,11 @@ const designItem=d=>({kind:'design',id:d.id,title:d.title,about:d.category,image
 const assetItem=x=>({kind:'asset',id:x.id,title:x.name,about:x.group+' · '+x.format+(x.cents?' · Not shown, has a price':''),image:'/api/market?id='+x.id+'&preview=1',at:null,hidden:hidden('asset',x.id)})
 const titleOf=id=>allDesigns().find(d=>d.id===id)?.title||globalThis.catalog.samples.find(d=>d.id===id)?.title||'a design'
 const commentItem=(c,name)=>({kind:'comment',id:c.id,title:c.body,about:'On '+titleOf(c.design),design:c.design,at:c.at,hidden:false,name})
-const briefItem=b=>({kind:'brief',id:b.id,title:b.title,about:'Brief from '+b.brand+' · $'+b.budget.toLocaleString('en-US')+' · Due '+b.deadline,at:b.at,hidden:hidden('brief',b.id)})
+const {budgetText,isOpen,slugOf,statusNames,statusOf}=globalThis.briefRules
+const publishedBriefs=()=>briefs().filter(b=>b.state!=='draft')
+const briefItem=b=>({kind:'brief',id:b.id,slug:slugOf(b),title:b.title,about:'Brief from '+b.brand+' · '+budgetText(b)+' · '+statusNames[statusOf(b)]+', due '+b.deadline,at:b.at,hidden:hidden('brief',b.id),featured:!!b.featured,canFeature:isOpen(b)&&!!(b.cover||b.refs.length)})
+// The admin reads an application only here, after someone reported it.
+const applicationItem=r=>({kind:'application',id:r.id,title:[r.intro,r.message,r.notes].filter(Boolean).join(' · '),about:'Application for '+(briefs().find(b=>b.id===r.brief)?.title||'a brief'),brief:r.brief,at:r.at,hidden:false})
 function page(rows,params,test){
  const words=(params.get('q')||'').toLowerCase().split(/\s+/).filter(Boolean)
  const found=words.length?rows.filter(r=>{const text=test(r).join(' ').toLowerCase();return words.every(w=>text.includes(w))}):rows
@@ -45,9 +49,9 @@ function page(rows,params,test){
 function reported(people){
  const by=new Map(people.map(p=>[p.owner,p]))
  const rows=openReports().map(({kind,id,reports})=>{
-  const source=kind==='design'?allDesigns().find(d=>d.id===id):kind==='asset'?allListings().find(x=>x.id===id):kind==='brief'?briefs().find(b=>b.id===id):people.find(p=>p.artist===id)
+  const source=kind==='design'?allDesigns().find(d=>d.id===id):kind==='asset'?allListings().find(x=>x.id===id):kind==='brief'?publishedBriefs().find(b=>b.id===id):kind==='application'?briefApplications().find(r=>r.id===id):people.find(p=>p.artist===id)
   if(!source)return null
-  const item=kind==='design'?designItem(source):kind==='asset'?assetItem(source):kind==='brief'?briefItem(source):{kind,id,title:source.label,about:'Designer profile',image:pictureOf(source.owner),hidden:false}
+  const item=kind==='design'?designItem(source):kind==='asset'?assetItem(source):kind==='brief'?briefItem(source):kind==='application'?applicationItem(source):{kind,id,title:source.label,about:'Designer profile',image:pictureOf(source.owner),hidden:false}
   return {...item,by:face(by.get(source.seller||source.owner)),at:Math.max(...reports.map(r=>r.at)),
    reports:reports.map(({reporter,reason,note,at})=>({reason,note,at,from:by.get(reporter)?face(by.get(reporter)).name:'Someone without an account'}))}
  }).filter(Boolean)
@@ -64,7 +68,7 @@ const views={
   const people=await everyone(),designs=allDesigns(),since=Date.now()-7*day
   const members=people.filter(p=>!p.waiting)
   return {users:members.length,signups:members.filter(p=>p.account&&p.joined>since).length,waiting:people.filter(p=>p.waiting).length,
-   designs:designs.length,uploads:designs.filter(d=>d.created>since).length,assets:allListings().length,comments:comments().length,briefs:briefs().length,
+   designs:designs.length,uploads:designs.filter(d=>d.created>since).length,assets:allListings().length,comments:comments().length,briefs:publishedBriefs().length,
    suspended:people.filter(p=>p.status==='suspended').length,reports:reported(people).length,latest:people.slice(0,5).map(face)}
  },
  async users(params){
@@ -84,7 +88,7 @@ const views={
   const people=await everyone(),by=new Map(people.map(p=>[p.owner,p]))
   const kind=params.get('kind')
   const rows=kind==='comment'?comments().map(c=>({...commentItem(c),by:face(by.get(c.owner))||{name:c.name||'STAK member'}})):
-   kind==='brief'?briefs().map(b=>({...briefItem(b),by:face(by.get(b.owner))||{name:b.brand}})):
+   kind==='brief'?publishedBriefs().map(b=>({...briefItem(b),by:face(by.get(b.owner))||{name:b.brand}})):
    kind==='asset'?allListings().map(x=>({...assetItem(x),by:face(by.get(x.seller))})):
    allDesigns().map(d=>({...designItem(d),by:face(by.get(d.owner))}))
   return page(rows,params,r=>[r.title,r.about,r.by?.name||''])
@@ -157,6 +161,11 @@ const actions={
   if(input.on&&!person.designs)fail(409,'This designer has no designs yet.')
   setWatched(person.artist,input.on)
  },
+ // A place under Featured opportunities. It can't be bought, and it ends when the brief does.
+ feature({id,on}){
+  if(typeof on!=='boolean')fail(400,'Unknown choice.')
+  featureBrief(id,on)
+ },
  hide({kind,id,on}){
   if(typeof on!=='boolean'||!find(kind,id))fail(404,'This is no longer on STAK.')
   setHidden(kind,id,on)
@@ -164,6 +173,7 @@ const actions={
  },
  remove({kind,id}){
   if(kind==='comment')return removeComment(id)
+  if(kind==='application')return removeApplication(id)
   const item=find(kind,id)||fail(404,'This is no longer on STAK.')
   if(kind==='design')removeDesign(item)
   else if(kind==='brief')removeBrief(id)
@@ -174,7 +184,7 @@ const actions={
   else closeReports(kind,id)
  }
 }
-const find=(kind,id)=>(kind==='design'?allDesigns():kind==='asset'?allListings():kind==='brief'?briefs():[]).find(x=>x.id===id)
+const find=(kind,id)=>(kind==='design'?allDesigns():kind==='asset'?allListings():kind==='brief'?publishedBriefs():[]).find(x=>x.id===id)
 
 export async function adminRequest(req,send,visitor,input){
  // Everyone else gets the same answer as for a page that does not exist.

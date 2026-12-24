@@ -82,7 +82,7 @@ async function adminUsers(body,live,status=''){
  $('adminStatus').onchange=()=>load(true)
  await load(true)
 }
-const itemPlace=x=>x.kind==='brief'?'/briefs/'+x.id:x.hidden?'':x.kind==='comment'?'/designs/'+x.design:x.kind==='profile'?'/designers/'+x.id:x.kind==='asset'?'/assets/'+x.id:'/designs/'+x.id
+const itemPlace=x=>x.kind==='brief'?'/briefs/'+x.slug:x.kind==='application'?'/briefs/'+x.brief:x.hidden?'':x.kind==='comment'?'/designs/'+x.design:x.kind==='profile'?'/designers/'+x.id:x.kind==='asset'?'/assets/'+x.id:'/designs/'+x.id
 function itemRow(x,actions){
  const to=x.by?.status==='suspended'?'':itemPlace(x)
  const title=esc(x.title)
@@ -92,16 +92,16 @@ function itemRow(x,actions){
  ${x.reports?`<ul class="reasonList">${x.reports.map(r=>`<li><b>${esc(r.reason)}</b>${r.note?' “'+esc(r.note)+'”':''}${r.from?' <span>'+esc(r.from)+', '+dayOf(r.at)+'</span>':''}</li>`).join('')}</ul>`:''}</div>
  <div class="rowActs">${actions(x)}</div></li>`
 }
-const itemActs=x=>`${x.kind==='asset'?`<a class="outline" href="/api/market?id=${x.id}" download>Download</a>`:''}${['design','asset','brief'].includes(x.kind)?`<button class="outline" data-act="${x.hidden?'show':'hide'}">${x.hidden?'Show again':'Hide'}</button>`:''}${x.kind==='profile'?'':'<button class="outline" data-act="remove">Remove</button>'}`
+const itemActs=x=>`${x.kind==='asset'?`<a class="outline" href="/api/market?id=${x.id}" download>Download</a>`:''}${x.featured?'<button class="outline" data-act="unfeature">Stop featuring</button>':x.canFeature&&!x.hidden?'<button class="outline" data-act="feature">Feature</button>':''}${['design','asset','brief'].includes(x.kind)?`<button class="outline" data-act="${x.hidden?'show':'hide'}">${x.hidden?'Show again':'Hide'}</button>`:''}${x.kind==='profile'?'':'<button class="outline" data-act="remove">Remove</button>'}`
 function bindItems(list,items,after){
  for(const button of list.querySelectorAll('[data-act]'))button.onclick=async()=>{
   const x=items.find(i=>i.id===button.closest('[data-item]').dataset.item),act=button.dataset.act
-  const name=x.kind==='comment'?'this comment':'“'+x.title+'”'
+  const name=x.kind==='comment'?'this comment':x.kind==='application'?'this application':'“'+x.title+'”'
   if(act==='remove'&&!confirm('Remove '+name+' permanently? This can’t be undone.'))return
   button.disabled=true
   try{
-   await adminAct(act==='show'?'hide':act,{kind:x.kind,id:x.id,...(['hide','show'].includes(act)&&{on:act==='hide'})})
-   toast({hide:'Hidden. Only '+(x.kind==='brief'?'its brand':'its designer')+' can still see it.',show:'Visible again.',remove:'Removed.',keep:'Kept. The report is closed.'}[act])
+   await adminAct({show:'hide',unfeature:'feature'}[act]||act,{kind:x.kind,id:x.id,...(['hide','show','feature','unfeature'].includes(act)&&{on:['hide','feature'].includes(act)})})
+   toast({feature:'Shows under Featured opportunities while it is open.',unfeature:'No longer picked. It can still appear there by itself.',hide:'Hidden. Only '+(x.kind==='brief'?'its brand':'its designer')+' can still see it.',show:'Visible again.',remove:'Removed.',keep:'Kept. The report is closed.'}[act])
    await after()
   }catch(err){toast(err.message)}
   finally{button.disabled=false}

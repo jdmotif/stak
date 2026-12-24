@@ -1,4 +1,4 @@
-const styles=['Other','Gothic','Illustration','Tribal','Vintage','Motorsport','Minimal','Streetwear','Typography','Abstract','Y2K','Japanese']
+const styles=['Other','Gothic','Illustration','Tribal','Vintage','Motorsport','Minimal','Streetwear','Typography','Abstract','Y2K','Japanese','Luxury','Sportswear','Grunge','Experimental']
 const categories=['All','T-Shirts','Hoodies','Jeans','Sweatpants','Shorts','Tracksuits','Headwear','Accessories']
 const labels=[
  ['Void Studio','Berlin, Germany','I draw gothic lettering and skeletons for washed cotton tees in Berlin.'],

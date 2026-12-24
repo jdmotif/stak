@@ -32,7 +32,7 @@ try{
  const y=await page.evaluate(()=>scrollY)
  assert(y>100)
  update();await check();await reloaded()
- assert.equal(await page.inputValue('#query'),'denim')
+ await page.waitForFunction(()=>document.querySelector('#query').value==='denim')
  assert.equal(await page.innerText('#total'),total)
  await page.waitForFunction(y=>Math.abs(scrollY-y)<5,y)
  await mark()

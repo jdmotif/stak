@@ -15,7 +15,7 @@ const joinSlip=[
 const joinRows=[
  ['Your own portfolio page','Choose the cover, layout and colors. Link your shop and up to five social profiles.'],
  ['Room for every design','Up to eight images each, plus the story behind the artwork, fabric or print.'],
- ['Briefs from brands','Brands post what they need, with a budget and a deadline, and you reply to the ones you like once you have a design up.',['See the briefs','/briefs']],
+ ['Briefs from brands','Brands post paid projects with a budget and a deadline. You apply with designs you already have on STAK, and see where each application stands.',['See the briefs','/briefs']],
  ['A card in the designer directory','Choose your specialties, services and up to four designs. Brands search and filter by them.',['See the directory','/designers']],
  ['A turn for new names','Underground Picks shows one design per designer, starting with the least seen.'],
  ['Your work stays yours','Every design is labeled all rights reserved, you can add a watermark, and STAK never uses uploads to train AI.',['Read our AI promise','/faq?answer=ai-training','faq']],
@@ -30,7 +30,7 @@ const joinSteps=[
 const joinAnswers=[
  ['What does it cost?','Nothing. There is no paid plan and no commission. STAK doesn’t handle payments, so you agree on the price with the client and they pay you directly.'],
  ['How do I hear about a request?','The bell at the top of STAK shows it, and it waits for you in My Studio. STAK doesn’t send emails yet, so look in from time to time.'],
- ['Can people see my email address?','Not on your page, and not when they send a request. A client gets it only from you, when you write to them or reply to a brief.'],
+ ['Can people see my email address?','Not on your page, and not when they send a request. A client gets it only from you, when you write to them or apply to a brief.'],
  ['Can I take a design down?','Yes, at any time. Open it and choose Remove design. Its images are deleted too.'],
  ['Are the designs on the home page real?','Some are samples: fictional labels with AI-generated designs that show what a page can look like. Designs from real designers go ahead of them.']
 ]

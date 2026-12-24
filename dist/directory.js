@@ -387,7 +387,7 @@ const finder=(()=>{
   <p class="peekFacts">${[plural(r.works.length,'design'),r.followers?plural(r.followers,'follower'):'',r.commissions?'Accepting commissions':'',r.collabs?'Open to collaborations':''].filter(Boolean).join(' · ')}</p>
   ${socialLinks(r.from)}${sampleNote(r.from)}</div>
   <div class="peekWorks">${r.works.slice(0,6).map(d=>`<a href="#design/${d.id}">${talentPicture(d,360,undefined,false)}</a>`).join('')}</div>
-  <div class="peekActs sheetEnd"><a class="primary" href="#artist/${r.artist}">View Full Portfolio</a>${r.mine?'<a class="outline" href="#studio">Edit card</a>':`${!r.sample||prototypeMode?'<button class="outline" id="peekCollab">Request Collaboration</button>':''}${followButton(r)}<button class="outline" data-keep="${r.artist}">${bookmark}<span></span></button>`}</div>
+  <div class="peekActs sheetEnd"><a class="primary" href="#artist/${r.artist}">View Full Portfolio</a>${r.mine?'<a class="outline" href="#studio">Edit card</a>':`${!r.sample||prototypeMode?'<button class="outline" id="peekCollab">Request Collaboration</button>':''}${inviteButton(r.from)}${followButton(r)}<button class="outline" data-keep="${r.artist}">${bookmark}<span></span></button>`}</div>
   ${order.length>1?`<div class="peekTurn"><button class="iconOnly" id="peekBack" aria-label="Previous designer">${icon('M19 12H5M11 6L5 12L11 18')}</button><span>${at+1} / ${order.length}</span><button class="iconOnly" id="peekNext" aria-label="Next designer">${glyph('go')}</button></div>`:''}`)
   const sheet=modal.firstElementChild
   sheet.classList.add('peek')

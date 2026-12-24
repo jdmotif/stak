@@ -1,7 +1,7 @@
 // What designers do, and how the directory searches, filters and orders them.
 // The server, the browser and the prototype share these rules, and nothing here touches the page.
 globalThis.talent=(()=>{
- const styles=['Streetwear','Vintage','Gothic','Motorsport','Y2K','Minimalist','Japanese','Illustration','Typography','Abstract','Tribal','Other']
+ const styles=['Streetwear','Vintage','Gothic','Motorsport','Y2K','Minimalist','Japanese','Illustration','Typography','Abstract','Tribal','Luxury','Sportswear','Grunge','Experimental','Other']
  const garments=['T-Shirts','Hoodies','Sweatshirts','Jeans','Sweatpants','Shorts','Tracksuits','Headwear','Accessories']
  const services=['Custom graphic design','Existing artwork licensing','Full collection design','Brand identity','Typography and lettering','Merchandise design','Technical apparel graphics','Print-ready artwork']
  const makers={person:'One person',studio:'A studio or label'}
@@ -211,5 +211,5 @@ globalThis.talent=(()=>{
   return {next}
  }
  const settingKeys=['styles','garments','services','featured',...flags,'maker']
- return {styles,garments,services,makers,limits,flags,settingKeys,settings,plain,slug,records,relevance,groups,tabs,sorts,blank,read,write,active,browse,options,ranked,suggest,watch,merit,emerging,share,order,day}
+ return {styles,garments,services,makers,limits,flags,settingKeys,settings,plain,slug,styleName,records,relevance,groups,tabs,sorts,blank,read,write,active,browse,options,ranked,suggest,watch,merit,emerging,share,order,day}
 })()

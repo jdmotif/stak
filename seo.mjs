@@ -10,6 +10,7 @@ import './dist/protect.js'
 import './dist/pages.js'
 import './dist/availability.js'
 import {directoryStats} from './directory.mjs'
+import {openBriefs} from './social.mjs'
 import {readFileSync,appendFileSync,readdirSync,statSync} from 'node:fs'
 import {randomUUID,createHash} from 'node:crypto'
 const {metadata,tags,publicPath,pageKey,categoryCopy}=globalThis.sitePages
@@ -51,7 +52,21 @@ function directoryHTML(query,designs,profiles){
  }
  return (found.length||!active(state)?'':'<p>No designers match these filters. <a href="/designers">See all designers</a></p>')+[...found,...(found.length<12?samples:[])].map(card).join('')
 }
-export function webPage(req,res,path,send,designs,profiles,actor,shared){
+// Briefs without JavaScript: the list, and everything a designer needs to know about one of them.
+const briefPicture=b=>b.cover||b.refs?.[0]?.image
+function briefsHTML({items,facts}){
+ const R=globalThis.briefRules
+ return items.map((b,i)=>'<article>'+(b.cover?'<a class="cover" href="/briefs/'+b.slug+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="'+escape(b.cover)+'" alt="Cover of '+escape(b.title)+' by '+escape(b.brand)+'"></a>':'')+'<h2><a href="/briefs/'+b.slug+'">'+escape(b.title)+'</a></h2><p>'+escape([b.brand,R.place(b)].filter(Boolean).join(', '))+'</p><p>'+escape(b.description)+'</p><p>'+escape([R.budgetText(b),b.open?'Apply by '+b.deadline:R.statusNames[b.status],b.kind,...b.styles,...b.garments].join(' · '))+'</p></article>').join('')||(facts.open?'<p>No briefs match these filters. <a href="/briefs">See all briefs</a></p>':'<p>No open briefs right now.</p>')
+}
+function briefHTML(b){
+ const R=globalThis.briefRules,part=(title,...rows)=>{const body=rows.filter(Boolean).map(text=>'<p>'+escape(text)+'</p>').join('');return body&&'<section><h2>'+title+'</h2>'+body+'</section>'}
+ return '<h1>'+escape(b.title)+'</h1><p>'+escape([b.brand,R.place(b)].filter(Boolean).join(', '))+'</p>'+(briefPicture(b)?'<img src="'+escape(briefPicture(b))+'" alt="Cover of '+escape(b.title)+' by '+escape(b.brand)+'">':'')+
+  '<p>'+escape([R.statusNames[b.status],R.budgetText(b),'Apply by '+b.deadline,b.delivery&&'Delivery by '+b.delivery].filter(Boolean).join(' · '))+'</p>'+
+  part('Project description',b.description)+part('About the brand',b.intro)+part('Collection concept',b.concept)+part('Creative direction',b.look,b.inspiration)+part('Target audience',b.audience)+
+  part('Required deliverables',[b.count&&b.count+(b.count===1?' final design':' final designs'),...b.outputs].filter(Boolean).join(', '),b.deliver)+part('Technical specifications',b.formats.join(', '),b.methods.join(', '),b.dimensions)+part('Preferred design styles',b.styles.join(', '))+part('Usage and licensing',b.usage.join(', '),b.terms)+
+  (b.related.length?'<section><h2>Related opportunities</h2><ul>'+b.related.map(o=>'<li><a href="/briefs/'+o.slug+'">'+escape(o.title)+'</a></li>').join('')+'</ul></section>':'')
+}
+export function webPage(req,res,path,send,designs,profiles,actor,shared,briefList){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
  if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
   res.writeHead(301,{Location:path==='/index.html'?'/':'/'+path.slice(1,-1).replace(/^\/+/, '')});res.end();return true
@@ -62,10 +77,14 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared){
  for(const p of [...designs,...profiles])addressBook.set(p.artist,addressOf(p.artist,p.name))
  const publicPaths=['/','/assets','/about','/faq','/contact','/designers','/for-designers','/briefs',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
+ // A brief has one address. Its earlier titles, and links from before briefs had readable ones, lead there.
+ if(shared?.slug&&path!=='/briefs/'+shared.slug){res.writeHead(301,{Location:'/briefs/'+shared.slug+new URL(req.url,origin).search});res.end();return true}
  const assets=[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
  publicPaths.push(...assets.filter(x=>x.active!==false).map(x=>'/assets/'+assetKey(x)))
  if(path==='/sitemap.xml'){
+  const {indexable,slugOf}=globalThis.briefRules
+  publicPaths.push(...openBriefs().filter(b=>indexable(b)).map(b=>'/briefs/'+slugOf(b)))
   const images=new Map(designs.map(d=>['/designs/'+d.id,(d.images||[d.image]).map(image=>origin+'/'+image)]))
   const urls=[...new Set(publicPaths)].map(p=>'<url><loc>'+escape(origin+p)+'</loc>'+(images.get(p)||[]).map(image=>'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>').join('')+'</url>')
   send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+urls.join('')+'</urlset>','application/xml');return true
@@ -77,11 +96,13 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared){
  const person=artist&&[...items,...profiles].some(p=>p.artist===artist)
  if(!asset&&!shared&&!person&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id))return false
  const key=person?'artist/'+artist:pageKey(path)
- const m=metadata(key,items,profiles,origin,preview,shared||asset)
+ const m=metadata(key,items,profiles,origin,preview,shared||asset||briefList?.items)
+ // Filtered and personal lists are the same briefs again, or private.
+ if(briefList&&globalThis.briefRules.write(globalThis.briefRules.read(new URL(req.url,origin).search)))m.index=false
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
- const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
+ const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):briefList?briefsHTML(briefList):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
- let body=asset?productHTML(asset,assets,escape):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
+ let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')
  if(key==='faq'&&globalThis.guideData.answerKeys.includes(answer)){
   body=body.replace('<details data-key="'+answer+'"','<details open data-key="'+answer+'"')

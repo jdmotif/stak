@@ -1,5 +1,5 @@
 // Likes, reposts and the bar on design pages. discussion.js, boards.js and requests.js hold the larger pieces.
-let mySocial={signedIn:false,name:null,boards:[],lists:[],following:[],unread:0}
+let mySocial={signedIn:false,name:null,boards:[],lists:[],following:[],briefs:[],unread:0}
 const glyphs={
  heart:'M12 20.5L4 12.6A5.2 5.2 0 0 1 12 6A5.2 5.2 0 0 1 20 12.6Z',
  repost:'M17 2L21 6L17 10M3 12V6H21M7 22L3 18L7 14M21 12V18H3',
@@ -210,19 +210,33 @@ function paintBell(){
 const noticeText={
  like:()=>'liked',repost:()=>'reposted',comment:()=>'commented on',reply:()=>'replied to you on',collab:()=>'wants to collaborate:',
  answer:n=>n.accepted?'accepted your request:':'declined your request:',
- briefReply:()=>'replied to your brief:'
+ briefReply:n=>n.count>1?'and '+(n.count-1)+' more applied to your brief:':'applied to your brief:',briefSent:()=>'received your application:',
+ briefBack:n=>n.count>1?'and '+(n.count-1)+' more withdrew from your brief:':'withdrew from your brief:',briefShort:()=>'put you on the shortlist:',briefYes:()=>'accepted your application:',briefNo:()=>'declined your application:',
+ briefOver:()=>'stopped taking applications:',briefTalk:n=>n.count>1?'sent you '+n.count+' messages about':'wrote to you about',briefAnswered:n=>n.count>1?'sent '+n.count+' messages about your brief:':'answered about your brief:',
+ briefInvite:()=>'invited you to apply:',briefPass:n=>n.count>1?'and '+(n.count-1)+' more declined your invitation:':'declined your invitation:',briefChange:n=>'changed the '+(n.detail||'details')+' of',
+ briefSoon:()=>'closes a brief you saved soon:',briefPast:()=>'Applications have closed for your brief:',briefEnds:()=>'Applications close soon for your brief:',briefMatch:n=>n.count>1?n.count+' new briefs fit your profile. The first one:':'A new brief fits your profile:'
 }
-const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',briefReply:'go'}
+const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',briefReply:'go',briefSent:'check',briefBack:'close',briefShort:'board',briefYes:'check',briefNo:'close',briefOver:'lock',briefTalk:'comment',briefAnswered:'comment',briefInvite:'go',briefPass:'close',briefChange:'repost',briefSoon:'board',briefPast:'lock',briefEnds:'board',briefMatch:'go'}
+// Where a notification leads. News about an application opens that application.
+function noticeLink(n){
+ if(['collab','answer'].includes(n.kind))return '#studio/requests'
+ if(!n.kind.startsWith('brief'))return '#design/'+n.design
+ if(!n.brief)return n.kind==='briefMatch'?'#briefs?tab=foryou':'#briefs?tab=applied'
+ if(['briefReply','briefBack','briefAnswered','briefPass'].includes(n.kind))return '#applicants/'+n.brief
+ return '#brief/'+n.brief+(['briefSent','briefShort','briefYes','briefNo','briefTalk','briefOver'].includes(n.kind)?'?application':'')
+}
+const noticeInvite=n=>n.invite?`<span class="noticeInvite"><b>${esc(n.invite.brand)}</b><span>${n.invite.budget} · ${n.invite.open?'apply by '+calendarDay(n.invite.deadline):'closed'}</span>${n.invite.message?`<q>${esc(n.invite.message)}</q>`:''}</span>`:''
 let noticeRows=[],jumpTo=null
 function paintNotices(state){
  const unread=noticeRows.some(n=>!n.read)
  notices.innerHTML=`<div class="split row"><h2 id="noticesTitle">Notifications</h2><button class="iconOnly" id="closeNotices" aria-label="Close notifications">${glyph('close')}</button></div>
  ${unread?'<button class="textAct" id="readAll">Mark all as read</button>':''}
- <ul>${noticeRows.map((n,i)=>`<li class="${n.read?'':'unread'}"><a data-notice="${i}" href="${['collab','answer'].includes(n.kind)?'#studio/requests':n.brief?'#brief/'+n.brief:'#design/'+n.design}">
+ <ul>${noticeRows.map((n,i)=>`<li class="${n.read?'':'unread'}"><a data-notice="${i}" href="${noticeLink(n)}">
  <span class="noticeIcon">${glyph(n.kind==='answer'&&!n.accepted?'close':noticeGlyph[n.kind])}</span>
- <span><strong>${esc(n.by.name)}</strong> ${noticeText[n.kind](n)} <em>${esc(n.title)}</em>${n.excerpt?`<q>${esc(n.excerpt)}</q>`:''}${when(n.at)}${n.read?'':'<span class="srOnly">Unread</span>'}</span></a>
+ <span>${n.by?`<strong>${esc(n.by.name)}</strong> `:''}${noticeText[n.kind](n)} <em>${esc(n.title)}</em>${n.excerpt?`<q>${esc(n.excerpt)}</q>`:''}${noticeInvite(n)}${when(n.at)}${n.read?'':'<span class="srOnly">Unread</span>'}</span></a>
+ ${n.invite?.waiting?`<div class="noticeActs"><a class="mini" data-notice="${i}" href="${noticeLink(n)}">View Brief</a><button class="mini" data-dismiss="${i}">Dismiss</button></div>`:''}
  ${n.read?'':`<button class="iconOnly" data-read="${i}" aria-label="Mark as read" title="Mark as read">${glyph('check')}</button>`}</li>`).join('')}</ul>
- ${state?`<p role="status">${state}</p>`:noticeRows.length?'':'<p class="quiet">Nothing yet. Likes, reposts, comments, collaboration requests and replies to your briefs show up here.</p>'}`
+ ${state?`<p role="status">${state}</p>`:noticeRows.length?'':'<p class="quiet">Nothing yet. Likes, reposts, comments, collaboration requests and news about briefs show up here.</p>'}`
 }
 async function markRead(i){
  const rows=i===undefined?noticeRows.filter(n=>!n.read):[noticeRows[i]].filter(n=>!n.read)
@@ -260,14 +274,24 @@ notices.onclick=async e=>{
  if(e.target.closest('#readAll')){const done=markRead();paintNotices();$('closeNotices').focus();await done;return paintNotices()}
  const one=e.target.closest('[data-read]')
  if(one){const done=markRead(Number(one.dataset.read));paintNotices();$('closeNotices').focus();await done;return paintNotices()}
+ const gone=e.target.closest('[data-dismiss]')
+ if(gone){
+  const n=noticeRows[gone.dataset.dismiss]
+  try{await socialAct('briefInviteAnswer',{id:n.brief,answer:'dismissed'})}catch(err){return toast(err.message)}
+  if(!n.read)mySocial.unread=Math.max(0,mySocial.unread-1)
+  noticeRows.splice(noticeRows.indexOf(n),1)
+  paintNotices();paintBell();$('closeNotices').focus()
+  return toast('Dismissed. The invitation stays on the page of the brief.')
+ }
  const link=e.target.closest('[data-notice]')
  if(!link)return
  const n=noticeRows[link.dataset.notice]
  markRead(Number(link.dataset.notice))
  notices.hidePopover()
+ if(n.kind.startsWith('brief'))hub.stale()
  jumpTo=n.comment?{design:n.design,comment:n.comment}:null
  // Already on that page, so no route change will follow.
- if(routeKey()===link.hash.slice(1)){e.preventDefault();route()}
+ if(routeKey()===link.hash.slice(1).split('?')[0]&&!prototypeMode||location.hash===link.hash){e.preventDefault();route()}
 }
 async function heartbeat(){
  if(document.hidden||prototypeMode||!online)return

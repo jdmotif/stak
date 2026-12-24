@@ -18,7 +18,7 @@ const questions=[
 
 
  ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact'],
- ['Business','How do briefs work?','A brand posts what it needs, with a budget and a deadline. Designers with at least one design on STAK reply with a message, examples of their work and a contact email. Only the brand sees the replies. STAK does not handle payments, so agree on the price and pay each other directly.','See open briefs','/briefs']
+ ['Business','How do briefs work?','A brand describes its project in seven short steps, with a budget, deadlines and the creative direction. Designers with at least one design on STAK apply with a proposal, a price and up to six of their designs. No free samples or test work. Only the brand can read the applications, and My Applications shows designers where each one stands. STAK does not handle payments, so agree on the price and pay each other directly.','See open briefs','/briefs']
 ]
 const info={
  faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and assets and partnering with STAK.'},

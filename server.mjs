@@ -4,7 +4,8 @@ import {gallery,analytics,lookup,edit,pictureOf,record,adjust,taken,profiles} fr
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact,siteVersion} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
-import {briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
+import {briefApplications,briefList,briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
+import {addBriefImage,briefImage} from './brief-files.mjs'
 import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {report,suspended,withheld} from './moderation.mjs'
 import {directoryStats} from './directory.mjs'
@@ -33,8 +34,8 @@ async function page(req,res,path,send){
   const visitor=await identify(req).catch(()=>({}))
   const designs=designsFor(visitor.owner)
   const shared=/^\/boards\/[\da-f-]{36}$/.test(path)?sharedBoard(path.slice(8),visitor,designs):
-    /^\/briefs\/[\da-f-]{36}$/.test(path)?sharedBrief(path.slice(8),visitor,designs):null
-  return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared)
+    /^\/briefs\/[a-z\d-]+$/.test(path)?sharedBrief(path.slice(8),visitor,designs):null
+  return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared,path==='/briefs'?briefList(new URL(req.url,'http://localhost').search,visitor,designs):null)
 }
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 const server=http.createServer(async(req,res)=>{
@@ -49,8 +50,9 @@ const server=http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/contact'].includes(path)){
+    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact'].includes(path)){
       if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
+      if(path.startsWith('/brief-images/'))return briefImage(path,Number(new URL(req.url,'http://localhost').searchParams.get('w')),await identify(req).catch(()=>({})),send)
       const file=path==='/'?'/index.html':path
       const type=types[file.split('.').pop()]
       if(!/^\/[\w-]+\.\w+$/.test(file)||typeof type!=='string')return send(404,'Missing file')
@@ -84,7 +86,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method!=='GET'&&suspended(owner)&&path!=='/api/account')return send(403,'This profile is suspended. Use the contact page if you think this is a mistake.')
     // Removing your own work stays possible without an account.
-    if((req.method==='POST'&&['/api/designs','/api/profile','/api/theme'].includes(path)||req.method==='PATCH'&&path==='/api/profile')&&!mayPublish(visitor))return send(401,'Create an account or log in to share your work.')
+    if((req.method==='POST'&&['/api/brief-image','/api/designs','/api/profile','/api/theme'].includes(path)||req.method==='PATCH'&&path==='/api/profile')&&!mayPublish(visitor))return send(401,'Create an account or log in to share your work.')
     const designs=designsFor(owner)
     if(path==='/api/admin'&&req.method==='GET')return await adminRequest(req,send,visitor)
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
@@ -93,6 +95,7 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/api/ratings'&&req.method==='GET')return ratingRequest(req,send,owner,designs)
     if(path==='/api/social'&&req.method==='GET')return socialRequest(req,send,visitor,designs)
     if(path==='/api/account'&&req.method!=='POST')return send(405,'POST required')
+    if(path==='/api/brief-image'&&req.method!=='POST')return send(405,'POST required')
     if(path==='/api/contact'&&req.method!=='POST')return send(405,'POST required')
     if(req.method!=='GET'){
       if(req.headers['content-type']!=='application/json'||req.headers.origin!==(process.env.SITE_URL?new URL(process.env.SITE_URL).origin:'http://'+req.headers.host))return send(403,'Invalid origin')
@@ -115,7 +118,9 @@ const server=http.createServer(async(req,res)=>{
         const {kind,id}=input
         const target=kind==='design'?designs.find(d=>d.id===id):kind==='profile'?[...profilesFor(owner),...designs].find(p=>p.artist===id):
           kind==='asset'?allListings().find(x=>x.id===id&&x.active&&!withheld('asset',x.id,x.seller)):
-          kind==='brief'?briefs().find(b=>b.id===id&&!withheld('brief',b.id,b.owner)):null
+          kind==='brief'?briefs().find(b=>b.id===id&&b.state!=='draft'&&!withheld('brief',b.id,b.owner)):
+          // Only the brand that received an application can report it.
+          kind==='application'?briefApplications().find(r=>r.id===id&&briefs().find(b=>b.id===r.brief)?.owner===owner):null
         if(req.method!=='POST'||!target)return send(404,'This is no longer on STAK.')
         if((target.owner||target.seller)===owner)return send(403,'You can’t report your own work.')
         if(!spend('reports',connectionOf(req)))return send(429,'Too many reports from this connection. Try again in an hour.')
@@ -130,7 +135,12 @@ const server=http.createServer(async(req,res)=>{
         if(!spend('ratings',connectionOf(req)))return send(429,'Too many ratings from this connection. Try again in an hour.')
         return ratingRequest(req,send,owner,designs,input)
       }
-      if(path==='/api/social')return socialRequest(req,send,visitor,designs,input)
+      if(path==='/api/brief-image')return await addBriefImage(owner,input,send)
+      if(path==='/api/social'){
+        // Views need no login, so they are limited per connection.
+        if(input?.action==='briefView'&&!spend('briefViews',connectionOf(req)))return send(204,'')
+        return socialRequest(req,send,visitor,designs,input)
+      }
       if(path==='/api/event'){
         if(spend('events',connectionOf(req)))record(owner,input,designs)
         return send(204,'')

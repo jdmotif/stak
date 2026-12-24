@@ -69,14 +69,14 @@ function renderView(){
  const all=[...posts,...samples],profile=profiles.find(p=>p.artist===id)||all.find(d=>d.artist===id)
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
- document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs'}[page]||page)))
+ document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs',applicants:'briefs','post-brief':'briefs','edit-brief':'briefs'}[page]||page)))
  $('discoveryNote').hidden=true
  $('boards').hidden=true
  $('shortlists').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
- const studio=storefront||['studio','account','admin','claim','briefs','brief','contact','about','faq','for-designers','designers','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','contact','about','faq','for-designers','designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -96,8 +96,10 @@ function renderView(){
  if(page==='board')return showBoard(id)
  if(page==='account'){observer.disconnect();return showAccount()}
  if(page==='admin'){observer.disconnect();return showAdmin()}
- if(page==='briefs'){observer.disconnect();return showBriefs(id)}
+ if(page==='briefs'){observer.disconnect();return showBriefs()}
  if(page==='brief'){observer.disconnect();return showBrief(id)}
+ if(page==='applicants'){observer.disconnect();return showApplicants(id)}
+ if(page==='post-brief'||page==='edit-brief')return maker.show(id,page==='edit-brief')
  if(page==='claim'){observer.disconnect();return showClaim(id)}
  if(studio)return showStudio(id)
  const title=page==='following'?'Following':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
@@ -159,15 +161,15 @@ function renderView(){
 
 }
 // Keep a snapshot on each browser entry, not one shared set of filters per URL.
-let previous='#explore', listingOrigin=null, currentViewState=null
+let lastSection='',previous='#explore', listingOrigin=null, currentViewState=null
 function rememberBrowse(){
  const key=routeKey()
- if(!/^(explore|designers|artist|store|category|saved|following|assets|design|briefs)(\/|$)/.test(key))return
+ if(!/^(explore|designers|artist|store|category|saved|following|assets|design|briefs|applicants)(\/|$)/.test(key))return
  currentViewState={key,y:scrollY,query:$('query').value,filter,options:{...options},
   sort:$('sort').selectedIndex,expanded:$('adjust').getAttribute('aria-expanded'),
   collection:document.querySelector('.storefront .collectionLine select')?.value,
   tab:document.querySelector('.storefront [data-shop][aria-pressed=true]')?.dataset.shop,
-  assetSection,assetFilters,shown:finder.shown(),origin:listingOpen?listingOrigin:null}
+  assetSection,assetFilters,shown:key==='briefs'?hub.shown():finder.shown(),origin:listingOpen?listingOrigin:null}
  history.replaceState({...history.state,stakBrowse:currentViewState},'')
 }
 document.addEventListener('click',e=>{
@@ -176,8 +178,16 @@ document.addEventListener('click',e=>{
 function route(event){
  if(modal.open&&guardTheme&&!guardTheme()){history.replaceState(null,'',guardTheme.url);return}
  if(location.hash.startsWith('#community'))history.replaceState(null,'',prototypeMode?'/?prototype#explore':'/')
- const [section,target]=routeKey().split('/')
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(null,'',publicPath(routeKey())+(section==='designers'&&location.hash.includes('?')?location.hash.slice(location.hash.indexOf('?')):''))
+ // Addresses from before the opportunities page had tabs.
+ const older=/^#briefs\/(mine|replied)$/.exec(location.hash)
+ if(older)history.replaceState(history.state,'','#briefs?tab='+{mine:'mine',replied:'applied'}[older[1]])
+ const [section,target]=routeKey().split('/'),asked=location.hash.includes('?')&&['designers','briefs','brief'].includes(section)?location.hash.slice(location.hash.indexOf('?')):''
+ if(/^(post|edit)-brief$/.test(lastSection))maker.leave()
+ // A brief opened from the list goes back to it, with the same tab, filters and place.
+ if(section==='brief'&&lastSection==='briefs'&&!event?.state)history.replaceState({...history.state,fromHub:true},'')
+ cameFromHub=!!history.state?.fromHub
+ lastSection=section
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','board','brief','briefs'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(history.state,'',publicPath(routeKey())+asked)
  // Older links and former addresses show the current one.
  else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
@@ -193,6 +203,7 @@ function route(event){
   $('sort').selectedIndex=snapshot.sort
   $('adjust').setAttribute('aria-expanded',snapshot.expanded)
   finder.restore(snapshot.shown)
+  if(section==='briefs')hub.restore(snapshot.shown)
   if(section==='assets'){assetSection=snapshot.assetSection;assetFilters=snapshot.assetFilters}
  }
  if(section!=='asset'&&section!=='assets')assetFilters=null
@@ -215,7 +226,7 @@ function route(event){
    $('adjust').setAttribute('aria-expanded','false')
    options={};$('sort').selectedIndex=0;filter='All';$('query').value=''
   }
-  previous='#'+routeKey()+finder.query()
+  previous='#'+routeKey()+finder.query()+hub.query()
   if(section==='category')filter=categories.find(c=>c.toLowerCase()===target)||'All'
  }
  render()
