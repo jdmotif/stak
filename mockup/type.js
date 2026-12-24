@@ -53,7 +53,9 @@ export function layout(t){
  const pad=t.stroke*.12+t.shadow*.12+(t.outline?.03:0)+.02
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9
  const high=t.caps||!/[^A-Z0-9\s.,:&#'"!?/+-]/.test(t.value)?cap:up,low=/[^A-Z0-9\s.:&#'"!?/+-]/.test(t.caps?t.value.toUpperCase():t.value)?down:.02
- for(const g of glyphs)for(const [dx,dy] of [[-g.w/2,-high],[g.w/2,-high],[-g.w/2,low],[g.w/2,low]]){
+ // Slanted letters lean out of their own width, so what they paint counts too. Otherwise the last one is cut off.
+ const lean=new Map(),sides=c=>{let s=lean.get(c);if(!s){const m=ruler.measureText(c),w=m.width/EM/2;lean.set(c,s=[Math.min(-w,.015-m.actualBoundingBoxLeft/EM-w),Math.max(w,m.actualBoundingBoxRight/EM-w-.015)])}return s}
+ for(const g of glyphs)for(const [dx,dy] of sides(g.c).flatMap(s=>[[s,-high],[s,low]])){
   const x=g.x+dx*Math.cos(g.r)-dy*Math.sin(g.r),y=g.y+dx*Math.sin(g.r)+dy*Math.cos(g.r)
   x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
  }

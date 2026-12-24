@@ -7,27 +7,29 @@ import {garments,partOf} from './garments.js'
 import {canvasOf} from './noise.js'
 import {clothMaterial,setCloth} from './fabric.js'
 import {drawPanel,frameFor} from './raster.js'
+import {lightBody,lineCloth,loadBody,quality,personOf} from './people.js'
 import {emptyRoom,lightLooks,roomFor,warmth} from './lights.js'
 import {caster,quickHits,spot,Surface} from './surface.js'
 
 const FOV=20,rad=Math.PI/180
 const models=new Map()
 // Loads a garment once. The picture coordinates in centimeters and the fold shading get their own names.
-export function loadGarment(id,base='/'){
- if(!models.has(id)){
-  const g=garments[id],loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder)
-  const wait=Promise.all([loader.loadAsync(base+g.model),g.normal?new TextureLoader().loadAsync(base+g.normal):null]).then(([file,normal])=>{
+export function loadGarment(id,person=null,base='/'){
+ const key=id+(person?'+'+person.id+person.pose:'')
+ if(!models.has(key)){
+  const g=person?{...garments[id],model:person.cloth,normal:null,height:person.height,width:person.width}:garments[id],loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder)
+  const wait=Promise.all([loader.loadAsync(base+g.model),g.normal?new TextureLoader().loadAsync(base+g.normal):null,person?loadBody(person,loader,base):[]]).then(([file,normal,body])=>{
    if(normal){normal.flipY=false;normal.anisotropy=8}
    const pieces=[];file.scene.updateMatrixWorld(true)
    file.scene.traverse(m=>{if(m.isMesh){
     const o=m.geometry;o.applyMatrix4(m.matrixWorld);o.setAttribute('cm',o.attributes.uv1);o.setAttribute('shade',o.attributes.color);o.deleteAttribute('uv1');o.deleteAttribute('color');o.computeBoundingSphere()
     pieces.push({name:m.name,geometry:o})
    }})
-   return {id,config:g,pieces,normal,surfaces:Object.fromEntries(pieces.filter(p=>g.panels[p.name]).map(p=>[p.name,new Surface(p.geometry)]))}
+   return {id,key,person,body,config:g,pieces,normal,surfaces:Object.fromEntries(pieces.filter(p=>g.panels[p.name]).map(p=>[p.name,new Surface(p.geometry)]))}
   })
-  wait.catch(()=>models.delete(id));models.set(id,wait)
+  wait.catch(()=>models.delete(key));models.set(key,wait)
  }
- return models.get(id)
+ return models.get(key)
 }
 const picture=canvas=>{const t=new CanvasTexture(canvas);t.colorSpace=NoColorSpace;t.premultiplyAlpha=true;t.minFilter=LinearMipmapLinearFilter;t.magFilter=LinearFilter;t.anisotropy=8;return t}
 let glow=null
@@ -39,7 +41,7 @@ export class Engine{
   this.canvas=canvas;this.pictures=pictures;this.low=low;this.onChange=onChange
   const r=this.renderer=new WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
   r.toneMapping=NeutralToneMapping;r.outputColorSpace=SRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=PCFShadowMap;r.setClearColor(0,0);r.autoClear=false
-  this.size=low?1024:2048;this.textures=new Map();this.materials=new Map();this.scene=new Scene();this.camera=new PerspectiveCamera(FOV,1,.05,30);this.bodies=[new Group(),new Group()]
+  quality.low=!!low;this.size=low?1024:2048;this.textures=new Map();this.materials=new Map();this.scene=new Scene();this.camera=new PerspectiveCamera(FOV,1,.05,30);this.bodies=[new Group(),new Group()]
   this.bodies.forEach(b=>this.scene.add(b));this.bodies[1].visible=false
   const l=this.key=new DirectionalLight(0xffffff,2);l.castShadow=true;l.shadow.mapSize.set(low?1024:2048,low?1024:2048);Object.assign(l.shadow.camera,{left:-1.5,right:1.5,top:1.1,bottom:-1.1,near:.5,far:9});l.shadow.bias=-.0004;l.shadow.normalBias=.012;this.scene.add(l,l.target)
    this.floors=[0,1].map(()=>{const m=new Mesh(new PlaneGeometry(1,1),new MeshBasicMaterial({map:floorShadow(),transparent:true,opacity:.4,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;this.scene.add(m);return m})
@@ -48,8 +50,8 @@ export class Engine{
   this.onBack=()=>{this.lost=false;this.room=null;for(const t of this.textures.values()){t.art.needsUpdate=t.fx.needsUpdate=true}if(this.project)this.sync(this.project);onChange('restored')}
   canvas.addEventListener('webglcontextlost',this.onLost);canvas.addEventListener('webglcontextrestored',this.onBack)
  }
- async setGarment(id){
-  const model=await loadGarment(id)
+ async setGarment(id,person=null){
+  const model=await loadGarment(id,person)
   if(this.model===model||this.gone)return
   for(const b of this.bodies)b.clear()
   for(const m of this.materials.values())m.dispose()
@@ -57,17 +59,20 @@ export class Engine{
   this.materials.clear();this.textures.clear();this.model=model;this.flat=null
   if(this.flats)this.flats=null
   for(const p of model.pieces){
-   const m=clothMaterial({normalMap:model.normal,simple:this.low});this.materials.set(p.name,m)
+   const m=clothMaterial({normalMap:model.normal,simple:this.low});m.userData.u.uWorn.value=person?1:0;this.materials.set(p.name,m)
    for(const b of this.bodies){const mesh=new Mesh(p.geometry,m);mesh.name=p.name;mesh.castShadow=mesh.receiveShadow=true;b.add(mesh)}
   }
+  for(const p of model.body)for(const b of this.bodies){const mesh=new Mesh(p.geometry,p.material);mesh.name=p.name;mesh.quaternion.copy(p.turn);mesh.castShadow=mesh.receiveShadow=true;b.add(mesh)}
+  Object.assign(this.key.shadow.camera,person?{top:1.35,bottom:-1.35}:{top:1.1,bottom:-1.1});this.key.shadow.camera.updateProjectionMatrix()
   this.renderer.shadowMap.needsUpdate=true
  }
  resize(w,h,ratio=1){this.width=Math.max(1,w);this.height=Math.max(1,h);this.ratio=ratio;this.renderer.setPixelRatio(ratio);this.renderer.setSize(this.width,this.height,false)}
  // Brings everything in line with the project, and redraws only what changed. `size` sets how sharp the print is.
  sync(project,{colorway=activeColorway(project),size=this.size}={}){
   this.project=project;this.colorway=colorway
-  if(!this.model||this.model.id!==project.garment)return 0
+  if(!this.model||this.model.id!==project.garment||this.model.person!==personOf(project))return 0
   const g=this.model.config,layers=layersIn(project,colorway).filter(l=>l.visible&&l.opacity>0);let missing=0
+  lineCloth(this.model.body,colorway,partOf)
   for(const [name,m] of this.materials){
    const part=partOf(name),fabric=g.ribs.includes(part)?'rib':part==='cords'?'cotton':colorway.fabric,key=[colorway.colors[part],fabric,colorway.finish,colorway.finishAmount].join()
    if(m.userData.key!==key){m.userData.key=key;setCloth(m,{color:colorway.colors[part],fabric,finish:colorway.finish,amount:colorway.finishAmount,simple:this.low})}
@@ -103,7 +108,7 @@ export class Engine{
   else this.key.position.set(Math.sin(a)*Math.cos(b)*4,Math.sin(b)*4,Math.cos(a)*Math.cos(b)*4)
   this.key.shadow.radius=1+l.softness*9;this.key.shadow.intensity=Math.min(1,.35+l.shadow*.65)
   this.floors.forEach(f=>f.material.opacity=l.shadow*.75)
-  this.renderer.toneMappingExposure=l.exposure
+  this.renderer.toneMappingExposure=l.exposure;lightBody(this.model.body,look,l,warmth)
   for(const m of this.materials.values())m.userData.u.uFlash.value=look.flash||.04
  }
  place(scene){
@@ -112,14 +117,14 @@ export class Engine{
   this.bodies.forEach((b,i)=>{
    b.visible=pair||!i;const s=pair?p.scale:1,side=pair?(i?.5:-.5):0;b.scale.setScalar(s);b.position.set(row?side*space:0,row?0:-side*space,0)
    b.userData.turn=pair&&(i===1)!==p.flip?Math.PI:0
-   const f=this.floors[i];f.visible=b.visible;f.scale.set(g.width*1.25*s,.62*s,1);f.position.set(b.position.x,b.position.y-g.height/2*s-.1,0)
+   const f=this.floors[i];f.visible=b.visible;f.scale.set(g.width*1.25*s,.62*s,1);f.position.set(b.position.x,b.position.y+(this.model.person?this.model.person.floor:-g.height/2-.1/s)*s,0);if(this.model.person)f.scale.set(1.25*s,.6*s,1)
   })
   this.across=pair?(row?space+g.width*p.scale:g.width*p.scale):g.width;this.tall=pair?(row?g.height*p.scale:space+g.height*p.scale):g.height
  }
  aim(view=this.view,aspect=this.width/this.height,inset=1.24){
-  const c=this.camera,fit=Math.max(this.tall,this.across/aspect)*inset,d=fit/2/Math.tan(FOV*rad/2)
+  const c=this.camera,fit=Math.max(this.tall,this.across/aspect)*inset,d=fit/2/Math.tan(FOV*rad/2),up=view.y+(this.model?.person&&!this.pair?this.model.person.middle:0)
   c.aspect=aspect;c.zoom=view.zoom;c.near=Math.max(.05,d-2.5);c.far=d+16
-  c.position.set(view.x,view.y+Math.sin(view.pitch)*d,Math.cos(view.pitch)*d);c.lookAt(view.x,view.y,0);c.updateProjectionMatrix();c.updateMatrixWorld()
+  c.position.set(view.x,up+Math.sin(view.pitch)*d,Math.cos(view.pitch)*d);c.lookAt(view.x,up,0);c.updateProjectionMatrix();c.updateMatrixWorld()
   this.bodies.forEach(b=>{b.rotation.y=view.yaw+(b.userData.turn||0);b.updateMatrixWorld(true)})
   return d
  }

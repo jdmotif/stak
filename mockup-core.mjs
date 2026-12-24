@@ -12,6 +12,8 @@ export const finishes=['standard','dyed','vintage','acid','stone','faded','distr
 export const layerTypes=['art','text','shape','fill','texture']
 export const shapes=['rect','round','ellipse','triangle','star','burst','line','ring','bolt','sigil']
 export const textures=['halftone','grain','stripes','checker','grid','scratches']
+// People from the Models panel who can stand in the studio in 3D.
+export const persons=['inked'],bodyPoses=['pocket','relaxed','open']
 export const backgrounds=['transparent','solid','linear','radial','studio','concrete','industrial','street','cathedral','forest','desert','image']
 export const modes=['single','pair']
 // A panel is one piece of fabric that can be printed on. Its size in centimeters comes from the garment's model.
@@ -72,7 +74,7 @@ function cleanColorway(input,garment,layerIds){
 }
 export const defaultScene={
  light:{preset:'soft',intensity:1,angle:-35,height:45,temp:0,ambient:1,fill:1,rim:1,shadow:.5,softness:.5,exposure:1,turn:0},
- background:{type:'studio',color:'#26292e',color2:'#101113',angle:180,image:null,blur:0,brightness:1},
+ person:'',pose:'pocket',background:{type:'studio',color:'#26292e',color2:'#101113',angle:180,image:null,blur:0,brightness:1},
  mode:'single',pair:{gap:.1,scale:1,layout:'row',flip:false},
  camera:{yaw:0,pitch:0,zoom:1,x:0,y:0},turn:{on:false,speed:.4,back:false,resume:true}
 }
@@ -81,7 +83,7 @@ function cleanScene(input){
  const v=object(input),l=object(v.light),b=object(v.background),p=object(v.pair),c=object(v.camera),t=object(v.turn),d=defaultScene
  return {
   light:{preset:pick(l.preset,lightNames,'soft'),intensity:num(l.intensity,0,3,1),angle:num(l.angle,-180,180,d.light.angle),height:num(l.height,-10,90,d.light.height),temp:num(l.temp,-1,1,0),ambient:num(l.ambient,0,3,1),fill:num(l.fill,0,3,1),rim:num(l.rim,0,3,1),shadow:num(l.shadow,0,1,.5),softness:num(l.softness,0,1,.5),exposure:num(l.exposure,.2,3,1),turn:num(l.turn,-180,180,0)},
-  background:{type:pick(b.type,backgrounds,'studio'),color:hex(b.color,d.background.color),color2:hex(b.color2,d.background.color2),angle:num(b.angle,0,360,180),image:isId(b.image)?b.image:null,blur:num(b.blur,0,1,0),brightness:num(b.brightness,.1,2,1)},
+  person:pick(v.person,persons,''),pose:pick(v.pose,bodyPoses,'pocket'),background:{type:pick(b.type,backgrounds,'studio'),color:hex(b.color,d.background.color),color2:hex(b.color2,d.background.color2),angle:num(b.angle,0,360,180),image:isId(b.image)?b.image:null,blur:num(b.blur,0,1,0),brightness:num(b.brightness,.1,2,1)},
   mode:pick(v.mode,modes,'single'),pair:{gap:num(p.gap,-.4,1,.1),scale:num(p.scale,.4,1.4,1),layout:pick(p.layout,['row','column'],'row'),flip:!!p.flip},
   camera:{yaw:num(c.yaw,-1e4,1e4,0),pitch:num(c.pitch,-1.5,1.5,0),zoom:num(c.zoom,.3,12,1),x:num(c.x,-3,3,0),y:num(c.y,-3,3,0)},
   turn:{on:!!t.on,speed:num(t.speed,.05,2,.4),back:!!t.back,resume:t.resume!==false}

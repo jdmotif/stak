@@ -1,12 +1,14 @@
 // The editor page: opens a project, connects the panels to the stage and saves.
 import {activeColorway,cleanProject,dpiGrade,dpiOf,isId,limits,newProject,uid} from '../mockup-core.mjs'
 import {accept,Pictures,readArt} from './art.js'
-import {sceneFiles} from './backdrop.js'
+import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
 import {exportAll,kinds,packProject,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
-import {cameras,garments} from './garments.js'
+import {garments} from './garments.js'
 import * as L from './layers.js'
+import {lightLooks} from './lights.js'
 import {models,wear,worn} from './models.js'
+import {camerasOf,fitView,people,personOf} from './people.js'
 import {colorways,left,modelCards,palette,right,tools} from './panels.js'
 import {check,worst} from './quality.js'
 import {clearPictures} from './raster.js'
@@ -18,7 +20,7 @@ import {loadFont} from './type.js'
 import {ask,button,choice,collect,dialog,h,icon,note,section,slider,toast,toggle,tool} from './ui.js'
 
 const $=id=>document.getElementById(id),HOME='/tools/mockup-studio',narrow=matchMedia('(max-width:900px)')
-const views=[['front','Front'],['back','Back'],['left','Left'],['right','Right']]
+const views=[['front','Front'],['back','Back'],['left','Left'],['right','Right'],['angle','Perspective']],closer=[['body','Full body'],['face','Face']]
 const modes=[['select','Select','V'],['move','Move','M'],['rotate','Turn garment','R'],['pan','Pan','H'],['zoom','Zoom','Z']]
 const statusText={unsaved:'Unsaved changes',saving:'Saving',saved:'Saved to your account',browser:'Saved in this browser',kept:'Kept in this browser',failed:'Not saved',conflict:'Changed somewhere else','':'New project'}
 class App{
@@ -31,7 +33,7 @@ class App{
   this.saver=new Saver({rev,dirty,read:()=>({project:this.state.project,thumb:this.thumb,blobs:this.pictures.blobs}),onState:(s,d)=>this.status(s,d)})
   this.frame();this.stage=new Stage({root:$('stage'),state:this.state,pictures:this.pictures.get,backdrop:b=>this.backdrop(b),can3D:this.can3D,low:this.low,onMessage:m=>this.message(m)})
   this.state.on(what=>this.changed(what));this.panels(true);this.status(fresh?'':dirty?'unsaved':rev?'saved':'browser')
-  if(!this.can3D){this.state.set({view:'flat'});toast('This browser can’t show 3D graphics, so the studio opened in the flat 2D view. You can still design and save. To export pictures, use a browser with WebGL.',{time:12000})}
+  if(!this.can3D){this.state.set({view:'flat'});toast('This browser can’t show 3D graphics, so the studio opened in the flat 2D view. You can still design, save and export flat pictures. For 3D pictures, use a browser with WebGL.',{time:12000})}
   this.keys();this.drops()
  }
  // The static parts of the page: toolbar, side menu and view bar.
@@ -44,8 +46,14 @@ class App{
   $('rail').append(...tools.map(([id,label])=>h('button',{type:'button','data-tool':id,'aria-pressed':'false',onclick:()=>this.open(id,true)},icon(id),h('span',{},label))),h('button.editTab',{type:'button','data-tool':'edit',onclick:()=>this.open('edit',true)},icon('edit'),h('span',{},'Edit')))
   $('modes').append(...modes.map(([id,label,key])=>tool(id==='move'?'move':id,label+' ('+key+')',()=>s.set({mode:id}),{'data-mode':id})))
   if(this.can3D)$('split').append(choice('View',[['3d','3D'],['split','Split'],['flat','2D']],{get:()=>s.ui.view,set:v=>{s.set({view:v});this.stage.draw('scene','over')}}))
-  $('views').append(...views.map(([id,label])=>button(label,()=>this.view(id),{'data-view':id})),button('360',()=>s.edit('Rotation',p=>{p.scene.turn.on=!p.scene.turn.on},{quiet:true}),{'data-view':'turn',title:'Rotate by itself'}),h('i.bar'),tool('minus','Zoom out',()=>this.stage.zoom(1/1.25)),this.percent=h('output',{},'100%'),tool('plus','Zoom in',()=>this.stage.zoom(1.25)),button('Reset',()=>this.reset(),{}),tool('full','Full screen',()=>this.full()))
+  $('views').append(...[...views,...closer].map(([id,label])=>button(label,()=>this.view(id),{'data-view':id})),button('360',()=>s.edit('Rotation',p=>{p.scene.turn.on=!p.scene.turn.on},{quiet:true}),{'data-view':'turn',title:'Rotate by itself'}),h('i.bar'),tool('minus','Zoom out',()=>this.stage.zoom(1/1.25)),this.percent=h('output',{},'100%'),tool('plus','Zoom in',()=>this.stage.zoom(1.25)),button('Reset',()=>this.reset(),{}),tool('full','Full screen',()=>this.full()))
   $('quit').append(button('Close preview',()=>this.preview(),{name:'close',cls:'outline'}))
+  const quick=(label,list,get,set)=>{const f=h('select',{'aria-label':label},list.map(([v,t])=>h('option',{value:v},t)));f.onchange=()=>set(f.value);this.quick.push(()=>{f.value=get()});return h('label',{},h('span',{},label),f)};this.quick=[]
+  this.dockColor=h('input',{type:'color','aria-label':'Garment color'});this.dockColor.oninput=()=>s.edit('Garment color',p=>{const c=activeColorway(p).colors,v=this.dockColor.value;for(const k in c)if(k!=='cords')c[k]=v},{merge:'dock'})
+  this.quick.push(()=>{const c=activeColorway(s.project).colors;this.dockColor.value=c.front;this.dockColor.parentNode.style.setProperty('--c',c.front)})
+  $('dock').append(h('label.well',{},this.dockColor),quick('Light',Object.entries(lightLooks).map(([k,v])=>[k,v.name]),()=>s.project.scene.light.preset,v=>s.edit('Lighting',p=>{p.scene.light.preset=v})),quick('Backdrop',Object.entries(backdropLooks),()=>s.project.scene.background.type,v=>v==='image'&&!s.project.scene.background.image?(this.chooseFiles('background'),this.panels()):s.edit('Backdrop',p=>{p.scene.background.type=v})),button('Export',()=>this.export(),{name:'download',cls:'outline'}))
+  for(const n of ['pointermove','pointerdown','keydown'])addEventListener(n,()=>this.awake(),{passive:true})
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&s.ui.preview)this.preview(false)})
   setInterval(()=>{const u=s.ui,z=u.view==='flat'?this.stage.sheet.zoom:this.stage.view.zoom,t=Math.round(z*100)+'%';if(this.percent.textContent!==t)this.percent.textContent=t},250)
   $('left').querySelector('header').append(h('h2'),tool('close','Close panel',()=>s.set({open:false})));$('right').querySelector('header').append(h('h2'),tool('close','Close panel',()=>this.sheet(null)))
   if(narrow.matches)s.ui.open=false;else s.ui.tool=s.project.layers.length?'layers':'artwork'
@@ -59,6 +67,8 @@ class App{
   const b=document.body.dataset;b.open=ui.open?ui.tool==='edit'?'edit':'left':'';b.preview=ui.preview?'on':'';b.mode=ui.mode
   for(const e of $('rail').children)e.setAttribute('aria-pressed',String(ui.open&&e.dataset.tool===ui.tool));for(const e of $('modes').children)e.setAttribute('aria-pressed',String(e.dataset.mode===ui.mode));for(const e of $('split').querySelectorAll('button'))e.setAttribute('aria-pressed',String({'3D':'3d','Split':'split','2D':'flat'}[e.textContent]===ui.view))
   for(const e of $('views').querySelectorAll('[data-view]'))e.setAttribute('aria-pressed',String(e.dataset.view==='turn'?p.scene.turn.on:ui.face===({front:'front',back:'back',left:'sleeveL',right:'sleeveR'})[e.dataset.view]))
+  for(const f of this.quick)f()
+  for(const [id] of closer)$('views').querySelector('[data-view='+id+']').hidden=!personOf(p)
   this.undo.disabled=!state.past.length;this.redo.disabled=!state.future.length;this.undo.title='Undo'+(state.past.length?' '+state.past.at(-1).name.toLowerCase():'')+' (Ctrl+Z)';if(document.activeElement!==this.name)this.name.value=p.name;document.title=p.name+' | STAK Mockup Studio'
  }
  changed(what){
@@ -106,12 +116,18 @@ class App{
  open(id,toggleIt=false){const {ui}=this.state;this.state.set(toggleIt&&ui.open&&ui.tool===id?{open:false}:{tool:id,open:true})}
  sheet(){this.state.set({open:false})}
  show(panel){const s=this.state;if(s.ui.face!==panel)s.set({face:panel});if(!this.stage.model)return;const v=garments[s.project.garment].panels[panel]?.view;if(v&&s.ui.view!=='flat')this.stage.look({...v,zoom:1,x:0,y:0})}
- view(id){const s=this.state;s.set({face:{front:'front',back:'back',left:'sleeveL',right:'sleeveR'}[id]});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(cameras.find(c=>c[0]===id)[2])}
+ // A model from the photos, standing in the studio in 3D with the design on. An empty id shows the garment on its own.
+ person(id){
+  if(id&&!this.can3D)return toast('This browser can’t show 3D graphics, so the 3D model can’t be opened here.',{bad:true})
+  const p=people[id];if(p&&p.garment!==this.state.project.garment)this.garment(p.garment);if(this.state.ui.view==='flat')this.state.set({view:'3d'})
+  this.state.edit('3D model',q=>{q.scene.person=id});this.stage.look({yaw:id?-.35:0,pitch:.03});if(id)toast('Your design is on the model. Drag to turn, '+(matchMedia('(pointer: coarse)').matches?'pinch':'scroll')+' to look closer.')
+ }
+ view(id){const s=this.state,face={front:'front',back:'back',left:'sleeveL',right:'sleeveR'}[id];if(face)s.set({face});else if(s.ui.view==='flat')s.set({view:'3d'});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(camerasOf(s.project).find(c=>c[0]===id)[2])}
  reset(){this.stage.sheet={zoom:1,x:0,y:0};this.stage.look({yaw:Math.round(this.stage.view.yaw/(Math.PI/2))*Math.PI/2});this.stage.draw('over')}
  step(which){const n=this.state[which]();if(!n)return}
  mode(v){this.state.edit('Layout',p=>{p.scene.mode=v});if(v==='pair')this.stage.look({yaw:0})}
  garment(id){if(this.state.project.garment===id)return;const moved=L.switchGarment(this.state,id);this.stage.look({yaw:0});toast(moved?'Your design moved to the '+garments[id].name.toLowerCase()+'. '+moved+(moved===1?' layer':' layers')+' changed place because that part doesn’t exist here.':'Your design is now on the '+garments[id].name.toLowerCase()+'.',{action:'Undo',run:()=>this.step('undo')})}
- placeAt(id){const place=L.putAt(this.state,id);this.stage.look(place.camera);this.state.emit('ui')}
+ placeAt(id){const place=L.putAt(this.state,id);this.stage.look(fitView(this.state.project,place.camera));this.state.emit('ui')}
  room(){if(this.state.project.layers.length<limits.layers)return true;toast('A project can have up to '+limits.layers+' layers.',{bad:true});return false}
  async text(){if(!this.room())return;await L.addText(this.state);if(narrow.matches)this.open('edit');const f=$('right').querySelector('textarea');requestAnimationFrame(()=>{const t=$('right').querySelector('textarea');t?.focus({preventScroll:narrow.matches});t?.select()});return f}
  shape(id){if(this.room())L.add(this.state,'shape',{type:'shape',shape:id,color:'#007aff',...L.roomOn(this.state,id==='line'?20:1),name:'Shape',...(id==='line'&&{ratio:false})})}
@@ -159,8 +175,19 @@ class App{
   if(this.state.project.layers.length){await this.saver.save();location.href=HOME+'/project/new?template='+id;return}
   const t=await fromTemplate(id,{id:this.state.project.id});this.pictures.info=t.art;clearPictures();this.state.edit('Template',p=>{Object.assign(p,t)});this.stage.view={...t.scene.camera};this.state.set({face:t.scene.camera.yaw?'back':'front',tool:'layers'})
  }
- preview(){const on=!this.state.ui.preview;this.state.set({preview:on});if(on)this.state.select([]);this.stage.draw('over');toast(on?'Drag to turn the garment. Press Escape to go back.':'Editing again',{time:on?3500:1})}
- full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>toast('Full screen is not available here.'))}
+ preview(on=!this.state.ui.preview){
+  if(on===!!this.state.ui.preview)return
+  this.state.set({preview:on});if(on)this.state.select([]);this.stage.draw('over');this.awake()
+  if(on&&this.state.ui.view!=='3d'&&this.can3D){this.wasView=this.state.ui.view;this.state.set({view:'3d'})}else if(!on&&this.wasView){this.state.set({view:this.wasView});this.wasView=null}
+  if(!on&&document.fullscreenElement)document.exitFullscreen()
+  toast(on?'Drag to turn, scroll or pinch to zoom. Press Escape to go back.':'Editing again',{time:on?3500:1})
+ }
+ // Full screen is a studio of its own: only the picture and a few controls that step aside while you look.
+ full(){
+  if(document.fullscreenElement)return document.exitFullscreen()
+  this.preview(true);const wait=document.documentElement.requestFullscreen?.();if(wait)wait.catch(()=>toast('This browser keeps the preview inside the window.'))
+ }
+ awake(){document.body.removeAttribute('data-idle');clearTimeout(this.idle);if(this.state.ui.preview)this.idle=setTimeout(()=>{if(!document.querySelector('dialog[open]')&&!$('dock').matches(':focus-within')&&!$('views').matches(':focus-within,:hover')&&!$('dock').matches(':hover'))document.body.dataset.idle=''},3200)}
  async leave(e,to){e?.preventDefault?.();clearTimeout(this.saver.timer);if(!this.fresh&&this.saver.dirty){await this.shot();await this.saver.save()}if(this.saver.now==='failed'&&!await ask('Leave without saving?','This browser could not keep your work. Download the project file first if you want to keep it.',{yes:'Leave',danger:true}))return;if(this.saver.now==='conflict')return;this.safe=true;location.href=to}
  // Everything that has to be loaded before a picture is made.
  async ready(){const p=this.state.project;await this.pictures.all([...new Set([...p.layers.map(l=>l.art),p.scene.background.image].filter(Boolean))]);this.backdrop(p.scene.background);await this.sceneReady;this.clear=clearPictures}
@@ -179,9 +206,17 @@ class App{
  // One dialog makes every kind of picture. Publishing uses the same list of views.
  pickViews(chosen,cw){
   const p=this.state.project,box=(set,id,label)=>h('label.pick',{},h('input',{type:'checkbox',checked:set.has(id),onchange:e=>{e.target.checked?set.add(id):set.delete(id);this.refreshPick?.()}}),h('span',{},label))
-  return [section('Views',h('div.picks',{},box(chosen,'current','Current view'),cameras.map(([id,n])=>box(chosen,id,n)),box(chosen,'pair','Front and back together'))),p.colorways.length>1&&section('Colorways',h('div.picks',{},p.colorways.map(c=>box(cw,c.id,c.name))))]
+  return [section('Views',h('div.picks',{},box(chosen,'current','Current view'),camerasOf(p).map(([id,n])=>box(chosen,id,n)),box(chosen,'pair','Front and back together'))),p.colorways.length>1&&section('Colorways',h('div.picks',{},p.colorways.map(c=>box(cw,c.id,c.name))))]
+ }
+ // Without 3D graphics the studio still saves a picture of each flat piece.
+ async exportFlat(){
+  if(!this.stage.model)return toast('The garment is still loading. Try again in a moment.',{bad:true})
+  await this.ready();const p=this.state.project,panel=this.state.ui.face,canvas=await this.stage.flat.picture({project:p,panel,model:this.stage.model,width:2400,height:2400}),out=canvas.ownerDocument.createElement('canvas');out.width=out.height=2400
+  const {paintBackdrop}=await import('./backdrop.js'),x=out.getContext('2d');paintBackdrop(x,2400,2400,p.scene.background,this.backdrop(p.scene.background));x.drawImage(canvas,0,0)
+  const file={name:slug(p.name)+'-'+panel.toLowerCase()+'-2d.png',blob:await toBlob(out,'png')};save(file);this.lastExport=file;toast('Saved the flat '+garments[p.garment].panels[panel].name.toLowerCase()+' as '+file.name)
  }
  export(){
+  if(!this.stage.engine)return this.exportFlat()
   if(this.lacks3D())return
   const p=this.state.project,o=this.exportSet||={views:new Set(['current']),kind:'png',size:'square',w:2048,h:2048,shadow:true,quality:.92},cw=new Set([p.active])
   const w=h('input',{type:'text',inputmode:'numeric',value:String(o.w),'aria-label':'Width in pixels'}),t=h('input',{type:'text',inputmode:'numeric',value:String(o.h),'aria-label':'Height in pixels'}),info=h('p.note'),bar=h('progress',{max:'1',value:'0',hidden:true}),go=button('Export',()=>run(),{cls:'primary'}),stop=new AbortController(),biggest=Math.min(4096,this.stage.engine.renderer.capabilities.maxTextureSize*2)
@@ -195,7 +230,7 @@ class App{
    size();go.disabled=true;bar.hidden=false;this.busy=true
    try{
     await this.ready();const now=this.state.project
-    const out=await exportAll({engine:this.stage.engine,project:now,colorways:now.colorways.filter(c=>cw.has(c.id)),views:viewsOf([...o.views],this.stage.view),width:o.w,height:o.h,kind:o.kind,shadow:o.shadow,quality:o.quality,backdrop:this.backdrop(now.scene.background),signal:stop.signal,progress:(v,name)=>{bar.value=v;if(name)info.textContent='Making '+name},after:()=>{clearPictures();this.stage.sync()}})
+    const out=await exportAll({engine:this.stage.engine,project:now,colorways:now.colorways.filter(c=>cw.has(c.id)),views:viewsOf([...o.views],this.stage.view,now),width:o.w,height:o.h,kind:o.kind,shadow:o.shadow,quality:o.quality,backdrop:this.backdrop(now.scene.background),signal:stop.signal,progress:(v,name)=>{bar.value=v;if(name)info.textContent='Making '+name},after:()=>{clearPictures();this.stage.sync()}})
     save(out);this.lastExport=out;d.close();toast(out.count?out.count+' pictures saved as '+out.name:'Saved as '+out.name)
    }catch(e){if(e instanceof Stopped)toast('Export stopped. Nothing was saved.');else{console.error(e);info.textContent=e.message;bar.hidden=true;go.disabled=false}}
    finally{this.busy=false;this.stage.sync()}
@@ -211,7 +246,7 @@ class App{
   const run=async()=>{
    go.disabled=true;bar.hidden=false;this.busy=true
    try{
-    await this.ready();const files=[],list=viewsOf([...picked],this.stage.view),ways=p.colorways.filter(c=>cw.has(c.id));let n=0
+    await this.ready();const files=[],list=viewsOf([...picked],this.stage.view,p),ways=p.colorways.filter(c=>cw.has(c.id));let n=0
     for(const c of ways)for(const v of list){info.textContent='Making '+c.name+', '+v.name.toLowerCase();const canvas=await renderShot(this.stage.engine,p,{colorway:c,view:v.view,mode:v.mode,width:1600,height:2000,backdrop:this.backdrop(p.scene.background),signal:stop.signal,step:q=>{bar.value=(n+q)/(ways.length*list.length)}});files.push(new File([await toBlob(canvas,'jpg',.9)],[p.name,c.name,v.name].join(' ')+'.jpg',{type:'image/jpeg'}));n++}
     await this.shot();this.saver.dirty=true;await this.saver.save()
     await local.put('handoff','publish',{project:p.id,title:p.name,garment:p.garment,files,at:Date.now()})
@@ -237,15 +272,15 @@ class App{
   }
   // A project can already hold a photo of a product, from before the studio asked.
   const solid=()=>{const p=this.state.project,l=worn(p,model,face||'front').layers.find(l=>p.art[l.art]&&!p.art[l.art].alpha&&p.art[l.art].type!=='image/svg+xml');return l&&section('Artwork',note('Your artwork has a solid background, so the whole picture is printed. If it is a photo of a product, swap it for the graphic on its own.'),button('Swap artwork',()=>{this.state.select([l.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'}))}
-  const mark=()=>{const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[solid(),section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
+  const mark=()=>{if(this.in3D)this.in3D.hidden=!people[model.id];const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[solid(),section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
   const run=async()=>{
    if(!done)return;go.disabled=true
    try{const [,w,t]=big[o.size],c=document.createElement('canvas');c.width=w;c.height=t;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(done,0,0,w,t);const out={name:slug(this.state.project.name)+'-'+model.id+'.'+o.kind,blob:await toBlob(c,o.kind,.93)};save(out);this.lastExport=out;info.textContent='Saved as '+out.name}
    catch(e){info.textContent=e.message}
    go.disabled=!done
   }
-  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{turn++;this.wearing=null},actions:[info,add,go]})
-  add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
+  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{turn++;this.wearing=null},actions:[info,add,this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
+  this.in3D.hidden=!people[model.id];add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
  }
  async download(){try{save(await packProject(this.state.project,this.pictures));toast('Project file saved. Keep it somewhere safe.')}catch{toast('The project file could not be made because a picture is missing.',{bad:true})}}
  openFile(){const i=h('input',{type:'file',accept:'.stakmockup,.zip'});i.onchange=async()=>{const f=i.files[0];if(!f)return;try{
@@ -255,7 +290,7 @@ class App{
   p.art=Object.fromEntries(Object.entries(p.art).map(([k,v])=>[names.get(k),v]));for(const l of p.layers)if(l.art)l.art=names.get(l.art);if(p.scene.background.image)p.scene.background.image=names.get(p.scene.background.image)
   const now=Date.now(),mine={...p,id:uid(),created:now,updated:now,published:[]};if(!this.fresh)await this.saver.save();await local.put('projects',mine.id,{project:mine,thumb:'',rev:0,dirty:true});this.safe=true;location.href=HOME+'/project/'+mine.id
  }catch(e){console.warn(e);toast('This is not a STAK mockup file, or it is damaged.',{bad:true})}};i.click()}
- shortcuts(){const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4','Front, back, left, right'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
+ shortcuts(){const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4 5','Front, back, left, right, perspective'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
  help(){dialog('How the studio works',h('ol.steps',{},[['Add your artwork','Upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['See it on a model','Pick a person in the Models panel. Your design is placed on their shirt and you can download the picture.'],['Check, export or publish','Print check looks at sharpness and size. Export saves pictures without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide'})}
  keys(){
   const s=this.state
@@ -276,7 +311,7 @@ class App{
    if(k.startsWith('arrow')){if(e.target.matches('input')||!s.sel.length||e.target.closest('.choice'))return;const d=e.shiftKey?1:.1,x=k==='arrowleft'?-d:k==='arrowright'?d:0,y=k==='arrowup'?d:k==='arrowdown'?-d:0;return go(()=>L.change(s,'Move',l=>{l.x+=x;l.y+=y},'nudge'))}
    if(k==='delete'||k==='backspace')return go(()=>L.remove(s))
    const m=modes.find(v=>v[2].toLowerCase()===k);if(m)return s.set({mode:m[0]})
-   if('1234'.includes(k))return this.view(views[k-1][0]);if(k==='0')return this.reset();if(k==='+'||k==='=')return this.stage.zoom(1.25);if(k==='-')return this.stage.zoom(1/1.25)
+   if('12345'.includes(k))return this.view(views[k-1][0]);if(k==='0')return this.reset();if(k==='+'||k==='=')return this.stage.zoom(1.25);if(k==='-')return this.stage.zoom(1/1.25)
    if(k==='[')return L.order(s,-1);if(k===']')return L.order(s,1);if(k==='t')return go(()=>this.text());if(k==='?')return this.shortcuts()
   })
   addEventListener('keyup',e=>{if(e.key===' '){this.stage.space=false;$('over').style.cursor=''}})

@@ -4,7 +4,8 @@ import {backdropLooks} from './backdrop.js'
 import {garmentColors,inkColors,nameOf} from './colors.js'
 import {effectControls,effectLooks} from './effects.js'
 import {fabricLooks,finishLooks} from './fabric.js'
-import {cameras,garments} from './garments.js'
+import {camerasOf,people,personOf} from './people.js'
+import {garments} from './garments.js'
 import {lightLooks} from './lights.js'
 import {modelPhoto,models} from './models.js'
 import {shapeLooks,textureLooks} from './raster.js'
@@ -32,7 +33,7 @@ export const left={
   const search=h('input',{type:'search',placeholder:'Search garments','aria-label':'Search garments',value:garmentSearch,oninput:e=>{garmentSearch=e.target.value;paint()}});follow(paint)
   return h('div',{},search,choice('Garment type',kinds.map(k=>[k,k||'All']),{get:()=>garmentKind,set:v=>{garmentKind=v;app.panels()}}),list)
  }},
- models:{title:'Models',key:p=>p.garment,build:app=>h('div',{},note('Pick a model to see your design on them. The garment color comes from the photo.'),modelCards(app,m=>app.onModel(m)),note('The models are made with AI and are not real people.'))},
+ models:{title:'Models',key:p=>p.garment+p.scene.person+p.scene.pose,build:app=>h('div',{},section('In 3D',h('div.cards.models.solo',{},[['','Garment only','/mockup-'+app.state.project.garment+'.webp'],...Object.values(people).map(p=>[p.id,p.look,modelPhoto(p.id,true)])].map(([id,name,src])=>h('button.card',{type:'button','data-person':id,'aria-pressed':String((app.state.project.scene.person||'')===id),onclick:()=>app.person(id)},h('img',{src,alt:'',width:'480',height:'600'}),h('b',{},name)))),personOf(app.state.project)&&choice('Pose',Object.entries(personOf(app.state.project).poses),{get:()=>personOf(app.state.project).pose,set:v=>app.state.edit('Pose',p=>{p.scene.pose=v})}),note('Turn a model around with your design on. This is the first one in 3D.')),h('h3',{},'As a photo'),note('Pick a model to see your design on them. The garment color comes from the photo.'),modelCards(app,m=>app.onModel(m)),note('The models are made with AI and are not real people.'))},
  artwork:{title:'Artwork',key:p=>Object.keys(p.art).join()+p.layers.map(l=>l.art||'').join(),build(app){
   const {state}=app,p=state.project,items=Object.entries(p.art).filter(([id])=>id!==p.scene.background.image)
   return h('div',{},
@@ -126,9 +127,9 @@ export function effects(app){
 }
 // The panel on the right: everything about what is selected.
 export const right={
- key:(p,ui,sel)=>{const l=p.layers.find(x=>x.id===sel[0]);return JSON.stringify([sel,l&&[l.type,l.locked,l.effect.type,l.panel,l.ratio,l.visible,l.text?.shape,l.text?.font,l.art],p.units,p.garment,p.colorways.length,p.active,sel.length?0:[p.colorways.map(c=>[c.name,c.colors]),p.scene.mode]])},
+ key:(p,ui,sel)=>{const l=p.layers.find(x=>x.id===sel[0]);return JSON.stringify([sel,l&&[l.type,l.locked,l.effect.type,l.panel,l.ratio,l.visible,l.text?.shape,l.text?.font,l.art],p.units,p.garment,p.colorways.length,p.active,sel.length?0:[p.colorways.map(c=>[c.name,c.colors]),p.scene.mode,p.scene.person]])},
  title:app=>app.state.sel.length>1?app.state.sel.length+' layers':app.state.layer()?.name||'Mockup',
- build(app){return app.state.sel.length?layerPanel(app):h('div',{},app.colorways(),section('Camera',h('div.chips',{},cameras.map(([id,name,v])=>button(name,()=>app.stage.look(v)))),note('Drag the garment to turn it. Scroll or pinch to zoom.')),section('Turn by itself',toggle('Rotate slowly',{get:()=>app.state.project.scene.turn.on,set:v=>app.state.edit('Rotation',p=>{p.scene.turn.on=v},{quiet:true})}),slider('Speed',{get:()=>app.state.project.scene.turn.speed,set:v=>app.state.edit('Rotation',p=>{p.scene.turn.speed=v},{quiet:true}),min:.05,max:2}),toggle('Other direction',{get:()=>app.state.project.scene.turn.back,set:v=>app.state.edit('Rotation',p=>{p.scene.turn.back=v},{quiet:true})})),
+ build(app){return app.state.sel.length?layerPanel(app):h('div',{},app.colorways(),section('Camera',h('div.chips',{},camerasOf(app.state.project).map(([id,name,v])=>button(name,()=>app.stage.look(v)))),note('Drag the garment to turn it. Scroll or pinch to zoom.')),section('Turn by itself',toggle('Rotate slowly',{get:()=>app.state.project.scene.turn.on,set:v=>app.state.edit('Rotation',p=>{p.scene.turn.on=v},{quiet:true})}),slider('Speed',{get:()=>app.state.project.scene.turn.speed,set:v=>app.state.edit('Rotation',p=>{p.scene.turn.speed=v},{quiet:true}),min:.05,max:2}),toggle('Other direction',{get:()=>app.state.project.scene.turn.back,set:v=>app.state.edit('Rotation',p=>{p.scene.turn.back=v},{quiet:true})})),
   section('Layout',choice('Layout',[['single','One garment'],['pair','Front and back']],{get:()=>app.state.project.scene.mode,set:v=>app.mode(v)}),pairControls(app)),section('Print check',button('Check my artwork',()=>app.check(),{name:'check',cls:'outline wide'})))}
 }
 function layerPanel(app){
