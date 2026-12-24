@@ -188,7 +188,7 @@ Before going public, add file scanning. Real payments would need authenticated p
 
 ## Mockup Studio
 
-/tools/mockup-studio introduces the studio, /tools/mockup-studio/projects lists somebody's mockups and /tools/mockup-studio/project/{id} is the editor. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap.
+/tools/mockup-studio introduces the studio, /tools/mockup-studio/projects lists somebody's mockups and /tools/mockup-studio/project/{id} is the editor. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap. /project/new?model={id} opens the studio with that model, also together with ?template=.
 
 - dist/mockups.js and mockups.css: the introduction, the project list, the My Studio section and the Tools menu. They are part of the normal site and small.
 - mockup/: the editor's source (three.js). npm run build:mockup turns it into dist/mockup.js (the editor), dist/mockup-view.js (the live preview on the introduction) and dist/mockup-store.js (saved projects). Run it after every change in mockup/ and commit the result. No other page loads these files.
