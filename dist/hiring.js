@@ -47,17 +47,29 @@ function mountAvailability(){
 
 // Two ways to hire, between the banner and the feed. The sheet shows what a brief asks for and holds no example,
 // because STAK doesn't show made-up projects.
+// The styles with the most designers, each with a few of their designs. A row opens the directory with that filter.
+function hireStyles(){
+ const T=globalThis.talent,all=finder.all(),used=new Set()
+ const styles=(T.options(all,T.blank()).style||[]).filter(s=>s.name!=='Other').sort((a,b)=>b.count-a.count).slice(0,4)
+ $('hireStyles').innerHTML=styles.map(({name,value})=>{
+  const works=all.filter(r=>r.style.includes(name)).flatMap(r=>r.works).filter(d=>(d.style==='Minimal'?'Minimalist':d.style)===name&&!used.has(d.id)).slice(0,3)
+  works.forEach(d=>used.add(d.id))
+  return `<li><a href="${prototypeMode?'#designers':'/designers'}?style=${value}"><strong>${esc(name)}</strong><span aria-hidden="true">${works.map(d=>talentPicture(d,360,'')).join('')}</span>${glyph('go')}</a></li>`
+ }).join('')
+}
 function hireSection(show){
  const root=$('hire')
  root.hidden=!show
- if(!show||root.firstElementChild)return
- root.innerHTML=`<div class="hireTop"><h2 id="hireTitle">Find the right designer for your brand.</h2><p>From individual graphics to complete collections, connect directly with independent apparel designers.</p></div>
+ if(!show)return
+ if(root.firstElementChild)return hireStyles()
+ root.innerHTML=`<div class="hireTop"><h2 id="hireTitle">Find the right designer for your brand.</h2><div><p>From individual graphics to complete collections, connect directly with independent apparel designers.</p><ul id="hireStyles" aria-label="Browse designers by style"></ul></div></div>
  <div class="hirePaths">
   <div class="hirePath hireFind"><div class="hireArt" aria-hidden="true"><img loading="lazy" src="/cut-22.webp" alt=""><img loading="lazy" src="/cut-19.webp" alt=""><img loading="lazy" src="/cut-17.webp" alt=""></div>
    <div class="hireCopy"><h3>Browse Designers</h3><p>Discover designers by aesthetic, specialty, location and availability.</p><a class="primary" href="#designers">Explore Designers ${glyph('go')}</a></div></div>
   <div class="hirePath hirePost"><div class="hireArt" aria-hidden="true"><div class="hireSheet"><b>Project brief</b>${['What you need','Type of work','Budget in USD','Deadline'].map(name=>`<span>${name}</span>`).join('')}</div><img loading="lazy" src="/cut-16.webp" alt=""></div>
    <div class="hireCopy"><h3>Post a Project</h3><p>Describe your project, specify your budget and deadline, and receive responses from interested designers.</p><button class="primary" data-brief>Post a Brief ${glyph('go')}</button></div></div>
  </div>`
+ hireStyles()
  // The pictures shift a little with the pointer, each at its own depth.
  const calm=matchMedia('(prefers-reduced-motion: reduce)'),precise=matchMedia('(hover:hover) and (pointer:fine)')
  for(const path of root.querySelectorAll('.hirePath')){

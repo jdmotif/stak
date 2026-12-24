@@ -147,6 +147,14 @@ try{
  await v.keyboard.press('Tab');await v.keyboard.press('Enter')
  await v.waitForSelector('.collabForm [name=brand]')
  await v.keyboard.press('Escape')
+ // The styles next to the title open the directory with that filter.
+ await v.waitForSelector('#hireStyles a')
+ const style=await v.locator('#hireStyles strong').first().textContent()
+ await v.click('#hireStyles a >> nth=0')
+ await v.waitForSelector('.findChips .chip')
+ assert.equal((await v.innerText('.findChips .chip')).trim(),style)
+ await v.goto(url)
+ await v.waitForSelector('#hero h2')
  // Searching hides the hiring section along with the banner.
  await v.fill('#query','hoodie')
  assert(!await v.isVisible('#hire'))
@@ -160,7 +168,7 @@ try{
     const wrong=[],seen=[...document.querySelectorAll('header .logo,#primary>a,header .search,#saved,#bell,#headerBrief,#upload,#menuToggle')].filter(el=>el.offsetWidth).map(el=>el.getBoundingClientRect())
     if(document.documentElement.scrollWidth>innerWidth)wrong.push('page')
     seen.forEach((a,i)=>{if(a.right>innerWidth)wrong.push('bar');for(const c of seen.slice(i+1))if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)wrong.push('overlap')})
-    for(const el of document.querySelectorAll('.platformActs>*,.hireCopy .primary,.talentActs>*,.findBar button'))if(el.scrollWidth>el.clientWidth+1)wrong.push(el.textContent)
+    for(const el of document.querySelectorAll('.platformActs>*,.hireCopy .primary,#hireStyles a,.talentActs>*,.findBar button'))if(el.scrollWidth>el.clientWidth+1)wrong.push(el.textContent)
     return wrong
    })
    assert.deepEqual(bad,[],path+' at '+width)
