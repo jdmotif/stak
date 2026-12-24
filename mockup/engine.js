@@ -74,7 +74,7 @@ export class Engine{
   const g=this.model.config,layers=layersIn(project,colorway).filter(l=>l.visible&&l.opacity>0);let missing=0
   lineCloth(this.model.body,colorway,partOf)
   for(const [name,m] of this.materials){
-   const part=partOf(name),fabric=g.ribs.includes(part)?'rib':part==='cords'?'cotton':colorway.fabric,key=[colorway.colors[part],fabric,colorway.finish,colorway.finishAmount].join()
+   const part=partOf(name),fabric=g.cloths?.[name]||(g.ribs.includes(part)?'rib':part==='cords'?'cotton':colorway.fabric),key=[colorway.colors[part],fabric,colorway.finish,colorway.finishAmount].join()
    if(m.userData.key!==key){m.userData.key=key;setCloth(m,{color:colorway.colors[part],fabric,finish:colorway.finish,amount:colorway.finishAmount,simple:this.low})}
   }
   for(const name in g.panels){
@@ -117,9 +117,11 @@ export class Engine{
   this.bodies.forEach((b,i)=>{
    b.visible=pair||!i;const s=pair?p.scale:1,side=pair?(i?.5:-.5):0;b.scale.setScalar(s);b.position.set(row?side*space:0,row?0:-side*space,0)
    b.userData.turn=pair&&(i===1)!==p.flip?Math.PI:0
-   const f=this.floors[i];f.visible=b.visible;f.scale.set(g.width*1.25*s,.62*s,1);f.position.set(b.position.x,b.position.y+(this.model.person?this.model.person.floor:-g.height/2-.1/s)*s,0);if(this.model.person)f.scale.set(1.25*s,.6*s,1)
+   const f=this.floors[i];f.visible=b.visible;f.scale.set(g.width*1.25*s,.62*s,1);f.position.set(b.position.x,b.position.y+(this.model.person?this.model.person.floor:g.floor??-g.height/2-.1/s)*s,0);if(this.model.person)f.scale.set(1.25*s,.6*s,1);else if(g.deep)f.scale.set(g.width*1.25*s,g.deep*1.25*s,1)
   })
   this.across=pair?(row?space+g.width*p.scale:g.width*p.scale):g.width;this.tall=pair?(row?g.height*p.scale:space+g.height*p.scale):g.height
+  // A small product gets its own, finer shadow.
+  const c=this.key.shadow.camera,fine=g.deep?Math.max(this.across,this.tall,g.deep)/1.7:1;if(this.fine!==fine){this.fine=fine;Object.assign(c,{left:-1.5*fine,right:1.5*fine,top:1.1*fine,bottom:-1.1*fine});c.updateProjectionMatrix()}
  }
  aim(view=this.view,aspect=this.width/this.height,inset=1.24){
   const c=this.camera,fit=Math.max(this.tall,this.across/aspect)*inset,d=fit/2/Math.tan(FOV*rad/2),up=view.y+(this.model?.person&&!this.pair?this.model.person.middle:0)

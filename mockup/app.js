@@ -4,7 +4,7 @@ import {accept,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
 import {exportAll,kinds,packProject,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
-import {garments} from './garments.js'
+import {garments,sideOf} from './garments.js'
 import * as L from './layers.js'
 import {lightLooks} from './lights.js'
 import {models,wear,worn} from './models.js'
@@ -66,7 +66,7 @@ class App{
   put($('right'),right,'right','right:'+(sel.length?'layer':'mockup'))
   const b=document.body.dataset;b.open=ui.open?ui.tool==='edit'?'edit':'left':'';b.preview=ui.preview?'on':'';b.mode=ui.mode
   for(const e of $('rail').children)e.setAttribute('aria-pressed',String(ui.open&&e.dataset.tool===ui.tool));for(const e of $('modes').children)e.setAttribute('aria-pressed',String(e.dataset.mode===ui.mode));for(const e of $('split').querySelectorAll('button'))e.setAttribute('aria-pressed',String({'3D':'3d','Split':'split','2D':'flat'}[e.textContent]===ui.view))
-  for(const e of $('views').querySelectorAll('[data-view]'))e.setAttribute('aria-pressed',String(e.dataset.view==='turn'?p.scene.turn.on:ui.face===({front:'front',back:'back',left:'sleeveL',right:'sleeveR'})[e.dataset.view]))
+  for(const e of $('views').querySelectorAll('[data-view]'))e.setAttribute('aria-pressed',String(e.dataset.view==='turn'?p.scene.turn.on:ui.face===sideOf(p.garment,e.dataset.view)))
   for(const f of this.quick)f()
   for(const [id] of closer)$('views').querySelector('[data-view='+id+']').hidden=!personOf(p)
   this.undo.disabled=!state.past.length;this.redo.disabled=!state.future.length;this.undo.title='Undo'+(state.past.length?' '+state.past.at(-1).name.toLowerCase():'')+' (Ctrl+Z)';if(document.activeElement!==this.name)this.name.value=p.name;document.title=p.name+' | STAK Mockup Studio'
@@ -122,7 +122,7 @@ class App{
   const p=people[id];if(p&&p.garment!==this.state.project.garment)this.garment(p.garment);if(this.state.ui.view==='flat')this.state.set({view:'3d'})
   this.state.edit('3D model',q=>{q.scene.person=id});this.stage.look({yaw:id?-.35:0,pitch:.03});if(id)toast('Your design is on the model. Drag to turn, '+(matchMedia('(pointer: coarse)').matches?'pinch':'scroll')+' to look closer.')
  }
- view(id){const s=this.state,face={front:'front',back:'back',left:'sleeveL',right:'sleeveR'}[id];if(face)s.set({face});else if(s.ui.view==='flat')s.set({view:'3d'});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(camerasOf(s.project).find(c=>c[0]===id)[2])}
+ view(id){const s=this.state,face=sideOf(s.project.garment,id);if(face)s.set({face});else if(s.ui.view==='flat')s.set({view:'3d'});this.stage.sheet={zoom:1,x:0,y:0};this.stage.look(camerasOf(s.project).find(c=>c[0]===id)[2])}
  reset(){this.stage.sheet={zoom:1,x:0,y:0};this.stage.look({yaw:Math.round(this.stage.view.yaw/(Math.PI/2))*Math.PI/2});this.stage.draw('over')}
  step(which){const n=this.state[which]();if(!n)return}
  mode(v){this.state.edit('Layout',p=>{p.scene.mode=v});if(v==='pair')this.stage.look({yaw:0})}

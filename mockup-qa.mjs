@@ -9,7 +9,7 @@ import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,
 
 // The editor's files expect a page, but its rules for models don't draw anything.
 globalThis.document={createElement:()=>({getContext:()=>null})}
-const {models,worn}=await import('./mockup/models.js');delete globalThis.document
+const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor}=await import('./mockup/garments.js'),products=Object.keys(garmentParts).filter(id=>!['tee','hoodie'].includes(id));delete globalThis.document
 
 // Rules without a browser.
 {
@@ -26,6 +26,14 @@ const {models,worn}=await import('./mockup/models.js');delete globalThis.documen
  assert.equal(Math.round(dpiOf({w:3000,h:3000},{w:25.4,h:25.4})),300)
  assert.deepEqual([300,299,150,149].map(dpiGrade),['good','fair','fair','low'])
  assert(garmentParts.hoodie.panels.includes('pocket'))
+ // The list of products and the rules agree, and every product opens with its own cloth, on its own first panel.
+ assert.deepEqual(Object.keys(garments),Object.keys(garments).filter(id=>garmentParts[id]));assert.equal(Object.keys(garments).length,Object.keys(garmentParts).length)
+ for(const [id,g] of Object.entries(garments)){
+  const {panels,parts,own={}}=garmentParts[id],p=newProject({garment:id,layers:[{id:uid(),type:'text',panel:'nowhere'}]})
+  assert.deepEqual([Object.keys(g.panels).sort(),Object.keys(g.parts).sort(),g.fabric,p.layers[0].panel],[[...panels].sort(),[...parts].sort(),p.colorways[0].fabric,panels[0]],id);assert(panels.every(n=>parts.includes(partOf(n))),id)
+  for(const [k,c] of Object.entries(own))assert.equal(p.colorways[0].colors[k],c);for(const v of ['front','back','left','right','angle'])assert(viewsFor(id).some(c=>c[0]===v),id+' '+v)
+  for(const s of g.places){const a=g.panels[s.panel].area;assert(Math.abs(s.x-a.x)+s.w/2<=a.w/2+.01&&Math.abs(s.y-a.y)+s.h/2<=a.h/2+.01||['tee','hoodie'].includes(id),id+' '+s.id+' stays inside its print area')}
+ }
  // On a model the design stays inside the print area and keeps its shape, also when it moves to another garment.
  const front=(garment,l)=>newProject({garment,layers:[{id:uid(),type:'shape',panel:'front',...l},{id:uid(),type:'fill',panel:'front',w:60,h:80}]}),hood=models.find(m=>m.garment==='hoodie'),tee=models.find(m=>m.garment==='tee')
  const big=worn(front('tee',{x:0,y:-3,w:30,h:50}),hood),[l]=big.layers;assert.deepEqual([big.skipped,big.layers.length,+l.h.toFixed(3),+(l.w/l.h).toFixed(3),+l.y.toFixed(3)],[1,1,31,.6,5])
@@ -199,7 +207,28 @@ try{
   await q.keyboard.press('Escape');if(!await q.locator('#left [data-person]').first().isVisible())await q.click('#rail [data-tool=models]');await q.click('#left [data-person=""]');await q.waitForFunction(()=>mockupApp.stage.model&&!mockupApp.stage.model.person&&!mockupApp.stage.loading)
   const bad=cleanProject(newProject({scene:{person:'../x',pose:'../x'}}));assert.equal(bad.scene.person,'');assert.equal(bad.scene.pose,'pocket')
  }
- const parts={whole,sizes,rest,people,live,shown},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
+ const goods=async()=>{ // caps, bags and other products: their own print areas and views, exact places on the cloth, moving a design between them
+  const q=await open(),none=await open();await none.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
+  for(const id of products){
+   await q.goto(studio+'/project/new?garment='+id);await ready(q);const g=garments[id],names=await q.evaluate(()=>mockupApp.stage.model.pieces.map(p=>p.name));assert.equal(await q.evaluate(()=>mockupApp.state.project.garment),id)
+   assert.deepEqual([...new Set(names.map(partOf))].sort(),Object.keys(g.parts).sort(),id+': every part of the model has a color')
+   for(const s of g.places){
+    // The middle of each placement faces its camera, inside the window, and the pointer finds the same spot on the cloth again.
+    const r=await q.evaluate(async s=>{const a=mockupApp,e=a.stage.engine;a.stage.engine.draw(undefined,s.camera);const at=e.toPage(s.panel,s.x,s.y,0);return {at,hit:at&&e.pick(at.x,at.y),area:e.area}},s)
+    assert(r.at&&r.at.facing>.35&&r.at.x>r.area.x&&r.at.x<r.area.x+r.area.w&&r.at.y>r.area.y&&r.at.y<r.area.y+r.area.h,id+' '+s.id+' is in view '+JSON.stringify(r));assert(r.hit?.panel===s.panel&&Math.hypot(r.hit.x-s.x,r.hit.y-s.y)<.25||r.hit?.part&&!r.hit.panel,id+' '+s.id+' '+JSON.stringify(r))
+    // The whole placement lies on cloth.
+    const off=await q.evaluate(s=>{const f=mockupApp.stage.model.surfaces[s.panel],v=mockupApp.stage.engine.a;let n=0;for(let i=0;i<=10;i++)for(let j=0;j<=10;j++)if(!f.at(s.x+(i/10-.5)*s.w,s.y+(j/10-.5)*s.h,v))n++;return n},s);assert(off<=6,id+' '+s.id+' has '+off+' of 121 points off the cloth')
+   }
+   for(const b of ['Back','Left','Right','Perspective','Front'])await q.click('#views button:has-text("'+b+'")')
+   await q.click('#rail [data-tool=colors]');await q.click('#left .garmentColors button >> nth=3');const colors=await q.evaluate(()=>mockupApp.state.colorway.colors);for(const [k,c] of Object.entries(garmentParts[id].own||{}))assert.equal(colors[k],c,'its own color stays')
+   await q.evaluate(()=>mockupApp.text());await q.waitForTimeout(200);assert.equal(await q.evaluate(()=>mockupApp.state.project.layers[0].panel),garmentParts[id].panels[0])
+   await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');const m=await sharp(readFileSync(await (await wait).path())).metadata();assert(m.width>1000);await q.keyboard.press('Escape')
+   // The design moves to the hoodie and back, and nothing is lost.
+   const to=async n=>{await q.evaluate(n=>mockupApp.garment(n),n);await q.waitForFunction(n=>mockupApp.stage.model?.id===n&&!mockupApp.stage.loading,n)};await to('hoodie');await to(id);assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
+   await none.goto(studio+'/project/new?garment='+id);await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat')
+  }
+ }
+ const parts={whole,sizes,rest,people,live,shown,goods},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])
  console.log('PASS: Mockup Studio '+only.join(' '))
 }finally{await b.close();server.kill()}

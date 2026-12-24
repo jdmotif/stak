@@ -12,7 +12,9 @@ export const fabricLooks={
  mesh:{name:'Mesh',tile:2.4,bump:.05,dark:.6,rough:.66,sheen:.05,about:'Open sportswear knit'},
  nylon:{name:'Nylon',tile:2.5,bump:.012,dark:.08,rough:.4,sheen:.02,about:'Crisp ripstop weave'},
  rib:{name:'Rib knit',tile:3,bump:.07,dark:.3,rough:.95,sheen:.16,about:'Raised vertical ribs'},
- denim:{name:'Denim',tile:2,bump:.03,dark:.34,rough:.93,sheen:.04,about:'Diagonal twill weave'}
+ denim:{name:'Denim',tile:2,bump:.03,dark:.34,rough:.93,sheen:.04,about:'Diagonal twill weave'},
+ twill:{name:'Cotton twill',tile:1.6,bump:.014,dark:.16,rough:.95,sheen:.1,about:'Fine diagonal, for caps'},
+ canvas:{name:'Canvas',tile:2.4,bump:.03,dark:.22,rough:.97,sheen:.06,about:'Heavy plain weave, for bags'}
 }
 const patterns={
  knit:n=>(x,y)=>{const u=x*n%1,v=(y*n*.8+Math.abs(u-.5)*1.1)%1;return .35+.65*Math.sin(Math.PI*u)**.6*(.55+.45*Math.sin(Math.PI*v))},
@@ -22,7 +24,9 @@ const patterns={
  mesh:(x,y)=>{const row=Math.floor(y*8),u=(x*8+(row%2)*.5)%1-.5,v=y*8%1-.5,d=Math.hypot(u,v);return Math.min(1,Math.max(0,(d-.2)*7))},
  nylon:(x,y)=>{const g=Math.max(Math.abs(x*5%1-.5),Math.abs(y*5%1-.5));return .45+.25*Math.sin(x*40*Math.PI*2)*Math.sin(y*40*Math.PI*2)+(g>.45?.3:0)},
  rib:(x)=>Math.sin(Math.PI*(x*8%1))**.8,
- denim:(x,y)=>.25+.75*Math.abs(Math.sin(Math.PI*(x*16+y*16)))**.8
+ denim:(x,y)=>.25+.75*Math.abs(Math.sin(Math.PI*(x*16+y*16)))**.8,
+ twill:(x,y)=>.3+.7*Math.abs(Math.sin(Math.PI*(x*18+y*18)))**.7,
+ canvas:(x,y)=>{const a=x*32,b=y*32,over=(Math.floor(a)+Math.floor(b))%2;return .25+.75*(over?Math.sin(Math.PI*(a%1))**.6*(.6+.4*Math.sin(Math.PI*(b%1))):Math.sin(Math.PI*(b%1))**.6*(.6+.4*Math.sin(Math.PI*(a%1))))}
 }
 const textureOf=(canvas,size)=>{const t=new CanvasTexture(canvas);t.wrapS=t.wrapT=RepeatWrapping;t.colorSpace=NoColorSpace;t.minFilter=LinearMipmapLinearFilter;t.anisotropy=8;return t}
 const weave=fabric=>{

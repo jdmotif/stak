@@ -36,7 +36,7 @@ const WIDE=34,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 
 // The layers of the front or the back, moved to the front of the model's garment. Cloth effects that cover the whole piece stay behind.
 export function worn(project,model,face='front'){
- const a=garments[project.garment].panels[face].area,b=garments[model.garment].panels.front.area,front=layersIn(project,activeColorway(project)).filter(l=>l.panel===face&&l.visible)
+ const all=garments[project.garment].panels,a=(all[face]||Object.values(all)[0]).area,b=garments[model.garment].panels.front.area,front=layersIn(project,activeColorway(project)).filter(l=>l.panel===face&&l.visible)
  const cover=l=>['fill','texture'].includes(l.type)&&l.w>=a.w&&l.h>=a.h,layers=front.filter(l=>!cover(l)).map(l=>({...structuredClone(l),panel:'front'}))
  // On another piece the design keeps its distance from the top. It moves up, and then shrinks as a whole, only when it would not fit.
  if(layers.length&&a!==b){
