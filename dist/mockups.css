@@ -61,3 +61,66 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
 /* The same steps as the other links in the bar. */
 @media(min-width:961px) and (max-width:1520px){.navTools>button{font-size:17px}}
 @media(min-width:961px) and (max-width:1120px){.navTools>button{font-size:15px}}
+
+/* Models who wear a design: the home page and the introduction. A print lies on top of the photo at its own place. */
+.worn{position:relative;display:block;aspect-ratio:.8;overflow:hidden;background:var(--steel)}
+.worn img{display:block;width:100%;height:100%}
+.worn .print{position:absolute}
+.worn .print.new{animation:printIn .4s var(--ease)}
+.worn .print.old{animation:printIn .4s var(--ease) reverse forwards}
+@keyframes printIn{from{opacity:0}}
+.wornArts{display:flex;flex-wrap:wrap;gap:8px}
+.wornArts button{width:60px;height:60px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--coal);transition:border-color .18s,scale .18s var(--ease)}
+.wornArts button:hover{scale:1.06}
+.wornArts button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.wornArts button:disabled{opacity:.3;pointer-events:none}
+.wornArts img{width:100%;height:100%;object-fit:contain}
+
+.onModels{margin:0 calc(-1*var(--edge));overflow:hidden}
+.wornTop{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 6%;align-items:end;padding:clamp(56px,7vw,124px) var(--edge) clamp(28px,3.4vw,56px)}
+.wornTop h2{margin:0;font-size:clamp(44px,7.2vw,136px);line-height:.86}
+.wornTop p{font-size:clamp(17px,1.35vw,22px);margin:0 0 22px;max-width:44ch}
+.wornTop .row{flex-wrap:wrap;gap:10px}
+.wornTop :is(.primary,.outline){min-height:54px}
+/* Five people, cut on the slant of the mark. The one under the pointer gets more room. */
+.wornRow{--cut:clamp(26px,3.6vw,68px);display:flex;height:clamp(480px,47vw,860px);margin-inline:calc(-.5*var(--cut))}
+.wornRow a{position:relative;flex:1 1 0;min-width:0;overflow:hidden;clip-path:polygon(var(--cut) 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);transition:flex-grow .5s var(--ease)}
+.wornRow a+a{margin-left:calc(6px - var(--cut))}
+.wornRow .worn{position:absolute;top:0;left:50%;height:100%;translate:-50% 0;transition:scale .5s var(--ease)}
+.wornRow b{position:absolute;left:50%;bottom:26px;translate:-50% 12px;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:6px;background:var(--white);color:var(--coal);font:600 13px/1.4 var(--mono);text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .25s,translate .25s var(--ease)}
+.wornRow b svg{width:18px}
+@media(hover:hover){.wornRow a:hover{flex-grow:1.5}.wornRow a:hover b{opacity:1;translate:-50% 0}}
+.wornRow a:focus-visible{flex-grow:1.5;outline:none}
+.wornRow a:focus-visible b{opacity:1;translate:-50% 0;outline:3px solid var(--blue);outline-offset:3px}
+.wornBar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:24px var(--edge) clamp(40px,4.4vw,76px)}
+.wornBar strong{font:400 clamp(24px,1.9vw,32px)/1 var(--display);text-transform:uppercase}
+.wornBar p{margin:0 0 0 auto;font-size:14px}
+
+.mockupPeople{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,90px);align-items:center}
+.mockupPeople p{max-width:46ch;margin-top:18px;font-size:18px}
+.mockupPeople h3{margin:26px 0 12px}
+.wornStage .worn{clip-path:var(--chamfer)}
+.wornCast{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.wornCast button{aspect-ratio:.9;padding:0;overflow:hidden;position:relative;border-radius:6px}
+/* Only the face and the collar. */
+.wornCast img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;scale:1.7;transform-origin:50% 22%}
+.wornCast button[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:2px}
+.mockupPeople .row{flex-wrap:wrap;margin-top:28px}
+.wornOwn{position:relative;cursor:pointer}
+.wornOwn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:0}
+.wornOwn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.mockupPeople .wornNote{font-size:14px}
+@media(max-width:900px){.mockupPeople{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){
+ .wornTop{grid-template-columns:minmax(0,1fr);padding-block:52px 26px}
+ .wornTop h2{font-size:clamp(42px,14vw,104px)}
+ .wornTop .row>*{width:100%}
+ /* Swipe from one person to the next. */
+ .wornRow{height:auto;margin:0;padding-inline:var(--edge);gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--edge);scrollbar-width:none}
+ .wornRow::-webkit-scrollbar{display:none}
+ .wornRow a{flex:none;width:min(76vw,420px);scroll-snap-align:start}
+ .wornRow .worn{position:relative;left:0;translate:none;height:auto}
+ .wornRow b{opacity:1;translate:-50% 0;bottom:16px}
+ .wornBar p{margin:0}
+}
+@media(prefers-reduced-motion:reduce){.worn .print,.wornRow *,.wornRow a{animation:none;transition:none}}

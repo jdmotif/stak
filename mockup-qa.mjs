@@ -143,7 +143,7 @@ try{
  }
  const people=async()=>{ // the design on every model, without 3D, from an empty project to a download
   const q=await open();await q.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
-  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');assert.equal(await q.locator('#left [data-model]').count(),models.length)
+  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');await q.waitForSelector('#left [data-model]');assert.equal(await q.locator('#left [data-model]').count(),models.length)
   const pick=async id=>{await q.click('dialog [data-model='+id+']');await q.waitForSelector('dialog [data-model='+id+'][aria-pressed=true]');await q.waitForSelector('.worn:not([data-busy])')}
   await q.click('#left [data-model='+models[0].id+']');await q.waitForSelector('dialog .outline:has-text("Upload artwork"):visible');assert(await q.locator('dialog footer .primary').isDisabled(),'nothing to download without a design')
   const blank=[];for(const m of models){await pick(m.id);blank.push(await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}))}
@@ -160,7 +160,29 @@ try{
   const link=await open();await link.goto(studio+'/project/new?template=racing&model=bob');await link.waitForSelector('dialog.models [data-model=bob][aria-pressed=true]');assert(await link.evaluate(()=>mockupApp.state.project.layers.length>1));await link.goto(studio+'/project/new?model=bob');await link.waitForSelector('dialog.models');assert.equal(await link.evaluate(()=>mockupApp.state.project.garment),'hoodie');await link.goto(studio+'/project/new?model=nobody');await link.waitForSelector('body[data-started]');assert.equal(await link.locator('dialog[open]').count(),0);await link.close()
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
- const parts={whole,sizes,rest,people},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
+ const shown=async()=>{ // the models on the home page and in the introduction
+  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['tokyo','racing','desert','club','golden','gothic'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
+  for(const m of cast)for(const end of ['',...arts.map(a=>'-'+a)])assert((await sharp('dist/worn-'+m.id+end+'.webp').metadata()).width,m.id+end)
+  assert(intro.includes('Put it on a model.')&&intro.includes('made with AI'),'the introduction shows them without JavaScript')
+  for(const width of [320,390,768,1024,1440]){
+   const q=await open({viewport:{width,height:900}}),fits=async where=>assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,where+' at '+width),prints=()=>q.locator('#onModels .print').evaluateAll(a=>a.map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))
+   await q.goto(url);await q.waitForSelector('#onModels .wornRow a');await fits('home');assert.equal(await q.locator('#onModels .wornRow a').count(),5);assert(await q.locator('#onModels:has-text("made with AI")').isVisible())
+   const first=await prints();assert.equal(new Set(first).size,5)
+   await q.click('#onModels [data-print=desert]');await q.waitForFunction(()=>{const a=[...document.querySelectorAll('#onModels .print')];return a.length===5&&a.every(i=>i.src.includes('-desert'))})
+   await q.click('#onModels [data-print=desert]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
+   await q.click('#onModels a:has-text("See all models")');await q.waitForSelector('#mockupPeople');await fits('introduction')
+   await q.waitForFunction(()=>{const t=document.querySelector('#mockupPeople').getBoundingClientRect().top;return t>-20&&t<140})
+   assert.equal(await q.locator('#mockupPeople [data-person]').count(),models.length)
+   const pale=models.find(m=>!m.dark);await q.click('#mockupPeople [data-print=gothic]:enabled');await q.click('#mockupPeople [data-person='+pale.id+']')
+   assert.equal(await q.locator('.wornStage .print').getAttribute('src'),'/worn-'+pale.id+'-tokyo.webp','pale line art is not put on a pale shirt');assert.match(await q.getAttribute('#wornUse','href'),new RegExp('model='+pale.id+'$'))
+   if(width===1440){
+    await q.click('#wornUse');await ready(q);await q.waitForSelector('dialog[open] [data-model='+pale.id+'][aria-pressed=true]')
+    await q.goto(studio);await q.setInputFiles('.wornOwn input','dist/mockup-art-tokyo.webp');await ready(q);await q.waitForSelector('dialog[open] .worn:not([data-busy])');await q.waitForSelector('dialog footer .primary:enabled');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
+   }
+   await q.context().close()
+  }
+ }
+ const parts={whole,sizes,rest,people,shown},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])
  console.log('PASS: Mockup Studio '+only.join(' '))
 }finally{await b.close();server.kill()}
