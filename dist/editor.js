@@ -38,7 +38,7 @@ async function customizeStore(){
  const groups=['Brand',...Object.keys(fieldsByGroup)]
  const opts=(values,selected)=>values.map(v=>`<option value="${esc(v)}" ${String(v)===String(selected)?'selected':''}>${esc(v)}</option>`).join('')
  modal.innerHTML=`<section class="builder">
- <div class="buildTop row"><div><small>Free · ${prototypeMode?'Prototype':'My studio'}</small><h2>Storefront</h2></div>
+ <div class="buildTop row"><div><small>${prototypeMode?'Prototype':'My studio'}</small><h2>Storefront</h2></div>
  <span id="saveState" role="status"></span>
  <button id="undoTheme" class="outline">Undo</button><button id="redoTheme" class="outline">Redo</button>
  <button id="draftTheme" class="outline">Save draft</button><button id="publishTheme" class="primary">Publish</button><button id="exitTheme" aria-label="Close editor">×</button></div>

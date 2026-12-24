@@ -1,4 +1,4 @@
-// Show an equal number of slots per label. Rotate ties once a week, never by plan.
+// Show an equal number of slots per label. Rotate ties once a week.
 function labelsToWatch(all){
  const week=Math.floor(Date.now()/604800000)
  const labels=new Map()
@@ -59,8 +59,8 @@ function homepageEdits(cards,all,layout){
   const x=offers[0]
   shelf.insertAdjacentHTML('afterbegin',`<a class="licensingPick" href="${assetHref(x)}">
    <img loading="lazy" src="${esc(assetURL(x,true))}" alt="">
-   <div><small>${prototypeMode?'Demo license':'Available to license'} / ${esc(x.format)}</small>
+   <div><small>Free artwork / ${esc(x.format)}</small>
    <h2>${esc(x.name)}</h2><p>${esc(x.creator)} · ${esc(x.license)}</p></div>
-   <span>View license · ${usd(x.cents)} ↗</span></a>`)
+   <span>Download free ↗</span></a>`)
  }).catch(()=>{}) // A marketplace outage must not block browsing designs.
 }

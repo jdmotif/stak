@@ -17,7 +17,7 @@ pool?.on('error',err=>console.error('Accounts database connection lost:',err.mes
 export const accountsEnabled=!!pool
 export const closeAccounts=()=>pool?.end()
 
-// A STAK owner is the id that profiles, designs, listings and plans are filed under.
+// A STAK owner is the id that profiles, designs and listings are filed under.
 export async function prepareAccounts(){
  await pool?.query(`
   create table if not exists accounts(

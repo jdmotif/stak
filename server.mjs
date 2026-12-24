@@ -1,6 +1,5 @@
 import {readTheme,saveTheme,storefronts} from './themes.mjs'
 import {allListings,market} from './market.mjs'
-import {membership,changePlan} from './premium.mjs'
 import {gallery,analytics,lookup,edit,pictureOf,record,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact} from './seo.mjs'
@@ -37,7 +36,7 @@ const server=http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/admin','/api/report','/api/account','/api/theme','/api/plan','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/contact'].includes(path)){
+    if(!['/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/contact'].includes(path)){
       if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
       const file=path==='/'?'/index.html':path
       const type=types[file.split('.').pop()]
@@ -69,7 +68,6 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/api/admin'&&req.method==='GET')return await adminRequest(req,send,visitor)
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
     if(path==='/api/market')return await market(req,res,send,visitor,[...profilesFor(owner),...designs],designs)
-    if(path==='/api/plan'&&req.method==='GET')return send(200,JSON.stringify(membership(owner)),'application/json')
     if(path==='/api/analytics')return send(200,JSON.stringify(analytics(owner,designs)),'application/json')
     if(path==='/api/ratings'&&req.method==='GET')return ratingRequest(req,send,owner,designs)
     if(path==='/api/social'&&req.method==='GET')return socialRequest(req,send,visitor,designs)
@@ -101,11 +99,6 @@ const server=http.createServer(async(req,res)=>{
         return report(kind,id,owner,input,send)
       }
       if(path==='/api/theme')return await saveTheme(req,send,owner,lookup(owner)||designs.find(d=>d.owner===owner),input)
-      if(path==='/api/plan'){
-        if(req.method!=='POST'||!lookup(owner)&&!designs.some(d=>d.owner===owner))return send(403,'Create your designer profile first.')
-        if(input.demo!==true||!['upgrade','cancel'].includes(input.action))return send(400,'Confirm the demo plan change.')
-        return send(200,JSON.stringify(changePlan(owner,input.action)),'application/json')
-      }
       if(path==='/api/contact')return contact(owner,input,send)
       if(path==='/api/ratings')return ratingRequest(req,send,owner,designs,input)
       if(path==='/api/social')return socialRequest(req,send,visitor,designs,input)
@@ -126,7 +119,7 @@ const server=http.createServer(async(req,res)=>{
     }
     // Read again, because the request may have added or removed a design.
     const now=designsFor(owner)
-    send(200,JSON.stringify({...gallery(owner,now),storefronts:storefronts(),plan:membership(owner),social:socialMe(visitor,now),account:{enabled:accountsEnabled,email:visitor.email||null,admin:!!visitor.admin,...visitor.details,picture:visitor.email?pictureOf(owner):''}}),'application/json')
+    send(200,JSON.stringify({...gallery(owner,now),storefronts:storefronts(),social:socialMe(visitor,now),account:{enabled:accountsEnabled,email:visitor.email||null,admin:!!visitor.admin,...visitor.details,picture:visitor.email?pictureOf(owner):''}}),'application/json')
   }catch{send(400,'Could not process this request. Check the image and portfolio URL.')}
 })
 // A large original can take longer than Node's five minutes on a slow connection. Stalled ones still close.

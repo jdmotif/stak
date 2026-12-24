@@ -235,7 +235,7 @@ const discovery = (() => {
    const d=all.find(w=>w.id===id)
    return d?`<a href="#design/${id}" style="--at:${at}%;--tall:${tall}%"><img loading="lazy" src="${coverImage(d).src}" alt="${esc(d.title)} by ${esc(d.name)}"></a>`:''
   }).join('')}</div>
-  <p>Independent designers show their work here, sell their files and take commissions.</p>
+  <p>Independent designers show their work here, share free files and take commissions.</p>
   <p>${all.length} designs<br>from ${labels} label${labels===1?'':'s'}</p>
   <h2>Original graphics<br>Independent labels<br>One place to look</h2><a class="joinStudio primary" href="#studio">Create a free storefront ↗</a>`
  }

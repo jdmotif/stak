@@ -15,9 +15,9 @@
 }
 /* Each surface sets what sits on it. Components read these, never the palette directly. */
 body,.workspace{--bg:var(--white);--ink:var(--coal);--soft:#1d1d1fb8;--line:#aaaaaa;--fill:var(--coal);--onFill:var(--white);--well:#aaaaaa2e;--tint:#aaaaaa40;color-scheme:light}
-.panel,.planPanel,.shopSetup,.membership,#hero,#lookbook,footer,.assetHero,dialog:has(.viewer),dialog:has(.builder),body.discover>header{--bg:var(--coal);--ink:var(--white);--soft:var(--steel);--line:#f5f5f738;--fill:var(--white);--onFill:var(--coal);--well:#aaaaaa29;--tint:#aaaaaa2e;color-scheme:dark}
-dialog,.stats>div,.summary,#inquiry,.questionGroup,.guide aside,#demoBar,.tiers section{--bg:var(--white);--ink:var(--coal);--soft:#1d1d1fb8;--line:#1d1d1f40;--fill:var(--coal);--onFill:var(--white);--well:var(--white);--tint:#aaaaaa40;color-scheme:light}
-:is(.panel,.planPanel,.shopSetup,.membership,footer,dialog,.tiers section){background:var(--bg);color:var(--ink)}
+.panel,.shopSetup,#hero,#lookbook,footer,.assetHero,dialog:has(.viewer),dialog:has(.builder),body.discover>header{--bg:var(--coal);--ink:var(--white);--soft:var(--steel);--line:#f5f5f738;--fill:var(--white);--onFill:var(--coal);--well:#aaaaaa29;--tint:#aaaaaa2e;color-scheme:dark}
+dialog,.stats>div,.summary,#inquiry,.questionGroup,.guide aside,#demoBar{--bg:var(--white);--ink:var(--coal);--soft:#1d1d1fb8;--line:#1d1d1f40;--fill:var(--coal);--onFill:var(--white);--well:var(--white);--tint:#aaaaaa40;color-scheme:light}
+:is(.panel,.shopSetup,footer,dialog){background:var(--bg);color:var(--ink)}
 :is(.stats>div,.summary,#inquiry,.questionGroup,.guide aside,#demoBar){background:#aaaaaa40;color:var(--ink)}
 
 *{box-sizing:border-box}
@@ -47,7 +47,7 @@ strong{display:block;font-weight:600;overflow-wrap:anywhere}
 .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* Labels: small monospaced capitals in square brackets */
-small,.tag,.crumbs,.by,nav.row,.primary,.outline,.mini,.modes button,#filters button,select,dt,th,#total,#resetBrowse,.shopNav button,.marketTabs button,#assetTotal,.availability,.footEnd,.controls,.jump,.pill,.clearVote,#rating>span,.priceLine,.demoNote,#demoBar{
+small,.tag,.crumbs,.by,nav.row,.primary,.outline,.mini,.modes button,#filters button,select,dt,th,#total,#resetBrowse,.shopNav button,.marketTabs button,#assetTotal,.availability,.footEnd,.controls,.jump,.pill,.clearVote,#rating>span,.priceLine,#demoBar{
  font:500 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:0
 }
 small{display:block;color:var(--soft)}
@@ -265,10 +265,7 @@ th{color:var(--soft)}
 th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}
 td a:hover{text-decoration:underline}
 .panel>small+p{margin-top:16px}
-.planPanel{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(20px,2.6vw,44px);clip-path:var(--chamfer)}
-.planPanel h2,.shopSetup h2{margin:14px 0 12px}
-.planPanel p{max-width:54ch}
-.planPanel button{flex:none}
+.shopSetup h2{margin:14px 0 12px}
 .shopSetup{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:clamp(20px,2.6vw,44px);margin:10px 0;clip-path:var(--chamfer)}
 .shopSetup>div>.row{flex-wrap:wrap;margin-top:22px}
 
@@ -279,15 +276,6 @@ dialog h2{margin:0 0 14px;font-size:clamp(34px,3.6vw,50px)}
 dialog small+h2{margin-top:14px}
 dialog .row{flex-wrap:wrap;margin-top:18px}
 dialog p{font-size:15px}
-.tiers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0}
-.tiers section{padding:18px;clip-path:var(--chamfer)}
-.tiers section:first-child{--bg:var(--steel);--soft:#1d1d1fd9}
-.tiers b{display:block;font:400 32px/1.1 var(--display);margin:8px 0}
-.tiers p{font-size:14px}
-.membership em{font-style:normal}
-.membership p{margin-top:10px}
-#premiumGate{border:1px solid var(--ink);border-radius:6px;padding:16px;margin:18px 0}
-#premiumGate button{margin-top:12px}
 .saleFields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .saleFields label{margin:0;min-width:0}
 #assetForm .consent{align-items:flex-start;font-weight:400;font-size:15px}
@@ -406,15 +394,14 @@ dialog:has(.uploadForm){width:min(96vw,1080px);max-height:94dvh;padding:0}
 .assetName:hover{text-decoration:underline;text-underline-offset:4px}
 #assetGrid article p,.assetMore p{font:500 12px/1.5 var(--mono);text-transform:uppercase}
 .assetMore strong{margin-top:14px}
-.assetDownload,.assetPrice{min-width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:6px;background:var(--tint);color:var(--ink);font:600 12px var(--mono);padding:0 11px;transition:background-color .18s,color .18s}
+.assetDownload{min-width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:6px;background:var(--tint);color:var(--ink);font:600 12px var(--mono);padding:0 11px;transition:background-color .18s,color .18s}
 .assetDownload svg{width:18px}
-:is(.assetDownload,.assetPrice):hover{background:var(--coal);color:var(--white)}
+.assetDownload:hover{background:var(--coal);color:var(--white)}
 #manageAssets{margin-bottom:0}
 .product{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}
 .assetZoom{aspect-ratio:1;cursor:zoom-in;background:var(--tint)}
 .priceLine{justify-content:space-between;color:var(--soft)}
 .priceLine b{color:var(--ink);font:400 42px/1 var(--display)}
-.demoNote{text-align:center;margin-top:10px}
 
 /* Designer storefronts. Their own theme settings override the defaults. */
 .brandIdentity{display:block}
@@ -526,7 +513,6 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  .assetMore{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 8px}
  .identity{display:block}
  .identity>img{width:100%;aspect-ratio:1;margin-bottom:20px}
- .planPanel{flex-direction:column;align-items:flex-start}
  .guide aside{position:static}
  .about>:is(p,h2,a.primary,.row){grid-column:1/-1}
  .assetHero{padding-block:67vw 32px;background:linear-gradient(0deg,var(--coal) 38%,transparent 80%),url(/assets-hero.webp) center top/auto 66vw no-repeat,var(--coal)}

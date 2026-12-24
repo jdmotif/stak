@@ -157,7 +157,7 @@ function renderView(){
  $('grid').innerHTML=list.map(d=>`<article data-post="${d.id}">${coverLink(d,'#'+(directory?'artist/'+d.artist:'design/'+d.id))}
  ${directory?'':saveButton(d)}<strong><a href="#${directory?'artist/'+d.artist:'design/'+d.id}">${esc(d[key])}</a></strong>${directory?portfolio(d,works.get(d.artist)):'<p class="kind">'+esc(d.category)+(d.style?' / '+esc(d.style):'')+'</p>'+by(d)}</article>`).join('')||`<p style="grid-column:1/-1">${page==='following'&&!following.size?'Follow designers from their profiles to see their work here.':page==='saved'&&!saved.size?'Bookmark a design to find it here.':'No matches. Try fewer words or clear a filter.'} <a href="#explore">Explore all →</a></p>`
  if(!list.length&&options.licensed){
-  $('grid').innerHTML='<div class="licenseEmpty"><h3>No matching licenses</h3><p>Looking for custom work? Browse designers taking commissions and request a collaboration from a design page.</p><button class="outline">Show open commissions</button></div>'
+  $('grid').innerHTML='<div class="licenseEmpty"><h3>No free artwork here yet</h3><p>Looking for custom work? Browse designers taking commissions and request a collaboration from a design page.</p><button class="outline">Show open commissions</button></div>'
   $('grid').querySelector('button').onclick=()=>{
    options={available:true}
    filter='All'
@@ -273,7 +273,7 @@ async function api(method,body,path='/api/designs'){
  if(prototypeMode)return demoRequest(method,body,path)
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
- const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;currentPlan=result.plan;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
+ const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();online=true;slide=0;spotlight()
 }
 $('upload').onclick=()=>openUpload()
 // The prototype fills the hero itself, with its own first label.

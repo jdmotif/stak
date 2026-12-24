@@ -1,4 +1,4 @@
-const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ratings','saves','update-rating','business','premium']
+const answerKeys=['what-is-stak','shopping','commissions','discovery','publish','images','socials','profile-access','ratings','saves','update-rating','business']
 const questions=[
  ['Discovery','What is STAK?','STAK is a discovery platform for independent apparel designers. Browse streetwear collections, follow designers and find people who are open to commissions.','About STAK','/about'],
  ['Discovery','Can I buy clothing directly on STAK?','STAK does not process orders. Use Visit store on a design or profile when the designer provides a link. Check sizing, shipping and returns with the seller before buying.'],
@@ -13,8 +13,7 @@ const questions=[
  ['Ratings','Can I update or remove a rating?','Use the same browser to choose a different star or select Remove rating. Changing your score replaces your previous rating.'],
 
 
- ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact'],
- ['Business','Do I need Premium to sell my artwork?','Premium unlocks paid apparel graphics. Free includes free graphics and sales of mockups, templates, palettes and textures, even when linked to a design. The $9.99 USD monthly plan is a simulation. No money changes hands.']
+ ['Business','How can my brand work with STAK?','Use the business inquiry form for commissions, editorial coverage, event invitations and sponsorships. Include your brand, proposed scope, timing and budget so the team can assess the opportunity.','Send a business inquiry','/contact']
 ]
 const info={
  faq:{title:'STAK FAQ | Uploads, commissions and ratings',heading:'Frequently asked questions',description:'Find answers about publishing apparel designs, commissioning streetwear designers, rating designs and assets and partnering with STAK.'},

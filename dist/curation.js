@@ -4,18 +4,18 @@ const curation=(()=>{
  let licenses=new Set()
  const key=d=>d.artist+'/'+d.id
  function licenseButton(){
-  return '<button class="outline" id="licensed" aria-pressed="'+!!options.licensed+'">Available to license</button>'
+  return '<button class="outline" id="licensed" aria-pressed="'+!!options.licensed+'">Free artwork</button>'
  }
  function bindLicense(){
   const button=$('licensed')
   button.onclick=async()=>{
    if(!options.licensed){
     button.disabled=true
-    button.textContent='Checking licenses…'
+    button.textContent='Checking files…'
     try{
      const rows=await marketRequest()
      if(!button.isConnected)return
-     licenses=new Set(rows.filter(x=>x.designId&&x.group==="Graphics"&&x.active&&!x.paused).map(x=>x.artist+'/'+x.designId))
+     licenses=new Set(rows.filter(x=>x.designId&&x.group==="Graphics"&&x.active).map(x=>x.artist+'/'+x.designId))
     }catch{
      button.disabled=false
      button.textContent='Check failed · Retry'
@@ -75,8 +75,8 @@ const curation=(()=>{
   const personal=$('sort').selectedIndex===5
   bar.hidden=(!message&&!options.licensed)||(!message&&$('sort').selectedIndex>=3)
   if(bar.hidden)return
-  const label=options.licensed?'Available to license · ':''
-  bar.innerHTML='<span>'+label+esc(message||'Active digital artwork listings')+'</span>'
+  const label=options.licensed?'Free artwork · ':''
+  bar.innerHTML='<span>'+label+esc(message||'Designs with a file you can download')+'</span>'
   if(!personal)return
   const group=document.createElement('div')
   group.setAttribute('role','group')
