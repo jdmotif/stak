@@ -18,6 +18,7 @@ import {produce} from './produce.js'
 import {separation} from './separate.js'
 import * as E from './edit.js'
 import {frameOf} from './painter.js'
+import {tracer} from './tracer.js'
 import {cutout} from './cutout.js'
 import {retouchBar,retouchSide} from './retouchside.js'
 import {drawShape,inkCss,plainInk,shapeNames} from './shapes.js'
@@ -120,9 +121,9 @@ function ownSide(app,l,first,ch){
  const s=app.state,{space}=app,colors=(name,get,set)=>color(name,{get,set,saved:palette(app),presets:inkColors})
  if(first.type==='image'){
   const a=s.project.art[first.art],meter=h('div.dpi');follow(()=>{const v=l(),q=Math.round((s.design?.ppi||300)/sizeOf(v.m||[1,0,0,1])),svg=a?.type==='image/svg+xml';meter.dataset.level=q>=300||svg?'good':q>=150?'fair':'low';meter.replaceChildren(h('b',{},q+' PPI'),h('span',{},q>=300?'Sharp at this size':q>=150?'Fine, but not crisp':'Too few pixels for this size'))})
-  return fold('Picture',h('div.facts',{},h('span',{title:a?.name},a?.name),h('span',{},a?.w+' × '+a?.h+' px'),h('span',{},a?.alpha?'Transparent background':'Solid background')),meter,h('div.pair',{},button('Replace',()=>app.chooseFiles('swap'),{cls:'outline'}),button('Make paintable',()=>space.flatten(),{cls:'outline'}),button('Remove background',()=>cutout(app),{name:'cut',cls:'outline'})),note('The original file is kept at its full size.'))
+  return fold('Picture',h('div.facts',{},h('span',{title:a?.name},a?.name),h('span',{},a?.w+' × '+a?.h+' px'),h('span',{},a?.alpha?'Transparent background':'Solid background')),meter,h('div.pair',{},button('Replace',()=>app.chooseFiles('swap'),{cls:'outline'}),button('Make paintable',()=>space.flatten(),{cls:'outline'}),button('Remove background',()=>cutout(app),{name:'cut',cls:'outline'}),button('To outlines',()=>tracer(app),{name:'pen',cls:'outline'})),note('The original file is kept at its full size.'))
  }
- if(first.type==='paint')return fold('Paint',h('div.pair',{},button('Draw',()=>space.use('brush'),{name:'brush',cls:'outline'}),button('Erase',()=>space.use('eraser'),{name:'eraser',cls:'outline'}),button('Remove background',()=>cutout(app),{name:'cut',cls:'outline'})))
+ if(first.type==='paint')return fold('Paint',h('div.pair',{},button('Draw',()=>space.use('brush'),{name:'brush',cls:'outline'}),button('Erase',()=>space.use('eraser'),{name:'eraser',cls:'outline'}),button('Remove background',()=>cutout(app),{name:'cut',cls:'outline'}),button('To outlines',()=>tracer(app),{name:'pen',cls:'outline'})))
  if(first.type==='fill')return fold('Color fill',inkField(app,'Color',()=>l().color,v=>ch('Color',x=>{x.color=v},'fill'),()=>space.panels(true)))
  if(first.type==='adjust')return fold(adjustKinds[first.adjust].name,...toneSide(app,l,first,ch),tonePresets(app,first))
  if(first.type==='linked')return linkedSide(app,l,first)

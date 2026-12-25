@@ -6,6 +6,7 @@ import {canvasOf,field} from '../mockup/noise.js'
 import {colorAt,fromHsl,lumaOf,rgbOf} from './adjust.js'
 import {blur} from './blur.js'
 import {sweep} from './far.js'
+import {along,opening,smear,spun,zoomed} from './gpu.js'
 import {lab,unlab} from './palette.js'
 import {inkStyle} from './shapes.js'
 
@@ -191,6 +192,29 @@ const runs={
  blocks(p,s,e){const z=Math.max(2,s.size*e.k),near=(X,Y)=>{let u=(X+e.x)/z,v=(Y+e.y)/(z*.42),n=0;for(let l=0;l<3;l++){const a=Math.floor(u),b=Math.floor(v);if(hash(a,b,s.seed+l*9)<s.amount*.55){SX=X-(hash(a,b,s.seed+l*9+1)*2-1)*s.by*e.k;SY=Y-(hash(a,b,s.seed+l*9+2)*2-1)*s.by*e.k*.25;return}u=u*1.7+3;v=v*2.3+5}SX=X;SY=Y};pullPixels(p,(X,Y)=>{near(X,Y);SX=Math.round(SX);SY=Math.round(SY)})},
  lens(p,s,e){const {x,y,w,h}=e.box,cx=x+w/2,cy=y+h/2,r=Math.hypot(w,h)/2||1,a=s.amount*.6;pullPixels(p,(X,Y)=>{const dx=X-cx,dy=Y-cy,q=(dx*dx+dy*dy)/(r*r),k=a>=0?(1+a*q)/(1+a):1/(1-a*(1-q)*.9)*(1);SX=cx+dx*(a>=0?k*(1+a*.0):k*(1-a*.0));SY=cy+dy*k})},
  trails(p,s,e){const from=p.copy(),c=canvasOf(p.w,p.h),x=c.getContext('2d',{willReadFrequently:true}),n=s.count,dx=Math.cos(rad(s.angle))*s.by*e.k/n,dy=Math.sin(rad(s.angle))*s.by*e.k/n;const lay=i=>{x.globalAlpha=(1-s.fade*(i/(n+.5)))*(s.fade>0?mix(1,Math.min(1,14/n),s.fade*.6):1);x.drawImage(from,dx*i,dy*i)};if(s.behind){for(let i=n;i>0;i--)lay(i);x.globalAlpha=1;x.drawImage(from,0,0)}else{for(let i=0;i<=n;i++)lay(i)}p.c=c;p.i=null;p.far=null},
+ soften(p,s,e){p.c=p.soft(s.size*e.k*.5);p.i=null;p.far=null},
+ motion(p,s,e){const a=rad(s.angle),l=s.by*e.k,x=Math.cos(a)*l,y=Math.sin(a)*l;smeared(p,s,[s.side==='both'?along(x,y):along(x,y,0,1)])},
+ zoomblur(p,s,e){smeared(p,s,[zoomed(...middle(s,e),s.by*e.k,Math.hypot(e.box.w,e.box.h)/2)])},
+ spinblur(p,s,e){smeared(p,s,[spun(...middle(s,e),s.by*e.k,Math.hypot(e.box.w,e.box.h)/2)])},
+ lensblur(p,s,e){smeared(p,s,opening(s.size*e.k,s.turn),1+s.light*5)},
+ sharpen(p,s,e){const q=p.around(s.size*e.k*.5),low=s.least*24;each(p,(d,i)=>{const v=lumaOf(d[i],d[i+1],d[i+2])-lumaOf(q[i],q[i+1],q[i+2]),k=low?smooth((Math.abs(v)-low*.5)/low):1,b=v*k*s.amount;d[i]+=b;d[i+1]+=b;d[i+2]+=b})},
+ // Works on the middle tones, so black stays black and white stays white.
+ clarity(p,s,e){const q=p.around(s.size*e.k*.5);each(p,(d,i)=>{const l=lumaOf(d[i],d[i+1],d[i+2]),v=l-lumaOf(q[i],q[i+1],q[i+2]),t=l/127.5-1,b=v*s.amount*(1-t*t*t*t);d[i]+=b;d[i+1]+=b;d[i+2]+=b})},
+ // Evens out small steps in tone and keeps the big ones: edges stay where they are.
+ calm(p,s,e){
+  const {w,h,data:d}=p,n=w*h,r=Math.max(1,s.size*e.k*.5),soft=(s.amount*.16)**2+1e-6,o=[0,1,2].map(()=>new Float32Array(n)),g=new Float32Array(n),W=new Float32Array(n);for(let i=0;i<n;i++){const j=i*4,a=d[j+3]/255,R=d[j]/255,G=d[j+1]/255,B=d[j+2]/255,y=.3*R+.59*G+.11*B;W[i]=a;g[i]=y;o[0][i]=y*a;o[1][i]=(R-y)*a;o[2][i]=(B-y)*a}
+  const ga=new Float32Array(n),gg=new Float32Array(n);for(let i=0;i<n;i++){ga[i]=g[i]*W[i];gg[i]=g[i]*g[i]*W[i]}const mw=calm(W,w,h,r,1).slice(),mg=calm(ga,w,h,r,1).slice(),mm=calm(gg,w,h,r,1).slice()
+  const A=new Float32Array(n),B=new Float32Array(n);for(let i=0;i<n;i++){const k=mw[i]||1,m=mg[i]/k,v=Math.max(0,mm[i]/k-m*m),t=v/(v+soft);A[i]=t*mw[i];B[i]=m*(1-t)*mw[i]}
+  const sa=calm(A,w,h,r,1).slice(),sb=calm(B,w,h,r,1).slice(),sw=calm(mw,w,h,r,1).slice(),wide=r*1.6,u=calm(o[1],w,h,wide,2).slice(),v=calm(o[2],w,h,wide,2).slice(),ow=calm(W,w,h,wide,2).slice()
+  for(let i=0;i<n;i++){const j=i*4;if(!d[j+3])continue;const k=sw[i]||1,y=(sa[i]*g[i]+sb[i])/k,q=ow[i]||1,m=mg[i]/(mw[i]||1),flat=1-clamp(Math.max(0,mm[i]/(mw[i]||1)-m*m)/(soft*4)),c=s.color*flat*Math.min(1,s.amount*2),cr=mix(d[j]/255-g[i],u[i]/q,c),cb=mix(d[j+2]/255-g[i],v[i]/q,c),R=y+cr,Z=y+cb,G=(y-.3*R-.11*Z)/.59;d[j]=R*255;d[j+1]=G*255;d[j+2]=Z*255}
+ },
+ bloom(p,s,e){
+  const c=p.copy(),x=c.getContext('2d',{willReadFrequently:true}),m=x.getImageData(0,0,p.w,p.h),t=bytes(s.tint);for(let i=0;i<m.data.length;i+=4){const l=lumaOf(m.data[i],m.data[i+1],m.data[i+2])/255;m.data[i+3]*=smooth((l-s.level+.12)/.24)}x.putImageData(m,0,0);const q=blur(c,p.w,p.h,s.size*e.k*.5).getContext('2d').getImageData(0,0,p.w,p.h).data
+  each(p,(d,i)=>{const a=q[i+3]/255*s.amount;for(let j=0;j<3;j++)d[i+j]=255-(255-d[i+j])*(1-Math.min(1,a*q[i+j]/255*t[j]/255))})
+ },
+ vignette(p,s,e){const {x,y,w,h}=e.box,c=bytes(s.color),k=Math.abs(s.amount);each(p,(d,i,X,Y)=>{const u=(X+.5-x-w/2)/(w/2),v=(Y+.5-y-h/2)/(h/2),r=Math.sqrt((u*u+v*v)/2)/s.size,a=smooth((r-1+s.soft)/(s.soft*1.6))*k;for(let j=0;j<3;j++)d[i+j]=s.amount<0?d[i+j]+(255-d[i+j])*a:mix(d[i+j],c[j],a)})},
+ relief(p,s,e){const {w,h}=p,q=p.around(Math.max(.5,s.size*e.k*.3)),n=w*h,f=new Float32Array(n),r=Math.max(1,s.size*e.k*.5),dx=Math.round(Math.cos(rad(s.angle))*r),dy=Math.round(Math.sin(rad(s.angle))*r);for(let i=0;i<n;i++)f[i]=lumaOf(q[i*4],q[i*4+1],q[i*4+2])*q[i*4+3]/255
+  each(p,(d,i,x,y)=>{const at=(X,Y)=>f[Math.min(h-1,Math.max(0,Y))*w+Math.min(w-1,Math.max(0,X))],v=(at(x-dx,y-dy)-at(x+dx,y+dy))*s.amount;if(s.own){d[i]+=v;d[i+1]+=v;d[i+2]+=v}else d[i]=d[i+1]=d[i+2]=127.5+v})},
  thermal(p,s,e){const q=p.around(s.smooth*e.k),lut=ramp(heat);each(p,(d,i)=>{let l=lumaOf(q[i],q[i+1],q[i+2])/255;if(s.flip)l=1-l;const j=Math.round(clamp(l+s.turn*.6)*1023)*3;d[i]=lut[j];d[i+1]=lut[j+1];d[i+2]=lut[j+2]})},
  cutout(p,s,e){const q=calmColors(p,s.smooth*e.k),n=s.levels-1;each(p,(d,i)=>{const r=q[i]/255,g=q[i+1]/255,b=q[i+2]/255,l=lumaOf(r,g,b),L=Math.round(l*n)/n,k=l?L/l:0,c=[r,g,b].map(v=>L+(Math.min(1,v*k)-L)*s.color);for(let j=0;j<3;j++)d[i+j]=Math.round(clamp(c[j])*12)/12*255})},
  outline(p,s,e){
@@ -235,6 +259,8 @@ const runs={
  }
 }
 // Flat fields of color: softened, but edges between fields stay.
+const middle=(s,e)=>[e.box.x+e.box.w*s.x,e.box.y+e.box.h*s.y]
+function smeared(p,s,runs,power=1){const top=s.keep?p.copy():null,c=smear(p.canvas,runs,power);if(top)c.getContext('2d').drawImage(top,0,0);p.c=c;p.i=null;p.far=null}
 function calmColors(p,sigma){
  if(sigma<.5)return p.data.slice();const {w,h}=p,a=p.around(sigma),b=p.around(sigma*.35),d=p.data,out=new Uint8ClampedArray(a.length)
  for(let i=0;i<out.length;i+=4){const e=Math.abs(lumaOf(a[i],a[i+1],a[i+2])-lumaOf(b[i],b[i+1],b[i+2])),k=smooth(e/34);for(let c=0;c<3;c++)out[i+c]=mix(a[i+c],b[i+c],k);out[i+3]=d[i+3]}return out

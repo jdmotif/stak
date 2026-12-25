@@ -4,7 +4,7 @@
 const px=(name,start,max,min=0)=>({name,t:'num',min,max,start,unit:'px'}),part=(name,start,min=0,max=1)=>({name,t:'num',min,max,start,unit:'%'}),deg=(name,start,min=-180,max=180)=>({name,t:'num',min,max,start,unit:'°'}),
  count=(name,start,min,max)=>({name,t:'num',min,max,start,unit:'',whole:true}),flag=(name,start=false)=>({name,t:'flag',start}),color=(name,start)=>({name,t:'color',start}),ink=(name,start)=>({name,t:'ink',start}),stops=(name,start)=>({name,t:'stops',start}),one=(name,options,start=Object.keys(options)[0])=>({name,t:'pick',options,start}),seed={name:'Shuffle',t:'seed',min:0,max:9999,start:1,whole:true}
 const black='#1d1d1f',white='#f5f5f7',toInk={ink:color('Ink color',black),paper:flag('Paper behind it'),ground:color('Paper color',white)}
-export const fxGroups={wear:'Vintage and wear',print:'Halftone and print',digital:'Chrome and digital',drawn:'Illustration',color:'Color',bend:'Distortion',style:'Layer styles'}
+export const fxGroups={wear:'Vintage and wear',print:'Halftone and print',digital:'Chrome and digital',drawn:'Illustration',focus:'Blur, sharpen and light',color:'Color',bend:'Distortion',style:'Layer styles'}
 const tones={dark:'Dark parts',light:'Light parts',clear:'Transparency'}
 export const patterns={stripes:'Stripes',checker:'Checker',dots:'Dots',grid:'Grid',zigzag:'Zigzag',scales:'Scales',weave:'Weave',houndstooth:'Houndstooth',camo:'Camouflage',carbon:'Carbon',crackle:'Crackle',grain:'Grain'}
 export const fxKinds={
@@ -53,6 +53,18 @@ export const fxKinds={
  stencil:{name:'Stencil',group:'drawn',set:{level:part('Threshold',.5),smooth:px('Smoothing',16,120),bridge:px('Bridge width',0,200),every:px('Bridge distance',700,3000,40),angle:deg('Bridge angle',90,-90,90),invert:flag('Swap light and dark'),...toInk}},
  poster:{name:'Poster art',group:'drawn',set:{stops:stops('Inks',[[0,'#1d1d1f',1],[.35,'#0d3b8c',1],[.65,'#007aff',1],[1,'#f3e2c7',1]]),smooth:px('Smoothing',12,150),grain:part('Grain between inks',.15)}},
  trace:{name:'Edge detection',group:'drawn',set:{width:px('Line width',8,60,1),gain:part('Strength',.5),own:flag('Keep the colors'),...toInk}},
+ // ----- Blur, sharpen and light
+ soften:{name:'Soft blur',group:'focus',grow:s=>s.size*1.6,set:{size:px('Blur',60,900)}},
+ motion:{name:'Motion blur',group:'focus',grow:s=>s.by*(s.side==='both'?.5:1),set:{by:px('Length',300,2400,1),angle:deg('Direction',0),side:one('Goes to',{both:'Both sides',one:'One side'}),keep:flag('Sharp artwork on top')}},
+ zoomblur:{name:'Zoom blur',group:'focus',grow:'by',set:{by:px('Length at the edge',420,2400,1),x:part('Middle, across',.5),y:part('Middle, down',.5),keep:flag('Sharp artwork on top')}},
+ spinblur:{name:'Spin blur',group:'focus',grow:s=>s.by*.5,set:{by:px('Length at the edge',420,2400,1),x:part('Middle, across',.5),y:part('Middle, down',.5),keep:flag('Sharp artwork on top')}},
+ lensblur:{name:'Lens blur',group:'focus',grow:'size',set:{size:px('Size of the spots',50,300,1),light:part('Bright spots',.5),turn:deg('Turn',0,-60,60)}},
+ sharpen:{name:'Sharpen',group:'focus',set:{amount:part('Strength',.8,0,3),size:px('Size',6,60,1),least:part('Leave soft parts alone',.05)}},
+ clarity:{name:'Clarity',group:'focus',set:{amount:part('Strength',.5,-1),size:px('Size',130,600,10)}},
+ calm:{name:'Reduce noise',group:'focus',set:{size:px('Size',14,80,1),amount:part('Strength',.5),color:part('Color spots',.7)}},
+ bloom:{name:'Glow in light parts',group:'focus',set:{amount:part('Strength',.6,0,2),level:part('Starts at',.6),size:px('Size',120,900,1),tint:color('Color','#ffffff')}},
+ vignette:{name:'Vignette',group:'focus',set:{amount:part('Strength',.6,-1),size:part('Size',.7,.1,1.5),soft:part('Softness',.6,.02),color:color('Color','#000000')}},
+ relief:{name:'Relief',group:'focus',set:{size:px('Height',16,120,1),angle:deg('Light from',-135),amount:part('Strength',.6,0,2),own:flag('Keep the colors')}},
  // ----- Color
  recolor:{name:'Replace color',group:'color',set:{from:color('This color','#d8352a'),to:color('Becomes','#007aff'),reach:part('Tolerance',.2,.01),soft:part('Soft edge',.35),shade:flag('Keep light and shadow',true)}},
  reduce:{name:'Reduce colors',group:'color',set:{colors:{name:'Colors',t:'colors',start:['#1d1d1f','#f5f5f7','#007aff','#d8352a']},smooth:px('Smoothing',6,100),mix:part('Dots between colors',0)}},
