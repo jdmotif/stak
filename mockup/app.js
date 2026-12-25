@@ -92,6 +92,11 @@ class App{
  touched(){clearTimeout(this.shotTimer);this.shotTimer=setTimeout(()=>this.space.desk?.busy?this.touched():this.shot(),1100)}
  // The small picture in the project list.
  async shot(){
+  // While nothing is on the garment, the picture in the list of projects shows the artwork itself, on the color of the garment.
+  const p0=this.state.project,art=p0.designs?.find(d=>d.layers.length);if(art&&!p0.layers.some(l=>l.visible))try{
+   const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=320;x.fillStyle=Object.values(this.state.colorway.colors)[0];x.fillRect(0,0,320,320);const k=272/Math.max(art.w,art.h),pic=this.painter.picture(art,544);x.drawImage(pic,160-art.w*k/2,160-art.h*k/2,art.w*k,art.h*k)
+   this.thumb=c.toDataURL('image/webp',.8);if(!this.thumb.startsWith('data:image/webp'))this.thumb=c.toDataURL('image/jpeg',.8);return
+  }catch(e){console.warn(e)}
   if(!this.stage.engine||this.stage.drag||this.busy||this.stage.engine.lost||!this.stage.model)return
   try{const {project}=this.state,e=this.stage.engine,view=project.layers.length&&project.layers.every(l=>l.panel==='back')?{yaw:Math.PI,pitch:0,zoom:1,x:0,y:0}:{yaw:project.scene.camera.yaw,pitch:project.scene.camera.pitch,zoom:1,x:0,y:0}
    const picture=await e.render({width:320,height:320,view,samples:1}),c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const {paintBackdrop}=await import('./backdrop.js');paintBackdrop(x,320,320,project.scene.background,this.backdrop(project.scene.background));x.drawImage(picture,0,0);this.thumb=c.toDataURL('image/webp',.8);if(!this.thumb.startsWith('data:image/webp'))this.thumb=c.toDataURL('image/jpeg',.8)
@@ -393,6 +398,7 @@ async function start(){
  }catch(e){$('load').replaceChildren(h('h1',{},e.status===404?'Project not found':'Could not open this project'),h('p',{},e.message||'Try again in a moment.'),h('div.pair',{},h('a.primary',{href:HOME+'/project/new'},'New project'),h('a.outline',{href:HOME+'/projects'},'My projects')));return}
  const app=globalThis.mockupApp=new App(made,rest);document.body.dataset.started='';$('load').remove();if(made.layers.length&&made.scene.camera.yaw)app.state.set({face:Math.abs(Math.abs(made.scene.camera.yaw)-Math.PI)<.6?'back':'front'});
  const wanted=q.get('space'),{space}=app;space.go(spaces.some(x=>x[0]===wanted)?wanted:made.designs?(space.set.space&&space.set.space!=='mockup'?space.set.space:'design'):q.has('start')?'design':'mockup',{keep:false});space.lay();space.panels(true);then?.();if(q.has('start'))startDialog(app)
+ if(q.has('publish')){history.replaceState(null,'',location.pathname);app.publish()}
  if(rest.dirty)app.saver.touch()
 }
 start()

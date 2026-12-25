@@ -76,11 +76,14 @@ export function likeness(a,b){
  for(let i=0;i<p.length;i+=4){const u=p[i+3]/255,v=q[i+3]/255;if(!u&&!v)continue;n++;let d=Math.abs(u-v);for(let k=0;k<3;k++)d=Math.max(d,Math.abs(p[i+k]*u-q[i+k]*v)/255);off+=Math.max(0,d-.02)}return n?1-off/n:1
 }
 // ----- TIFF
-async function bringTiff(app,file){
+async function bringTiff(app,file,{point,board}={}){
  if(file.size>500e6)throw Error('is over 500 MB. Save a smaller copy.');const {UTIF}=await formats(),bytes=await file.arrayBuffer();let pages;try{pages=UTIF.decode(bytes).filter(p=>p.t256?.[0]&&p.t257?.[0])}catch{pages=[]}if(!pages.length)throw Error('could not be read. It may be damaged.')
  const p=pages[0],w=p.t256[0],t=p.t257[0];sizeOk(w,t);let data;try{UTIF.decodeImage(bytes,p);data=UTIF.toRGBA8(p)}catch(e){console.warn(e);throw Error('uses a kind of TIFF the studio can’t read. Save it as PNG in the other program.')}if(data?.length!==w*t*4)throw Error('uses a kind of TIFF the studio can’t read. Save it as PNG in the other program.')
  const c=canvasOf(w,t);c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data.buffer,data.byteOffset,data.length),w,t),0,0);const per=p.t282?.[0],unit=p.t296?.[0]??2,ppi=Math.round(per>=1&&unit>1?Math.min(1200,Math.max(30,unit===3?per*2.54:per)):300),more=[pages.length>1&&'Only the first of its '+pages.length+' pictures was opened.',p.t262?.[0]===5&&'It is a CMYK file, so its colors were turned into RGB and can look different.',(p.t258?.[0]||8)>8&&'It has more than 8 bits per color. The studio works with 8.'].filter(Boolean)
- room(app,1);const made=await settle(app,{layers:[{id:uid(),type:'image',name:base(file),canvas:c,m:move(w/2,t/2)}]});busy('');if(add(app,{...made,name:base(file),w,h:t,ppi})){keepOriginal(app,file);app.tell(['Opened at '+w+' × '+t+' pixels, '+ppi+' PPI.',...more].join(' '),false,{time:more.length?9000:5200})}
+ room(app,1);const made=await settle(app,{layers:[{id:uid(),type:'image',name:base(file),canvas:c,m:move(w/2,t/2)}]});busy('')
+ // On an artboard it becomes a layer, like any other picture.
+ if(!board&&app.state.design){const id=made.layers[0].art,info=made.art[id];app.pictures.info={...app.pictures.info,[id]:info};await app.sources.load(id);E.addImage(app,id,info,point);keepOriginal(app,file);if(more.length)app.tell(more.join(' '),false,{time:9000});return}
+ if(add(app,{...made,name:base(file),w,h:t,ppi})){keepOriginal(app,file);app.tell(['Opened at '+w+' × '+t+' pixels, '+ppi+' PPI.',...more].join(' '),false,{time:more.length?9000:5200})}
 }
 // ----- PDF
 async function bringPdf(app,file){
@@ -96,12 +99,12 @@ async function bringPdf(app,file){
 // ----- SVG: as one picture, or as outlines.
 async function bringSvg(app,file,{point,board}={}){
  const s=app.state,into=!board&&s.design,made=await fromSVG(file,into&&{w:s.design.w,h:s.design.h}),lost=(await readArt(file)).lost;let d
- if(!into)sizeOk(made.w,made.h);const picture=async()=>{const {info,blob}=await readArt(file),id=await app.pictures.keep(blob);app.pictures.info={...app.pictures.info,[id]:info};await app.sources.load(id);if(into)E.addImage(app,id,info,point);else add(app,{name:base(file),w:info.w,h:info.h,ppi:300,layers:[{id:uid(),type:'image',art:id,name:base(file),m:move(info.w/2,info.h/2)}],art:{[id]:info}})}
+ if(!into)sizeOk(made.w,made.h);const picture=async()=>{const {info,blob}=await readArt(file),id=await app.pictures.keep(blob);app.pictures.info={...app.pictures.info,[id]:info};await app.sources.load(id);if(into)E.addImage(app,id,info,point);else add(app,{name:base(file),w:info.w,h:info.h,ppi:made.ppi,layers:[{id:uid(),type:'image',art:id,name:base(file),m:move(info.w/2,info.h/2)}],art:{[id]:info}})}
  busy('');if(!made.layers.length)return picture()
  const got=await settle(app,made);const view=async c=>{const probe={w:s.design&&into?s.design.w:made.w,h:s.design&&into?s.design.h:made.h,background:null,layers:got.layers.map(l=>cleanDesignLayer(l,got.art)).filter(Boolean)};await Promise.all([app.sources.all([probe]),fontsOf([probe])]);c.replaceChildren(app.painter.picture(probe,620))},box=h('div.sheet')
- const how=await new Promise(resolve=>{const a=pick(()=>d,resolve);d=dialog('Open “'+base(file)+'”',h('div.bring',{},box,h('div',{},h('p.lead',{},made.layers.length===1?'One layer you can edit':made.layers.length+' layers you can edit'),made.notes.length?noteList(made.notes):note('Every part of this drawing could be read as outlines.'),note('As one picture, it looks exactly like the file'+(lost?.image||lost?.link?', apart from the parts that are left out for safety':'')+', but its outlines can’t be edited.'))),{cls:'wide',onclose:()=>resolve(''),actions:[button('Cancel',()=>d.close(),{cls:'outline'}),button('One picture',a('picture'),{cls:'outline'}),button('Editable shapes',a('layers'),{cls:'primary'})]});view(box)})
+ const how=await new Promise(resolve=>{const a=pick(()=>d,resolve);d=dialog('Open “'+base(file)+'”',h('div.bring',{},box,h('div',{},h('p.lead',{},made.layers.length===1?'One layer you can edit':made.layers.length+' layers you can edit'),made.notes.length?noteList(made.notes):made.layers.every(l=>l.type==='image')?note('This file holds a picture and no outlines.'):note('Every part of this drawing could be read as outlines.'),note('As one picture, it looks exactly like the file'+(lost?.image||lost?.link?', apart from the parts that are left out for safety':'')+', but its outlines can’t be edited.'))),{cls:'wide',onclose:()=>resolve(''),actions:[button('Cancel',()=>d.close(),{cls:'outline'}),button('One picture',a('picture'),{cls:'outline'}),button('Editable shapes',a('layers'),{cls:'primary'})]});view(box)})
  if(how!=='layers')discard(app,got.art);if(how==='picture')return picture();if(how!=='layers')return
- room(app,Object.keys(got.art).length);made.layers=got.layers;if(!into)return add(app,{...made,ppi:300,name:base(file),art:got.art})
+ room(app,Object.keys(got.art).length);made.layers=got.layers;if(!into)return add(app,{...made,name:base(file),art:got.art})
  const g=made.layers.filter(l=>!l.parent).length>1&&{id:uid(),type:'group',name:base(file),parent:undefined};if(g)for(const l of made.layers)l.parent||=g.id;if(point){const by=move(point.x-s.design.w/2,point.y-s.design.h/2);for(const l of made.layers)E.shift(l,by)}
  s.edit('Import '+file.name,p=>{Object.assign(p.art,got.art)});const added=E.insert(app,'Import '+file.name,[...(g?[g]:[]),...made.layers]);if(added.length)s.past.pop();app.space.use('select')
 }

@@ -173,7 +173,7 @@ export function layersIn(project,colorway){
 // Where a project stands on the dashboard. This is kept beside the project, so sorting never counts as a change to the work.
 export function cleanShelf(input){
  const v=object(input),folder=text(v.folder,40).trim(),out={};if(v.fav===true)out.fav=true;if(folder)out.folder=folder;if(v.pattern===true)out.pattern=true
- for(const k of ['archived','deleted'])if(num(v[k],1,1e15,0))out[k]=v[k];return out
+ for(const k of ['archived','deleted'])if(Number.isFinite(v[k])&&v[k]>0&&v[k]<1e15)out[k]=v[k];return out
 }
 // Earlier versions: the studio keeps one by itself now and then, and the designer can keep more by name.
 export const versionLimits={auto:12,named:20,gap:20*60_000}

@@ -20,7 +20,8 @@ function dataOf(e){
 }
 export async function fromSVG(file,design){
  const [{clean,lost},V]=await Promise.all([cleanSVG(file),vector()]),box=(clean.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number),w=parseFloat(clean.getAttribute('width'))||box[2]||1000,h=parseFloat(clean.getAttribute('height'))||box[3]||w,view=box.length===4&&box[2]>0&&box[3]>0?box:[0,0,w,h]
- clean.setAttribute('viewBox',view.join(' '));clean.setAttribute('width',view[2]);clean.setAttribute('height',view[3])
+ // A width in real units says how many pixels go in an inch.
+ const real=/^([\d.]+)(in|cm|mm|pt)$/.exec((clean.getAttribute('width')||'').trim()),ppi=real?Math.round(view[2]/(+real[1]/{in:1,cm:2.54,mm:25.4,pt:72}[real[2]])):0;clean.setAttribute('viewBox',view.join(' '));clean.setAttribute('width',view[2]);clean.setAttribute('height',view[3])
  // A page of its own, so styles inside the drawing can never reach the studio.
  const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-same-origin');frame.style.cssText='position:fixed;left:-99999px;width:'+Math.min(8000,view[2])+'px;height:'+Math.min(8000,view[3])+'px;visibility:hidden';document.body.append(frame)
  const layers=[],odd={},waits=[],seen=k=>{odd[k]=(odd[k]||0)+1},notes=[]
@@ -58,5 +59,5 @@ export async function fromSVG(file,design){
  const say=(k,level,title,text)=>k&&notes.push({level,title:typeof k==='number'&&k>1?k+' '+title[1]:title[0],text})
  say(lost.image,'low',['A picture was left out','pictures were left out'],'It points to a file somewhere else, or is of a kind the studio does not know. Import it as a file of its own.');say(lost.use,'fair',['A repeated piece was left out','repeated pieces were left out'],'They point to something that is not in the file.');say(lost.link,'low',['A web page part was left out','web page parts were left out'],'The studio does not run web content.')
  say(odd.text,'fair',['One text','texts'],'The letters use a font from the studio, so they can look different. Turn text into outlines in the other program to keep the exact look.');say(odd.gradient,'info',['One gradient','gradients'],'Gradients run over the whole shape here, so they can sit a little differently.');say(odd.pattern,'low',['A pattern was left out','patterns were left out'],'Pattern fills are not read.');say(odd.mask,'low',['A soft mask was left out','soft masks were left out'],'Only clipping outlines are read.');say(odd.filter,'low',['A filter was left out','filters were left out'],'Blur, shadow and other filters are not read. Add an effect instead.');say(odd.other,'fair',['One part was left out','parts were left out'],'The studio does not know this kind of drawing part.');say(odd.more,'low',['Too many layers','places had too many layers'],'An artboard holds up to '+designLimits.layers+' layers. The rest was left out.')
- return {w:Math.round(view[2]),h:Math.round(view[3]),layers,notes}
+ return {w:Math.round(view[2]),h:Math.round(view[3]),layers,notes,ppi:ppi>=30&&ppi<=1200?ppi:300}
 }

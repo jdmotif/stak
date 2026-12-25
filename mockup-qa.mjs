@@ -75,6 +75,12 @@ try{
  assert.equal((await bob.save({project:newProject({art:p.art})})).status,422,'someone else’s artwork can’t be used')
  assert.equal((await bob.call('/api/mockups',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id})})).status,404)
  for(const path of ['/mockups/'+p.id+'.json','/data/mockups/'+p.id+'.json','/'+file,'/'+file+'.png','/art/'+file])assert.equal((await fetch(url+path)).status,404,path)
+ // Sorting on the dashboard and earlier versions belong to the owner alone, and neither changes the project.
+ const post=(who,body)=>who.call('/api/mockups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),listed=async()=>(await (await ann.call('/api/mockups')).json()).items[0]
+ assert.deepEqual(await (await post(ann,{id:p.id,shelf:{fav:true,folder:' Drop <1> ',bad:1,deleted:'x'}})).json(),{shelf:{fav:true,folder:'Drop <1>'}});assert.deepEqual([(await listed()).shelf,(await listed()).rev],[{fav:true,folder:'Drop <1>'},2]);assert.equal((await post(bob,{id:p.id,shelf:{}})).status,404);assert.equal((await post(bob,{id:p.id,keep:'x'})).status,404)
+ const {version:kept}=await (await post(ann,{id:p.id,keep:'First'})).json();assert.equal((await ann.save({project:{...p,name:'Newer',art:{}},rev:2})).status,200);assert.deepEqual((await listed()).shelf,{fav:true,folder:'Drop <1>'},'saving keeps the folder');const all=await (await ann.call('/api/mockups?versions&id='+p.id)).json();assert(all.items.some(v=>v.name==='First'))
+ const older=await (await ann.call('/api/mockups?id='+p.id+'&version='+kept.id)).json();assert.deepEqual(Object.keys(older.project.art),[file]);assert.equal((await ann.call('/api/mockup-art?id='+file)).status,200,'a version keeps its pictures');for(const q of ['?versions&id='+p.id,'?id='+p.id+'&version='+kept.id])assert.equal((await bob.call('/api/mockups'+q)).status,404,q)
+ const drop=(who,version)=>who.call('/api/mockups',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,version})});assert.equal((await drop(bob,kept.id)).status,404);assert.equal((await drop(ann,kept.id)).status,200);assert.equal((await ann.call('/api/mockups?id='+p.id+'&version='+kept.id)).status,404)
  server.kill();await new Promise(r=>server.once('exit',r));server=start();await up()
  const list=await (await ann.call('/api/mockups')).json()
  assert.deepEqual([list.items.length,list.items[0].name],[1,'Newer'],'projects survive a restart')
@@ -119,8 +125,14 @@ try{
   assert.deepEqual([await q.inputValue('#modal [name=title]'),await q.inputValue('#modal [name=category]')],['Red tee','T-Shirts']);assert.equal(await q.evaluate(()=>posts.filter(p=>p.mine).length),0,'nothing is public before Publish is pressed')
   await q.fill('#modal [name=name]','Mockup label');await q.click('#modal form button.primary:visible');await q.waitForFunction(()=>posts.some(p=>p.mine&&p.title==='Red tee'))
   await q.waitForFunction(async()=>(await (await fetch('/api/mockups')).json()).items[0]?.published.length===1)
-  await q.goto(studio+'/projects');await q.waitForSelector('.mockupCard:has-text("Published")');await q.click('[data-act=copy]');await q.waitForFunction(()=>document.querySelectorAll('.mockupCard').length===2)
-  q.on('dialog',d=>d.accept());await q.click('[data-act=drop]');await q.waitForFunction(()=>document.querySelectorAll('.mockupCard').length===1)
+  await q.goto(studio+'/projects');await q.waitForSelector('.mockupCard:has-text("Published")');await q.click('.cardMenu summary');await q.click('[data-act=copy]');await q.waitForFunction(()=>document.querySelectorAll('.mockupCard').length===2)
+  q.on('dialog',d=>d.accept());const cards=n=>q.waitForFunction(n=>document.querySelectorAll('.mockupCard').length===n,n),act=async(name,a)=>{const c=q.locator('.mockupCard',{hasText:name}).first();await c.locator('summary').click();await c.locator('[data-act='+a+']').click()},view=s=>q.click('[data-shelf='+s+']')
+  // The list of projects: names, favorites, folders, templates, the archive, and a bin that gives things back.
+  await act('copy','name');await q.fill('.mockupAskName input','Blue <b>tee</b>');await q.click('.mockupAskName .primary');await q.waitForSelector('.mockupCard:has-text("Blue <b>tee</b>")');await q.locator('.mockupCard',{hasText:'Blue'}).locator('.cardStar').click();await q.waitForSelector('.cardStar[aria-pressed=true]');await view('favorites');await cards(1)
+  await act('Blue','move');await q.fill('.mockupAskName input','Drop one');await q.keyboard.press('Enter');await q.waitForSelector('#mockupTold:has-text("Drop one")');await view('folders');await q.click('.mockupFolder:has-text("Drop one")');await cards(1);assert.match(q.url(),/view=folders&folder=Drop/);await act('Blue','pattern');await q.waitForSelector('#mockupTold:has-text("template")');await view('templates');await cards(1)
+  await act('Blue','archive');await cards(0);await view('archived');await cards(1);await act('Blue','restore');await cards(0);await view('all');await cards(2);await q.fill('.mockupFind input','blue');await cards(1);await q.fill('.mockupFind input','')
+  const kept=q.waitForEvent('download');await act('Red','save');const pack=unzipSync(readFileSync(await (await kept).path()));assert(pack['manifest.json']&&pack['document.json']);assert.equal(Object.keys(pack).filter(k=>k.startsWith('sources/')).length,2)
+  await act('Blue','bin');await cards(1);await view('deleted');await cards(1);assert.equal(await q.locator('.mockupCard a').count(),0,'a deleted project does not open');await act('Blue','restore');await cards(0);await view('all');await cards(2);await act('Blue','bin');await cards(1);await q.reload();await cards(1);await view('deleted');await act('Blue','erase');await cards(0);await view('recent');await cards(1)
   await q.goto(url+'/#studio');await q.waitForSelector('#studioMockups .mockupCard')
  }
  const sizes=async()=>{
