@@ -1,5 +1,6 @@
 // Everything around the drawing table: which workspace is open, which tool is in hand, and how painted layers are kept.
 // The mockup part of the studio stays as it was. This class only opens and closes it, and keeps the garment up to date.
+import {build,library} from './library.js'
 import {card} from './gpu.js'
 import {wear} from './fx.js'
 import {limits,uid} from '../mockup-core.mjs'
@@ -198,7 +199,7 @@ export class Space{
  get dialogs(){return dialogs}
  get brushKit(){return {Stroke,brushes}}
  files(){return Promise.resolve(dialogs)}
- get fxKit(){return {fxKinds,fxStart,cleanFx,wear,card}}
+ get fxKit(){return {fxKinds,fxStart,cleanFx,wear,card,library,build}}
  // An artboard with the size of a place on the garment, already in that place.
  areaBoard(place){
   const {app}=this,dots=v=>Math.max(designLimits.smallest,Math.min(designLimits.side,Math.round(v/2.54*300)));if(!app.room())return

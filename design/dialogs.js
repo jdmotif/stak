@@ -1,4 +1,5 @@
 // The windows of the drawing table: start, new artboard, size, export, history and the search over all actions.
+import {designCards,openDesign,openLibrary} from './library.js'
 import {limits} from '../mockup-core.mjs'
 import {artOf,cmOf,fromPixels,presets,sizeProblem,toPixels} from '../design-core.mjs'
 import {zipSync} from 'fflate'
@@ -54,13 +55,15 @@ export function newBoard(app){
  const go=button('Make artboard',()=>{if(form.make()){d.close();app.space.go(app.space.on==='mockup'?'design':app.space.on);app.space.desk.reset()}},{cls:'primary'}),form=boardForm(app,{ready:ok=>{go.disabled=!ok}}),d=dialog('New artboard',form.node,{cls:'wide',actions:[button('Cancel',()=>d.close(),{cls:'outline'}),go]})
 }
 // The first window. Every way to begin leads to the same editor.
+// The first few designs, and a way to all of them.
+const designRow=(app,close)=>{const list=designCards(t=>{close();openDesign(app,t)}).slice(0,7);return section('Designs to start from',h('div.cards.many',{},list),button('All designs',()=>{close();openLibrary(app)},{name:'templates',cls:'outline'}))}
 export function start(app,{files}={}){
  const {state}=app,used=()=>!app.fresh||state.project.layers.length||state.project.designs,go=button('Start designing',()=>begin(),{cls:'primary'}),form=boardForm(app,{ready:ok=>{go.disabled=!ok}})
  const begin=async()=>{if(!form.make())return;d.close();app.space.go('design');app.space.desk.reset();if(files){await app.space.import(files)}}
  const card=(name,text,i,run)=>h('button.way',{type:'button',onclick:run},icon(i),h('b',{},name),h('small',{},text))
  const recents=h('div.recents',{hidden:true}),d=dialog(files?'Where should it go?':'Start something new',h('div',{},!files&&h('div.ways4',{},
    card('Upload artwork','A picture on its own artboard, at its own size','upload',()=>{d.close();app.chooseFiles('board')}),card('Garment mockup','Place finished artwork on a 3D garment','garments',()=>{d.close();app.space.go('mockup');if(used())app.leave(null,HOME+'/project/new')}),card('Open a file','A STAK project file from your computer','download',()=>{app.openFile()}),card('My projects','Everything you saved','templates',()=>app.leave(null,HOME+'/projects'))),
-  h('h3.big',{},files?'Make an artboard for it':'Blank artboard'),form.node,!files&&recents,!files&&section('Mockup templates',h('div.cards.many',{},templates.map(t=>h('button.card',{type:'button',onclick:()=>{d.close();app.space.go('mockup');app.template(t.id)}},h('img',{src:'/mockup-template-'+t.id+'.webp',alt:'',loading:'lazy',width:'320',height:'320'}),h('b',{},t.name)))))),{cls:'wide start',actions:[note('Your work is private. Nothing is shared until you publish it.'),button('Cancel',()=>d.close(),{cls:'outline'}),go]})
+  h('h3.big',{},files?'Make an artboard for it':'Blank artboard'),form.node,!files&&recents,!files&&designRow(app,()=>d.close()),!files&&section('Mockup templates',h('div.cards.many',{},templates.map(t=>h('button.card',{type:'button',onclick:()=>{d.close();app.space.go('mockup');app.template(t.id)}},h('img',{src:'/mockup-template-'+t.id+'.webp',alt:'',loading:'lazy',width:'320',height:'320'}),h('b',{},t.name)))))),{cls:'wide start',actions:[note('Your work is private. Nothing is shared until you publish it.'),button('Cancel',()=>d.close(),{cls:'outline'}),go]})
  if(!files)allProjects().then(({items:all})=>{const items=all.filter(p=>!p.shelf?.deleted&&!p.shelf?.archived);if(!items.length)return;recents.hidden=false;recents.append(section('Recent projects',h('div.cards.many',{},items.slice(0,6).map(p=>h('button.card',{type:'button',onclick:()=>app.leave(null,HOME+'/project/'+p.id)},h('img',{src:p.thumb||'/mockup-'+p.garment+'.webp',alt:'',width:'320',height:'320'}),h('b',{},p.name))))))}).catch(()=>{})
 }
 export function boardMenu(app){
