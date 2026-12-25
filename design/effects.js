@@ -74,6 +74,6 @@ export async function effectsDesk(app,tab,word=''){
   const x=o.item;if(!x)return;if(x.garment){win.close();if(!placed().length)space.toGarment('full-front');const on=placed().map(q=>q.id);if(!on.length)return app.tell('Choose a garment first, then try again.',true);s.set({sel:on});s.sel=on;setEffect(s,x.garment);if(space.on==='design')space.go('split');return app.tell(x.name+' is shown on the garment. Your print file is unchanged.')}
   const next=put(o.list);if(next.length>fxLimit)return app.tell('A layer can wear up to '+fxLimit+' effects.',true);win.close();E.change(app,x.look?'Look “'+x.name+'”':'Add '+x.name.toLowerCase(),q=>{if(q.id===l.id)q.fx=next});showFx(app,x.look?'':o.list[0].id)
  }},'Add')
- const win=dialog('Effects',h('div.cutout.cutDesk.fxDesk',{},h('div.cutMain',{},desk.bar,desk.stage,info,h('div.fxFind',{},find,tabs),grid),panel),{cls:'wide cutDialog',onclose:()=>{stopped=true;desk.stop()},actions:[button('Cancel',()=>win.close(),{cls:'outline'}),go]})
+ const win=dialog('Effects',h('div.cutout.cutDesk.fxDesk',{},h('div.cutMain',{},desk.bar,desk.stage,info),h('div.fxSide',{},h('div.fxFind',{},find,tabs),grid),panel),{cls:'wide cutDialog',onclose:()=>{stopped=true;desk.stop()},actions:[button('Cancel',()=>win.close(),{cls:'outline'}),go]})
  find.value=word;find.oninput=shelf;build();shelf();paint()
 }

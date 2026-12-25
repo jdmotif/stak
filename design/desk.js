@@ -377,8 +377,8 @@ export class Desk{
  async newText(x,y){
   // The letters may need a moment to load. What is typed until then is kept.
   const w=this.words;w.value='';w.hidden=false;w.style.cssText='left:0;top:0;width:1px;opacity:0';w.focus({preventScroll:true})
-  const l=await E.addText(this.app,{value:'Text',color:this.app.space.ink,...this.app.space.type,align:Math.abs(x-this.design.w/2)<this.design.w*.12?'center':'left'},x,y,this.design.w*.5);const early=w.value;if(!l){w.hidden=true;return}
-  this.app.space.use('select');this.write(l.id,true);if(early){w.value=early;w.setSelectionRange(early.length,early.length);this.typed()}
+  const l=await E.addText(this.app,{value:'Text',color:this.app.space.ink,...this.app.space.type,align:Math.abs(x-this.design.w/2)<this.design.w*.12?'center':'left'},x,y,this.design.w*.5);const early=w.value,over=w.hidden;if(!l){w.hidden=true;return}
+  this.app.space.use('select');this.write(l.id,true);if(early){w.value=early;w.setSelectionRange(early.length,early.length);this.typed()}if(over&&early.trim())this.endText()
  }
  write(id,fresh=false){
   const l=this.design.layers.find(x=>x.id===id);if(!l||E.isLocked(this.design,l))return

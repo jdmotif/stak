@@ -18,7 +18,7 @@ import {menu} from './menu.js'
 const tell=app=>t=>app.tell(t,true)
 // Opens the color picker for one part of the selected layer, next to the button that was pressed.
 export function pickColor(app,at,label,get,set){
- document.querySelector('.loose')?.remove();const f=h('input.loose',{type:'color','aria-label':label});f.value=get();f.more={saved:palette(app),presets:inkColors};f.oninput=()=>set(f.value);(at?.isConnected?at.parentNode:document.body).append(f);const a=at?.isConnected?at:document.querySelector('#table');openPicker(f,{at:a})
+ document.querySelector('.loose')?.remove();const f=h('input.loose',{type:'color','aria-label':label});f.value=get();f.more={saved:palette(app),presets:inkColors,alpha:label==='Stroke color'?null:{name:'Layer opacity',get:()=>app.state.picked[0]?.opacity??1,set:v=>E.change(app,'Opacity',x=>{x.opacity=v},'opacity')}};f.oninput=()=>set(f.value);(at?.isConnected?at.parentNode:document.body).append(f);const a=at?.isConnected?at.closest('.floating')||at:document.querySelector('#table');openPicker(f,{at:a})
 }
 export function colorMenu(app,at,part){
  const l=()=>app.state.picked[0],ch=(n,fn)=>E.change(app,n,fn,'quick'+part)

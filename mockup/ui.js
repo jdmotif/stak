@@ -31,19 +31,32 @@ let live=null
 export function collect(make){const old=live,list=live=[];try{return {node:make(),refresh:()=>{for(const fn of list)fn()}}}finally{live=old}}
 export const follow=fn=>{live?.push(fn);fn()}
 const busy=e=>document.activeElement===e
-export function slider(label,{get,set,min=0,max=1,step=.01,show=v=>Math.round(v*100),read=v=>v/100,unit='%',done}){
+// The name of a number can be pulled sideways to change it. With Shift it moves in fine steps.
+function scrub(name,{get,set,per,done}){
+ let from=null;name.classList.add('scrub');name.title='Pull sideways to change it, with Shift in fine steps'
+ name.onpointerdown=e=>{if(e.button||e.pointerType==='touch')return;e.preventDefault();name.setPointerCapture(e.pointerId);from={x:e.clientX,v:get(),on:false}}
+ name.onpointermove=e=>{if(!from||!from.on&&Math.abs(e.clientX-from.x)<3)return;from.on=true;from.v+=(e.clientX-from.x)*per()*(e.shiftKey?.1:1);from.x=e.clientX;set(from.v)}
+ name.onpointerup=name.onpointercancel=()=>{const on=from?.on;from=null;if(on)done?.()};name.onclick=e=>{if(e.detail)e.preventDefault()}
+}
+// While something runs, its button says so and can't be pressed twice.
+export async function busyWith(b,run){if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');b.disabled=true;try{return await run()}finally{b.removeAttribute('aria-busy');b.disabled=false}}
+export function slider(label,{get,set,min=0,max=1,step=.01,show=v=>Math.round(v*100),read=v=>v/100,unit='%',done,base}){
  const range=h('input',{type:'range',min:String(min),max:String(max),step:String(step),'aria-label':label}),field=h('input.num',{type:'text',inputmode:'decimal','aria-label':label+' value'})
  const paint=()=>{const v=get();if(v===undefined)return;range.value=v;range.style.setProperty('--at',(v-min)/(max-min)*100+'%');if(!busy(field))field.value=String(+show(v).toFixed(2))}
+ // A double click brings back the usual value, or else the one it had when the panel opened.
+ const usual=base??get(),use=v=>{set(Math.min(max,Math.max(min,v)));paint()};range.ondblclick=()=>{if(usual===undefined)return;use(usual);done?.()};range.title='Double-click to go back to '+(usual===undefined?'the start':+show(usual).toFixed(2)+unit)
  range.oninput=()=>{set(Number(range.value));paint()};range.onchange=()=>done?.()
  field.onchange=()=>{const v=read(parseFloat(field.value.replace(',','.')));if(Number.isFinite(v))set(Math.min(max,Math.max(min,v)));field.blur();paint();done?.()}
- field.onkeydown=e=>{if(e.key==='Enter')field.blur()}
- follow(paint);return h('div.slider',{},h('span',{},label),h('label.value',{},field,unit&&h('i',{},unit)),range)
+ field.onkeydown=e=>{if(e.key==='Enter')field.blur();const n={ArrowUp:1,ArrowDown:-1}[e.key];if(n){e.preventDefault();use(read(parseFloat(field.value)+n*(e.shiftKey?10:e.altKey?.1:1)));field.value=String(+show(get()).toFixed(2));done?.()}}
+ const name=h('span',{},label);scrub(name,{get,set:use,per:()=>(max-min)/240,done})
+ follow(paint);return h('div.slider',{},name,h('label.value',{},field,unit&&h('i',{},unit)),range)
 }
 export function number(label,{get,set,unit=()=>'',step=1,places=2}){
  const field=h('input',{type:'text',inputmode:'decimal','aria-label':label}),u=h('i'),paint=()=>{u.textContent=unit();if(!busy(field)){const v=get();field.value=v===undefined?'':String(+v.toFixed(places))}}
  const apply=()=>{const v=parseFloat(field.value.replace(',','.'));if(Number.isFinite(v)&&Math.abs(v-get())>10**-places/2)set(v)}
- field.onchange=apply;field.onblur=paint;field.onkeydown=e=>{if(e.key==='Enter'){apply();field.select()}if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();set(get()+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:1));field.value=String(+get().toFixed(places))}}
- follow(paint);return h('label.number',{},h('span',{},label),field,u)
+ field.onchange=apply;field.onblur=paint;field.onkeydown=e=>{if(e.key==='Enter'){apply();field.select()}if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();set(get()+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:e.altKey?.1:1));field.value=String(+get().toFixed(places))}}
+ const name=h('span',{},label);scrub(name,{get,set:v=>{set(v);paint()},per:()=>step})
+ follow(paint);return h('label.number',{},name,field,u)
 }
 export function select(label,options,{get,set}){
  const s=h('select',{'aria-label':label}),fill=(list,to)=>to.append(...list.map(([v,t])=>Array.isArray(t)?h('optgroup',{label:v},t.map(([a,b])=>h('option',{value:a},b))):h('option',{value:v},t)));fill(options,s)
@@ -69,8 +82,8 @@ export const recent=()=>{try{return JSON.parse(localStorage.getItem(recentKey)||
 export const remember=c=>{try{localStorage.setItem(recentKey,JSON.stringify([c,...recent().filter(x=>x!==c)].slice(0,12)))}catch{}}
 export const swatch=(c,name,set,on)=>h('button.swatch',{type:'button',title:name,'aria-label':name,'aria-pressed':on===undefined?undefined:String(on),style:{'--c':c},onclick:()=>set(c)})
 // One color: a field that opens the picker, and its code.
-export function color(label,{get,set,saved,presets=[]}){
- const pick=h('input',{type:'color','aria-label':label+' picker'}),hex=h('input.hex',{type:'text',maxlength:'22','aria-label':label+' HEX',spellcheck:'false'});pick.more={saved,presets}
+export function color(label,{get,set,saved,presets=[],alpha}){
+ const pick=h('input',{type:'color','aria-label':label+' picker'}),hex=h('input.hex',{type:'text',maxlength:'22','aria-label':label+' HEX',spellcheck:'false'});pick.more={saved,presets,alpha}
  const use=c=>{set(c);remember(c);paint()},paint=()=>{const c=get()||'#000000';pick.value=c;pick.parentNode?.style.setProperty('--c',c);if(!busy(hex))hex.value=c.toUpperCase()}
  pick.oninput=()=>{set(pick.value);paint()};pick.onchange=()=>use(pick.value)
  hex.onchange=()=>{const c=readColor(hex.value);if(c)use(c);hex.blur();paint()};hex.onkeydown=e=>{if(e.key==='Enter')hex.blur()}
