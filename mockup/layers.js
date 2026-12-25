@@ -1,6 +1,7 @@
 // What can be done with layers. Sizes and places are in centimeters.
 import {cleanLayer,defaultEffect,defaultText,garmentParts,uid} from '../mockup-core.mjs'
 import {effectPresets} from './effects.js'
+import {nameOf} from './colors.js'
 import {garments} from './garments.js'
 import {loadFont,textSize} from './type.js'
 
@@ -77,6 +78,9 @@ export function putAt(state,placeId){
  change(state,'Place at '+place.name.toLowerCase(),l=>{const f=fitIn(l.w/l.h,place.w,place.h);resize(l,f.w,f.h);Object.assign(l,{panel:place.panel,x:place.x,y:place.y,r:0})});state.ui.face=place.panel;return place
 }
 export const setEffect=(state,type)=>change(state,'Print effect',l=>{l.effect={...defaultEffect,...effectPresets[type],type}})
+// The color of the whole garment. Parts with a color of their own, such as metal buttons, keep it. A colorway with a standard name is renamed too.
+export const colorsOn=(garment,colors,c)=>{const {own={}}=garmentParts[garment];return Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,own[k]?v:c]))}
+export const dye=(state,c,name='',finish='')=>state.edit('Garment color',p=>{const way=p.colorways.find(x=>x.id===p.active),old=nameOf(way.colors[garmentParts[p.garment].parts[0]]);way.colors=colorsOn(p.garment,way.colors,c);if(name&&(way.name===old||/^(Colorway|#)/.test(way.name)))way.name=name;if(finish)way.finish=finish},{merge:'cloth'})
 // Moves a design onto another garment and keeps every layer in the same relative place.
 export function switchGarment(state,to){
  const from=state.project.garment;if(from===to)return 0

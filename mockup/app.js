@@ -24,7 +24,8 @@ import {bring} from '../design/bring.js'
 import {download,openFile,openPack,saveAs,versionsOf} from '../design/vault.js'
 import {keyName,pressed} from '../design/commands.js'
 import {clientReview} from '../design/clients.js'
-import {exportArt,printCheck,start as startDialog} from '../design/dialogs.js'
+import {printCheck,start as startDialog} from '../design/dialogs.js'
+import {purpose} from '../design/deliver.js'
 import {fontsOf} from '../design/painter.js'
 import {addText,copyOf,newDesign,paste,remove as removeLayers} from '../design/edit.js'
 import {clear as clearPart,lift as liftOut,pastePart} from '../design/craft.js'
@@ -158,7 +159,7 @@ class App{
  reset(){this.stage.sheet={zoom:1,x:0,y:0};this.stage.look({yaw:Math.round(this.stage.view.yaw/(Math.PI/2))*Math.PI/2});this.stage.draw('over')}
  step(which){const n=this.state[which]();if(!n)return}
  mode(v){this.state.edit('Layout',p=>{p.scene.mode=v});if(v==='pair')this.stage.look({yaw:0})}
- garment(id,quiet=false){if(this.state.project.garment===id)return;const moved=L.switchGarment(this.state,id);this.stage.look({yaw:0});if(!quiet)toast(moved?'Your design moved to the '+garments[id].name.toLowerCase()+'. '+moved+(moved===1?' layer':' layers')+' changed place because that part doesn’t exist here.':'Your design is now on the '+garments[id].name.toLowerCase()+'.',{action:'Undo',run:()=>this.step('undo')})}
+ garment(id,quiet=false){if(this.state.project.garment===id)return;const moved=L.switchGarment(this.state,id);this.space.keep({garment:id});this.stage.look({yaw:0});if(!quiet)toast(moved?'Your design moved to the '+garments[id].name.toLowerCase()+'. '+moved+(moved===1?' layer':' layers')+' changed place because that part doesn’t exist here.':'Your design is now on the '+garments[id].name.toLowerCase()+'.',{action:'Undo',run:()=>this.step('undo')})}
  placeAt(id){const place=L.putAt(this.state,id);this.stage.look(fitView(this.state.project,place.camera));this.state.emit('ui')}
  room(){if(this.state.project.layers.length<limits.layers)return true;toast('A project can have up to '+limits.layers+' layers.',{bad:true});return false}
  async text(){if(!this.room())return;await L.addText(this.state);if(narrow.matches)this.open('edit');const f=$('right').querySelector('textarea');requestAnimationFrame(()=>{const t=$('right').querySelector('textarea');t?.focus({preventScroll:narrow.matches});t?.select()});return f}
@@ -270,7 +271,7 @@ class App{
   const {paintBackdrop}=await import('./backdrop.js'),x=out.getContext('2d');paintBackdrop(x,2400,2400,p.scene.background,this.backdrop(p.scene.background));x.drawImage(canvas,0,0)
   const file={name:slug(p.name)+'-'+panel.toLowerCase()+'-2d.png',blob:await toBlob(out,'png')};save(file);this.lastExport=file;toast('Saved the flat '+garments[p.garment].panels[panel].name.toLowerCase()+' as '+file.name)
  }
- export(){return this.space.drawing&&this.state.design?exportArt(this):this.exportMockup()}
+ export(){return purpose(this)}
  exportMockup(){
   if(!this.stage.engine)return this.exportFlat()
   if(this.lacks3D())return

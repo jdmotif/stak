@@ -28,24 +28,34 @@ function pictures(app,d,k=1,out=[],seen=new Set()){
   if(l.type==='linked'&&!seen.has(l.design)){const q=app.state.project.designs.find(x=>x.id===l.design);if(q)pictures(app,q,k*E.sizeOf(l.m),out,new Set([...seen,l.design]))}}
  return out
 }
+// Prints the artwork smaller. Its pixels stay as they are, so this is the honest way to more dots per inch.
+export function printAt(app,d,w){
+ const l=printOf(app,d).layer;if(l)return app.state.edit('Print size',p=>{const x=p.layers.find(v=>v.id===l.id),k=w/x.w;x.w*=k;x.h*=k},{});E.edit(app,'Print size',q=>{q.ppi=Math.min(1200,Math.max(30,Math.round(q.w/(w/2.54))))})
+}
+// The largest picture or drawing is what most repairs are about.
+const pickMain=(app,d)=>{const all=d.layers.filter(l=>E.isShown(d,l)&&l.m&&!['fill','adjust'].includes(l.type)),big=l=>{const b=E.boundsOf(app,d,[l.id]);return b?b.w*b.h:0},rank=l=>(['image','paint'].includes(l.type)?1e12:0)+big(l),l=all.sort((a,b)=>rank(b)-rank(a))[0];if(l){if(app.state.ui.design!==d.id)app.space.openBoard(d.id);if(app.space.on==='mockup')app.space.go('design');app.state.choose([l.id])}return l}
+// A white contour is there on purpose.
+const whiteEdge=d=>d.layers.some(l=>(l.fx||[]).some(f=>f.kind==='contour'&&f.on))
+// Only letters, shapes and paths: these are drawn again at any size, so they have no resolution of their own.
+export const isDrawn=(app,d,seen=new Set())=>d.layers.filter(l=>E.isShown(d,l)).every(l=>l.type==='image'?app.state.project.art[l.art]?.type==='image/svg+xml':l.type==='linked'?!seen.has(l.design)&&(q=>!q||isDrawn(app,q,new Set([...seen,l.design])))(app.state.project.designs.find(x=>x.id===l.design)):l.type!=='paint')
 const share=v=>v<.01?'Less than 1%':Math.round(v*100)+'%'
 // Everything there is to say about one artboard. Each entry: level, title, text, and where to look.
 export async function inspect(app,d,print){
- await Promise.all([app.sources.all([d]),fontsOf([d])]);const {spec}=print,{state}=app,p=state.project,units=p.units==='in'?'in':'cm',size=printOf(app,d),out=[],say=(level,id,title,text,more)=>out.push({level,id,title,text,...more}),mm=v=>v+' mm',name=methods[print.method].name
+ await Promise.all([app.sources.all([d]),fontsOf([d])]);const {spec}=print,tidy=['Clean the edges',()=>{if(pickMain(app,d))app.space.find('clean').run()}],{state}=app,p=state.project,units=p.units==='in'?'in':'cm',size=printOf(app,d),out=[],say=(level,id,title,text,more)=>out.push({level,id,title,text,...more}),mm=v=>v+' mm',name=methods[print.method].name
  // Detail that has to be seen decides how closely the artwork is looked at.
  const perMm0=size.ppi/25.4,want=3.2/Math.max(.05,Math.min(spec.line||9,spec.gap||9)),k=Math.min(1,want/perMm0<.2?.2:want/perMm0,2400/Math.max(d.w,d.h)),pic=app.painter.picture(d,Math.max(d.w,d.h)*k,{background:false}),missing=app.painter.missing,w=pic.width,t=pic.height
  await new Promise(r=>setTimeout(r));const data=pic.getContext('2d').getImageData(0,0,w,t).data,s=survey(data,w,t,{perMm:perMm0*w/d.w,line:spec.line,gap:spec.gap}),marks=canvasOf(w,t)
  if(s.empty){say('info','empty','Nothing to check yet','This artboard is empty.');return {list:out,size,marks,pic,s}}
- if(missing)say('low','missing','A picture is missing',missing+(missing===1?' picture':' pictures')+' could not be loaded. Replace or delete those layers before you make a file.')
+ if(missing)say('low','missing','A picture is missing',missing+(missing===1?' picture':' pictures')+' could not be loaded. Replace or delete those layers before you make a file.',{open:['Find it in the layers',()=>app.space.open('layers')]})
  const lostFonts=[...new Set(d.layers.filter(l=>l.text).flatMap(l=>fontsIn(l.text)))].filter(f=>!fonts.some(x=>x.name===f));if(lostFonts.length)say('low','fonts','A font is missing',lostFonts.join(', ')+(lostFonts.length===1?' is':' are')+' not in this browser, so another font takes its place. Add it under Your fonts.')
  // Resolution
- const ppi=Math.round(size.ppi),need=spec.ppi;say(ppi>=need*.98?'good':ppi>=need*.6?'fair':'low','ppi',ppi+' PPI at '+lengthText(size.w,units)+' wide',ppi>=need*.98?'Enough for '+name+' at '+need+' PPI.':'Your target is '+need+' PPI. Print it at '+lengthText(size.w*ppi/need,units)+' or smaller, or make the artboard larger and rebuild the artwork at that size.')
+ const ppi=Math.round(size.ppi),need=spec.ppi;if(ppi<need*.98&&isDrawn(app,d))say('info','ppi',ppi+' PPI as designed, and it can be sharper','This artboard holds only letters, shapes and paths. Choose '+need+' PPI when you save the file, and they are drawn again at that size.');else say(ppi>=need*.98?'good':ppi>=need*.6?'fair':'low','ppi',ppi+' PPI at '+lengthText(size.w,units)+' wide',ppi>=need*.98?'Enough for '+name+' at '+need+' PPI.':'Your target is '+need+' PPI. Print it at '+lengthText(size.w*ppi/need,units)+' or smaller, or make the artboard larger and rebuild the artwork at that size. Your printer may ask for less.',ppi>=need*.98?{}:{fix:['Print it '+lengthText(size.w*ppi/need,units)+' wide',()=>printAt(app,d,size.w*ppi/need)],open:['Change the artboard',()=>app.space.find('size').run()]})
  for(const {l,scale} of pictures(app,d).sort((a,b)=>b.scale-a.scale).slice(0,6)){const real=Math.round(size.ppi/scale);if(real<need*.98)say(real>=need*.6?'fair':'low','picture','“'+l.name+'” prints at '+real+' PPI','Its own pixels are stretched. Use a larger original or make the layer smaller.',{layer:l.id})}
  // Size and place
- if(size.w>spec.w+.05||size.h>spec.h+.05)say('low','large','Larger than the print area',lengthText(size.w,units)+' × '+lengthText(size.h,units)+' does not fit the '+lengthText(spec.w,units)+' × '+lengthText(spec.h,units)+' of your printer.')
+ if(size.w>spec.w+.05||size.h>spec.h+.05)say('low','large','Larger than the print area',lengthText(size.w,units)+' × '+lengthText(size.h,units)+' does not fit the '+lengthText(spec.w,units)+' × '+lengthText(spec.h,units)+' of your printer.',{fix:['Fit it to the print area',()=>printAt(app,d,size.w*Math.min(spec.w/size.w,spec.h/size.h))]})
  for(const x of size.layer?onGarment(p).filter(x=>x.layer===size.layer.id&&['Outside the print area','Close to the edge'].includes(x.title)):[])say(x.level,'place',x.title,x.text)
  if(!size.layer)say('info','unplaced','Not on the garment','The size comes from the artboard. Put it on the garment to check its place too.')
- if(s.cut.length&&!s.frame)say('fair','cut','Artwork runs into the edge','It touches the '+s.cut.join(' and ')+' of the artboard, so something may be cut off. Make the artboard larger if that is not on purpose.',{spots:s.cut.map(c=>({x:c==='right'?w-w*.02:0,y:c==='bottom'?t-t*.02:0,w:c==='left'||c==='right'?w*.02:w,h:c==='top'||c==='bottom'?t*.02:t}))})
+ if(s.cut.length&&!s.frame)say('fair','cut','Artwork runs into the edge','It touches the '+s.cut.join(' and ')+' of the artboard, so something may be cut off. Make the artboard larger if that is not on purpose.',{open:['Change the artboard',()=>app.space.find('size').run()],spots:s.cut.map(c=>({x:c==='right'?w-w*.02:0,y:c==='bottom'?t-t*.02:0,w:c==='left'||c==='right'?w*.02:w,h:c==='top'||c==='bottom'?t*.02:t}))})
  const beyond=d.layers.filter(l=>E.isShown(d,l)&&l.m&&l.type!=='fill').filter(l=>{const b=E.boundsOf(app,d,[l.id]);return b&&(b.x<-1||b.y<-1||b.x+b.w>d.w+1||b.y+b.h>d.h+1)});if(beyond.length&&!s.cut.length)say('info','beyond','Layers reach past the artboard',beyond.slice(0,3).map(l=>'“'+l.name+'”').join(', ')+': only what lies on the artboard is printed.',{layer:beyond[0].id})
  // See-through parts
  if(spec.clear){
@@ -53,15 +63,16 @@ export async function inspect(app,d,print){
   else if(s.opaque>.985)say('fair','full','No transparent parts','The artwork fills the whole artboard, so it prints as a rectangle.')
   else say('good','clear','Transparent background','Only your artwork is printed.')
  }
- if(s.stray>.0004)say('fair','stray','Almost invisible pixels',share(s.stray)+' of the artboard holds faint leftovers, often from a removed background. They can print as a haze.',{mask:s.strayMask})
- if(!spec.soft&&s.soft>.004)say(s.soft>.05?'fair':'info','soft','See-through parts',share(s.soft)+' of the artwork is partly transparent, such as glows, soft shadows or soft brushes. With '+name+' these come out hard, speckled or white underneath. Halftone dots keep the look.',{mask:s.softMask})
+ if(s.stray>.0004)say('fair','stray','Almost invisible pixels',share(s.stray)+' of the artboard holds faint leftovers, often from a removed background. They can print as a haze.',{mask:s.strayMask,open:tidy})
+ if(s.rim>.18&&!whiteEdge(d))say('fair','halo','A white edge around the artwork','About '+share(s.rim)+' of the outline is nearly white next to darker color. It often stays behind when a background is removed, and it shows on dark garments. If you want a white border, ignore this.',{mask:s.rimMask,open:tidy})
+ if(!spec.soft&&s.soft>.004)say(s.soft>.05?'fair':'info','soft','See-through parts',share(s.soft)+' of the artwork is partly transparent, such as glows, soft shadows or soft brushes. With '+name+' these come out hard, speckled or white underneath. Halftone dots keep the look.',{mask:s.softMask,open:['Make halftone dots',()=>{pickMain(app,d);app.space.find('halftoner').run()}]})
  // Fine detail
  if(spec.line)s.thinSpots.length?say(s.thinSpots.length>40?'low':'fair','thin',s.thinSpots.length+(s.thinSpots.length===1?' thin part':' thin parts'),'Thinner than '+mm(spec.line)+', the limit you set. They may break up or not stick.',{spots:s.thinSpots,mask:s.thin}):say('good','thin','Lines are thick enough','Nothing is thinner than '+mm(spec.line)+'.')
  if(spec.gap&&s.gapSpots.length)say(s.gapSpots.length>40?'low':'fair','gap',s.gapSpots.length+(s.gapSpots.length===1?' narrow gap':' narrow gaps'),'Openings under '+mm(spec.gap)+' can fill up with ink.',{spots:s.gapSpots,mask:s.closed})
  // Colors
- const n=s.inks.length;if(spec.colors)say(n<=spec.colors?'good':'fair','inks','About '+n+(n===1?' ink':' inks'),n<=spec.colors?'Within the '+spec.colors+' of your printer.':'Your printer takes '+spec.colors+'. The effect Reduce colors, or the separation, brings it down.')
- if(!spec.blends&&s.blends>.03)say('fair','blends','Smooth color changes',share(s.blends)+' of the artwork blends from one color into another. '+name+' needs solid colors, or halftone dots.')
- for(const c of p.colorways){const cloth=Object.values(c.colors)[0],[level,text]=readsOn(s.inks,cloth);if(level!=='good')say(level,'contrast',text+' on '+c.name,'Some of the artwork has nearly the color of the garment.')}
+ const n=s.inks.length;if(spec.colors)say(n<=spec.colors?'good':'fair','inks','About '+n+(n===1?' ink':' inks'),n<=spec.colors?'Within the '+spec.colors+' of your printer.':'Your printer takes '+spec.colors+'. The effect Reduce colors, or the separation, brings it down.',n<=spec.colors?{}:{open:['Separate the inks',()=>separation(app)]})
+ if(!spec.blends&&s.blends>.03)say('fair','blends','Smooth color changes',share(s.blends)+' of the artwork blends from one color into another. '+name+' needs solid colors, or halftone dots.',{open:['Make halftone dots',()=>{pickMain(app,d);app.space.find('halftoner').run()}]})
+ for(const c of p.colorways){const cloth=Object.values(c.colors)[0],[level,text]=readsOn(s.inks,cloth);if(level!=='good')say(level,'contrast',text+' on '+c.name,'Some of the artwork has nearly the color of the garment.',{open:['Add a contour',()=>{pickMain(app,d);app.space.find('contour').run()}]})}
  const neon=s.inks.filter(i=>tooBright(i.color));if(neon.length)say('info','bright','Very bright colors',neon.slice(0,4).map(i=>i.color.toUpperCase()).join(', ')+' may look calmer in ink than on a screen. This is a rough guess; ask for a test print.',{colors:neon.map(i=>i.color)})
  if(print.method==='sublimation')say('info','light','Light polyester only','This dye is see-through and has no white. Clear and white parts show the fabric.')
  for(const x of onGarment(p).filter(x=>p.layers.find(l=>l.id===x.layer)?.type!=='design'&&['low','fair'].includes(x.level)))say(x.level,'other','“'+x.name+'” on the garment: '+x.title.toLowerCase(),x.text)
@@ -78,17 +89,28 @@ export function reportText(app,d,print,{list,size}){
 export function placeText(app,l,u){
  const box=app.stage?.model?.surfaces?.[l.panel]?.box,top=box?box.y1-(l.y+l.h/2):null,side=l.x,out=[];if(top!==null)out.push((top>=0?lengthText(top,u)+' below':lengthText(-top,u)+' above')+' the top edge of the piece');out.push(Math.abs(side)<.05?'centered':lengthText(Math.abs(side),u)+' to the '+(side>0?'right':'left')+' of the middle, as you look at it');if(l.r)out.push('turned '+Math.round(l.r)+'°');return out.join(', ')
 }
+// The checked artwork on the color of the garment, with the chosen finding in red.
+export function drawFound(app,view,found,on=''){
+ if(!found)return;const {pic,list}=found,d=app.state.design,k=Math.min(1,1100/Math.max(pic.width,pic.height));view.width=pic.width*k;view.height=pic.height*k;const x=view.getContext('2d');x.fillStyle=d.background||Object.values(app.state.colorway.colors)[0];x.fillRect(0,0,view.width,view.height);x.imageSmoothingQuality='high';const f=list.find(l=>l.id+l.title===on),shade=f&&(f.mask||f.spots);if(shade)x.globalAlpha=.4;x.drawImage(pic,0,0,view.width,view.height);x.globalAlpha=1
+ if(f?.mask){const c=found.marks,m=c.getContext('2d'),i=m.createImageData(c.width,c.height);for(let n=0;n<f.mask.length;n++)if(f.mask[n]){i.data[n*4]=255;i.data[n*4+1]=59;i.data[n*4+2]=48;i.data[n*4+3]=255}m.putImageData(i,0,0);x.drawImage(c,0,0,view.width,view.height)}
+ if(f?.spots){x.strokeStyle='#ff3b30';x.lineWidth=2;for(const b of f.spots.slice(0,300)){const g=b.w*k>40||b.h*k>40?3:9;x.strokeRect(b.x*k-g,b.y*k-g,b.w*k+g*2,b.h*k+g*2)}}
+}
+// The findings as a list. Each one can show its place, repair itself, or lead to the tool that repairs it.
+export function findingRows(app,list,{on,show,leave,again}){
+ const chips=[],mark=()=>{for(const b of chips)b.setAttribute('aria-pressed',String(b.dataset.show===on()))}
+ return list.map(x=>{const id=x.id+x.title,where=(x.mask||x.spots)&&button('Show where',()=>{show(id);mark()},{'data-show':id,'aria-pressed':String(on()===id)});if(where)chips.push(where)
+  return h('li',{'data-level':x.level,'data-check':x.id},icon(icons[x.level]),h('div',{},h('b',{},x.title),h('span',{},x.text),(where||x.layer||x.fix||x.open)&&h('div.chips',{},where,x.fix&&button(x.fix[0],()=>{x.fix[1]();again()}),x.layer&&button('Go to the layer',()=>{leave();app.state.choose([x.layer]);if(app.space.on==='mockup')app.space.go('design')}),x.open&&button(x.open[0],()=>{leave();x.open[1]()}))))})
+}
+export const sorted=list=>list.sort((a,b)=>order[a.level]-order[b.level])
 export function printCheck(app,focus){
  const {state,space}=app;if(!state.project.designs?.length)return app.check(true)
  const s=state,view=h('canvas.proof'),info=h('div.verdict',{role:'status'}),rows=h('ul.findings'),setup=h('div');let found=null,on='',run=0
  const print=()=>cleanPrint(s.project.print),keep=v=>s.edit('Print settings',p=>{p.print=cleanPrint(v)},{merge:'print'}),mine=()=>space.set.printers||[]
- const paint=()=>{if(!found)return;const {pic,list}=found,d=s.design,k=Math.min(1,1100/Math.max(pic.width,pic.height));view.width=pic.width*k;view.height=pic.height*k;const x=view.getContext('2d');x.fillStyle=d.background||Object.values(s.colorway.colors)[0];x.fillRect(0,0,view.width,view.height);x.imageSmoothingQuality='high';const f=list.find(l=>l.id+l.title===on),shade=f&&(f.mask||f.spots);if(shade)x.globalAlpha=.4;x.drawImage(pic,0,0,view.width,view.height);x.globalAlpha=1
-  if(f?.mask){const c=found.marks,m=c.getContext('2d'),i=m.createImageData(c.width,c.height);for(let n=0;n<f.mask.length;n++)if(f.mask[n]){i.data[n*4]=255;i.data[n*4+1]=59;i.data[n*4+2]=48;i.data[n*4+3]=255}m.putImageData(i,0,0);x.drawImage(c,0,0,view.width,view.height)}
-  if(f?.spots){x.strokeStyle='#ff3b30';x.lineWidth=2;for(const b of f.spots.slice(0,300)){const g=b.w*k>40||b.h*k>40?3:9;x.strokeRect(b.x*k-g,b.y*k-g,b.w*k+g*2,b.h*k+g*2)}}}
+ const paint=()=>drawFound(app,view,found,on)
  const go=async()=>{
   const n=++run,d=s.design;info.replaceChildren(h('span',{},'Checking “'+d.name+'”'));const r=await inspect(app,d,print()).catch(e=>{console.error(e);return null});if(n!==run||!view.isConnected)return;if(!r)return info.replaceChildren(h('span',{},'The artwork could not be checked. Try again.'))
-  found=r;r.list.sort((a,b)=>order[a.level]-order[b.level]);if(!r.list.some(l=>l.id+l.title===on))on='';const [level,text]=verdict(r.list);info.dataset.level=level;info.replaceChildren(icon(icons[level]),h('b',{},text),h('small',{},lengthText(r.size.w,s.project.units)+' × '+lengthText(r.size.h,s.project.units)+', '+d.w+' × '+d.h+' px, '+Math.round(r.size.ppi)+' PPI, ratio '+(d.w/d.h).toFixed(2)))
-  rows.replaceChildren(...r.list.map(x=>h('li',{'data-level':x.level,'data-check':x.id},icon(icons[x.level]),h('div',{},h('b',{},x.title),h('span',{},x.text),(x.mask||x.spots||x.layer||x.fix)&&h('div.chips',{},(x.mask||x.spots)&&button('Show where',()=>{on=on===x.id+x.title?'':x.id+x.title;for(const b of rows.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',String(b.dataset.show===on));paint();view.scrollIntoView({block:'nearest'})},{'data-show':x.id+x.title,'aria-pressed':String(on===x.id+x.title)}),x.layer&&button('Go to the layer',()=>{dlg.close();s.choose([x.layer]);if(space.on==='mockup')space.go('design')}),x.fix&&button(x.fix[0],()=>{x.fix[1]();go()}))))));paint()
+  found=r;sorted(r.list);if(!r.list.some(l=>l.id+l.title===on))on='';const [level,text]=verdict(r.list);info.dataset.level=level;info.replaceChildren(icon(icons[level]),h('b',{},text),h('small',{},lengthText(r.size.w,s.project.units)+' × '+lengthText(r.size.h,s.project.units)+', '+d.w+' × '+d.h+' px, '+Math.round(r.size.ppi)+' PPI, ratio '+(d.w/d.h).toFixed(2)))
+  rows.replaceChildren(...findingRows(app,r.list,{on:()=>on,show:id=>{on=on===id?'':id;paint();view.scrollIntoView({block:'nearest'})},leave:()=>dlg.close(),again:go}));paint()
  }
  const field=(label,key,unit,k=1)=>{const i=h('input',{type:'text',inputmode:'decimal',value:String(+(print().spec[key]*k).toFixed(2)),'aria-label':label});i.onchange=()=>{const v=parseFloat(i.value.replace(',','.')),p=print();if(Number.isFinite(v))keep({...p,spec:{...p.spec,[key]:v/k}});forms();go()};return h('label.number',{},h('span',{},label),i,h('i',{},unit))}
  const flag=(label,key)=>toggle(label,{get:()=>print().spec[key],set:v=>{const p=print();keep({...p,spec:{...p.spec,[key]:v}});go()}})

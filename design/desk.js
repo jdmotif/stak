@@ -77,7 +77,7 @@ export class Desk{
   const x=this.table.getContext('2d');x.setTransform(...still);x.fillStyle='#17191c';x.fillRect(0,0,this.w,this.h);const d=this.design;if(!d)return
   const b=boxOf(corners(this.matrix,{x:0,y:0,w:d.w,h:d.h}))
   if(!this.checks){const s=8,c=canvasOf(s*2),t=c.getContext('2d');t.fillStyle='#3a3d43';t.fillRect(0,0,s*2,s*2);t.fillStyle='#4a4e55';t.fillRect(0,0,s,s);t.fillRect(s,s,s,s);this.checks=x.createPattern(c,'repeat')}
-  x.fillStyle=this.checks;this.checks.setTransform(new DOMMatrix([this.d,0,0,this.d,b.x,b.y]));x.fillRect(b.x,b.y,b.w,b.h);x.strokeStyle='#5b616b';x.lineWidth=this.d;x.strokeRect(b.x-this.d/2,b.y-this.d/2,b.w+this.d,b.h+this.d)
+  x.fillStyle=this.app.under||this.checks;this.checks.setTransform(new DOMMatrix([this.d,0,0,this.d,b.x,b.y]));x.fillRect(b.x,b.y,b.w,b.h);x.strokeStyle='#5b616b';x.lineWidth=this.d;x.strokeRect(b.x-this.d/2,b.y-this.d/2,b.w+this.d,b.h+this.d)
  }
  // Close up, thin lines show where each pixel ends.
  pixels(x,clip){

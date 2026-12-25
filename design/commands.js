@@ -19,11 +19,13 @@ import {applyMask,maskTo} from './masks.js'
 import {hub,palette} from './hub.js'
 import {printCheck} from './check.js'
 import {produce} from './produce.js'
+import {archive,collection,exportPng,printFile,purpose} from './deliver.js'
 import {separation} from './separate.js'
 import {makeWays} from './ways.js'
 import {addTone} from './panels.js'
 import * as E from './edit.js'
 import {alignMenu,colorMenu,cornersMenu,curveMenu,refineMenu,spaceMenu,textPaths} from './handy.js'
+import {blackWhite,onGarment} from './onbody.js'
 import {exportPart} from './part.js'
 
 const mac=/Mac|iP/.test(navigator.platform)
@@ -72,10 +74,10 @@ export function commandsOf(app){
   c('merge','Merge into one paint layer','mod+shift+m',()=>space.flatten(),()=>some()&&!(s.pick.length===1&&s.picked[0]?.type==='paint')),
   c('fit','Fit the artboard on the screen','shift+1',()=>desk().reset()),c('near','Zoom to the selection','shift+2',()=>desk().toward(s.pick),some),c('real','Actual pixels','shift+0',()=>desk().real()),c('in','Zoom in',['+','='],()=>desk().zoom(1.4)),c('out','Zoom out','-',()=>desk().zoom(1/1.4)),
   c('board','New artboard','',()=>newBoard(app),()=>true),c('size','Change the size of the artboard','',()=>resize(app)),
-  c('front','Put the artwork on the front','',()=>space.toGarment('full-front'),()=>open()&&s.project.garment&&hasPlace(app,'full-front')),c('back','Put the artwork on the back','',()=>space.toGarment('full-back'),()=>open()&&hasPlace(app,'full-back')),
+  c('onGarment','Preview on garment','',()=>onGarment(app),open,both),c('blackWhite','Compare on black and on white','',()=>blackWhite(app),()=>!!s.project.layers.length,both),c('front','Put the artwork on the front','',()=>space.toGarment('full-front'),()=>open()&&s.project.garment&&hasPlace(app,'full-front')),c('back','Put the artwork on the back','',()=>space.toGarment('full-back'),()=>open()&&hasPlace(app,'full-back')),
   c('design','Go to Design','mod+1',()=>space.go('design'),()=>true,both),c('split','Go to Split','mod+2',()=>space.go('split'),()=>true,both),c('mockup','Go to Mockup','mod+3',()=>space.go('mockup'),()=>true,both),c('way','Split side by side or above each other','',()=>{space.keep({way:space.upright?'rows':'columns'});space.lay();app.stage.fit()},()=>space.on==='split',both),
   c('garment','Choose a garment','',()=>space.present('garments'),()=>true,both),c('color','Garment color','',()=>space.present('colors'),()=>true,both),c('backdrop','Backdrop','',()=>space.present('backgrounds'),()=>true,both),c('light','Lighting','',()=>space.present('lighting'),()=>true,both),c('model','See it on a model','',()=>space.present('models'),()=>true,both),
-  c('exportArt','Export artwork','mod+e',()=>exportArt(app),open),c('exportMockup','Export mockup pictures','',()=>app.exportMockup(),()=>true,both),c('library','Designs to start from','',()=>openLibrary(app),()=>true,both),c('review','Send for review','',()=>app.review(),()=>true,both),c('publish','Publish to STAK','',()=>app.publish(),()=>true,both),
+  c('export','Export','mod+e',()=>purpose(app),()=>true,both),c('dtf','Prepare for DTF','',()=>printFile(app,'dtf'),open,both),c('exportPng','Export transparent PNG','',()=>exportPng(app),open,both),c('delivery','Client package','',()=>produce(app,{client:true}),open,both),c('sheet','Collection presentation','',()=>collection(app),()=>true,both),c('archive','Project archive','',()=>archive(app),open,both),c('exportArt','Custom artwork export','',()=>exportArt(app),open),c('exportMockup','Export mockup pictures','',()=>app.exportMockup(),()=>true,both),c('library','Designs to start from','',()=>openLibrary(app),()=>true,both),c('review','Send for review','',()=>app.review(),()=>true,both),c('publish','Publish to STAK','',()=>app.publish(),()=>true,both),
   c('save','Save','mod+s',()=>app.saver.save(),()=>true,both),c('saveAs','Save a copy as a file','mod+shift+s',()=>app.download(),()=>true,both),c('versions','Earlier versions','',()=>app.versions(),()=>true,both),c('saveNew','Save as a new project','',()=>app.saveAs(),()=>true,both),c('openFile','Open a project file','',()=>app.openFile(),()=>true,both),c('download','Download the project file','',()=>app.download(),()=>true,both),c('start','Start something new','',()=>start(app),()=>true,both),c('preview','Preview','',()=>app.preview(),()=>true,both),
   c('palette','Search all actions','mod+k',()=>palette(app),()=>true,both),c('hub','Quick Actions','q',()=>hub(app),()=>true,both),c('guide','First steps: a short tour','',()=>space.guide.start(),()=>true,both),c('keys','Shortcuts','?',()=>app.shortcuts(),()=>true,both),c('help','Help','',()=>app.help(),()=>true,both)
  ]

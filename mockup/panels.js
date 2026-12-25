@@ -11,6 +11,7 @@ import {modelPhoto,models} from './models.js'
 import {shapeLooks,textureLooks} from './raster.js'
 import {templates} from './templates.js'
 import {fonts,loadFont} from './type.js'
+import {wearPanel} from '../design/onbody.js'
 import * as L from './layers.js'
 import {ask,button,choice,color,follow,h,icon,input,note,number,section,select,slider,swatch,toggle,tool} from './ui.js'
 
@@ -77,11 +78,12 @@ export const left={
    shown.length?list:note('Nothing on the '+g.panels[state.ui.face].name.toLowerCase()+' yet. Add artwork, text or a shape.'),
    h('div.row.tools',{},tool('up','Bring forward',()=>L.order(state,1),{disabled:!some}),tool('down','Send backward',()=>L.order(state,-1),{disabled:!some}),tool('copy','Duplicate',()=>L.duplicate(state),{disabled:!some}),tool('group','Group',()=>L.group(state),{disabled:some<2}),button('Ungroup',()=>L.ungroup(state),{disabled:!grouped,cls:'outline'}),tool('trash','Delete',()=>L.remove(state),{disabled:!some})))
  }},
+ wear:wearPanel,
  colors:{title:'Garment colors',key:p=>p.garment+p.active+current(p).linked,build(app){
   const {state}=app,g=garments[state.project.garment],cw=()=>current(state.project)
   const {own={},parts:[main]}=garmentParts[g.id]
   const paint=(part,hex,name)=>state.edit('Garment color',p=>{const c=current(p);if(part)c.colors[part]=hex;else for(const k in c.colors)if(!own[k])c.colors[k]=hex;if(name){const old=nameOf(state.colorway.colors[main]);if(c.name===old||/^(Colorway|#)/.test(c.name))c.name=name}},{merge:'cloth'+part})
-  const chips=h('div.garmentColors',{},garmentColors.map(([n,c,finish])=>h('button.swatch.big',{type:'button',title:n,'aria-label':n,'data-c':c,style:{'--c':c},onclick:()=>{paint('',c,n);if(finish)state.edit('Garment color',p=>{current(p).finish=finish},{merge:'cloth'})}})));follow(()=>{for(const b of chips.children)b.setAttribute('aria-pressed',String(b.dataset.c===cw().colors[main]))})
+  const chips=h('div.garmentColors',{},garmentColors.map(([n,c,finish])=>h('button.swatch.big',{type:'button',title:n,'aria-label':n,'data-c':c,style:{'--c':c},onclick:()=>L.dye(state,c,n,finish)})));follow(()=>{for(const b of chips.children)b.setAttribute('aria-pressed',String(b.dataset.c===cw().colors[main]))})
   return h('div',{},section('Ready-made colors',chips,h('p.now',{},(()=>{const s=h('span');follow(()=>{s.textContent=nameOf(cw().colors[main])});return s})())),
    section('Whole garment',color('Color',{get:()=>cw().colors[main],set:c=>paint('',c),saved:palette(app)})),
    section('Parts',toggle('Keep every part the same color',{get:()=>cw().linked,set:v=>state.edit('Match parts',p=>{const c=current(p);c.linked=v;if(v)for(const k in c.colors)if(!own[k])c.colors[k]=c.colors[main]})}),cw().linked&&note('Turn this off to color '+(g.sides?'the parts':'sleeves, ribbing and other parts')+' one by one.'),Object.entries(g.parts).filter(([k])=>!cw().linked||own[k]).map(([k,n])=>color(n,{get:()=>cw().colors[k],set:c=>paint(k,c),saved:palette(app)}))),

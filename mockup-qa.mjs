@@ -115,7 +115,7 @@ try{
   for(let i=0;i<55;i++)await q.evaluate(()=>mockupApp.state.undo());assert.equal(await q.evaluate(()=>mockupApp.state.project.name),'Step 4')
   await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Red tee'}));await q.click('#top button:has-text("Save")');await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])')
   const layers=()=>q.evaluate(()=>JSON.stringify(mockupApp.state.project.layers)),before=await layers();await q.reload();await ready(q);assert.equal(await layers(),before,'a saved project opens the same')
-  const get=async set=>{await q.click('#top button:has-text("Export")');await set?.();const wait=q.waitForEvent('download');await q.click('dialog[open] .primary');const d=await wait;return {name:d.suggestedFilename(),data:readFileSync(await d.path())}}
+  const get=async set=>{await q.click('#top button:has-text("Export")');await q.click('[data-out=shots]');await set?.();const wait=q.waitForEvent('download');await q.click('dialog[open] .primary');const d=await wait;return {name:d.suggestedFilename(),data:readFileSync(await d.path())}}
   const size=async(w,h)=>{for(const [i,v] of [w,h].entries()){const f=q.locator('dialog[open] input[inputmode=numeric]').nth(i);await f.fill(String(v));await f.press('Tab')}}
   const one=await get(async()=>{await size(4096,3000);await q.click('dialog[open] .choice button:has-text("Transparent PNG")')}),m=await sharp(one.data).metadata(),s=await sharp(one.data).stats()
   assert.deepEqual([m.format,m.width,m.height,s.channels[3].min,s.channels[3].max],['png',4096,3000,0,255])
@@ -215,7 +215,7 @@ try{
   // Skin comes from the photo, so the face is neither black nor flat.
   await q.click('#views button:has-text("Face")');await q.waitForTimeout(1200);const box=await q.locator('#gl').boundingBox(),face=await sharp(await q.screenshot({clip:{x:box.x+box.width/2-60,y:box.y+box.height/2-60,width:120,height:120}})).stats();assert(face.channels[0].mean>face.channels[2].mean+15&&face.channels[0].stdev>8,'the face shows '+JSON.stringify(face.channels.map(c=>[c.mean,c.stdev])))
   await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])');await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Worn'}));await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])');await q.reload();await ready(q);await there();assert.equal(await q.evaluate(()=>mockupApp.state.project.scene.person),'inked','the person is saved with the project')
-  await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');assert.match((await wait).suggestedFilename(),/\.(png|jpg|webp|zip)$/)
+  await q.click('#top button:has-text("Export")');await q.click('[data-out=shots]');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');assert.match((await wait).suggestedFilename(),/\.(png|jpg|webp|zip)$/)
   await q.keyboard.press('Escape');if(!await q.locator('#left [data-person]').first().isVisible())await q.click('#rail [data-tool=models]');await q.click('#left [data-person=""]');await q.waitForFunction(()=>mockupApp.stage.model&&!mockupApp.stage.model.person&&!mockupApp.stage.loading)
   const bad=cleanProject(newProject({scene:{person:'../x',pose:'../x'}}));assert.equal(bad.scene.person,'');assert.equal(bad.scene.pose,'pocket')
  }
@@ -234,7 +234,7 @@ try{
    for(const b of ['Back','Left','Right','Perspective','Front'])await q.click('#views button:has-text("'+b+'")')
    await q.click('#rail [data-tool=colors]');await q.click('#left .garmentColors button >> nth=3');const colors=await q.evaluate(()=>mockupApp.state.colorway.colors);for(const [k,c] of Object.entries(garmentParts[id].own||{}))assert.equal(colors[k],c,'its own color stays')
    await q.evaluate(()=>mockupApp.text());await q.waitForTimeout(200);assert.equal(await q.evaluate(()=>mockupApp.state.project.layers[0].panel),garmentParts[id].panels[0])
-   await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');const m=await sharp(readFileSync(await (await wait).path())).metadata();assert(m.width>1000);await q.keyboard.press('Escape')
+   await q.click('#top button:has-text("Export")');await q.click('[data-out=shots]');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');const m=await sharp(readFileSync(await (await wait).path())).metadata();assert(m.width>1000);await q.keyboard.press('Escape')
    // The design moves to the hoodie and back, and nothing is lost.
    const to=async n=>{await q.evaluate(n=>mockupApp.garment(n),n);await q.waitForFunction(n=>mockupApp.stage.model?.id===n&&!mockupApp.stage.loading,n)};await to('hoodie');await q.evaluate(()=>mockupApp.state.set({view:'flat'}));await to(id);await q.waitForTimeout(200);await q.evaluate(()=>mockupApp.state.set({view:'3d'}));assert(await q.evaluate(()=>mockupApp.stage.model.surfaces[mockupApp.state.ui.face]),'the open piece is on this garment');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
    await none.goto(studio+'/project/new?garment='+id);await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat')
