@@ -39,7 +39,7 @@ const json=(send,value,code=200)=>send(code,JSON.stringify(value),'application/j
 export function mockupList(visitor,query,send){
  if(!mayPublish(visitor))return json(send,{account:false,items:[]})
  const id=new URLSearchParams(query).get('id')
- if(id===null)return json(send,{account:true,items:own(projects,visitor.owner).map(({owner,art,paint,...p})=>p).sort((a,b)=>b.updated-a.updated)})
+ if(id===null)return json(send,{account:true,login:!!visitor.email,items:own(projects,visitor.owner).map(({owner,art,paint,...p})=>p).sort((a,b)=>b.updated-a.updated)})
  const p=projects.get(id)
  if(!p||p.owner!==visitor.owner)return send(404,'This project is no longer here.')
  const q=new URLSearchParams(query);if(q.has('versions'))return json(send,{items:versionsOf(id).map(brief)})

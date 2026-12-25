@@ -26,7 +26,8 @@ export const isLocked=(d,l)=>l.locked||parentsOf(d,l).some(g=>g.locked)
 export const isShown=(d,l)=>l.visible&&parentsOf(d,l).every(g=>g.visible)
 // Selected layers without those whose group is selected too.
 const roots=(d,ids)=>ids.filter(id=>{const l=d.layers.find(x=>x.id===id);return l&&!parentsOf(d,l).some(g=>ids.includes(g.id))})
-const freeName=(d,name)=>{let n=name,i=2;while(d.layers.some(l=>l.name===n))n=name+' '+i++;return n}
+// Empty layers count on: Layer 1, Layer 2, and never a number twice.
+const freeName=(d,name)=>{if(name==='Layer')return 'Layer '+(Math.max(0,...d.layers.map(l=>+(l.name.match(/^Layer (\d+)$/)?.[1]||0)))+1);let n=name,i=2;while(d.layers.some(l=>l.name===n))n=name+' '+i++;return n}
 export const cornersOf=(app,l)=>{const f=l.type==='fill'?null:frameOf(l,app.sources,app.state.project.art);return f&&f.w?corners(l.m,f):[]}
 export const boundsOf=(app,d,ids)=>{const all=leaves(d,ids).flatMap(l=>cornersOf(app,l));return all.length?boxOf(all):null}
 // The pictures of the open project, for checking layers.
@@ -125,6 +126,14 @@ export function order(app,by){
   }return moved
  })
 }
+// All the way up or down, inside the same group.
+export function toEnd(app,by){
+ const {state}=app,ids=roots(state.design,state.pick);if(!ids.length)return
+ edit(app,by>0?'Bring to front':'Send to back',q=>{const was=q.layers.map(l=>l.id).join();for(const p of new Set(ids.map(id=>q.layers.find(l=>l.id===id).parent))){const mine=new Set(ids.filter(id=>q.layers.find(l=>l.id===id).parent===p).flatMap(id=>below(q,id))),a=q.layers.filter(l=>mine.has(l.id)),rest=q.layers.filter(l=>!mine.has(l.id)),side=rest.filter(l=>l.parent===p).flatMap(l=>below({layers:rest},l.id)).map(k=>rest.findIndex(l=>l.id===k));if(!side.length)continue;rest.splice(by>0?Math.max(...side)+1:Math.min(...side),0,...a);q.layers=rest}return q.layers.map(l=>l.id).join()!==was})
+}
+export const canPick=app=>app.state.pick.length>0
+export const lowest=app=>{const d=app.state.design,l=app.state.picked[0];return !l||kids(d,l.parent)[0]===l}
+export const nextLayer=d=>freeName(d,'Layer')
 export function flip(app,axis){const b=boundsOf(app,app.state.design,app.state.pick);if(b)transform(app,'Flip',around(axis==='x'?scale(-1,1):scale(1,-1),b.x+b.w/2,b.y+b.h/2))}
 export function turn(app,deg){const b=boundsOf(app,app.state.design,app.state.pick);if(b)transform(app,'Rotate',around(rotate(deg),b.x+b.w/2,b.y+b.h/2))}
 // One layer lines up with the artboard. Several line up with each other.
@@ -161,7 +170,10 @@ export async function addText(app,text,x,y,width=0){
 }
 export const addShape=(app,shape,box,look)=>insert(app,'Add shape',[{type:'shape',shape,name:shapeNames[shape],w:box.w,h:box.h,m:move(box.x+box.w/2,box.y+box.h/2),...look}])[0]
 export function addImage(app,id,info,point){
- const d=app.state.design,k=Math.min(1,d.w*.9/info.w,d.h*.9/info.h);app.state.edit('Import '+info.name,p=>{p.art[id]=info})
+ const d=app.state.design,k=Math.min(1,d.w*.9/info.w,d.h*.9/info.h),near=app.state.picked[0],side=near&&!near.parent&&near.type!=='group'?kids(d,null):[],X=point?.x??d.w/2,Y=point?.y??d.h/2,w=info.w*k,t=info.h*k
+ // A new picture goes above the selected layer, unless something further up would hide it. Then it goes on top.
+ if(side.slice(side.indexOf(near)+1).some(l=>{const b=isShown(d,l)&&boundsOf(app,d,[l.id]);return b&&b.x<X+w/2&&b.x+b.w>X-w/2&&b.y<Y+t/2&&b.y+b.h>Y-t/2}))app.state.choose([side.at(-1).id])
+ app.state.edit('Import '+info.name,p=>{p.art[id]=info})
  const made=insert(app,'Import '+info.name,[{type:'image',art:id,name:info.name.replace(/\.\w+$/,''),m:mul(move(point?.x??d.w/2,point?.y??d.h/2),scale(k))}])
  // The file and its layer are one step.
  app.state.past.pop();return made[0]

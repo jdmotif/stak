@@ -228,7 +228,9 @@ Never rename an id that is already in use, because saved projects contain it.
 
 The T-shirt and hoodie were generated with Runway for STAK and then rebuilt by the script above. The other products are built by code. The sample artwork is made for pictures of about 150 DPI, not for printing. Without WebGL the editor opens in 2D, where exports are not available.
 
-node design-qa.mjs (npm run test:design) checks the drawing side. Its parts are whole, stack, tools, files, sizes, areas, masks, paths, letters, reuse, effects, colors, print, wear, formats, vault, retouch, cutouts, review and library. Parts of both scripts can run at the same time when each gets its own port, such as QA_PORT=3201.
+node design-qa.mjs (npm run test:design) checks the drawing side. Its parts are whole, stack, tools, files, sizes, areas, masks, paths, letters, reuse, effects, colors, print, wear, formats, vault, retouch, cutouts, review, library, essentials, backdrops, contours, prepare, firststeps, dots, lettering, onshirt, purposes, deliveries and pocket. Parts of both scripts can run at the same time when each gets its own port, such as QA_PORT=3201.
+
+node design-flows-qa.mjs (npm run test:flows) does six whole jobs of a designer only with clicks and keys. DESIGN_STUDIO_UX_AUDIT.md says what the redesign changed and what its limits are.
 
 node mockup-qa.mjs (npm run test:mockup) checks the rules, the storage and the whole way from an upload to a published design, at ten screen widths. It also puts a design on every model and checks where it lands. Name a part to run only that one: whole, sizes, rest, people, live (the 3D person), shown (the models on the home page and in the introduction) or goods (every other product, QA_GARMENTS=cap,tote for only some). npm run test:delete checks that a deleted account leaves no mockups.
 

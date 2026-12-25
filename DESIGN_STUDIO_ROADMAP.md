@@ -1,6 +1,6 @@
 # STAK Design Studio: roadmap
 
-The six phases of the plan. All of them are built and have tests.
+The six phases of the plan and the redesign that followed. All of them are built and have tests.
 
 ## Phase 1, the editor
 
@@ -52,6 +52,19 @@ The six phases of the plan. All of them are built and have tests.
 - Private review links for clients: notes, approval, rounds side by side, presenting, PDF
 - Fifteen apparel designs to start from
 
+## The redesign for beginners
+
+- Essentials and Advanced: a short row of tools for daily work, every tool one click away. Switching never changes artwork
+- Quick actions next to what is selected, a menu on right click or long press, a Quick Actions window, a search that knows everyday words, and help on every button
+- New layer always works and is always selected. Dragging, renaming by double click, and pictures as layers of their own
+- One click background removal with a preview, edge repair and other suggestions. Clean Artwork, Recolor, contours in any number, stickers and patches
+- Halftone studio, effects gallery, text and font library, ready-made lettering, masks with their own bar
+- Preview on garment in one click, the garment color behind the artwork while drawing, export by purpose with checks and repairs, a client package
+- New color picker, first steps in six parts, templates
+- Phone and tablet layouts with panels in three heights, sideways too
+
+DESIGN_STUDIO_UX_AUDIT.md lists what was wrong, what changed, how it was tested and what remains.
+
 ## Not planned without a separate decision
 
 Payments or paid features, services that receive artwork, CMYK claims, licensed color libraries, STAK Assets (still hidden) and a gang sheet builder. Several people drawing in one project at the same time would be a project of its own.
@@ -66,4 +79,4 @@ Payments or paid features, services that receive artwork, CMYK claims, licensed 
 - An undo step from before the project was opened is gone. Saved versions stay.
 - Finding the subject needs a clear edge. Hair and see-through fabric need touching up on the mask.
 - A review link on a local installation only opens on that computer.
-- Safari, Firefox, phones and a computer with a real graphics card need a check on real devices. The automatic tests run in Chromium.
+- Safari, real phones and a computer with a real graphics card need a check on real devices. The automatic tests run in Chromium. The main steps were tried once in Firefox 162, without 3D.

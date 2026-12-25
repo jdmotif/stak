@@ -26,6 +26,8 @@ function ridge(seed,x0,x1,y,tall,base){const r=dice(seed);let l=[[x0,y+tall*.6],
 const contour=(cx,cy,r,seed)=>{const n=14,a=dice(seed),b=a()*6,c=a()*6,pts=Array.from({length:n},(_,i)=>{const t=i/n*Math.PI*2,k=r*(1+.16*Math.sin(t*2+b)+.09*Math.sin(t*3+c));return [cx+Math.cos(t)*k*1.2,cy+Math.sin(t)*k]});return {closed:true,points:pts.map((p,i)=>{const q=pts[(i+1)%n],o=pts[(i+n-1)%n],dx=(q[0]-o[0])/6,dy=(q[1]-o[1])/6;return pointOf(...p,-dx,-dy,dx,dy)})}}
 const surf=(y,deep,n,x0=0,x1=W)=>{const s=(x1-x0)/n,pts=[];for(let i=0;i<=n;i++){const x=x0+i*s;pts.push(pointOf(x,y,-s*.32,-deep*.1,s*.1,-deep*.9));if(i<n)pts.push(pointOf(x+s*.62,y-deep,-s*.2,-deep*.12,s*.12,deep*.1),pointOf(x+s*.52,y-deep*.42,s*.18,-deep*.12,-s*.04,deep*.4))}return {closed:true,points:[...pts,pointOf(x1,H),pointOf(x0,H)]}}
 
+// The same tools make the lettering in letters.js.
+export const kit={T,S,G,P,fx,ink,white}
 export const library=[
  {id:'motorsport',name:'Apex Union Racing',group:'Motorsport',place:'back',garment:'tee',colors:[['Jet Black','#1b1b1d'],['Off White','#efece4']],make:()=>[
   G('Speed lines',Array.from({length:9},(_,i)=>P('Line',poly([[250+i*70,2050+i*190],[4300-(i*137)%700,2050+i*190],[4260-(i*137)%700,2050+i*190+70-i*4],[225+i*70,2050+i*190+70-i*4]]),i%3===1?white:'#e11d2a')),{mask:cut(box(0,1700,W,2500))}),
@@ -87,9 +89,9 @@ const own=l=>{ // A path sits around its own middle, like every other layer.
 }
 // The layers, from the back to the front. Letters get the size that fills their width.
 export async function build(t){
- const out=[],texts=[],walk=(l,parent)=>{const {layers,wide,turn,...rest}=own(l),id=uid(),got={...rest,id,parent,visible:true};if(rest.fx)got.fx=cleanFx(rest.fx);out.push(got);if(wide)texts.push([got,wide]);for(const x of layers||[])walk(x,id)}
+ const out=[],texts=[],walk=(l,parent)=>{const {layers,wide,high,turn,...rest}=own(l),id=uid(),got={...rest,id,parent,visible:true};if(rest.fx)got.fx=cleanFx(rest.fx);out.push(got);if(wide)texts.push([got,wide,high]);for(const x of layers||[])walk(x,id)}
  for(const l of t.make())walk(l,null);await Promise.all(texts.map(([l])=>loadFont(l.text.font,l.text.weight||400)))
- const {layers}=cleanDesign({id:uid(),name:t.name,w:W,h:H,layers:out});for(const [{id},wide] of texts){const {text}=layers.find(l=>l.id===id);text.size=Math.round(text.size*wide/(textSize(text).w||wide))}return layers
+ const {layers}=cleanDesign({id:uid(),name:t.name,w:W,h:H,layers:out});for(const [{id},wide,high] of texts){const {text}=layers.find(l=>l.id===id);const now=textSize(text);text.size=Math.round(text.size*Math.min(wide/(now.w||wide),high?high/(now.h||high):9))}return layers
 }
 export async function openDesign(app,t){
  const s=app.state,fresh=!s.project.layers.length&&!s.project.designs?.length,layers=await build(t);if(fresh&&s.project.garment!==t.garment)await app.garment(t.garment);app.space.go('design')

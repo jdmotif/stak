@@ -56,6 +56,8 @@ function mapOf(kind,scale){
  if(maps.size>24)maps.clear();maps.set(key,m);return m
 }
 export {mapOf as textureMap,SIDE as textureSide}
+// Makes the paper, chalk and other textures while nothing else is going on, so that the first stroke does not have to wait for them.
+export function warm(){const list=[...new Map(brushes.filter(b=>b.texture).map(b=>[b.texture+b.scale,b])).values()],later=globalThis.requestIdleCallback||(fn=>setTimeout(()=>fn({timeRemaining:()=>9}),200)),next=()=>{const b=list.shift();if(!b)return;mapOf(b.texture,b.scale);later(next,{timeout:8000})};later(next,{timeout:8000})}
 function dice(seed){return ()=>{seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 const tips=new Map()
 // One dab in one color. It is drawn once and then stamped.

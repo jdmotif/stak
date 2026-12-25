@@ -24,16 +24,20 @@ import {bring} from '../design/bring.js'
 import {download,openFile,openPack,saveAs,versionsOf} from '../design/vault.js'
 import {keyName,pressed} from '../design/commands.js'
 import {clientReview} from '../design/clients.js'
-import {exportArt,printCheck,start as startDialog} from '../design/dialogs.js'
+import {printCheck,start as startDialog} from '../design/dialogs.js'
+import {purpose} from '../design/deliver.js'
 import {fontsOf} from '../design/painter.js'
 import {addText,copyOf,newDesign,paste,remove as removeLayers} from '../design/edit.js'
 import {clear as clearPart,lift as liftOut,pastePart} from '../design/craft.js'
+import {colorFields,offer} from './picker.js'
+import {explain,tips} from './tips.js'
+import {aboutOf} from '../design/words.js'
 import {ask,button,choice,collect,dialog,h,icon,note,section,slider,toast,toggle,tool} from './ui.js'
 
 const $=id=>document.getElementById(id),HOME='/tools/design-studio',narrow=matchMedia('(max-width:900px)')
 const views=[['front','Front'],['back','Back'],['left','Left'],['right','Right'],['angle','Perspective']],closer=[['body','Full body'],['face','Face']]
 const modes=[['select','Select','V'],['move','Move','M'],['rotate','Turn garment','R'],['pan','Pan','H'],['zoom','Zoom','Z']]
-const statusText={unsaved:'Unsaved changes',saving:'Saving',saved:'Saved to your account',browser:'Saved in this browser',kept:'Kept in this browser',failed:'Not saved',conflict:'Changed somewhere else','':'New project'}
+const statusText={unsaved:'Unsaved changes',saving:'Saving',saved:'Saved to your account',browser:'Saved in this browser',kept:'Kept in this browser only',offline:'Connection interrupted',failed:'Save failed',conflict:'Changed somewhere else','':'New project'}
 class App{
  constructor(project,{rev=0,dirty=false,fresh=false}){
   this.state=new State(project);this.fresh=fresh;this.thumb='';this.lefts={};this.clip=[]
@@ -45,16 +49,24 @@ class App{
   // What a garment layer prints: a picture, or an artboard that can change at any moment.
   this.prints=Object.assign(id=>this.sheets.get(id)||this.pictures.get(id),{stamp:id=>this.sheets.stamp(id)})
   this.frame();this.space.frame();this.stage=new Stage({root:$('stage'),state:this.state,pictures:this.prints,backdrop:b=>this.backdrop(b),can3D:this.can3D,low:this.low,onMessage:m=>this.message(m)})
-  this.state.on(what=>this.changed(what));this.panels(true);this.status(fresh?'':dirty?'unsaved':rev?'saved':'browser')
+  this.state.on(what=>this.changed(what));this.panels(true);this.status(fresh?'':dirty?'unsaved':'browser');if(rev&&!dirty)this.saver.who().then(on=>on&&this.saver.now===undefined&&this.status('saved'))
   if(!this.can3D){this.state.set({view:'flat'});toast('This browser can’t show 3D graphics, so the studio opened in the flat 2D view. You can still design, save and export flat pictures. For 3D pictures, use a browser with WebGL.',{time:12000})}
-  this.keys();this.drops();ownFonts()
+  this.keys();this.drops();ownFonts();colorFields();tips();offer(f=>this.colorsNear(f));explain(name=>this.about(name))
  }
+ // The colors of the open artwork and of the garment, for the color picker.
+ colorsNear(){
+  const p=this.state.project,d=this.space.on!=='mockup'&&this.state.design,seen=new Set(),add=c=>{if(typeof c==='string'&&/^#[\da-f]{6}$/i.test(c))seen.add(c.toLowerCase());else if(c?.stops)for(const s of c.stops)add(s[1])}
+  for(const l of d?d.layers:p.layers){add(l.fill);add(l.stroke);add(l.color);add(l.text?.color);if(l.text?.stroke)add(l.text.strokeColor);for(const f of l.fx||[])for(const v of Object.values(f.set))add(v)}
+  const cloth=[...new Set(Object.values(this.state.colorway.colors))].filter(c=>/^#[\da-f]{6}$/i.test(c)).map(c=>c.toLowerCase());return [seen.size&&['In this artwork',[...seen].slice(0,16).map(c=>[c])],cloth.length&&['Garment',cloth.slice(0,6).map(c=>[c])]].filter(Boolean)
+ }
+ // The sentence behind a name, for the help that shows next to a control.
+ about(name){this.abouts||=new Map(this.space.commands.map(c=>[c.name.toLowerCase(),aboutOf(c.id)]).filter(x=>x[1]));return this.abouts.get(name.toLowerCase())||''}
  // The static parts of the page: toolbar, side menu and view bar.
  frame(){
   const s=this.state,name=h('input',{id:'name',type:'text',maxlength:String(limits.name),'aria-label':'Project name',value:s.project.name});name.onchange=()=>{const v=name.value.trim();if(v&&v!==s.project.name)s.edit('Rename project',p=>{p.name=v});name.value=s.project.name};name.onkeydown=e=>{if(e.key==='Enter')name.blur()};this.name=name
   $('top').append(h('a.logo',{href:HOME,'aria-label':'STAK Design Studio',onclick:e=>this.leave(e,HOME)},h('img',{src:'/mark.svg',alt:'',width:'26',height:'26'})),tool('back','Back to projects',e=>this.leave(e,HOME+'/projects')),name,h('span#status.status',{}),h('i.gap'),
-   this.undo=tool('undo','Undo (Ctrl+Z)',()=>this.step('undo')),this.redo=tool('redo','Redo (Ctrl+Shift+Z)',()=>this.step('redo')),h('i.bar'),tool('full','Full screen (F)',()=>this.full(),{cls:'wideOnly','data-wide':''}),tool('keys','Shortcuts (?)',()=>this.shortcuts(),{'data-wide':''}),tool('help','Help',()=>this.help(),{'data-wide':''}),
-   button('Save',()=>this.saver.save(),{cls:'outline','data-wide':''}),this.previewButton=button('Preview',()=>this.preview(),{name:'eye',cls:'outline',title:'Preview (P)'}),button('Export',()=>this.export(),{name:'download',cls:'outline','data-export':''}),button('Publish',()=>this.publish(),{cls:'primary'}))
+   this.undo=tool('undo','Undo (Ctrl+Z)',()=>this.step('undo')),this.redo=tool('redo','Redo (Ctrl+Shift+Z)',()=>this.step('redo')),h('i.bar'),tool('full','Full screen (F)',()=>this.full(),{cls:'wideOnly','data-wide':''}),tool('keys','Shortcuts (?)',()=>this.shortcuts(),{'data-wide':''}),tool('help','Help',()=>this.help(),{'data-wide':'','data-help':''}),
+   button('Save',()=>this.saver.save(),{cls:'outline','data-wide':''}),this.previewButton=button('Preview',()=>this.preview(),{name:'eye',cls:'outline','data-preview':'',title:'Preview (P)'}),button('Export',()=>this.export(),{name:'download',cls:'outline','data-export':''}),button('Publish',()=>this.publish(),{cls:'primary'}))
   $('top').querySelector('#status')||($('top').querySelector('.status').id='status')
   $('rail').append(...tools.map(([id,label])=>h('button',{type:'button','data-tool':id,'aria-pressed':'false',onclick:()=>this.open(id,true)},icon(id),h('span',{},label))),h('button.editTab',{type:'button','data-tool':'edit',onclick:()=>this.open('edit',true)},icon('edit'),h('span',{},'Edit')))
   $('modes').append(...modes.map(([id,label,key])=>tool(id==='move'?'move':id,label+' ('+key+')',()=>s.set({mode:id}),{'data-mode':id})))
@@ -111,7 +123,7 @@ class App{
   return this.scenes.get(f)
  }
  status(name,detail){
-  const e=$('status');e.dataset.state=name;e.textContent=statusText[name];if(['saved','browser','kept'].includes(name))this.savedAt=Date.now();e.title=(this.savedAt?'Last saved at '+new Date(this.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. ':'')+(name==='browser'?'Log in to keep your projects in your account. This one is stored only in this browser.':typeof detail==='string'?detail:'')
+  const e=$('status');e.dataset.state=name;e.replaceChildren(h('span',{},statusText[name]));if(['saved','browser','kept'].includes(name))this.savedAt=Date.now();e.title=(this.savedAt?'Last saved at '+new Date(this.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. ':'')+(name==='browser'?this.saver?.now&&!this.saver.account?'Log in to keep your projects in your account. This one is stored only in this browser.':'This project is stored in this browser.':name==='offline'?'Your work is kept in this browser. It is saved to your account as soon as the connection is back.':typeof detail==='string'?detail:'')
   if(name==='failed'||name==='kept'&&detail&&detail!==this.told){this.told=detail;toast(detail||'Could not save.',{bad:true,action:'Try again',run:()=>this.saver.save()})}
   if(name==='conflict'&&!this.asking)this.conflict()
  }
@@ -147,7 +159,7 @@ class App{
  reset(){this.stage.sheet={zoom:1,x:0,y:0};this.stage.look({yaw:Math.round(this.stage.view.yaw/(Math.PI/2))*Math.PI/2});this.stage.draw('over')}
  step(which){const n=this.state[which]();if(!n)return}
  mode(v){this.state.edit('Layout',p=>{p.scene.mode=v});if(v==='pair')this.stage.look({yaw:0})}
- garment(id,quiet=false){if(this.state.project.garment===id)return;const moved=L.switchGarment(this.state,id);this.stage.look({yaw:0});if(!quiet)toast(moved?'Your design moved to the '+garments[id].name.toLowerCase()+'. '+moved+(moved===1?' layer':' layers')+' changed place because that part doesn’t exist here.':'Your design is now on the '+garments[id].name.toLowerCase()+'.',{action:'Undo',run:()=>this.step('undo')})}
+ garment(id,quiet=false){if(this.state.project.garment===id)return;const moved=L.switchGarment(this.state,id);this.space.keep({garment:id});this.stage.look({yaw:0});if(!quiet)toast(moved?'Your design moved to the '+garments[id].name.toLowerCase()+'. '+moved+(moved===1?' layer':' layers')+' changed place because that part doesn’t exist here.':'Your design is now on the '+garments[id].name.toLowerCase()+'.',{action:'Undo',run:()=>this.step('undo')})}
  placeAt(id){const place=L.putAt(this.state,id);this.stage.look(fitView(this.state.project,place.camera));this.state.emit('ui')}
  room(){if(this.state.project.layers.length<limits.layers)return true;toast('A project can have up to '+limits.layers+' layers.',{bad:true});return false}
  async text(){if(!this.room())return;await L.addText(this.state);if(narrow.matches)this.open('edit');const f=$('right').querySelector('textarea');requestAnimationFrame(()=>{const t=$('right').querySelector('textarea');t?.focus({preventScroll:narrow.matches});t?.select()});return f}
@@ -259,7 +271,7 @@ class App{
   const {paintBackdrop}=await import('./backdrop.js'),x=out.getContext('2d');paintBackdrop(x,2400,2400,p.scene.background,this.backdrop(p.scene.background));x.drawImage(canvas,0,0)
   const file={name:slug(p.name)+'-'+panel.toLowerCase()+'-2d.png',blob:await toBlob(out,'png')};save(file);this.lastExport=file;toast('Saved the flat '+garments[p.garment].panels[panel].name.toLowerCase()+' as '+file.name)
  }
- export(){return this.space.drawing&&this.state.design?exportArt(this):this.exportMockup()}
+ export(){return purpose(this)}
  exportMockup(){
   if(!this.stage.engine)return this.exportFlat()
   if(this.lacks3D())return
@@ -333,8 +345,10 @@ class App{
  openPack(f){return openPack(this,f)}
  versions(){return versionsOf(this)}
  saveAs(){return saveAs(this)}
- shortcuts(){if(this.space.drawing){const list=this.space.commands.filter(c=>c.keys.length).map(c=>[c.keys.map(keyName).join(', '),c.name]);return dialog('Shortcuts',h('dl.keys',{},[...list,['Space + drag','Move the view'],['Arrow keys','Move by 1 px, with Shift by 10, with Alt by 0.1'],['Shift or Alt + drag','Add to a selection, or take off'],['Enter','End a path or a polygon'],[', and .','Brush smaller or larger'],['Alt + click','Pick a color with the brush'],['Shift + click','Straight line with the brush, or select more layers'],['Ctrl + click','Select a layer inside a group'],['Alt + drag','Duplicate while moving, or resize from the middle'],['Esc','Stop, deselect']].map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide',actions:[button('Change shortcuts',()=>{document.querySelector('dialog[open]')?.close();this.space.dialogs.keysOf(this)},{cls:'outline'})]})}const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4 5','Front, back, left, right, perspective'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
- help(){dialog('How the studio works',h('ol.steps',{},[['Draw your artwork','Design is a drawing table with layers. Import pictures, type, draw with the brush and add shapes. The artboard starts transparent, so only what you make is printed.'],['See it on the garment','Split shows your artboard and the 3D garment next to each other. Every change shows on the fabric right away. An artboard can be on the front, the back or a sleeve, and each side can have its own.'],['Or use finished artwork','In Mockup, upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['See it on a model','Pick a person in the Models panel. Your design is placed on their shirt and you can download the picture.'],['Check, export or publish','Print check looks at sharpness and size. Export saves pictures without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide'})}
+ shortcuts(){if(this.space.drawing){const list=this.space.commands.filter(c=>c.keys.length).map(c=>[c.keys.map(keyName).join(', '),c.name]);return dialog('Shortcuts',h('dl.keys',{},[...list,['Space + drag','Move the view'],['Arrow keys','Move by 1 px, with Shift by 10, with Alt by 0.1'],['Shift or Alt + drag','Add to a selection, or take off'],['Enter','End a path or a polygon'],['[ and ]','Brush smaller or larger, with a brush in hand'],['Shift + [ and ]','Brush softer or harder'],['1 to 9, 0','Strength of the brush, from 10% to 100%'],['Alt + click','Pick a color with the brush'],['Shift + click','Straight line with the brush, or select more layers'],['Ctrl + click','Select a layer inside a group'],['Alt + drag','Duplicate while moving, or resize from the middle'],['Esc','Stop, deselect']].map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide',actions:[button('Change shortcuts',()=>{document.querySelector('dialog[open]')?.close();this.space.dialogs.keysOf(this)},{cls:'outline'})]})}const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4 5','Front, back, left, right, perspective'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
+ help(){dialog('How the studio works',h('ol.steps',{},[['Draw your artwork','Design is a drawing table with layers. Import pictures, type, draw with the brush and add shapes. The artboard starts transparent, so only what you make is printed.'],['Prepare a logo or picture','Select it and use the buttons next to it: Remove BG, Contour, Recolor, Clean up. Your original always stays, and every step can be taken back.'],['Find any tool','Press Ctrl or Cmd + K and type what you want to do, like “white border” or “vintage”. Essentials shows the daily tools and Advanced shows all of them.'],['See it on the garment','Preview on garment or Split shows your artboard and the 3D garment next to each other. Every change shows on the fabric right away. An artboard can be on the front, the back or a sleeve, and each side can have its own.'],['Or use finished artwork','In Mockup, upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['See it on a model','Pick a person in the Models panel. Your design is placed on their shirt and you can download the picture.'],['Check, export or publish','Print check looks at sharpness and size. Export asks what the file is for, checks it and saves it without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide',actions:this.space?[button('Show me step by step',e=>{e.currentTarget.closest('dialog').close();if(!this.state.design)return this.space.find('board').run();this.space.guide.start()},{cls:'primary'})]:[]})}
+ // The same as Ctrl+V for what was copied here.
+ pasteHeld(){if(this.lifted)this.lifted.then(x=>x&&pastePart(this,x.s));else if(this.cut)paste(this,this.cut)}
  keys(){
   const s=this.state
   addEventListener('keydown',e=>{
@@ -342,9 +356,11 @@ class App{
    const typing=e.target.matches?.('input:not([type=range],[type=checkbox],[type=color]),textarea,select'),c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),go=fn=>{e.preventDefault();fn()}
    if(c&&k==='s')return go(()=>this.saver.save())
    if(c&&k==='e')return go(()=>this.export())
+   if(this.space.drawing&&!typing&&!c&&this.space.brushKey(e))return e.preventDefault()
    const found=!(typing&&!(c&&'k123'.includes(k)))&&(!s.ui.preview||k==='k'&&c)&&(all=>all.find(x=>x.when())||all[0])(this.space.commands.filter(x=>x.keys.includes(pressed(e))&&(x.everywhere?c||this.space.drawing:this.space.drawing)))
    if(this.space.drawing&&!typing&&this.space.tool==='pen'&&['delete','backspace','enter'].includes(k)){const {desk}=this.space;if(k==='enter'?desk.pen.stop():desk.pen.remove()){e.preventDefault();desk.draw('all');return}}
    if(this.space.drawing&&!typing&&k==='enter'&&this.space.desk.poly)return go(()=>this.space.desk.closePoly())
+   if(this.space.drawing&&!typing&&k==='enter'&&this.space.tool==='crop'&&!e.target.matches('button'))return go(()=>this.space.desk.cropper.apply())
    if(typing&&!found){if(k==='escape')e.target.blur();return}
    if(found&&(found.when()||c)){if(found.when())this.space.desk.stop();return go(()=>found.when()&&found.run())}
    if(this.space.drawing){
@@ -378,7 +394,7 @@ class App{
   // Closing the tab keeps the last change in this browser, even when the account can’t be reached in time.
   const keep=()=>{if(this.saver.dirty&&!this.fresh&&!this.space.unsaved)local.put('projects',s.project.id,{project:s.project,thumb:this.thumb,rev:this.saver.rev,dirty:true}).catch(()=>{})}
   document.addEventListener('visibilitychange',()=>{if(document.hidden){keep();if(this.saver.dirty&&!this.fresh)this.saver.save()}});addEventListener('pagehide',keep)
-  addEventListener('beforeunload',e=>{if(this.saver.now==='failed'&&!this.safe){e.preventDefault();e.returnValue=''}})
+  addEventListener('online',()=>{if(this.saver.now==='offline')this.saver.save()});addEventListener('beforeunload',e=>{if(this.saver.now==='failed'&&!this.safe){e.preventDefault();e.returnValue=''}})
  }
  drops(){
   const files=e=>e.dataTransfer?.types.includes('Files');let depth=0

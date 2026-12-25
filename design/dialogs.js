@@ -37,7 +37,7 @@ function sizeFields(o,onChange){
  return {node:h('div',{},h('div.numbers.four',{},w.node,swap,t.node,p.node,h('label.field.unit',{},h('span',{},'Unit'),unit)),info),paint:all,problem}
 }
 function boardForm(app,{ready}={}){
- const first=presets[1],o={name:'',w:first.w,h:first.h,ppi:first.ppi,unit:'px',background:null,garment:app.state.project.garment,place:first.place,preset:first.id},s=app.state,open=s.project.designs?.length||0
+ const first=presets[1],o={name:'',w:first.w,h:first.h,ppi:first.ppi,unit:'px',background:null,garment:!app.state.project.layers.length&&!app.state.project.designs&&Object.hasOwn(garments,app.space.set.garment||'')?app.space.set.garment:app.state.project.garment,place:first.place,preset:first.id},s=app.state,open=s.project.designs?.length||0
  const cards=h('div.presets',{role:'group','aria-label':'Size'},presets.map(p=>h('button',{type:'button','data-preset':p.id,onclick:()=>{o.preset=p.id;Object.assign(o,{w:p.w,h:p.h,ppi:p.ppi,badPPI:false,place:p.place||''});if(p.garment&&!s.project.layers.length)o.garment=p.garment;paint()}},h('i',{style:{'--r':p.w/p.h}}),h('b',{},p.name),h('small',{},p.w+' × '+p.h),h('small',{},p.use))))
  const size=sizeFields(o,ok=>{for(const b of cards.children){const p=presets.find(x=>x.id===b.dataset.preset);b.setAttribute('aria-pressed',String(p.w===o.w&&p.h===o.h&&p.ppi===o.ppi&&p.id===o.preset))}ready?.(ok)})
  const ground=choice('Background',[['','Transparent'],['#ffffff','White'],['#1b1b1d','Black']],{get:()=>o.background||'',set:v=>{o.background=v||null;mark()}}),mark=()=>[...ground.children].forEach((b,i)=>b.setAttribute('aria-pressed',String([null,'#ffffff','#1b1b1d'][i]===o.background)))
@@ -101,27 +101,21 @@ export function keysOf(app){
  const paint=()=>{const w=find.value.toLowerCase();rows.replaceChildren(...list.filter(c=>c.name.toLowerCase().includes(w)).map(c=>h('li',{},h('span',{},c.name),h('button.outline',{type:'button','aria-label':'Shortcut for '+c.name,onclick:e=>listen(c,e.currentTarget)},c.keys.map(keyName).join(', ')||'None'),c.keys.length>0&&tool('close','Take the shortcut off '+c.name,()=>keep({...space.set.keys,[c.id]:[]})))))}
  find.oninput=paint;paint();const d=dialog('Change shortcuts',h('div',{},note('Click a shortcut, then press the new keys. They are kept in this browser.'),find,rows),{cls:'wide slim',actions:[button('Back to the standard set',()=>keep({}),{cls:'outline'}),button('Done',()=>d.close(),{cls:'primary'})]})
 }
-export function palette(app){
- const {commands}=app.space,list=h('ul',{role:'listbox',id:'found','aria-label':'Actions'}),find=h('input',{type:'text',placeholder:'What do you want to do?','aria-label':'Search actions',role:'combobox','aria-expanded':'true','aria-controls':'found',autocomplete:'off'});let at=0,shown=[]
- const paint=()=>{const words=find.value.toLowerCase().trim().split(/\s+/);shown=commands.filter(c=>c.id!=='palette'&&c.when()&&words.every(w=>c.name.toLowerCase().includes(w)));at=Math.min(at,Math.max(0,shown.length-1));list.replaceChildren(...shown.map((c,i)=>h('li',{role:'option',id:'found-'+i,'aria-selected':String(i===at),onclick:()=>run(c)},h('span',{},c.name),c.keys[0]&&h('kbd',{},keyName(c.keys[0])))));if(!shown.length)list.append(h('li.none',{},'Nothing found. Try another word.'));find.setAttribute('aria-activedescendant','found-'+at);list.children[at]?.scrollIntoView({block:'nearest'})}
- const run=c=>{d.close();c.run()};find.oninput=()=>{at=0;paint()};find.onkeydown=e=>{const n={ArrowDown:1,ArrowUp:-1}[e.key];if(n&&shown.length){e.preventDefault();at=(at+n+shown.length)%shown.length;paint()}if(e.key==='Enter'&&shown[at]){e.preventDefault();run(shown[at])}}
- const d=dialog('Search actions',h('div',{},find,list),{cls:'palette'});paint();find.focus()
-}
 // ----- Artwork files
 export const artKinds={png:['Transparent PNG','png'],solid:['PNG with background','png'],jpg:['JPG','jpg'],webp:['WebP','webp'],svg:['SVG','svg'],pdf:['PDF','pdf'],psd:['PSD with layers','psd']}
 const whole=['svg','pdf','psd']
-export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality=.92,inks,tint:one,signal,step=()=>{}}={}){
+export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality=.92,inks,tint:one,hard,signal,step=()=>{}}={}){
  const flat=one&&rgbOf(one).map(v=>v*255),dye=flat?()=>flat:inks&&inkSwapper(inks),tint=data=>{if(dye)for(let i=0;i<data.length;i+=4)if(data[i+3]){const m=dye(data[i],data[i+1],data[i+2]);if(flat){data[i]=m[0];data[i+1]=m[1];data[i+2]=m[2]}else{data[i]+=m[0];data[i+1]+=m[1];data[i+2]+=m[2]}}return data}
  await Promise.all([app.sources.all([d]),fontsOf([d])]);const w=Math.max(1,Math.round(d.w*scale)),t=Math.max(1,Math.round(d.h*scale)),view=y=>[w/d.w,0,0,t/d.h,0,-y],art=kind==='png'||kind==='webp'?d:{...d,background:d.background||ground}
  const probe=()=>{if(app.painter.missing)throw Error('A picture in “'+d.name+'” is missing. Replace or delete that layer first.')},pause=async p=>{step(p);await new Promise(r=>setTimeout(r));if(signal?.aborted)throw new Stopped()}
  if(kind==='png'||kind==='solid'){
-  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y),{exact:true});probe();return tint(x.getImageData(0,0,w,n).data)}
+  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y),{exact:true});probe();const q=tint(x.getImageData(0,0,w,n).data);if(hard)for(let i=3;i<q.length;i+=4)q[i]=q[i]<128?0:255;return q}
   let blob;try{blob=await writePNG({width:w,height:t,ppi:d.ppi*scale,strip:draw,step:pause})}finally{app.painter.release()}line.width=1;return {name:slug(d.name)+'.png',blob}
  }
  const c=canvasOf(w,t),x=c.getContext('2d');for(let y=0;y<t;y+=1024){app.painter.draw(x,art,view(0),{clip:{x:0,y,w,h:Math.min(1024,t-y)},exact:true});probe();await pause(Math.min(.9,(y+1024)/t))}
  app.painter.release();if(dye){const i=x.getImageData(0,0,w,t);tint(i.data);x.putImageData(i,0,0)}const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
 }
-async function layered(app,x,{kind,signal,step}){
+export async function layered(app,x,{kind,signal,step}){
  const more={step,stopped:()=>signal.aborted};if(kind==='svg')return {name:slug(x.name)+'.svg',blob:await toSVG(app,x,more)}
  await Promise.all([app.sources.all([x]),fontsOf([x])]);const {writePsdUint8Array}=await import('/design-formats.js');return {name:slug(x.name)+'.psd',blob:new Blob([writePsdUint8Array(await toPsd(app,x,more),{noBackground:true})],{type:'image/vnd.adobe.photoshop'})}
 }

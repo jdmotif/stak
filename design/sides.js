@@ -13,7 +13,9 @@ import * as E from './edit.js'
 import {inkField} from './tones.js'
 import {around,invert,move,mul,read,rotate,scale} from './matrix.js'
 
-export const fold=(title,...kids)=>{const key='stak.fold.'+title,d=h('details.block',{open:sessionStorage.getItem(key)!=='0'},h('summary',{},title),h('div',{},...kids));d.ontoggle=()=>sessionStorage.setItem(key,d.open?'1':'0');return d}
+// What Essentials keeps behind “More options”.
+const advanced=new Set(['Place and size','Bend','Lettering','Single words','Reusable artwork','Place reusable artwork','Combine shapes','Together','Mask'])
+export const fold=(title,...kids)=>{const key='stak.fold.'+title,d=h('details.block',{'data-adv':advanced.has(title)||null,open:sessionStorage.getItem(key)!=='0'},h('summary',{},title),h('div',{},...kids));d.ontoggle=()=>sessionStorage.setItem(key,d.open?'1':'0');return d}
 const raw=v=>v,rough=(label,get,set,min,max,unit='px',step=1)=>slider(label,{get,set,min,max,step,show:raw,read:raw,unit})
 const again=app=>app.space.panels(true)
 // One line of text in a small window. Gives the text, or nothing when it is closed.
@@ -71,10 +73,10 @@ export function maskSide(app,l,first){
  const s=app.state,m=first.mask,d=s.design,side=E.kids(d,first.parent),i=side.findIndex(x=>x.id===first.id),change=(n,fn,merge)=>C.changeMask(app,n,fn,merge),mask=()=>l().mask||m
  const clip=toggle('Clip to the layer below',{get:()=>!!l().clip,set:v=>C.clipTo(app,v)},first.type==='adjust'?'Changes only that layer':'Shows only where that layer paints')
  if(!m)return fold('Mask',i>0&&clip,h('div.pair',{},button(s.area?'Mask from selection':'Add mask',()=>C.addMask(app),{name:'mask',cls:'outline'}),s.area&&button('Hide selection',()=>C.addMask(app,{hide:true}),{cls:'outline'})),note('A mask hides parts of a layer without deleting them.'))
- return fold('Mask',i>0&&clip,m.kind==='paint'&&choice('The brush paints on',[['','Layer'],['mask','Mask']],{get:()=>s.ui.mask===first.id?'mask':'',set:v=>{s.set({mask:v?first.id:''});if(v&&!['brush','eraser'].includes(app.space.tool))app.space.use('brush')}}),
-  m.kind==='paint'?note('The brush hides parts of the layer. The eraser brings them back.'):button('Edit points',()=>{s.set({mask:first.id});app.space.use('pen')},{name:'pen',cls:'outline'}),
-  slider('Strength',{get:()=>mask().density,set:v=>change('Mask strength',x=>{x.density=v},'density')}),rough('Soft edge',()=>mask().feather,v=>change('Soft mask',x=>{x.feather=v},'feather'),0,200),toggle('Mask on',{get:()=>mask().on,set:v=>change('Mask on or off',x=>{x.on=v})}),toggle('Moves with the layer',{get:()=>mask().linked,set:v=>change('Link mask',x=>{x.linked=v})}),
-  h('div.pair',{},button('Invert',()=>change('Invert mask',x=>{x.show=!x.show}),{cls:'outline'}),button('To selection',()=>C.maskToSelection(app),{cls:'outline'}),button('Delete mask',()=>C.dropMask(app),{name:'trash',cls:'outline'})))
+ return fold('Mask',i>0&&clip,m.kind==='paint'&&choice('The brush paints on',[['','Layer'],['mask','Mask']],{get:()=>s.ui.mask===first.id?'mask':'',set:v=>{s.set({mask:v?first.id:''});if(v&&!['brush','eraser'].includes(app.space.tool))app.space.use('eraser')}}),
+  m.kind==='paint'?note('The eraser hides parts of the layer. The brush brings them back.'):button('Edit points',()=>{s.set({mask:first.id});app.space.use('pen')},{name:'pen',cls:'outline'}),
+  slider('Density',{get:()=>mask().density,set:v=>change('Mask strength',x=>{x.density=v},'density')}),rough('Soft edge',()=>mask().feather,v=>change('Soft mask',x=>{x.feather=v},'feather'),0,200),toggle('Mask on',{get:()=>mask().on,set:v=>change('Mask on or off',x=>{x.on=v})}),toggle('Moves with the layer',{get:()=>mask().linked,set:v=>change('Link mask',x=>{x.linked=v})}),
+  h('div.pair',{},button('Show all',()=>app.space.find('maskShow').run(),{cls:'outline',title:'Brings the whole original back'}),button('Hide all',()=>app.space.find('maskHide').run(),{cls:'outline',title:'Then paint with the brush what should show'}),button('Invert',()=>change('Invert mask',x=>{x.show=!x.show}),{cls:'outline'}),button('To selection',()=>C.maskToSelection(app),{cls:'outline'}),button('Apply mask',()=>app.space.find('applyMask').run(),{cls:'outline',title:'Deletes the hidden parts for good'}),button('Delete mask',()=>C.dropMask(app),{name:'trash',cls:'outline'})))
 }
 // ----- Fill, line and path
 export function lineSide(app,l,first,ch,shapeRow){

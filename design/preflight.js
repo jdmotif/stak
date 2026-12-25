@@ -23,6 +23,14 @@ export function spotsOf(mask,w,h,least=1){
  return out.sort((a,b)=>b.n-a.n)
 }
 const near=(d,i,j)=>{const m=i+((j-i)/12*6)|0,a=i*4,b=m*4,c=j*4;let ok=true;for(let k=0;k<3;k++){const lo=Math.min(d[a+k],d[c+k])-3,hi=Math.max(d[a+k],d[c+k])+3;if(d[b+k]<lo||d[b+k]>hi)ok=false}return ok&&(Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2])>0||Math.abs(d[c]-d[b])+Math.abs(d[c+1]-d[b+1])+Math.abs(d[c+2]-d[b+2])<9)}
+// A pale rim, left over when a white background was cut away too loosely: the outermost pixels are nearly white while the artwork just
+// behind them is clearly darker. White artwork does not count, because it is white further in as well.
+export function paleRim(data,solid,toClear,w,h){
+ const mask=new Uint8Array(w*h),R=6,ways=[[R,0],[-R,0],[0,R],[0,-R],[4,4],[4,-4],[-4,4],[-4,-4]];let all=0,pale=0
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!solid[i]||toClear[i]>4)continue;let best=-1,far=toClear[i]+8;for(const [a,b] of ways){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(solid[j]&&toClear[j]>far){far=toClear[j];best=j}}
+  if(best<0)continue;all++;const lo=Math.min(data[i*4],data[i*4+1],data[i*4+2]),dark=(data[best*4]*3+data[best*4+1]*6+data[best*4+2])/10;if(lo>205&&dark<165){mask[i]=1;pale++}}
+ return {share:all?pale/all:0,mask}
+}
 // `perMm` is how many of these pixels make a millimeter in print. `line` and `gap` are millimeters.
 export function survey(data,w,h,{perMm,line=0,gap=0}){
  const n=w*h,solid=new Uint8Array(n),clear=new Uint8Array(n),full=new Uint8Array(n);let ink=0,semi=0,faint=0,opaque=0
@@ -31,6 +39,7 @@ export function survey(data,w,h,{perMm,line=0,gap=0}){
  // Edges of artwork are always a little soft. Only see-through parts that are wider than an edge count.
  const toFull=far(full,w,h,true),toClear=far(clear,w,h,true),soft=new Uint8Array(n),stray=new Uint8Array(n)
  for(let i=0;i<n;i++){const a=data[i*4+3];if(a>=24&&a<=231){if(toFull[i]>9||toClear[i]>9){soft[i]=1;semi++}}else if(a>0&&a<24&&toFull[i]>16){stray[i]=1;faint++}}
+ const rim=paleRim(data,solid,toClear,w,h)
  const thin=line?tooThin(solid,w,h,line*perMm):new Uint8Array(n),open=new Uint8Array(n);for(let i=0;i<n;i++)open[i]=solid[i]?0:1
  const closed=gap?tooThin(open,w,h,gap*perMm):new Uint8Array(n),least=Math.max(3,Math.round((.25*perMm)**2))
  // Which edges of the artboard the artwork runs into.
@@ -38,7 +47,7 @@ export function survey(data,w,h,{perMm,line=0,gap=0}){
  // In a blend the color a little further on is a little different. In solid colors it is the same, or another color altogether.
  const inks=inksOf(calmParts(data,w));let between=0
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!full[i])continue;for(const j of [x+12<w?i+12:-1,y+12<h?i+12*w:-1]){if(j<0||!full[j])continue;const d=Math.abs(data[i*4]-data[j*4])+Math.abs(data[i*4+1]-data[j*4+1])+Math.abs(data[i*4+2]-data[j*4+2]);if(d>1&&d<150&&near(data,i,j)){between++;break}}}
- return {ink,share:ink/n,opaque:opaque/n,soft:semi/ink,softMask:soft,stray:faint/n,strayMask:stray,thin,thinSpots:spotsOf(thin,w,h,least),closed,gapSpots:spotsOf(closed,w,h,least),cut,frame:(t+b)/(2*w)>.97&&(l+r)/(2*h)>.97,inks,blends:between/ink}
+ return {rim:rim.share,rimMask:rim.mask,ink,share:ink/n,opaque:opaque/n,soft:Math.min(1,semi/ink),softMask:soft,stray:faint/n,strayMask:stray,thin,thinSpots:spotsOf(thin,w,h,least),closed,gapSpots:spotsOf(closed,w,h,least),cut,frame:(t+b)/(2*w)>.97&&(l+r)/(2*h)>.97,inks,blends:between/ink}
 }
 // Screens glow brighter than ink can. This is a rough line, not the range of any real printer.
 export function tooBright(color){const [L,a,b]=lab(...rgbOf(color)),c=Math.hypot(a,b),h=Math.atan2(b,a)*180/Math.PI,most=h>100&&h<175?.17:h>=175||h<-60?.17:h>-60&&h<10?.21:.235;return c>most&&L>.5}

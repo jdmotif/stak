@@ -15,6 +15,7 @@ All files are in dist/*.woff2, their license texts in dist/font-licenses.txt.
 | Bebas Neue | OFL 1.1 | https://github.com/dharmatype/Bebas-Neue | |
 | Anton, Oswald, Inter, Playfair Display, Space Grotesk, Graduate, Racing Sans One, UnifrakturCook | OFL 1.1 | https://github.com/fontsource/font-files | Installed as @fontsource packages |
 | Caveat Brush, Pirata One, New Rocker, Rye, Holtwood One SC, Alfa Slab One, Black Ops One, Saira Stencil One, Faster One, Dela Gothic One, Rubik Glitch, Monoton, Bungee Shade | OFL 1.1 | https://github.com/fontsource/font-files | Added in Phase 2, installed as @fontsource packages |
+| Cinzel (variable), Italiana, Marcellus, Sedgwick Ave Display, Rubik Wet Paint, Rubik Spray Paint | OFL 1.1 | https://github.com/fontsource/font-files | Added with the 2026 redesign, installed as @fontsource packages |
 | Permanent Marker | Apache 2.0 | https://github.com/fontsource/font-files | Font Diner, Inc. |
 
 The OFL allows using these fonts in artwork that is sold. It does not allow selling the font files by themselves.
@@ -38,6 +39,8 @@ The OFL allows using these fonts in artwork that is sold. It does not allow sell
 | MagicTouch | dist/subject-model.tflite | Google, MediaPipe Interactive Segmenter. sha256 e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25 | Apache-2.0 |
 
 It runs on the designer's computer. No picture is sent anywhere.
+
+Since the redesign the same model also removes busy backgrounds by itself: the studio asks it at up to 11 points of the picture. Models looked at and not used: U²-Net small (the license of the repository does not say that it covers the weights), BiRefNet (224 MB), ISNet (178 MB), MODNet (portraits only) and BRIA RMBG (not for commercial use).
 
 ## Already in the Mockup Studio
 

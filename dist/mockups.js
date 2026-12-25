@@ -13,6 +13,7 @@ const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders a
 const mockupTemplates=[['racing','Racing Division'],['gothic','Gothic Archive'],['tokyo','Tokyo Nights'],['athletics','Street Athletics'],['chrome','Chrome System'],['desert','Desert Supply'],['club','Underground Club'],['minimal','Minimal Form']]
 const mockupAnswers=[
  ['Can I draw my own graphics?','Yes. The studio has layers, masks, selections, a pen, brushes, lettering and effects such as halftone, cracks and chrome that you can change at any time. Fifteen designs are there to start from. Artboards can be up to 12,000 pixels on one side and 64 megapixels in total.'],
+ ['Can it remove the background of my logo?','Yes, in one click, and you see the result before you apply it. It runs on your own computer, and your original stays. White or black logos, photos and gradients work best with a clear edge. Hair and see-through fabric may need a touch by hand.'],
  ['Can I open files from other programs?','Yes: PNG, JPG, WebP, SVG, PSD, PDF and TIFF. Not everything in a PSD, SVG or PDF can be carried over, so the studio shows you what will be different before it opens the file.'],
  ['Can I get files for my printer?','Yes. Export PNG, PDF or SVG at the printed size, or everything in one ZIP with pictures of the garment and a job sheet. Print Check looks for thin lines and low resolution. The files use screen colors (sRGB), so ask your printer how they want them.'],
  ['Can a client look at my design first?','Yes, with an account. Send for review makes a private link with the pictures you pick. Your client can leave notes on them, approve them or ask for changes. They never get the project itself.'],
@@ -228,7 +229,7 @@ const mockupSite=(()=>{
   document.addEventListener('click',shut);document.addEventListener('keydown',shut)
   try{
    s=await load();const r=await refresh();if(!r)return
-   $('mockupPlace').innerHTML=r.account?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
+   $('mockupPlace').innerHTML=r.login?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
    if($('mockupLogin')){$('mockupLogin').hidden=!account.enabled;$('mockupLogin').onclick=()=>openAccount()}
   }catch(e){console.warn(e);$('mockupPlace').textContent='Your projects could not be opened. Reload the page to try again.'}
  }

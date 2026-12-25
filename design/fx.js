@@ -5,9 +5,14 @@ import {fxKinds} from '../design-fx.mjs'
 import {canvasOf,field} from '../mockup/noise.js'
 import {colorAt,fromHsl,lumaOf,rgbOf} from './adjust.js'
 import {blur} from './blur.js'
+import {calmEdge} from './cut.js'
+import {contour} from './contour.js'
 import {sweep} from './far.js'
+import {swapper} from './swap.js'
+import {look,takeOut} from './backdrop.js'
+import {tidy} from './tidy.js'
 import {along,opening,smear,spun,zoomed} from './gpu.js'
-import {lab,unlab} from './palette.js'
+import {lab,mainColors,unlab} from './palette.js'
 import {inkStyle} from './shapes.js'
 
 const clamp=v=>v<0?0:v>1?1:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)},frac=v=>v-Math.floor(v),rad=d=>d*Math.PI/180,bytes=c=>rgbOf(c).map(v=>v*255)
@@ -59,8 +64,16 @@ function read(f,size,seed=0,e,turn=0,stretch=1){
 }
 const each=(p,fn)=>{const {data:d,w,h}=p;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4)if(d[i+3])fn(d,i,x,y)}
 // ----- From tone to ink
+// How see-through each part is as a whole, from 0 to 1, without counting the thin soft edge that all artwork has. A half clear part
+// gets smaller dots of full ink, because a print has no half clear ink. The pixels themselves become as solid as they can be.
+function solidly({data:d,w,h}){
+ const n=w*h;let out=null;const near=[];for(const r of [1.5,3])for(let a=0;a<8;a++)near.push([Math.round(Math.cos(a*Math.PI/4)*r),Math.round(Math.sin(a*Math.PI/4)*r)])
+ for(let i=0,y=0;y<h;y++)for(let x=0;x<w;x++,i++){const a=d[i*4+3];if(!a||a===255)continue;let top=a;for(const [q,z] of near){const X=x+q,Y=y+z;if(X>=0&&Y>=0&&X<w&&Y<h){const v=d[(Y*w+X)*4+3];if(v>top)top=v}}if(top<250){out||=new Float32Array(n).fill(1);out[i]=top/255}}
+ if(out)for(let i=0;i<n;i++)if(out[i]<1)d[i*4+3]=Math.min(255,d[i*4+3]/out[i])
+ return out
+}
 const reachOf=(s,p,e)=>{
- const d=p.around(s.size*e.k*.42),of=s.of||'dark';return {d,at:i=>{const a=d[i+3];if(!a)return 0;const l=lumaOf(d[i],d[i+1],d[i+2])/255;let v=of==='clear'?a/255:of==='light'?l:1-l;v=pull(v,s.contrast||0)+(of==='light'||of==='clear'?1:-1)*(s.light||0);return clamp(v)}}
+ const d=p.around(s.size*e.k*.42*(1-(s.detail??.1)*.95+.095)),of=s.of||'dark',low=s.cut||0;return {d,at:i=>{const a=d[i+3];if(!a)return 0;const l=lumaOf(d[i],d[i+1],d[i+2])/255;let v=of==='clear'?a/255:of==='light'?l:1-l;v=pull(v,s.contrast||0)+(of==='light'||of==='clear'?1:-1)*(s.light||0);return low&&v<low?0:clamp(v)}}
 }
 // Puts `c` of 0 to 1 of ink on one pixel: in the ink color, in its own color, or on paper.
 function inker(s,soft=null){
@@ -131,14 +144,14 @@ const runs={
  paper(p,s,e){const z=s.size*e.k,a=read(even('wear'),z*1.2,s.seed,e,12,4),b=read(even('wear'),z*1.2,s.seed+2,e,102,4),c=read(even('grain'),z*.8,s.seed+5,e),q=read(raw('crack'),z*7,s.seed+6,e),{w}=p,f=p.edge(6);each(p,(d,i,x,y)=>{const n=Math.max(a(x,y),b(x,y))*.6+c(x,y)*.4;let m=smooth((n-1+s.amount*.55)*6);if(s.crease)m=Math.max(m,clamp(1-(q(x,y)-s.crease*.035)/(.012+s.crease*.03))*c(x,y)*1.5);d[i+3]*=1-clamp(m)*(f[y*w+x]>-1.5?.8:1)})},
  oldcopy(p,s,e){const put=inker(s),b=read(even('grain'),s.size*e.k*42,s.seed,e),c=read(even('patch'),s.size*e.k*90,s.seed+3,e),t=read(even('wear'),s.size*e.k*50,s.seed+4,e,90,14),q=p.around(2*e.k);each(p,(d,i,x,y)=>{const n=b(x,y),l=1-(lumaOf(d[i],d[i+1],d[i+2])*.6+lumaOf(q[i],q[i+1],q[i+2])*.4)/255;let v=clamp((l-(1-s.level)+(n-.5)*s.noise*.9)*5+.5);v*=1-smooth((t(x,y)-1+s.streak*.4)*5)*.85;v=Math.max(v,clamp((n*c(x,y)-1+s.noise*.13)*30)*.9);put(d,i,v)})},
  halftone(p,s,e){
-  const z=Math.max(1,s.size*e.k),t=reachOf(s,p,e),put=inker(s,t.d),spot=spotOf(s.shape),gain=Math.max(1.2,z/2.7),c=Math.cos(rad(s.angle))/z,q=Math.sin(rad(s.angle))/z,{data:d,w,h}=p,all=s.of==='clear'
-  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!d[i+3]&&!(all&&t.d[i+3]))continue;const X=x+e.x,Y=y+e.y,u=X*c+Y*q,v=Y*c-X*q;put(d,i,fill(t.at(i),spot(u-Math.round(u),v-Math.round(v)),gain))}p.far=null
+  const z=Math.max(1,s.size*e.k),t=reachOf(s,p,e),put=inker(s,t.d),spot=spotOf(s.shape),gain=Math.max(1.2,z/2.7),c=Math.cos(rad(s.angle))/z,q=Math.sin(rad(s.angle))/z,{data:d,w,h}=p,all=s.of==='clear',part=!all&&!s.paper&&solidly(p)
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!d[i+3]&&!(all&&t.d[i+3]))continue;const X=x+e.x,Y=y+e.y,u=X*c+Y*q,v=Y*c-X*q;put(d,i,fill(clamp(t.at(i)*(part?part[i/4]:1)*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain))}p.far=null
  },
  colorhalf(p,s,e){
-  const z=Math.max(1,s.size*e.k),spot=spotOf('round'),gain=Math.max(1.2,z/2.7),soft=p.around(z*.42),[R,G,B]=bytes(s.ground),turns=[15,75,0,45].map(a=>[Math.cos(rad(a+s.angle))/z,Math.sin(rad(a+s.angle))/z]),k=new Float32Array(4)
+  const z=Math.max(1,s.size*e.k),spot=spotOf('round'),gain=Math.max(1.2,z/2.7),soft=p.around(z*.42*(1-s.detail*.95+.095)),[R,G,B]=bytes(s.ground),turns=[15,75,0,45].map(a=>[Math.cos(rad(a+s.angle))/z,Math.sin(rad(a+s.angle))/z]),k=new Float32Array(4),part=!s.paper&&solidly(p)
   each(p,(d,i,x,y)=>{
-   const r=clamp(pull(soft[i]/255,s.contrast)),g=clamp(pull(soft[i+1]/255,s.contrast)),b=clamp(pull(soft[i+2]/255,s.contrast)),m=1-Math.max(r,g,b),K=m*m,n=1-K||1;k[0]=(1-r-K)/n;k[1]=(1-g-K)/n;k[2]=(1-b-K)/n;k[3]=K
-   const X=x+e.x,Y=y+e.y;for(let c=0;c<4;c++){const [a,q]=turns[c],u=X*a+Y*q,v=Y*a-X*q;k[c]=fill(clamp(k[c]),spot(u-Math.round(u),v-Math.round(v)),gain)*s.strength}
+   const r=clamp(pull(soft[i]/255,s.contrast)+s.light),g=clamp(pull(soft[i+1]/255,s.contrast)+s.light),b=clamp(pull(soft[i+2]/255,s.contrast)+s.light),m=1-Math.max(r,g,b),K=m*m,n=1-K||1;k[0]=(1-r-K)/n;k[1]=(1-g-K)/n;k[2]=(1-b-K)/n;k[3]=K
+   const X=x+e.x,Y=y+e.y;for(let c=0;c<4;c++){const [a,q]=turns[c],u=X*a+Y*q,v=Y*a-X*q;k[c]=fill(clamp(k[c]*(part?part[i/4]:1)*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain)*s.strength}
    const n0=1-k[3]*.92,v0=(1-k[0]*.95)*(1-k[1]*.06)*n0,v1=(1-k[0]*.35)*(1-k[1]*.9)*(1-k[2]*.05)*n0,v2=(1-k[0]*.08)*(1-k[1]*.45)*(1-k[2]*.92)*n0
    if(s.paper){d[i]=R*v0;d[i+1]=G*v1;d[i+2]=B*v2;return}
    // Without paper the ink is as clear as the paper would have been white.
@@ -146,13 +159,13 @@ const runs={
   });p.far=null
  },
  hatch(p,s,e){
-  const z=Math.max(2,s.size*e.k),t=reachOf(s,p,e),put=inker(s),n=s.levels,wob=read(even('wear'),z*22,3,e),lines=Array.from({length:n},(_,j)=>{const a=rad(s.angle+[0,90,45,-45][j]);return [Math.cos(a)/z,Math.sin(a)/z]})
-  each(p,(d,i,x,y)=>{const v=t.at(i),X=x+e.x,Y=y+e.y,o=(wob(x,y)-.5)*s.wobble*1.4;let c=0;for(let j=0;j<n;j++){const q=clamp((v-j/(n+.6))*(n+.6)/2.1);if(!q)break;const [a,b]=lines[j],l=Math.abs(frac(Y*a-X*b+o)-.5)*z;c=Math.max(c,clamp(q*.42*z*(1+(wob(x+99,y)-.5)*s.wobble)-l+.5)*Math.min(1,q*z))}put(d,i,c)});p.far=null
+  const z=Math.max(2,s.size*e.k),t=reachOf(s,p,e),put=inker(s),n=s.levels,wob=read(even('wear'),z*22,3,e),part=!s.paper&&s.of!=='clear'&&solidly(p),lines=Array.from({length:n},(_,j)=>{const a=rad(s.angle+[0,90,45,-45][j]);return [Math.cos(a)/z,Math.sin(a)/z]})
+  each(p,(d,i,x,y)=>{const v=t.at(i)*(part?part[i/4]:1),X=x+e.x,Y=y+e.y,o=(wob(x,y)-.5)*s.wobble*1.4;let c=0;for(let j=0;j<n;j++){const q=clamp((v-j/(n+.6))*(n+.6)/2.1);if(!q)break;const [a,b]=lines[j],l=Math.abs(frac(Y*a-X*b+o)-.5)*z;c=Math.max(c,clamp(q*.42*z*s.dot*(1+(wob(x+99,y)-.5)*s.wobble)-l+.5)*Math.min(1,q*z))}put(d,i,c)});p.far=null
  },
  stipple(p,s,e){
-  const z=Math.max(1.6,s.size*e.k),t=reachOf({...s,size:s.size*1.2},p,e),put=inker(s),{w,h,data:d}=p,ink=new Float32Array(w*h),gx=Math.floor(e.x/z)-1,gy=Math.floor(e.y/z)-1
+  const z=Math.max(1.6,s.size*e.k),t=reachOf({...s,size:s.size*1.2},p,e),put=inker(s),{w,h,data:d}=p,part=!s.paper&&s.of!=='clear'&&solidly(p),ink=new Float32Array(w*h),gx=Math.floor(e.x/z)-1,gy=Math.floor(e.y/z)-1
   // Tones that a dot cannot cover alone get more dots, on a finer grid.
-  for(let round=0;round<3;round++){const g=z/(1+round*.35),nx=Math.ceil(w/g)+3,ny=Math.ceil(h/g)+3,sx=Math.floor(e.x/g)-1,sy=Math.floor(e.y/g)-1;for(let j=0;j<ny;j++)for(let q=0;q<nx;q++){const cx=sx+q,cy=sy+j,X=(cx+.5+(hash(cx,cy,s.seed+round*50)-.5)*.95)*g-e.x,Y=(cy+.5+(hash(cy,cx,s.seed+9+round*50)-.5)*.95)*g-e.y,ix=X|0,iy=Y|0;if(X<0||Y<0||ix>=w||iy>=h)continue;const v=t.at((iy*w+ix)*4)*1.25-round*.33;if(v<=0||hash(cx,cy,s.seed+77+round)>v*2.2)continue
+  for(let round=0;round<3;round++){const g=z/(1+round*.35),nx=Math.ceil(w/g)+3,ny=Math.ceil(h/g)+3,sx=Math.floor(e.x/g)-1,sy=Math.floor(e.y/g)-1;for(let j=0;j<ny;j++)for(let q=0;q<nx;q++){const cx=sx+q,cy=sy+j,X=(cx+.5+(hash(cx,cy,s.seed+round*50)-.5)*.95)*g-e.x,Y=(cy+.5+(hash(cy,cx,s.seed+9+round*50)-.5)*.95)*g-e.y,ix=X|0,iy=Y|0;if(X<0||Y<0||ix>=w||iy>=h)continue;const v=t.at((iy*w+ix)*4)*(part?part[iy*w+ix]:1)*1.25-round*.33;if(v<=0||hash(cx,cy,s.seed+77+round)>v*2.2)continue
    const r=Math.max(.45,s.dot*z*.62*Math.sqrt(Math.min(1,v))),R=Math.ceil(r+1);for(let b=Math.max(0,iy-R);b<=Math.min(h-1,iy+R);b++)for(let a=Math.max(0,ix-R);a<=Math.min(w-1,ix+R);a++){const c=clamp(r+.5-Math.hypot(a-X,b-Y));if(c>ink[b*w+a])ink[b*w+a]=c}}}
   for(let i=0;i<ink.length;i++)if(d[i*4+3])put(d,i*4,ink[i]);p.far=null
  },
@@ -162,7 +175,7 @@ const runs={
   const n=s.own?3:1,val=new Float32Array(W*H*n);for(let o=0;o<W*H;o++){const a=sum[o*5+3]||1,c=[0,1,2].map(q=>sum[o*5+q]/a/255);for(let q=0;q<n;q++)val[o*n+q]=pull(n>1?c[q]:lumaOf(...c),s.contrast)+s.light}
   const L=s.own?s.steps-1:1,bayer=(x,y)=>{let v=0,q=0;for(let b=2;b>=0;b--){const X=x>>q&1,Y=y>>q&1;v|=((X^Y)<<1|Y)<<b*2;q++}return (v+.5)/64},bx=Math.floor(e.x/z),by=Math.floor(e.y/z)
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let q=0;q<n;q++){const o=(y*W+x)*n+q;if(!sum[(y*W+x)*5+3])continue;const v=val[o],r=s.way==='spread'?Math.round(clamp(v)*L)/L:Math.min(L,Math.floor(clamp(v)*L+(s.way==='noise'?hash(x+bx,y+by,q*31+5)*.98:bayer(x+bx&7,y+by&7))))/L;if(s.way==='spread'){const f=v-r,go=(a,b,k)=>{if(a>=0&&a<W&&b<H)val[(b*W+a)*n+q]+=f*k};go(x+1,y,7/16);go(x-1,y+1,3/16);go(x,y+1,5/16);go(x+1,y+1,1/16)}val[o]=r}
-  const put=inker(s);for(let y=0,i=0;y<h;y++){const r=Math.floor((y+oy)/z)*W;for(let x=0;x<w;x++,i+=4){const o=r+Math.floor((x+ox)/z),on=sum[o*5+3]/sum[o*5+4]>127;if(!on){d[i+3]=0;continue}d[i+3]=255;if(s.own){d[i]=val[o*3]*255;d[i+1]=val[o*3+1]*255;d[i+2]=val[o*3+2]*255}else put(d,i,1-val[o])}}p.far=null
+  const put=inker(s);for(let y=0,i=0;y<h;y++){const r=Math.floor((y+oy)/z)*W;for(let x=0;x<w;x++,i+=4){const o=r+Math.floor((x+ox)/z),on=sum[o*5+3]/sum[o*5+4]>127;if(!on){d[i+3]=0;continue}d[i+3]=255;if(s.own){d[i]=val[o*3]*255;d[i+1]=val[o*3+1]*255;d[i+2]=val[o*3+2]*255}else put(d,i,s.of==='light'?val[o]:1-val[o])}}p.far=null
  },
  bitmap(p,s,e){const q=p.around(s.smooth*e.k),put=inker(s),g=Math.max(3,s.smooth*e.k*2);each(p,(d,i)=>{const l=lumaOf(q[i],q[i+1],q[i+2])/255,v=clamp((s.level-l)*g*1.6+.5);put(d,i,s.invert?1-v:v)});p.far=null},
  bleed(p,s,e){
@@ -198,6 +211,11 @@ const runs={
  spinblur(p,s,e){smeared(p,s,[spun(...middle(s,e),s.by*e.k,Math.hypot(e.box.w,e.box.h)/2)])},
  lensblur(p,s,e){smeared(p,s,opening(s.size*e.k,s.turn),1+s.light*5)},
  sharpen(p,s,e){const q=p.around(s.size*e.k*.5),low=s.least*24;each(p,(d,i)=>{const v=lumaOf(d[i],d[i+1],d[i+2])-lumaOf(q[i],q[i+1],q[i+2]),k=low?smooth((Math.abs(v)-low*.5)/low):1,b=v*k*s.amount;d[i]+=b;d[i+1]+=b;d[i+2]+=b})},
+ // Soft edges are a mix of the artwork and what was behind it. The part that was behind is taken out again, or covered by its neighbors.
+ pure(p,s,e){
+  if(s.way==='mix'){const b=bytes(s.from);each(p,(d,i)=>{const a=d[i+3]/255;if(a<.996)for(let c=0;c<3;c++)d[i+c]=(d[i+c]-b[c]*(1-a))/a});return}
+  const {data:d,w,h}=p,m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)m[i]=d[i*4+3];calmEdge(d,m,w,h,Math.max(1,Math.round(s.size*e.k)))
+ },
  // Works on the middle tones, so black stays black and white stays white.
  clarity(p,s,e){const q=p.around(s.size*e.k*.5);each(p,(d,i)=>{const l=lumaOf(d[i],d[i+1],d[i+2]),v=l-lumaOf(q[i],q[i+1],q[i+2]),t=l/127.5-1,b=v*s.amount*(1-t*t*t*t);d[i]+=b;d[i+1]+=b;d[i+2]+=b})},
  // Evens out small steps in tone and keeps the big ones: edges stay where they are.
@@ -239,6 +257,28 @@ const runs={
  stencil(p,s,e){const r=Math.max(.5,s.smooth*e.k),q=p.around(r),put=inker(s),g=Math.max(3,r*2),z=s.every*e.k,c=Math.cos(rad(s.angle-90))/z,n=Math.sin(rad(s.angle-90))/z,b=s.bridge*e.k/2;each(p,(d,i,x,y)=>{const l=lumaOf(q[i],q[i+1],q[i+2])/255;let v=clamp((s.level-l)*g*1.4+.5);if(s.invert)v=1-v;if(b)v*=clamp(Math.abs(frac((x+e.x)*c+(y+e.y)*n)-.5)*z-b+.5);put(d,i,v)});p.far=null},
  poster(p,s,e){const q=calmColors(p,s.smooth*e.k),n=s.stops.length,c=s.stops.map(x=>bytes(x[1])),g=read(even('grain'),e.k*900,2,e);each(p,(d,i,x,y)=>{const l=lumaOf(q[i],q[i+1],q[i+2])/255+(g(x,y)-.5)*s.grain*.35,j=Math.min(n-1,Math.max(0,Math.floor(l*n)));d[i]=c[j][0];d[i+1]=c[j][1];d[i+2]=c[j][2]})},
  trace(p,s,e){const {w,h}=p,r=Math.max(.6,s.width*e.k),q=p.around(r),put=inker(s),at=(x,y)=>{const i=(Math.min(h-1,Math.max(0,y))*w+Math.min(w-1,Math.max(0,x)))*4;return (lumaOf(q[i],q[i+1],q[i+2])/255+1)*q[i+3]/510},o=Math.max(1,Math.round(r));each(p,(d,i,x,y)=>{const a=at(x+o,y)-at(x-o,y),b=at(x,y+o)-at(x,y-o),c=at(x+o,y+o)-at(x-o,y-o),t=at(x+o,y-o)-at(x-o,y+o);put(d,i,smooth((Math.sqrt(a*a+b*b+(c*c+t*t)/2)*(1.5+s.gain*9)-.18)*1.5))});p.far=null},
+ swap(p,s,e){
+  if(!s.pairs.some(([a,b])=>a!==b))return;const to=swapper(s.pairs,s),q=s.grain&&s.shade<.98?p.around(Math.max(1,10*e.k)):null;each(p,(d,i)=>{const g=q?(lumaOf(d[i],d[i+1],d[i+2])-lumaOf(q[i],q[i+1],q[i+2]))*(1-s.shade):0,c=to(d[i],d[i+1],d[i+2]);d[i]=c[0]+g;d[i+1]=c[1]+g;d[i+2]=c[2]+g})
+ },
+ drop(p,s,e){const {data:d,w,h}=p,one=!s.inside&&s.colors.length===1?look(d,w,h):null,near=one?.ink&&Math.max(...one.color.map((v,i)=>Math.abs(v-bytes(s.colors[0])[i])))<14,m=takeOut(d,w,h,{refs:s.colors.map(bytes),tolerance:s.near,holes:!s.inside,ink:near?one.ink:null,wide:Math.min(10,Math.max(1.5,2*e.k))});for(let i=0;i<m.length;i++)d[i*4+3]=m[i];p.far=null},
+ tidy(p,s,e){tidy(p.data,p.w,p.h,s,e.k);p.far=null},
+ contrast(p,s){each(p,(d,i)=>{const l=lumaOf(d[i],d[i+1],d[i+2]),v=clamp(pull(l/255+s.light*.5,s.amount))*255;for(let c=0;c<3;c++)d[i+c]=v+(d[i+c]-l)*s.color*(s.amount>0?1+s.amount*.5:1+s.amount*.6)})},
+ sewn(p,s,e){
+  // Thread has only a few colors. Every field of one color gets stitches in its own direction, like a machine would lay them.
+  const {w,h}=p,q=calmColors(p,Math.max(.6,s.smooth*e.k)),list=mainColors(q,s.colors,{near:.05}).map(x=>[bytes(x.color),lab(...rgbOf(x.color))]);if(!list.length)return
+  const known=new Int16Array(32768).fill(-1),at=new Uint8Array(w*h),find=n=>{const v=lab(((n>>10)+.5)/32,((n>>5&31)+.5)/32,((n&31)+.5)/32);let a=1e9,A=0;list.forEach(([,c],j)=>{const r=(c[0]-v[0])**2+(c[1]-v[1])**2+(c[2]-v[2])**2;if(r<a){a=r;A=j}});return known[n]=A};for(let i=0;i<at.length;i++){const o=i*4,n=(q[o]>>3)<<10|(q[o+1]>>3)<<5|q[o+2]>>3;at[i]=known[n]<0?find(n):known[n]}
+  const z=s.size*e.k,fine=clamp((z-1.2)/1.6)
+  if(s.way==='rubber'){
+   // Molded in steps: every color lies at a height of its own, and light comes from the upper left.
+   const f=p.edge(30*e.k+2),up=new Float32Array(w*h);for(let i=0;i<up.length;i++)up[i]=f[i]>0?0:(1+(at[i]%4)*.55)*22*e.k;const H=calm(up,w,h,Math.max(1,6*e.k));each(p,(d,i,x,y)=>{lean(H,w,h,x,y,i/4);const l=clamp(.5-(SX*.7+SY*.7)*s.depth*.55),c=list[at[i/4]][0],b=l>.5?(l-.5)*1.1:(l-.5)*.95;for(let j=0;j<3;j++)d[i+j]=b>0?mix(c[j],255,b):c[j]*(1+b)});return
+  }
+  const turn=list.map((_,j)=>rad(s.angle+(s.way==='woven'?0:[0,68,-52,34,-24,86][j%6]))),C=turn.map(Math.cos),S=turn.map(Math.sin),long=s.way==='woven'?4:9
+  each(p,(d,i,x,y)=>{
+   const j=at[i/4],c=list[j][0],X=(x+e.x)/z,Y=(y+e.y)/z,u=X*C[j]+Y*S[j],v=Y*C[j]-X*S[j],row=Math.floor(v),a=v-row,t=u/long+(s.way==='woven'?row*.25:frac(row*.382+hash(row,j,3)*.12)),b=frac(t)
+   // Round across the thread, and a little dark where a stitch goes into the cloth.
+   const over=1-(2*a-1)**2,end=smooth(Math.min(b,1-b)*long*.55),g=hash(Math.floor(t),row,j)-.5,l=mix(1,(.62+over*.5)*(.72+end*.32)+g*.09,s.depth*fine*1.15),k=l>1?(l-1)*1.6:0;for(let n=0;n<3;n++)d[i+n]=l>1?mix(c[n],255,k):c[n]*l
+  })
+ },
  recolor(p,s){
   const a=lab(...rgbOf(s.from)),b=lab(...rgbOf(s.to)),r=s.reach*.6,f=Math.max(.004,r*s.soft);let last=-1,out=null
   each(p,(d,i)=>{const c=d[i]<<16|d[i+1]<<8|d[i+2];if(c!==last){last=c;const v=lab(d[i]/255,d[i+1]/255,d[i+2]/255),dist=Math.hypot((v[0]-a[0])*(s.shade?.45:1),v[1]-a[1],v[2]-a[2]),k=1-smooth((dist-r+f)/f/1.0001),t=unlab(s.shade?v[0]+b[0]-a[0]:b[0],b[1]+(v[1]-a[1])*.35,b[2]+(v[2]-a[2])*.35);out=k>0?[mix(d[i],t[0]*255,k),mix(d[i+1],t[1]*255,k),mix(d[i+2],t[2]*255,k)]:null}if(out){d[i]=out[0];d[i+1]=out[1];d[i+2]=out[2]}})
@@ -292,6 +332,12 @@ const styles={
   const w=s.width*e.k,q=Math.max(1,s.soft*e.k),out=s.side==='outside'?w:s.side==='center'?w/2:0,inn=s.side==='inside'?-w:s.side==='center'?-w/2:-1.5,f=p.edge(w*1.3+q)
   return sheetOf(p,x=>{const i=x.createImageData(p.w,p.h),d=i.data;for(let n=0;n<f.length;n++){const v=f[n];if(v>out+q||v<inn-q)continue;d[n*4+3]=clamp((out-v)/q+.5)*clamp((v-inn)/q+.5)*255}x.putImageData(i,0,0);x.globalCompositeOperation='source-in';const g=out;x.fillStyle=inkStyle(x,s.ink,{x:e.box.x-g,y:e.box.y-g,w:e.box.w+g*2,h:e.box.h+g*2});x.fillRect(0,0,p.w,p.h)})
  },
+ contour(p,s,e){
+  const d=(p.body||p.canvas).getContext('2d',{willReadFrequently:true}).getImageData(0,0,p.w,p.h).data,a=new Float32Array(p.w*p.h);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]/255;const {ink:c,body}=contour(a,p.w,p.h,s,e.k),g=s.side==='inside'?0:(s.gap+s.width)*e.k,x=c.getContext('2d');p.next=body
+  // Thread keeps its light and dark lines under the color.
+  const colored=sheetOf(p,y=>{y.fillStyle=inkStyle(y,s.ink,{x:e.box.x-g,y:e.box.y-g,w:e.box.w+g*2,h:e.box.h+g*2});y.fillRect(0,0,p.w,p.h)});if(s.look!=='plain'){const t=canvasOf(p.w,p.h),y=t.getContext('2d',{willReadFrequently:true});y.drawImage(colored,0,0);y.globalCompositeOperation='multiply';y.drawImage(c,0,0);y.globalCompositeOperation='destination-in';y.drawImage(c,0,0);return t}
+  x.globalCompositeOperation='source-in';x.drawImage(colored,0,0);x.globalCompositeOperation='source-over';return c
+ },
  paint:(p,s)=>sheetOf(p,x=>{x.fillStyle=s.color;x.fillRect(0,0,p.w,p.h)}),
  blendin:(p,s,e)=>sheetOf(p,x=>{const {box:b}=e,w=b.w*s.scale,h=b.h*s.scale;x.fillStyle=inkStyle(x,s.ink,{x:b.x+(b.w-w)/2,y:b.y+(b.h-h)/2,w,h});x.fillRect(0,0,p.w,p.h)}),
  pattern(p,s,e){
@@ -319,15 +365,17 @@ export function wear(canvas,list,e,solid=1){
  for(const f of list){
   if(!f.on||!f.opacity)continue;const kind=fxKinds[f.kind],cut=f.mask?.on?e.veil(f.mask):null,limit=c=>{if(cut){const x=c.getContext('2d');x.globalCompositeOperation='destination-in';x.drawImage(cut,0,0);x.globalCompositeOperation='source-over'}return c}
   if(!kind.style){
-   const half=f.opacity<1||cut||f.blend!=='normal',old=half?p.copy():null;runs[f.kind](p,f.set,e);if(!half)continue
+   const half=f.opacity<1||cut||f.blend!=='normal',old=half?p.copy():null;runs[f.kind](p,f.set,e);if(!half){p.body=null;continue}
    const now=limit(p.copy());let out;if(f.blend!=='normal'){const c=canvasOf(p.w,p.h);lay(c,old,1,'normal');lay(c,now,f.opacity,f.blend);const x=c.getContext('2d');x.globalCompositeOperation='destination-in';const keep=canvasOf(p.w,p.h);lay(keep,old,1,'normal');lay(keep,now,1,'normal');x.drawImage(keep,0,0);out=c}
    else{const c=canvasOf(p.w,p.h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(old,0,0);x.globalCompositeOperation='destination-out';x.globalAlpha=f.opacity;if(cut)x.drawImage(cut,0,0);else{x.fillStyle='#000';x.fillRect(0,0,p.w,p.h)}x.globalCompositeOperation='lighter';x.drawImage(now,0,0);out=c}
-   p.c=out;p.i=null;p.far=null;continue
+   p.c=out;p.i=null;p.far=null;p.body=null;continue
   }
   const ink=limit(styles[f.kind](p,f.set,e)),{canvas:art}=p
   if(kind.style==='under'){if(ghost){const x=ink.getContext('2d');x.globalCompositeOperation='destination-out';x.drawImage(shape,0,0);x.globalCompositeOperation='source-over'}under.push({c:ink,opacity:f.opacity,blend:f.blend});continue}
   if(kind.style==='back'){const x=p.x;x.save();x.globalAlpha=f.opacity;x.globalCompositeOperation='destination-over';x.drawImage(ink,0,0);x.restore();if(ghost){const y=ink.getContext('2d');y.globalCompositeOperation='destination-out';y.drawImage(shape,0,0);y.globalCompositeOperation='source-over';lay(ghost,ink,f.opacity,'normal')}p.far=null;continue}
-  if(kind.style==='line'){if(f.set.side==='outside'){const x=p.x;x.save();x.globalAlpha=f.opacity;x.globalCompositeOperation='destination-over';x.drawImage(ink,0,0);x.restore()}else lay(art,ink,f.opacity,f.blend);if(ghost){const y=ink.getContext('2d');if(f.set.side==='outside'){y.globalCompositeOperation='destination-out';y.drawImage(shape,0,0);y.globalCompositeOperation='source-over'}lay(ghost,ink,f.opacity,f.blend)}p.far=null;continue}
+  if(kind.style==='line'){if(f.set.side==='outside'){const x=p.x;x.save();x.globalAlpha=f.opacity;x.globalCompositeOperation='destination-over';x.drawImage(ink,0,0);x.restore()}else lay(art,ink,f.opacity,f.blend);if(ghost){const y=ink.getContext('2d');if(f.set.side==='outside'){y.globalCompositeOperation='destination-out';y.drawImage(shape,0,0);y.globalCompositeOperation='source-over'}lay(ghost,ink,f.opacity,f.blend)}p.far=null;
+   // The next contour goes around this one, and never into the gap a border keeps from the artwork.
+   p.body=f.kind==='contour'?p.next||p.body:null;continue}
   // Emboss also shades what lies around the artwork.
   if(f.kind==='bevel'&&f.set.kind!=='inner'){const o=canvasOf(p.w,p.h),x=o.getContext('2d');x.drawImage(ink,0,0);x.globalCompositeOperation='destination-out';x.drawImage(art,0,0);under.push({c:o,opacity:f.opacity,blend:f.blend})}
   const was=p.copy();lay(art,ink,f.opacity,f.blend);const x=p.x;x.save();x.globalCompositeOperation='destination-in';x.drawImage(was,0,0);x.restore()
