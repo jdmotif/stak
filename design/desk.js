@@ -4,20 +4,25 @@ import {uid} from '../mockup-core.mjs'
 import {layout,textSize} from '../mockup/type.js'
 import {canvasOf} from '../mockup/noise.js'
 import {Stroke} from './brush.js'
-import {TILE} from './surface.js'
+import {Surface,TILE} from './surface.js'
 import {frameOf} from './painter.js'
+import * as A from './area.js'
+import * as C from './craft.js'
 import * as E from './edit.js'
+import {Pen,Bender} from './points.js'
 import {around,at,boxOf,corners,grow,invert,join,meet,move,mul,read,rotate,scale,still} from './matrix.js'
 
 const BLUE='#2f93ff',HANDLES=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]],clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const turns=['ew-resize','nwse-resize','ns-resize','nesw-resize']
-const cursors={select:'default',brush:'none',eraser:'none',text:'text',shape:'crosshair',pick:'crosshair',hand:'grab',zoom:'zoom-in'}
+const cursors={select:'default',brush:'none',eraser:'none',text:'text',shape:'crosshair',pick:'crosshair',hand:'grab',zoom:'zoom-in',area:'crosshair',pen:'crosshair',bend:'default',bucket:'crosshair'}
 export class Desk{
  constructor(app,root){
   Object.assign(this,{app,root,views:new Map(),pointers:new Map(),guides:[],need:{},spot:null,held:'',d:1,w:0,h:0})
   const make=(name,rest={})=>{const c=document.createElement('canvas');c.className=name;for(const k in rest)c.setAttribute(k,rest[k]);root.append(c);return c}
   this.table=make('table',{'aria-hidden':'true'});this.art=make('art',{'aria-hidden':'true'});this.marks=make('marks',{id:'marks',tabindex:'0',role:'application','aria-label':'Artboard. Choose a tool, or use the arrow keys to move the selected layer.'})
-  this.words=document.createElement('textarea');Object.assign(this.words,{id:'words',hidden:true,spellcheck:false,maxLength:200});this.words.setAttribute('aria-label','Text on the artboard');root.append(this.words)
+  this.words=document.createElement('textarea');Object.assign(this.words,{id:'words',hidden:true,spellcheck:false,maxLength:2000});this.words.setAttribute('aria-label','Text on the artboard');root.append(this.words)
+  this.pen=new Pen(this);this.bender=new Bender(this);this.poly=null;this.march=0
+  setInterval(()=>{if(this.app.state.area&&!document.hidden&&this.w&&!this.act&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&this.app.space.on!=='mockup'){this.march=(this.march+1)%8;this.draw('marks')}},140)
   new ResizeObserver(()=>this.fit()).observe(root)
   const m=this.marks;m.addEventListener('pointerdown',e=>this.down(e));m.addEventListener('pointermove',e=>this.move(e));for(const n of ['pointerup','pointercancel'])m.addEventListener(n,e=>this.up(e,n==='pointercancel'))
   m.addEventListener('pointerleave',()=>{if(!this.act){this.spot=null;this.draw('marks');this.app.space.foot()}});m.addEventListener('dblclick',e=>this.double(e));m.addEventListener('contextmenu',e=>e.preventDefault());m.addEventListener('wheel',e=>this.wheel(e),{passive:false})
@@ -55,7 +60,7 @@ export class Desk{
   if(n.art||n.box){
    const x=this.art.getContext('2d'),m=this.matrix;let clip=null
    if(!n.art){const b=boxOf(corners(m,n.box));clip={x:Math.floor(b.x)-2,y:Math.floor(b.y)-2,w:Math.ceil(b.w)+5,h:Math.ceil(b.h)+5}}
-   x.setTransform(...still);clip?x.clearRect(clip.x,clip.y,clip.w,clip.h):x.clearRect(0,0,this.w,this.h);this.app.painter.draw(x,d,m,{clip})
+   x.setTransform(...still);clip?x.clearRect(clip.x,clip.y,clip.w,clip.h):x.clearRect(0,0,this.w,this.h);const {solo}=this.app.state.ui;this.app.painter.draw(x,d,m,{clip,...(solo&&{only:new Set(solo.flatMap(id=>E.below(d,id)))})})
    if(this.view.k>=12)this.pixels(x,clip)
   }
   if(n.marks||n.art)this.lines()
@@ -88,21 +93,55 @@ export class Desk{
   const x=this.marks.getContext('2d'),{app}=this,d=this.design,m=this.matrix,px=this.d;x.setTransform(...still);x.clearRect(0,0,this.w,this.h);x.lineWidth=px*1.25;x.strokeStyle=BLUE
   const path=pts=>{x.beginPath();pts.forEach(p=>x.lineTo(...p));x.closePath();x.stroke()},hot=this.hover&&d.layers.find(l=>l.id===this.hover)
   if(hot&&!app.state.pick.includes(hot.id)&&!this.act)for(const l of E.leaves(d,[hot.id])){const c=E.cornersOf(app,l);if(c.length)path(c.map(p=>at(m,...p)))}
-  if(app.state.pick.length&&['select','text','shape'].includes(this.tool)){
+  if(app.state.pick.length&&['select','text','shape','area'].includes(this.tool)){
    const f=this.frame()
    if(f){
     const all=E.leaves(d,app.state.pick);if(!f.one)for(const l of all){x.globalAlpha=.45;const c=E.cornersOf(app,l);if(c.length)path(c.map(p=>at(m,...p)))}x.globalAlpha=1;path(corners(mul(m,f.m),f))
-    if(this.free()&&this.words.hidden){const g=this.grips(f),r=g.at(-1),top=corners(mul(m,f.m),f);x.beginPath();x.moveTo((top[0][0]+top[1][0])/2,(top[0][1]+top[1][1])/2);x.lineTo(r.x,r.y);x.stroke();x.fillStyle='#fff';for(const h of g){const s=(this.touch?6:4)*px;x.beginPath();h.turn?x.arc(h.x,h.y,s*1.2,0,7):x.rect(h.x-s,h.y-s,s*2,s*2);x.fill();x.stroke()}}
+    if(this.tool!=='area'&&this.free()&&this.words.hidden){const g=this.grips(f),r=g.at(-1),top=corners(mul(m,f.m),f);x.beginPath();x.moveTo((top[0][0]+top[1][0])/2,(top[0][1]+top[1][1])/2);x.lineTo(r.x,r.y);x.stroke();x.fillStyle='#fff';for(const h of g){const s=(this.touch?6:4)*px;x.beginPath();h.turn?x.arc(h.x,h.y,s*1.2,0,7):x.rect(h.x-s,h.y-s,s*2,s*2);x.fill();x.stroke()}}
    }
   }
+  this.ants(x);if(this.tool==='pen')this.pen.lines(x);if(this.tool==='bend')this.bender.lines(x)
   if(this.guides.length){x.strokeStyle='#ff5fa2';x.lineWidth=px;x.beginPath();for(const g of this.guides){if(g.axis){const y=at(m,0,g.line)[1];x.moveTo(0,y);x.lineTo(this.w,y)}else{const v=at(m,g.line,0)[0];x.moveTo(v,0);x.lineTo(v,this.h)}}x.stroke()}
-  const a=this.act;if(a?.kind==='area'||a?.kind==='shape'){const b=boxOf(corners(m,a.box||{x:0,y:0,w:0,h:0}));x.setLineDash(a.kind==='area'?[4*px,3*px]:[]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([])}
+  const a=this.act;if(a?.kind==='zone'||this.poly)this.sketch(x)
+  if(a?.kind==='area'||a?.kind==='shape'){const b=boxOf(corners(m,a.box||{x:0,y:0,w:0,h:0}));x.setLineDash(a.kind==='area'?[4*px,3*px]:[]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([])}
   if(a?.label){const [lx,ly]=a.to,t=a.label;x.font=12*px+'px "JetBrains Mono",monospace';const w=x.measureText(t).width+14*px,bx=clamp(lx+16*px,0,this.w-w),by=clamp(ly+18*px,0,this.h-24*px);x.fillStyle='#101113e6';x.fillRect(bx,by,w,23*px);x.fillStyle='#f5f5f7';x.fillText(t,bx+7*px,by+15.5*px)}
   if(['brush','eraser'].includes(this.tool)&&this.spot&&!this.touch&&!this.pinch){
    // The ring shows the real size of the brush. A tiny brush gets a cross instead.
    const [cx,cy]=at(m,...this.spot),r=app.space.brush.size*this.view.k/2;x.lineWidth=px*2.6;x.strokeStyle='#000000a0';const ring=()=>{x.beginPath();if(r>2.5*px)x.arc(cx,cy,r,0,7);if(r<=2.5*px||this.exact){x.moveTo(cx-6*px,cy);x.lineTo(cx+6*px,cy);x.moveTo(cx,cy-6*px);x.lineTo(cx,cy+6*px)}x.stroke()};ring();x.lineWidth=px;x.strokeStyle='#fff';ring()
   }
  }
+ // The edge of the selection: a line of dashes that walks along it.
+ ants(x){
+  const s=this.app.state.area;if(!s)return;const m=this.matrix,k=1/this.d,w=Math.ceil(this.w*k),h=Math.ceil(this.h*k),key=[...m,w,h].join();let e=this.edge
+  if(e?.s!==s||e.key!==key){
+   const c=canvasOf(w,h),y=c.getContext('2d',{willReadFrequently:true});this.app.painter.tiles(y,s,mul(scale(k),m),{x:0,y:0,w,h});const i=y.getImageData(0,0,w,h),p=i.data,on=new Uint8Array(w*h);for(let j=0;j<on.length;j++)on[j]=p[j*4+3]>127
+   for(let v=0,j=0;v<h;v++)for(let u=0;u<w;u++,j++){const a=on[j]&&(!u||!on[j-1]||u===w-1||!on[j+1]||!v||!on[j-w]||v===h-1||!on[j+w]);p[j*4]=p[j*4+1]=p[j*4+2]=255;p[j*4+3]=a?255:0}y.putImageData(i,0,0);e=this.edge={s,key,c,out:canvasOf(w,h)}
+  }
+  if(!this.dashes){const c=canvasOf(8),y=c.getContext('2d'),i=y.createImageData(8,8);for(let v=0;v<8;v++)for(let u=0;u<8;u++){const l=(u+v)%8<4?0:255;i.data.set([l,l,l,255],(v*8+u)*4)}y.putImageData(i,0,0);this.dashes=c}
+  const y=e.out.getContext('2d');y.globalCompositeOperation='copy';y.drawImage(e.c,0,0);y.globalCompositeOperation='source-in';const f=y.createPattern(this.dashes,'repeat');f.setTransform(new DOMMatrix([1,0,0,1,this.march,0]));y.fillStyle=f;y.fillRect(0,0,w,h);x.imageSmoothingEnabled=false;x.drawImage(e.out,0,0,w,h,0,0,w*this.d,h*this.d);x.imageSmoothingEnabled=true
+ }
+ // The line of a selection while it is being drawn.
+ sketch(x){
+  const m=this.matrix,a=this.act,px=this.d;x.save();x.strokeStyle='#fff';x.lineWidth=px*1.5;x.beginPath()
+  if(this.poly){for(const p of this.poly)x.lineTo(...at(m,...p));if(this.spot)x.lineTo(...at(m,...this.spot));const [f]=this.poly,[fx,fy]=at(m,...f);x.rect(fx-3*px,fy-3*px,6*px,6*px)}
+  else if(a.path)for(const p of a.path)x.lineTo(...at(m,...p));else if(a.box){const b=boxOf(corners(m,a.box));a.what==='ellipse'?x.ellipse(b.x+b.w/2,b.y+b.h/2,b.w/2,b.h/2,0,0,7):x.rect(b.x,b.y,b.w,b.h)}
+  x.stroke();x.strokeStyle='#000';x.setLineDash([4*px,4*px]);x.stroke();x.restore()
+ }
+ // ----- Selecting
+ how(e){return e.shiftKey&&e.altKey?'meet':e.shiftKey?'add':e.altKey?'cut':this.app.space.set.area.how}
+ zone(e,base){
+  const {app}=this,o=app.space.set.area,{p}=base,how=this.how(e),d=this.design,now=app.state.area
+  if(o.kind==='polygon'){if(this.poly&&Math.hypot(...at(this.matrix,...this.poly[0]).map((v,i)=>v-base.to[i]))<9*this.d&&this.poly.length>2)return this.closePoly();if(!this.poly){this.poly=[];this.polyHow=how}this.poly.push(p);return this.draw('marks')}
+  if(o.kind==='wand')return this.wand(p,how)
+  if(o.kind==='brush')return this.paint(e,base,how==='cut'?'eraser':'brush','area')
+  // Inside the selection a drag moves it.
+  if(how==='new'&&now&&this.covers(now,p))return this.start({...base,kind:'zone',shift:now,what:'move'})
+  this.start({...base,kind:'zone',what:o.kind,how,path:o.kind==='lasso'?[p]:null})
+ }
+ covers(s,[x,y]){x=Math.floor(x);y=Math.floor(y);const t=s.tiles.get(Math.floor(x/TILE)+','+Math.floor(y/TILE));return !!t&&t.pixels.getContext('2d').getImageData(((x%TILE)+TILE)%TILE,((y%TILE)+TILE)%TILE,1,1).data[3]>127}
+ async wand(p,how){const {app}=this,o=app.space.set.area,d=this.design;await app.sources.all([d]);const s=A.similar(app.painter,d,...p,{tolerance:o.tolerance,touching:o.touching,only:o.all||!app.state.pick.length?null:new Set(E.leaves(d,app.state.pick).map(l=>l.id)),background:o.all||!app.state.pick.length});app.state.mark('Select by color',A.combine(app.state.area,s,how));this.draw('marks')}
+ closePoly(){const path=this.poly,how=this.polyHow;this.poly=null;if(path?.length>2)this.taken('Polygon selection',boxOf(path),x=>{x.beginPath();for(const q of path)x.lineTo(...q);x.closePath();x.fill()},how);this.draw('marks')}
+ taken(name,box,paint,how){const {state,space}=this.app,d=this.design,n=space.set.area.feather;let s=A.draw(d,box,paint);if(n>0&&s.tiles.size)s=A.feather(d,s,n);state.mark(name,A.combine(state.area,s,how))}
  // ----- Pointers
  at(e){const r=this.marks.getBoundingClientRect();return [(e.clientX-r.left)*this.d,(e.clientY-r.top)*this.d]}
  on(e){return at(invert(this.matrix),...this.at(e))}
@@ -128,9 +167,13 @@ export class Desk{
   if(tool==='zoom')return this.start({...base,kind:'zoom',out:e.altKey})
   if(tool==='pick'||e.altKey&&tool==='brush'){this.start({...base,kind:'pick'});return this.sample(p)}
   if(tool==='brush'||tool==='eraser')return this.paint(e,base,tool)
+  if(tool==='area')return this.zone(e,base)
+  if(tool==='pen')return this.pen.down(e,base)
+  if(tool==='bend')return this.bender.down(e,base)
+  if(tool==='bucket')return this.pour(p)
   if(tool==='shape')return this.start({...base,kind:'shape',box:null})
   if(tool==='text'){const l=this.layerAt(...p,true);if(l?.type==='text'){app.state.choose([l.id]);return this.write(l.id)}this.addAt=p;return}
-  const g=this.gripAt(...to),hold=()=>new Map(E.leaves(this.design,app.state.pick).filter(l=>l.m).map(l=>[l.id,structuredClone(l)]))
+  const g=this.gripAt(...to),hold=()=>new Map(app.state.pick.flatMap(id=>E.whole(this.design,id)).map(l=>[l.id,structuredClone(l)]))
   if(g)return this.start({...base,kind:g.turn?'turn':'size',g,hold:hold()})
   const hit=this.layerAt(...p,e.ctrlKey||e.metaKey),{pick}=app.state,mine=hit&&(pick.includes(hit.id)||E.leaves(this.design,pick).some(l=>l.id===hit.id))
   if(!hit)return this.start({...base,kind:'area',keep:e.shiftKey?pick:[]})
@@ -144,9 +187,11 @@ export class Desk{
   if(this.pinch){if(this.pointers.size===2){const [a,b]=[...this.pointers.values()],n=Math.hypot(a[0]-b[0],a[1]-b[1]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;this.zoom(n/this.pinch.n,x,y);this.pan(x-this.pinch.x,y-this.pinch.y);this.pinch={n,x,y}}return}
   const a=this.act,to=this.at(e);this.spot=at(invert(this.matrix),...to);this.app.space.foot()
   if(!a){this.point(e,to);return}
+  if(a.kind==='points')return a.move(e,at(invert(this.matrix),...to),to)
   if(a.kind==='stroke'){for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const [x,y]=this.on(c);a.points.push({x,y,p:c.pointerType==='pen'?Math.max(.02,c.pressure):1})}this.draw('marks');a.wait||=requestAnimationFrame(()=>{a.wait=0;this.flow(a)});return}
   if(!a.moved&&Math.hypot(to[0]-a.from[0],to[1]-a.from[1])<(this.touch?7:3)*this.d)return
   const last=a.to;a.to=to;a.moved=true;a.keys={shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey}
+  if(a.kind==='zone'&&a.path){for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])a.path.push(this.on(c));return this.draw('marks')}
   if(a.kind==='pan'){this.marks.style.cursor='grabbing';return this.pan(to[0]-last[0],to[1]-last[1])}
   if(a.kind==='zoom')return this.zoom(Math.exp((to[0]-last[0])/this.d*.008),...a.from)
   if(a.kind==='pick')return this.sample(this.spot)
@@ -159,16 +204,20 @@ export class Desk{
    const g=this.gripAt(...to),h=g?null:this.layerAt(...this.spot,e.ctrlKey||e.metaKey),id=h?.id||'';if(g){const s=mul(this.matrix,g.f.m),a=Math.atan2(g.j*(s[3]<0?-1:1),g.i*(s[0]*s[3]-s[1]*s[2]<0?-1:1))+Math.atan2(s[1],s[0]);c=g.turn?'grab':turns[((Math.round(a/(Math.PI/4))%4)+4)%4]}else if(h)c='move'
    if(this.hover!==id){this.hover=id;this.draw('marks')}
   }else this.hover=''
-  this.marks.style.cursor=c;if(['brush','eraser'].includes(t))this.draw('marks')
+  this.marks.style.cursor=c;if(['brush','eraser','pen'].includes(t)||this.poly)this.draw('marks')
  }
  // One step of moving, turning or resizing. It always starts from where the layers were, so nothing adds up wrongly.
  drag(a){
   const back=invert(this.matrix),p=at(back,...a.to),{app}=this,{unit}=app.space,d=this.design,say=v=>app.space.show(v)
   if(a.kind==='area'){a.box=boxOf([a.p,p]);const {box}=a;app.state.pick=[...new Set([...a.keep,...E.kids(d,null).filter(l=>l.type!=='fill'&&E.isShown(d,l)&&!E.isLocked(d,l)).filter(l=>{const b=E.boundsOf(app,d,[l.id]);return b&&meet(b,{...box,w:box.w||.01,h:box.h||.01})}).map(l=>l.id)])];return this.draw('marks')}
   if(a.kind==='shape'){let w=p[0]-a.p[0],h=p[1]-a.p[1];if(app.space.shape==='line'){a.end=p;if(a.keys.shift){const n=Math.hypot(w,h),r=Math.round(Math.atan2(h,w)/(Math.PI/12))*Math.PI/12;a.end=[a.p[0]+Math.cos(r)*n,a.p[1]+Math.sin(r)*n]}a.box=boxOf([a.p,a.end])}else{if(a.keys.shift){const s=Math.max(Math.abs(w),Math.abs(h));w=s*(Math.sign(w)||1);h=s*(Math.sign(h)||1)}a.box=a.keys.alt?{x:a.p[0]-Math.abs(w),y:a.p[1]-Math.abs(h),w:Math.abs(w)*2,h:Math.abs(h)*2}:boxOf([a.p,[a.p[0]+w,a.p[1]+h]])}a.label=say(a.box.w)+' × '+say(a.box.h)+' '+unit;return this.draw('marks')}
+  if(a.kind==='zone'){
+   if(a.what==='move'){const x=Math.round(p[0]-a.p[0]),y=Math.round(p[1]-a.p[1]);app.state.mark('Move selection',A.transform(d,a.shift,move(x,y)),{merge:a.merge});return this.draw('marks')}
+   let w=p[0]-a.p[0],h=p[1]-a.p[1];if(a.keys.shift&&a.how!=='add'){const s=Math.max(Math.abs(w),Math.abs(h));w=s*(Math.sign(w)||1);h=s*(Math.sign(h)||1)}a.box=boxOf([a.p,[a.p[0]+w,a.p[1]+h]]);a.label=say(a.box.w)+' × '+say(a.box.h)+' '+unit;return this.draw('marks')
+  }
   let t=still,name='Move'
   if(a.kind==='move'){
-   if(a.copy){a.copy=false;E.duplicate(app);a.hold=new Map(E.leaves(this.design,app.state.pick).filter(l=>l.m).map(l=>[l.id,structuredClone(l)]))}
+   if(a.copy){a.copy=false;E.duplicate(app);a.hold=new Map(app.state.pick.flatMap(id=>E.whole(this.design,id)).map(l=>[l.id,structuredClone(l)]))}
    let x=p[0]-a.p[0],y=p[1]-a.p[1];if(a.keys.shift)Math.abs(x)>Math.abs(y)?y=0:x=0
    ;[x,y]=this.snap(a.box,x,y,a.keys);if(!this.guides.some(g=>!g.axis))x=Math.round(x);if(!this.guides.some(g=>g.axis))y=Math.round(y);t=move(x,y);a.label='X '+say(a.box.x+x)+'  Y '+say(a.box.y+y)
   }else{
@@ -186,7 +235,7 @@ export class Desk{
     t=mul(f.m,mul(around(scale(sx,sy),ax,ay),own));const r=read(f.m);a.label=say(Math.abs(f.w*sx*r.sx))+' × '+say(Math.abs(f.h*sy*r.sy))+' '+unit
    }
   }
-  E.edit(app,name,q=>{for(const l of q.layers){const was=a.hold.get(l.id);if(!was)continue;l.m=mul(t,was.m);if(was.type==='shape'){l.w=was.w;l.h=was.h}if(was.text)l.text={...was.text};E.settle(l)}},{merge:a.merge});this.draw('marks')
+  a.t=t;a.name=name;E.edit(app,name,q=>{for(const l of q.layers){const was=a.hold.get(l.id);if(!was)continue;if(was.m)l.m=mul(t,was.m);if(was.mask?.linked)l.mask.m=mul(t,was.mask.m);if(!was.m)continue;if(was.type==='path')l.path=structuredClone(was.path);if(was.type==='shape'){l.w=was.w;l.h=was.h}if(was.text)l.text={...was.text};E.settle(l)}},{merge:a.merge});this.draw('marks')
  }
  // Pulls the selection to the middle and edges of the artboard and to other layers.
  snap(b,dx,dy,keys){
@@ -203,49 +252,69 @@ export class Desk{
   if(this.addAt&&!a){const p=this.addAt;this.addAt=null;if(!cancel)this.newText(...p);return}
   if(!a)return
   if(a.wait){cancelAnimationFrame(a.wait);a.wait=0;if(!cancel&&a.kind!=='stroke')this.drag(a)}
+  if(a.kind==='points'){cancel?this.stop():(this.act=null,a.end?.(e),app.state.seal(),app.settled(),this.draw('all'));return}
   if(a.kind==='stroke'){cancel?this.stop():this.dry(a);return}
   this.act=null;this.guides=[]
   if(a.kind==='zoom'&&!a.moved)this.zoom(a.out||e.altKey?.5:2,...a.from)
   if(a.kind==='area'){if(!a.moved&&!a.keep.length)app.state.pick=[];app.state.emit('ui')}
+  if(a.kind==='zone'&&!cancel&&a.what!=='move'){
+   if(!a.moved){if(a.how==='new')C.selectNone(app)}
+   else if(a.path)this.taken('Lasso selection',boxOf(a.path),x=>{x.beginPath();for(const q of a.path)x.lineTo(...q);x.closePath();x.fill()},a.how)
+   else{const b={x:Math.round(a.box.x),y:Math.round(a.box.y),w:Math.max(1,Math.round(a.box.w)),h:Math.max(1,Math.round(a.box.h))};this.taken(a.what==='ellipse'?'Round selection':'Rectangular selection',b,x=>{if(a.what==='ellipse'){x.beginPath();x.ellipse(b.x+b.w/2,b.y+b.h/2,b.w/2,b.h/2,0,0,7);x.fill()}else x.fillRect(b.x,b.y,b.w,b.h)},a.how)}
+  }
   if(a.kind==='shape'&&!cancel){
    const {shape}=app.space,look=app.space.shapeLook();let box=a.moved&&a.box
    if(shape==='line'){const end=a.end||[a.p[0]+this.design.w*.3,a.p[1]],n=Math.max(1,Math.hypot(end[0]-a.p[0],end[1]-a.p[1])),r=Math.atan2(end[1]-a.p[1],end[0]-a.p[0])*180/Math.PI;E.insert(app,'Add line',[{...look,type:'shape',shape,name:'Line',w:n,h:Math.max(1,app.space.line),m:mul(move((a.p[0]+end[0])/2,(a.p[1]+end[1])/2),rotate(r)),stroke:null}])}
    else{if(!box||box.w<2||box.h<2){const s=Math.min(this.design.w,this.design.h)*.3;box={x:a.p[0]-s/2,y:a.p[1]-s/2,w:s,h:s}}E.addShape(app,shape,box,look)}
    app.space.use('select')
   }
-  if(['move','size','turn'].includes(a.kind)&&a.moved){app.state.seal();app.settled()}
+  if(['move','size','turn'].includes(a.kind)&&a.moved){if(a.t)app.did={t:a.t,name:a.name};app.state.seal();app.settled()}
   this.draw('all')
  }
  // Ends what the pointer was doing without keeping it.
  stop(){
+  if(this.poly){this.poly=null;this.draw('marks');return true}if(!this.act&&this.pen.stop())return true
   const a=this.act;if(!a)return false;if(a.wait)cancelAnimationFrame(a.wait);this.act=null;this.guides=[];const {app}=this
-  if(a.kind==='stroke'){app.painter.live=null;if(a.made){app.state.undo();app.state.future.pop()}app.sheets.stale()}
+  if(a.kind==='stroke'){app.painter.live=null;if(a.on==='area')app.state.zone=a.was&&{design:a.board,s:a.was};if(a.made){app.state.undo();app.state.future.pop()}app.sheets.stale()}
   else if(a.moved&&app.state.past.at(-1)?.merge===a.merge){app.state.undo();app.state.future.pop()}
   app.settled();this.draw('all');return true
  }
- double(e){if(!this.design||this.tool!=='select')return;const l=this.layerAt(...this.on(e),true);if(!l)return;this.app.state.choose([l.id]);if(l.type==='text')this.write(l.id)}
+ double(e){if(this.poly){this.poly.pop();return this.closePoly()}if(!this.design||this.tool!=='select')return;const l=this.layerAt(...this.on(e),true);if(!l)return;this.app.state.choose([l.id]);if(l.type==='text')this.write(l.id);else if(l.type==='path')this.app.space.use('pen');else if(l.type==='linked')this.app.space.openBoard(l.design)}
+ async pour(p){const {app}=this,d=this.design,o=app.space.set.area;if(p[0]<0||p[1]<0||p[0]>=d.w||p[1]>=d.h)return;await app.sources.all([d]);let s=A.similar(app.painter,d,...p,{tolerance:o.tolerance,touching:o.touching});if(app.state.area)s=A.combine(s,app.state.area,'meet');C.fill(app,s,'Fill area')}
  sample(p){const d=this.design;if(p[0]<0||p[1]<0||p[0]>=d.w||p[1]>=d.h)return;const c=this.app.painter.pixel(d,...p);if(c[3]>10)this.app.space.setInk('#'+[0,1,2].map(i=>c[i].toString(16).padStart(2,'0')).join(''))}
  // ----- Painting
- paint(e,base,tool){
-  const {app}=this,d=this.design,erase=tool==='eraser';let l=app.state.picked.length===1?app.state.picked[0]:null,made=false
-  if(l&&E.isLocked(d,l))return app.tell('This layer is locked. Unlock it first.',true)
-  if(l&&!E.isShown(d,l))return app.tell('This layer is hidden. Show it first.',true)
-  if(erase&&l?.type!=='paint')return l?app.tell('The eraser works on paint layers. “'+l.name+'” is '+({image:'a picture',text:'text',shape:'a shape',fill:'a color fill',group:'a group'})[l.type]+'.',true,{action:'Make it paintable',run:()=>app.space.flatten()}):app.tell('Select a paint layer to erase on.',true)
-  if(l?.type==='paint'&&l.art&&!app.sources.surface(l.art))return app.tell('This layer is still loading.',true)
-  if(l?.type!=='paint'){const id=uid();if(!E.insert(app,'Brush stroke',[{id,type:'paint',name:'Paint',m:still}]).length)return;l=this.design.layers.find(x=>x.id===id);made=true}
-  const {brush}=app.space,[x,y]=base.p,stroke=new Stroke({base:l.art?app.sources.surface(l.art):null,place:l.m,brush,color:app.space.ink,erase,alphaLock:l.alphaLock&&!erase,page:this.design,seed:(Math.random()*1e9)|0})
-  const a={...base,kind:'stroke',stroke,layer:l.id,made,erase,points:[{x,y,p:e.pointerType==='pen'?Math.max(.02,e.pressure):1}],board:this.design.id}
+ // What the brush works on: a paint layer, the mask of a layer, or the selection itself.
+ paint(e,base,tool,on=''){
+  const {app}=this,d=this.design,{space,state}=app;let erase=tool==='eraser',l=state.picked.length===1?state.picked[0]:null,made=false,surface=null,place=still,color=space.ink;const kind=on||(state.ui.mask&&l?.id===state.ui.mask?'mask':'layer')
+  if(kind!=='area'){
+   if(l&&E.isLocked(d,l))return app.tell('This layer is locked. Unlock it first.',true)
+   if(l&&!E.isShown(d,l))return app.tell('This layer is hidden. Show it first.',true)
+  }
+  if(kind==='area'){surface=state.area;color='#000000';if(erase&&!surface)return}
+  else if(kind==='mask'){
+   const m=l.mask;if(m.kind==='path')return app.tell('This mask is a shape. Change its points with the pen, or delete it and paint a new one.',true)
+   if(m.art&&!app.sources.surface(m.art))return app.tell('This mask is still loading.',true);surface=m.art?app.sources.surface(m.art):null;place=m.m;color='#000000';if(m.show)erase=!erase;if(erase&&!surface)return
+  }else{
+   if(l?.type==='paint'&&l.warp)return app.tell('This layer is bent. Paint on a new layer, or make this one flat first.',true,{action:'Make it flat',run:()=>space.flatten()})
+   if(erase&&l?.type!=='paint')return l?app.tell('The eraser works on paint layers. “'+l.name+'” is '+({image:'a picture',text:'text',shape:'a shape',path:'a path',fill:'a color fill',adjust:'an adjustment',linked:'reusable artwork',group:'a group'})[l.type]+'. A mask can hide parts of it instead.',true,l.type==='adjust'?{action:'Add mask',run:()=>C.addMask(app)}:{action:'Make it paintable',run:()=>space.flatten()}):app.tell('Select a paint layer to erase on.',true)
+   if(l?.type==='paint'&&l.art&&!app.sources.surface(l.art))return app.tell('This layer is still loading.',true)
+   if(l?.type!=='paint'){const id=uid();if(!E.insert(app,'Brush stroke',[{id,type:'paint',name:'Paint',m:still}]).length)return;l=this.design.layers.find(x=>x.id===id);made=true}
+   surface=l.art?app.sources.surface(l.art):null;place=l.m
+  }
+  const brush=kind==='area'?{...space.brush,kind:'round',hardness:.95,opacity:1,flow:1,size:space.set.brush.size}:space.brush,[x,y]=base.p,stroke=new Stroke({base:surface,place,brush,color,erase,alphaLock:kind==='layer'&&l.alphaLock&&!erase,page:this.design,seed:space.set.seed||(Math.random()*1e9)|0,area:kind==='area'?null:state.area})
+  const a={...base,kind:'stroke',on:kind,stroke,layer:l?.id,made,erase,points:[{x,y,p:e.pointerType==='pen'?Math.max(.02,e.pressure):1}],board:this.design.id,was:state.area}
   // With Shift the line starts where the last one ended.
-  const last=this.ended;if(e.shiftKey&&last?.layer===l.id)a.points.unshift({...last.point})
-  app.painter.live={layer:l.id,surface:stroke.surface};this.start(a);this.flow(a)
+  const last=this.ended;if(e.shiftKey&&last&&last.layer===l?.id&&kind!=='area')a.points.unshift({...last.point})
+  if(kind!=='area')app.painter.live={layer:l.id,surface:stroke.surface,mask:kind==='mask'};this.start(a);this.flow(a)
  }
- flow(a){if(!a.points.length)return;a.last=a.points.at(-1);a.stroke.add(a.points.splice(0));const b=a.stroke.changed();if(b){this.draw('art',b);this.app.sheets.touch(a.board,b);this.app.soon()}}
+ flow(a){if(!a.points.length)return;a.last=a.points.at(-1);a.stroke.add(a.points.splice(0));let b=a.stroke.changed();if(!b)return;if(a.on==='area'){this.app.state.zone={design:a.board,s:new Surface(new Map(a.stroke.surface.tiles))};return this.draw('marks')}if(b){if(a.on==='mask'){const f=this.app.state.picked[0]?.mask?.feather||0;if(f)b=grow(b,f*2)}this.draw('art',b);this.app.sheets.touch(a.board,b);this.app.soon()}}
  dry(a){
   const {app}=this,s=a.stroke;if(a.points.length)a.last=a.points.at(-1)
-  s.add(a.points.length?a.points.splice(0):[a.last],true);const b=s.changed(),{used}=s,surface=s.finish();this.act=null
+  s.add(a.points.length?a.points.splice(0):[a.last],true);let b=s.changed();const {used}=s,surface=s.finish();this.act=null
+  if(a.on==='area'){const {state}=app;state.zone=a.was&&{design:a.board,s:a.was};state.mark(a.erase?'Take off selection':'Paint selection',surface);return this.draw('marks')}
   if(!used){app.painter.live=null;return this.draw('all')}
   this.ended={layer:a.layer,point:a.last};if(b)app.sheets.touch(a.board,b)
-  app.space.keepPaint(a.layer,surface,a.erase?'Erase':'Brush stroke',{quiet:a.made});app.painter.live=null;app.sheets.adopt(a.board);if(b)this.draw('art',b);this.draw('marks');app.settled()
+  if(a.on==='mask'){const l=this.design.layers.find(x=>x.id===a.layer),f=l.mask.feather;if(f&&b)b=grow(b,f*2);C.changeMask(app,a.erase===l.mask.show?'Hide with mask':'Show with mask',(m,x,p)=>{m.art=C.record(app,p,surface,'Mask')})}else app.space.keepPaint(a.layer,surface,a.erase?'Erase':'Brush stroke',{quiet:a.made});app.painter.live=null;app.sheets.adopt(a.board);if(b)this.draw('art',b);this.draw('marks');app.settled()
  }
  // ----- Writing on the artboard
  async newText(x,y){const l=await E.addText(this.app,{value:'Text',color:this.app.space.ink,...this.app.space.type,align:'left'},x,y,this.design.w*.5);if(!l)return;this.app.space.use('select');this.write(l.id,true)}
@@ -256,14 +325,14 @@ export class Desk{
  // The letters on the artboard stay as they are. Over them lies a text box with the same letters that can't be seen, only its cursor.
  placeWords(){
   const l=this.design?.layers.find(x=>x.id===this.writing);if(!l)return this.endText()
-  const t=l.text,b=layout(t),s=this.words.style,{w,h}=textSize(t),k=t.size,m=mul(scale(1/this.d),mul(this.matrix,l.m)),curved=t.shape!=='none';this.words.classList.toggle('plain',curved)
+  const t=l.text,b=layout(t),s=this.words.style,{w,h}=textSize(t),k=t.size,m=mul(scale(1/this.d),mul(this.matrix,l.m)),curved=t.shape!=='none'||!!l.warp||['along','box','parts','kerns','wide','tall','fit','italic','lift','repeat','lower'].some(k=>t[k]);this.words.classList.toggle('plain',curved)
   if(curved){const c=boxOf(corners(m,{x:-w/2,y:-h/2,w,h}));s.cssText='left:'+clamp(c.x,8,Math.max(8,this.root.clientWidth-268))+'px;top:'+clamp(c.y+c.h+12,8,Math.max(8,this.root.clientHeight-90))+'px';return}
   // A fixed letter size keeps browsers with a smallest font size from changing it.
-  const F=100,q=k/F,x=this.pen||=canvasOf(1).getContext('2d');x.font=t.weight+' '+F+'px "MK '+t.font+'"';const f=x.measureText('H'),up=f.fontBoundingBoxAscent,low=f.fontBoundingBoxDescent
+  const F=100,q=k/F,x=this.gauge||=canvasOf(1).getContext('2d');x.font=t.weight+' '+F+'px "MK '+t.font+'"';const f=x.measureText('H'),up=f.fontBoundingBoxAscent,low=f.fontBoundingBoxDescent
   const top=-h/2-b.y*k-(((t.line*F-up-low)/2+up)*q),left=-w/2-b.x*k,n=mul(m,mul(move(left,top),scale(q)))
   s.cssText='left:0;top:0;transform:matrix('+n.join()+');font:'+t.weight+' '+F+'px/'+t.line+' "MK '+t.font+'";letter-spacing:'+t.spacing*F+'px;text-align:'+t.align+';width:'+((b.wide+t.spacing)*F+4)+'px;height:'+(t.value.split('\n').length*t.line*F)+'px;text-transform:'+(t.caps?'uppercase':'none')+';caret-color:'+BLUE
  }
- typed(){const v=this.words.value;E.edit(this.app,'Edit text',d=>{const l=d.layers.find(x=>x.id===this.writing);if(!l)return false;E.retype(l,{value:v});if(this.fresh)l.name=v.split('\n')[0].trim().slice(0,24)||'Text'},{merge:'words'+this.writing});this.placeWords()}
+ typed(){const v=this.words.value;E.edit(this.app,'Edit text',d=>{const l=d.layers.find(x=>x.id===this.writing);if(!l)return false;E.retype(l,{value:v,...E.keepParts(l.text,v)});if(this.fresh)l.name=v.split('\n')[0].trim().slice(0,24)||'Text'},{merge:'words'+this.writing});this.placeWords()}
  endText(){
   const id=this.writing;this.writing=null;this.words.hidden=true;if(!id)return;this.app.state.seal();const l=this.design?.layers.find(x=>x.id===id)
   if(l&&!l.text.value.trim()){this.app.state.choose([id]);E.remove(this.app)}this.app.settled();this.draw('marks')
@@ -271,7 +340,7 @@ export class Desk{
  nudge(x,y){if(this.free())E.transform(this.app,'Move',move(x,y),'nudge')}
  // Turns layers into one paint layer. A single picture keeps all of its own pixels.
  tiles(ids){
-  const {app}=this,d=this.design,only=new Set(E.leaves(d,ids).map(l=>l.id)),b=E.leaves(d,ids).some(l=>l.type==='fill')?{x:0,y:0,w:d.w,h:d.h}:meet(grow(E.boundsOf(app,d,ids)||{x:0,y:0,w:1,h:1},4),{x:0,y:0,w:d.w,h:d.h}),out=[];if(!b)return out
-  for(let y=Math.floor(b.y/TILE);y*TILE<b.y+b.h;y++)for(let x=Math.floor(b.x/TILE);x*TILE<b.x+b.w;x++)out.push([x,y]);return out.map(([x,y])=>{const c=canvasOf(TILE);app.painter.draw(c.getContext('2d',{willReadFrequently:true}),d,move(-x*TILE,-y*TILE),{only,background:false});return [x,y,c]})
+  const {app}=this,o=this.design,d=C.soloOf(o,ids),b=E.leaves(o,ids).some(l=>l.type==='fill'||l.type==='adjust')?{x:0,y:0,w:d.w,h:d.h}:meet(grow(E.boundsOf(app,o,ids)||{x:0,y:0,w:1,h:1},4+Math.max(0,...E.leaves(o,ids).map(l=>l.stroke?l.strokeWidth*Math.max(1,E.sizeOf(l.m)):0))),{x:0,y:0,w:d.w,h:d.h}),out=[];if(!b)return out
+  for(let y=Math.floor(b.y/TILE);y*TILE<b.y+b.h;y++)for(let x=Math.floor(b.x/TILE);x*TILE<b.x+b.w;x++)out.push([x,y]);return out.map(([x,y])=>{const c=canvasOf(TILE);app.painter.draw(c.getContext('2d',{willReadFrequently:true}),d,move(-x*TILE,-y*TILE),{only:null,background:false});return [x,y,c]})
  }
 }

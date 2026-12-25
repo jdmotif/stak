@@ -8,10 +8,11 @@ import {garments} from '../mockup/garments.js'
 import {templates} from '../mockup/templates.js'
 import {allProjects} from '../mockup/storage.js'
 import {ask,button,choice,dialog,h,icon,note,section,select,slider,toggle,tool} from '../mockup/ui.js'
-import {keyName} from './commands.js'
+import {keyName,pressed,rekey} from './commands.js'
 import * as E from './edit.js'
 import {fontsOf} from './painter.js'
 import {writePNG} from './png.js'
+import {askText} from './sides.js'
 
 const HOME='/tools/design-studio',units=[['px','Pixels'],['in','Inches'],['cm','Centimeters'],['mm','Millimeters']]
 const megabytes=(w,t)=>Math.round(w*t*4/1e6)
@@ -56,7 +57,7 @@ export function start(app,{files}={}){
 export function boardMenu(app){
  const s=app.state,b=s.design,all=s.project.designs,i=all.indexOf(b),run=fn=>()=>{d.close();fn()}
  const shift=by=>run(()=>s.edit('Move artboard',p=>{const [x]=p.designs.splice(i,1);p.designs.splice(i+by,0,x)}))
- const d=dialog(b.name,h('div.options',{},button('Change size',run(()=>resize(app)),{name:'ratio'}),button('Duplicate',run(()=>E.copyDesign(app)),{name:'copy'}),button('Export this artwork',run(()=>exportArt(app)),{name:'download'}),i>0&&button('Move left',shift(-1),{name:'left1'}),i<all.length-1&&button('Move right',shift(1),{name:'right1'}),
+ const d=dialog(b.name,h('div.options',{},button('Change size',run(()=>resize(app)),{name:'ratio'}),button('Duplicate',run(()=>E.copyDesign(app)),{name:'copy'}),button(b.part?'Show as an ordinary artboard':'Mark as reusable',run(()=>E.edit(app,'Reusable',q=>{if(q.part)delete q.part;else q.part=true})),{name:'reuse'}),button('Export this artwork',run(()=>exportArt(app)),{name:'download'}),i>0&&button('Move left',shift(-1),{name:'left1'}),i<all.length-1&&button('Move right',shift(1),{name:'right1'}),
   button('Delete',run(async()=>{const on=s.project.layers.filter(l=>l.design===b.id).length;if(await ask('Delete “'+b.name+'”?',(on?'It also goes off the garment. ':'')+'You can bring it back with Undo until you close this tab.',{yes:'Delete',danger:true}))E.dropDesign(app,b.id)}),{name:'trash'})),{cls:'small'})
 }
 export function resize(app){
@@ -66,11 +67,27 @@ export function resize(app){
  const d=dialog('Change size',h('div',{},f.node,way,note('Layers that end up outside the artboard are kept. You can still move them back.')),{cls:'wide slim',actions:[button('Cancel',()=>d.close(),{cls:'outline'}),go]})
 }
 export function history(app){
- const s=app.state,list=h('ol.steps2'),paint=()=>{
+ const s=app.state,list=h('ol.steps2'),shots=h('ul.where'),go=fn=>{app.space.desk.stop();fn();paint()},time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),paint=()=>{
   // Newest on top. Each row is the project after that change.
   const rows=[...s.future.map((x,i)=>[x.name,s.future.length-i,true]),[s.past.at(-1)?.name||'Opened',0,false],...s.past.map((x,i)=>[i?s.past[i-1].name:'Opened',i-s.past.length,false]).reverse()]
-  list.replaceChildren(...rows.map(([n,by,ahead])=>h('li',{},h('button',{type:'button','aria-current':by?null:'step','data-ahead':ahead||null,onclick:()=>{if(by){app.space.desk.stop();s.jump(by);paint()}}},n))))
- };paint();dialog('History',h('div',{},note('Click a step to go back to it. Closing this tab clears the history, not your work.'),list),{cls:'small'})
+  list.replaceChildren(...rows.map(([n,by,ahead])=>h('li',{},h('button',{type:'button','aria-current':by?null:'step','data-ahead':ahead||null,onclick:()=>{if(by)go(()=>s.jump(by))}},n))))
+  shots.replaceChildren(...s.snaps.map(x=>h('li',{},h('button',{type:'button',onclick:()=>go(()=>s.recall(x.id))},h('b',{},x.name),h('small',{},time(x.at))),x.id!=='start'&&tool('trash','Delete “'+x.name+'”',()=>{s.snaps=s.snaps.filter(y=>y!==x);paint()}))))
+ };paint();const d=dialog('History',h('div',{},section('Snapshots',shots,h('div.pair',{},button('Take a snapshot',async()=>{const n=await askText('Take a snapshot','Name','Version '+(s.snaps.length));if(n){s.snap(n);paint()}},{name:'camera',cls:'outline'}),button('Before and after',()=>{d.close();compare(app)},{cls:'outline',disabled:!s.past.length}))),section('Steps',list),note('Click a step to go back to it. Going to a snapshot is a step too, so you can undo it. Closing this tab clears the history, not your work.')),{cls:'small'})
+}
+// The artboard as it was and as it is, with a line to pull across.
+export async function compare(app,id=''){
+ const s=app.state,now=s.design;if(!now)return;const from=id||s.snaps[0]?.id,box=h('div.compare'),old=h('canvas'),fresh=h('canvas'),line=h('input',{type:'range',min:'0',max:'100',value:'50','aria-label':'Before and after'}),info=h('p.note',{role:'status'}),pick=h('select',{'aria-label':'Compare with'},[...s.snaps.map(x=>[x.id,x.name]),['last','Before the last step']].map(([v,t])=>h('option',{value:v},t)))
+ pick.value=from||'last';box.append(fresh,old,line,h('b',{},'Before'),h('b',{},'After'));line.oninput=()=>box.style.setProperty('--at',line.value+'%')
+ const project=()=>pick.value==='last'?s.past.at(-1)?.project:s.snaps.find(x=>x.id===pick.value)?.project
+ const paint=async()=>{const k=Math.min(1,900/now.w,900/now.h);for(const [c,p] of [[fresh,s.project],[old,project()]]){const d=p?.designs?.find(x=>x.id===now.id);c.width=Math.round(now.w*k);c.height=Math.round(now.h*k);if(!d)continue;await app.sources.all([d]);const keep=s.project;s.project={...keep,designs:p.designs,art:{...keep.art,...p.art}};try{app.painter.draw(c.getContext('2d'),d,[k,0,0,k,0,0])}finally{s.project=keep}}info.textContent=project()?.designs?.some(x=>x.id===now.id)?'':'This artboard did not exist then.'}
+ pick.onchange=paint;dialog('Before and after',h('div',{},h('label.field',{},h('span',{},'Compare with'),pick),box,info),{cls:'wide'});await paint()
+}
+// Every action can get a shortcut of its own.
+export function keysOf(app){
+ const {space}=app,list=space.commands,rows=h('ul.keyList'),find=h('input',{type:'search',placeholder:'Find an action','aria-label':'Find an action'}),taken=['mod+w','mod+t','mod+n','mod+r','mod+l','f5','tab','escape',' ','enter'],keep=keys=>{space.keep({keys});rekey(list,keys);paint()}
+ const listen=(c,b)=>{b.textContent='Press keys';b.dataset.on='';const end=()=>{removeEventListener('keydown',on,true);removeEventListener('pointerdown',end,true);paint()},on=e=>{e.preventDefault();e.stopPropagation();if(['Shift','Control','Alt','Meta'].includes(e.key))return;if(e.key==='Escape')return end();const k=pressed(e);if(taken.includes(k)||e.metaKey&&k==='mod+q')return app.tell('The browser or the studio needs '+keyName(k)+' for itself.',true);const other=list.find(x=>x!==c&&x.keys.includes(k)&&x.name!==c.name),keys={...space.set.keys,[c.id]:[k]};if(other){keys[other.id]=other.keys.filter(x=>x!==k);app.tell(keyName(k)+' was used for “'+other.name+'”. That action has no such shortcut now.')}removeEventListener('keydown',on,true);removeEventListener('pointerdown',end,true);keep(keys)};addEventListener('keydown',on,true);setTimeout(()=>addEventListener('pointerdown',end,true))}
+ const paint=()=>{const w=find.value.toLowerCase();rows.replaceChildren(...list.filter(c=>c.name.toLowerCase().includes(w)).map(c=>h('li',{},h('span',{},c.name),h('button.outline',{type:'button','aria-label':'Shortcut for '+c.name,onclick:e=>listen(c,e.currentTarget)},c.keys.map(keyName).join(', ')||'None'),c.keys.length>0&&tool('close','Take the shortcut off '+c.name,()=>keep({...space.set.keys,[c.id]:[]})))))}
+ find.oninput=paint;paint();const d=dialog('Change shortcuts',h('div',{},note('Click a shortcut, then press the new keys. They are kept in this browser.'),find,rows),{cls:'wide slim',actions:[button('Back to the standard set',()=>keep({}),{cls:'outline'}),button('Done',()=>d.close(),{cls:'primary'})]})
 }
 export function palette(app){
  const {commands}=app.space,list=h('ul',{role:'listbox',id:'found','aria-label':'Actions'}),find=h('input',{type:'text',placeholder:'What do you want to do?','aria-label':'Search actions',role:'combobox','aria-expanded':'true','aria-controls':'found',autocomplete:'off'});let at=0,shown=[]

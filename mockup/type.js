@@ -2,13 +2,18 @@ import {flat} from '../design/paths.js'
 // Text on fabric. Everything is measured in em first, so a size in centimeters only scales the result.
 export const fonts=[
  ['STAK Display','Streetwear',[400],'stak-display.woff2'],['Anton','Condensed',[400],'anton.woff2'],['League Gothic','Condensed',[400],'league-gothic.woff2'],['Bebas Neue','Condensed',[400],'bebas-neue.woff2'],
- ['Oswald','Condensed',[200,300,400,500,600,700],'oswald.woff2'],['UnifrakturCook','Gothic',[700],'unifrakturcook.woff2'],['Graduate','Varsity',[400],'graduate.woff2'],['Racing Sans One','Racing',[400],'racing-sans-one.woff2'],
+ ['Oswald','Condensed',[200,300,400,500,600,700],'oswald.woff2'],['UnifrakturCook','Gothic',[700],'unifrakturcook.woff2'],['Graduate','Varsity',[400],'graduate.woff2'],['Racing Sans One','Motorsport',[400],'racing-sans-one.woff2'],
  ['Playfair Display','Serif',[400,500,600,700,800,900],'playfair-display.woff2'],['Archivo','Sans-serif',[100,200,300,400,500,600,700,800,900],'archivo.woff2'],['Inter','Sans-serif',[100,200,300,400,500,600,700,800,900],'inter.woff2'],['Space Grotesk','Sans-serif',[300,400,500,600,700],'space-grotesk.woff2'],
- ['JetBrains Mono','Monospace',[100,200,300,400,500,600,700,800],'jetbrains-mono.woff2'],['Permanent Marker','Handwritten',[400],'permanent-marker.woff2']
+ ['JetBrains Mono','Monospace',[100,200,300,400,500,600,700,800],'jetbrains-mono.woff2'],['Permanent Marker','Handwritten',[400],'permanent-marker.woff2'],
+ ['Caveat Brush','Handwritten',[400],'caveat-brush.woff2'],['Pirata One','Gothic',[400],'pirata-one.woff2'],['New Rocker','Gothic',[400],'new-rocker.woff2'],['Rye','Vintage',[400],'rye.woff2'],['Holtwood One SC','Vintage',[400],'holtwood-one-sc.woff2'],['Alfa Slab One','Varsity',[400],'alfa-slab-one.woff2'],
+ ['Black Ops One','Industrial',[400],'black-ops-one.woff2'],['Saira Stencil One','Industrial',[400],'saira-stencil-one.woff2'],['Faster One','Motorsport',[400],'faster-one.woff2'],['Dela Gothic One','Streetwear',[400],'dela-gothic-one.woff2'],['Rubik Glitch','Experimental',[400],'rubik-glitch.woff2'],['Monoton','Experimental',[400],'monoton.woff2'],['Bungee Shade','Experimental',[400],'bungee-shade.woff2']
 ].map(([name,group,weights,file])=>({name,group,weights,file}))
 const loading=new Map(),ready=new Set(),waiting=new Set()
 // Tells when a font has arrived, so that words drawn with a stand-in are drawn again.
 export const onFont=fn=>waiting.add(fn)
+// Fonts from the designer's own device. They stay in this browser and are never sent anywhere.
+export async function ownFont(name,blob){const face=new FontFace('MK '+name,await blob.arrayBuffer());await face.load();document.fonts.add(face);if(!fonts.some(f=>f.name===name))fonts.push({name,group:'From your device',weights:[400],own:true});ready.add(name);loading.set(name,Promise.resolve());measured.clear();tall.clear();for(const fn of waiting)fn(name)}
+export function forgetFont(name){const i=fonts.findIndex(f=>f.name===name&&f.own);if(i>=0)fonts.splice(i,1);loading.delete(name);ready.delete(name);for(const f of [...document.fonts])if(f.family.replaceAll('"','')==='MK '+name)document.fonts.delete(f);measured.clear();tall.clear()}
 export function loadFont(name){
  const font=fonts.find(f=>f.name===name)
  if(!font)return Promise.resolve()

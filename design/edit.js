@@ -1,15 +1,20 @@
 // What can be done with artboards and their layers. Every change goes through State.edit with a name, so it can be undone and listed.
 import {uid} from '../mockup-core.mjs'
-import {cleanDesign,cleanDesignLayer,cmOf,designLimits,designText} from '../design-core.mjs'
+import {artOf,cleanDesign,cleanDesignLayer,cmOf,designLimits,designText,reaches} from '../design-core.mjs'
 import {garments} from '../mockup/garments.js'
-import {loadFont,textSize} from '../mockup/type.js'
+import {layout,loadFont,textSize} from '../mockup/type.js'
 import {frameOf} from './painter.js'
 import {shapeNames} from './shapes.js'
+import {movePath} from './paths.js'
 import {around,at,boxOf,corners,join,move,mul,read,rotate,scale,sizeOf} from './matrix.js'
 
+export {sizeOf}
 export const kids=(d,id)=>d.layers.filter(l=>l.parent===(id||null))
+// Moves a layer and, when they belong together, its mask.
+export function shift(l,t){if(l.m)l.m=mul(t,l.m);if(l.mask?.linked)l.mask.m=mul(t,l.mask.m)}
 // A layer with everything inside it.
 export const below=(d,id)=>[id,...kids(d,id).flatMap(l=>below(d,l.id))]
+export const whole=(d,id)=>{const all=new Set(below(d,id));return d.layers.filter(l=>all.has(l.id))}
 export const leaves=(d,ids)=>{const all=new Set(ids.flatMap(id=>below(d,id)));return d.layers.filter(l=>all.has(l.id)&&l.type!=='group')}
 const parentsOf=(d,l)=>{const out=[];for(let up=d.layers.find(x=>x.id===l.parent);up;up=d.layers.find(x=>x.id===up.parent))out.push(up);return out}
 export const topOf=(d,l)=>parentsOf(d,l).at(-1)||l
@@ -20,21 +25,28 @@ const roots=(d,ids)=>ids.filter(id=>{const l=d.layers.find(x=>x.id===id);return 
 const freeName=(d,name)=>{let n=name,i=2;while(d.layers.some(l=>l.name===n))n=name+' '+i++;return n}
 export const cornersOf=(app,l)=>{const f=l.type==='fill'?null:frameOf(l,app.sources,app.state.project.art);return f&&f.w?corners(l.m,f):[]}
 export const boundsOf=(app,d,ids)=>{const all=leaves(d,ids).flatMap(l=>cornersOf(app,l));return all.length?boxOf(all):null}
+// The pictures of the open project, for checking layers.
+let artNow=()=>({})
+export const knowArt=fn=>{artNow=fn}
 // The open artboard inside the project that is being changed.
 export function edit(app,name,fn,options={}){
  const id=app.state.ui.design
  app.state.edit(name,p=>{const d=p.designs?.find(x=>x.id===id);return d?fn(d,p):false},options)
 }
-const each=(app,fn)=>d=>{const all=new Set(leaves(d,app.state.pick).map(l=>l.id));let n=0;for(const l of d.layers)if(all.has(l.id)&&!isLocked(d,l)&&l.m){fn(l,d);n++}return n>0}
+const each=(app,fn)=>d=>{const all=new Set(app.state.pick.flatMap(id=>below(d,id)));let n=0;for(const l of d.layers)if(all.has(l.id)&&!isLocked(d,l)&&(l.m||l.mask)){fn(l,d);n++}return n>0}
 export const change=(app,name,fn,merge)=>edit(app,name,d=>{let n=0;for(const l of d.layers)if(app.state.pick.includes(l.id)&&!isLocked(d,l)){fn(l,d);n++}return n>0},{merge:merge&&merge+app.state.pick.join()})
 // Shapes and letters keep their own size instead of being stretched, so corners and outlines stay as they were set.
 export function settle(l){
- if(l.type!=='shape'&&l.type!=='text')return l
- const {sx,sy,skew}=read(l.m);if(l.type==='shape'){if(Math.abs(skew)<1e-6){l.w=Math.max(.5,l.w*sx);l.h=Math.max(.5,l.h*Math.abs(sy));l.m=mul(l.m,scale(1/sx,1/Math.abs(sy)))}}
+ if(l.type!=='shape'&&l.type!=='text'&&l.type!=='path')return l
+ const {sx,sy,skew}=read(l.m);if(l.type==='path'){if(Math.abs(skew)<1e-6&&Math.abs(sx-1)+Math.abs(Math.abs(sy)-1)>1e-9){l.path=movePath(l.path,scale(sx,Math.abs(sy)));l.m=mul(l.m,scale(1/sx,1/Math.abs(sy)))}}
+ else if(l.type==='shape'){if(Math.abs(skew)<1e-6){l.w=Math.max(.5,l.w*sx);l.h=Math.max(.5,l.h*Math.abs(sy));l.m=mul(l.m,scale(1/sx,1/Math.abs(sy)))}}
  else{const k=sizeOf(l.m),size=Math.min(8000,Math.max(4,l.text.size*k)),real=size/l.text.size;l.text.size=size;l.m=mul(l.m,scale(1/real))}
  return l
 }
-export const transform=(app,name,matrix,merge)=>edit(app,name,each(app,l=>{if(!l.fixed){l.m=mul(matrix,l.m);settle(l)}}),{merge})
+// The last move is remembered, so it can be done again. Small steps of one kind count as one.
+export function transform(app,name,matrix,merge){const old=app.did;app.did={name,merge,t:merge&&old?.merge===merge?mul(matrix,old.t):matrix};shiftAll(app,name,matrix,merge)}
+export function again(app,copy=false){const {did}=app;if(!did)return app.tell('Move, turn or resize something first.');if(copy)duplicate(app);shiftAll(app,did.name,did.t);if(copy){const {past}=app.state,last=past.pop();past.at(-1).name='Copy and '+last.name.toLowerCase()}}
+const shiftAll=(app,name,matrix,merge)=>edit(app,name,each(app,l=>{if(!l.fixed){shift(l,matrix);settle(l)}}),{merge})
 export function insert(app,name,layers){
  const {state}=app,d=state.design;if(!d)return []
  if(d.layers.length+layers.length>designLimits.layers){app.tell('An artboard can have up to '+designLimits.layers+' layers.',true);return []}
@@ -43,7 +55,10 @@ export function insert(app,name,layers){
   // New layers go above the selected one, in the same group.
   const near=q.layers.find(l=>l.id===state.pick.at(-1)),place=near?near.type==='group'&&!near.closed?near.id:near.parent:null
   for(const l of made){l.name=freeName(q,l.name);if(!l.parent)l.parent=place}
-  const last=near?Math.max(...below(q,near.id).map(id=>q.layers.findIndex(l=>l.id===id))):q.layers.length-1;q.layers.splice(last+1,0,...made)
+  let last=near?Math.max(...below(q,near.id).map(id=>q.layers.findIndex(l=>l.id===id))):q.layers.length-1
+  // Layers that are clipped to the selected one stay right above it.
+  if(near&&!near.clip&&!made[0].clip&&place===near.parent){const side=kids(q,near.parent);for(let i=side.indexOf(near)+1;side[i]?.clip;i++)last=Math.max(...below(q,side[i].id).map(id=>q.layers.findIndex(l=>l.id===id)))}
+  q.layers.splice(last+1,0,...made)
  });state.choose(made.filter(l=>!made.some(g=>g.id===l.parent)).map(l=>l.id));return made
 }
 export function remove(app){
@@ -52,10 +67,12 @@ export function remove(app){
 }
 // Pictures that nothing in the project shows anymore are let go. Undo brings them back.
 export function sweep(p){
- const used=new Set([p.scene.background.image,...p.layers.map(l=>l.art),...(p.designs||[]).flatMap(d=>d.layers.map(l=>l.art))])
+ const used=new Set([p.scene.background.image,...p.layers.map(l=>l.art),...(p.designs||[]).flatMap(artOf)])
  for(const id of Object.keys(p.art))if(!used.has(id)&&p.art[id].paint)delete p.art[id]
 }
-function cloned(d,ids){
+export const clean=l=>cleanDesignLayer(l,artNow())
+export const layoutOf=layout
+export function cloned(d,ids){
  const names=new Map(),list=[]
  for(const l of d.layers)if(ids.includes(l.id)){const id=uid();names.set(l.id,id);list.push({...structuredClone(l),id})}
  for(const l of list)if(names.has(l.parent))l.parent=names.get(l.parent)
@@ -71,8 +88,8 @@ export function duplicate(app){
 }
 export const copyOf=app=>{const d=app.state.design;return structuredClone(d.layers.filter(l=>roots(d,app.state.pick).flatMap(id=>below(d,id)).includes(l.id)))}
 export function paste(app,layers){
- const fake={layers},list=cloned(fake,layers.map(l=>l.id));for(const l of list){if(!list.some(g=>g.id===l.parent))l.parent=null;if(l.m)l.m=mul(move(40,40),l.m)}
- return insert(app,'Paste',list.filter(l=>!l.art||app.state.project.art[l.art]))
+ const fake={layers},list=cloned(fake,layers.map(l=>l.id));for(const l of list){if(!list.some(g=>g.id===l.parent))l.parent=null;shift(l,move(40,40))}
+ return insert(app,'Paste',list.filter(l=>(!l.art||app.state.project.art[l.art])&&(!l.design||app.state.project.designs.some(x=>x.id===l.design)&&!reaches(app.state.project.designs,l.design,app.state.ui.design))))
 }
 export function group(app){
  const {state}=app,ids=roots(state.design,state.pick);if(!ids.length)return
@@ -112,18 +129,27 @@ export function align(app,to){
  const b=boxes.size>1?[...boxes.values()].reduce(join):{x:0,y:0,w:d.w,h:d.h}
  edit(app,'Align',q=>{for(const [id,o] of boxes){
   const dx=to==='left'?b.x-o.x:to==='right'?b.x+b.w-o.x-o.w:to==='center'?b.x+b.w/2-o.x-o.w/2:0,dy=to==='top'?b.y-o.y:to==='bottom'?b.y+b.h-o.y-o.h:to==='middle'?b.y+b.h/2-o.y-o.h/2:0
-  for(const l of leaves(q,[id]))if(l.m&&!l.fixed&&!isLocked(q,l))l.m=mul(move(dx,dy),l.m)
+  for(const l of whole(q,id))if(!l.fixed&&!isLocked(q,l))shift(l,move(dx,dy))
  }})
 }
 export function spread(app,axis){
  const {state}=app,d=state.design,side=axis==='x'?'w':'h',list=roots(d,state.pick).map(id=>({id,b:boundsOf(app,d,[id])})).filter(x=>x.b).sort((a,b)=>a.b[axis]-b.b[axis]);if(list.length<3)return
  const from=list[0].b[axis],end=list.at(-1).b,gap=(end[axis]+end[side]-from-list.reduce((n,x)=>n+x.b[side],0))/(list.length-1);let pos=from
- edit(app,'Space evenly',q=>{for(const {id,b} of list){const d=pos-b[axis];for(const l of leaves(q,[id]))if(l.m&&!l.fixed&&!isLocked(q,l))l.m=mul(axis==='x'?move(d,0):move(0,d),l.m);pos+=b[side]+gap}})
+ edit(app,'Space evenly',q=>{for(const {id,b} of list){const d=pos-b[axis];for(const l of whole(q,id))if(!l.fixed&&!isLocked(q,l))shift(l,axis==='x'?move(d,0):move(0,d));pos+=b[side]+gap}})
 }
 // Text stays where its first letter is, or its middle or last, depending on how it is lined up.
 export function retype(l,next){
- const was=textSize(l.text);Object.assign(l.text,next);const now=textSize(l.text),side=l.text.shape==='none'?{left:1,right:-1}[l.text.align]||0:0,top=l.text.shape==='none'?1:0
+ const from=layout(l.text),was=textSize(l.text);Object.assign(l.text,next);for(const k in l.text)if(l.text[k]===undefined)delete l.text[k];const now=textSize(l.text),to=layout(l.text)
+ // On a line of its own, the line stays where it is.
+ if(l.text.along){const s=l.text.size;l.m=mul(l.m,move((to.x+to.w/2-from.x-from.w/2)*s,(to.y+to.h/2-from.y-from.h/2)*s));return}
+ const side=l.text.shape==='none'?{left:1,right:-1}[l.text.align]||0:0,top=l.text.shape==='none'?1:0
  l.m=mul(l.m,move((now.w-was.w)/2*side,(now.h-was.h)/2*top))
+}
+// Words with a look of their own keep it when letters are added or taken away before, inside or after them.
+export function keepParts(t,value){
+ if(!t.parts&&!t.kerns)return {};const a=[...t.value],b=[...value];let from=0,end=0;while(from<Math.min(a.length,b.length)&&a[from]===b[from])from++;while(end<Math.min(a.length,b.length)-from&&a[a.length-1-end]===b[b.length-1-end])end++
+ const by=b.length-a.length,stop=a.length-end,go=i=>i<=from?i:i>=stop?i+by:Math.min(i,from+Math.max(0,stop-from+by)),parts=t.parts?.map(p=>({...p,from:go(p.from),to:go(p.to)})).filter(p=>p.to>p.from),kerns=t.kerns&&Object.fromEntries(Object.entries(t.kerns).filter(([i])=>+i<from||+i>=stop).map(([i,n])=>[+i<from?+i:+i+by,n]))
+ return {parts:parts?.length?parts:undefined,kerns:kerns&&Object.keys(kerns).length?kerns:undefined}
 }
 export async function addText(app,text,x,y,width=0){
  const t={...designText,...text};await loadFont(t.font);const s=textSize(t),d=app.state.design;if(!text.size)t.size*=Math.min(1,(width||d.w*.72)/s.w)
@@ -153,12 +179,12 @@ export function copyDesign(app){
  const {state}=app,d=state.design,list=cloned(d,d.layers.map(l=>l.id));return newDesign(app,{...d,name:d.name.replace(/ copy( \d+)?$/,'')+' copy',layers:list})
 }
 export function dropDesign(app,id){
- app.state.edit('Delete artboard',p=>{p.designs=p.designs.filter(d=>d.id!==id);p.layers=p.layers.filter(l=>l.design!==id);if(!p.designs.length)delete p.designs;sweep(p)})
+ app.state.edit('Delete artboard',p=>{p.designs=p.designs.filter(d=>d.id!==id);for(const d of p.designs)d.layers=d.layers.filter(l=>l.design!==id);p.layers=p.layers.filter(l=>l.design!==id);if(!p.designs.length)delete p.designs;sweep(p)})
 }
 // Changes the size of the artboard. The layers stay the same size, or grow with it.
 export function resizeDesign(app,{w,h,ppi,stretch}){
  edit(app,stretch?'Resize artwork':'Resize artboard',(d,p)=>{
-  const k=stretch?Math.min(w/d.w,h/d.h):1,shift=mul(move(w/2,h/2),mul(scale(k),move(-d.w/2,-d.h/2)));for(const l of d.layers)if(l.m){l.m=mul(shift,l.m);settle(l)}
+  const k=stretch?Math.min(w/d.w,h/d.h):1,moved=mul(move(w/2,h/2),mul(scale(k),move(-d.w/2,-d.h/2)));for(const l of d.layers){if(l.m){l.m=mul(moved,l.m);settle(l)}if(l.mask)l.mask.m=mul(moved,l.mask.m);if(l.mask&&k!==1)l.mask.feather*=k}
   // On the garment the print keeps its scale, so a wider artboard is a wider print.
   for(const l of p.layers)if(l.design===d.id){const cm=l.w/cmOf(d.w,d.ppi);if(stretch){const s=Math.sqrt(l.w*l.h/(w*h));l.w=w*s;l.h=h*s}else{l.w=cmOf(w,ppi)*cm;l.h=cmOf(h,ppi)*cm}}
   Object.assign(d,{w,h,ppi})

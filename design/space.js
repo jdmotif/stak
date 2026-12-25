@@ -6,9 +6,11 @@ import {garments} from '../mockup/garments.js'
 import {local} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
 import {onFont} from '../mockup/type.js'
-import {brushes,defaultBrush} from './brush.js'
+import {brushOf,brushes,cleanBrush,defaultBrush,learn} from './brush.js'
 import {commandsOf} from './commands.js'
 import {Desk} from './desk.js'
+import * as A from './area.js'
+import * as C from './craft.js'
 import * as dialogs from './dialogs.js'
 import * as E from './edit.js'
 import {Painter} from './painter.js'
@@ -23,11 +25,13 @@ export const spaces=[['design','Design'],['split','Split'],['mockup','Mockup']]
 const from=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}}
 export class Space{
  constructor(app){
-  this.app=app;const s=this.set={space:'',cut:.56,way:'',unit:'px',snap:true,ink:'#f5f5f7',brush:{...defaultBrush},eraser:{...defaultBrush,size:120},shape:'rect',line:12,shapes:{},stack:.46,type:{},...from()}
-  if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};if(!brushes.some(b=>b.id===s.brush.kind))s.brush={...defaultBrush}
+  this.app=app;const s=this.set={space:'',cut:.56,way:'',unit:'px',snap:true,ink:'#f5f5f7',brush:{...defaultBrush},eraser:{...defaultBrush,size:120},shape:'rect',line:12,shapes:{},stack:.46,type:{},area:{},pen:{},mine:[],liked:[],keys:{},...from()}
+  if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};s.area={kind:'rect',how:'new',feather:0,tolerance:32,touching:true,all:true,...s.area};s.pen={fill:true,stroke:false,width:12,...s.pen}
+  // Brushes the designer made are known before the first stroke.
+  s.mine=(Array.isArray(s.mine)?s.mine:[]).slice(0,60).map(cleanBrush);learn(s.mine).then(()=>this.panels?.(true));if(brushOf(s.brush.kind).id!==s.brush.kind)s.brush={...defaultBrush}
   this.tool='select';this.sheet='';this.parts={};this.gone=new Set();this.lag=0
   app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()},()=>app.state?.project.designs||[])
-  app.painter=new Painter(app.sources);app.sheets=new Sheets(app)
+  E.knowArt(()=>app.state?.project.art||{});app.painter=new Painter(app.sources);app.sheets=new Sheets(app)
   onFont(()=>{forgetThumbs();app.painter.bent.clear();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
   app.tell=(text,bad,more)=>toast(text,{bad:!!bad,...more});app.settled=()=>this.settled();app.soon=()=>this.soon()
  }
@@ -41,6 +45,7 @@ export class Space{
  get type(){return this.set.type}
  show(px){const v=fromPixels(px,this.unit,this.app.state.design?.ppi||300);return this.unit==='px'?String(Math.round(v)):v.toFixed(2)}
  shapeLook(){const {shapes}=this.set;return {fill:shapes.fill===null?null:this.ink,stroke:shapes.stroke||null,strokeWidth:shapes.strokeWidth??12,radius:shapes.radius||0,sides:shapes.sides||6}}
+ penLook(){const {pen}=this.set;return {fill:pen.fill?this.ink:null,stroke:pen.stroke||!pen.fill?this.ink:null,strokeWidth:pen.width,cap:'round',join:'round'}}
  keep(change){Object.assign(this.set,change);clearTimeout(this.keeping);this.keeping=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(this.set))}catch{}},300);this.refresh()}
  setInk(c){this.keep({ink:c})}
  tune(change){this.keep({[this.tool==='eraser'?'eraser':'brush']:{...this.brush,...change}});this.desk?.draw('marks')}
@@ -62,7 +67,7 @@ export class Space{
   $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
   $('ownRail').append(...railOf(app))
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
-  this.footer();s.on(what=>{if(what==='project')this.changed();this.refresh()})
+  this.footer();s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
   addEventListener('beforeunload',e=>{if(!app.safe&&this.unsaved){e.preventDefault();e.returnValue=''}})
  }
  get busy(){return !!this.desk?.busy}
@@ -100,10 +105,10 @@ export class Space{
   this.put($('bar'),'bar',bar,force);this.put($('look'),'look',inspector,force);this.put($('stack'),'stack',stack,force);this.put($('create'),'create',sheetOf,force);this.boards();this.foot();$('noBoard').hidden=!!app.state.design
  }
  boards(){
-  const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
-  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'')
+  const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
+  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'')
  }
- openBoard(id){const {state}=this.app;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.set({design:id});this.desk.draw('all');this.turn()}
+ openBoard(id){const {state}=this.app;if(id===state.ui.design)return;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.ui.mask='';state.set({design:id});this.desk.draw('all');this.turn()}
  // Turns the garment to the side where the open artboard is, unless it already shows one.
  turn(){const {app}=this,{project,ui}=app.state,on=project.layers.filter(l=>l.design===ui.design&&l.visible);if(this.on==='split'&&on.length&&!on.some(l=>l.panel===ui.face))app.show(on[0].panel)}
  footer(){
@@ -128,9 +133,9 @@ export class Space{
  // ----- Painted layers
  get shown(){return new Set((this.app.state.project.designs||[]).flatMap(artOf))}
  get unsaved(){return this.app.sources.unsaved(this.shown)}
+ nudgeArea(x,y){const {state}=this.app;state.mark('Move selection',A.transform(state.design,state.area,move(x,y)),{merge:'areanudge'})}
  keepPaint(layer,surface,name,{quiet=false,change}={}){
-  const {app}=this,b=surface.box,id=surface.tiles.size?uid():null,old=app.state.design.layers.find(l=>l.id===layer);if(id)app.sources.surfaces.set(id,surface)
-  E.edit(app,name,(d,p)=>{const l=d.layers.find(x=>x.id===layer);if(!l)return false;l.art=id;change?.(l,d);if(id)p.art[id]={name:old?.name||'Paint',type:'image/png',w:b.w,h:b.h,size:0,alpha:true,paint:true,ox:b.x,oy:b.y};E.sweep(p)},{quiet});return id
+  const {app}=this;let id=null;E.edit(app,name,(d,p)=>{const l=d.layers.find(x=>x.id===layer);if(!l)return false;id=l.art=C.record(app,p,surface,l.name);change?.(l,d);E.sweep(p)},{quiet});return id
  }
  // Every painted layer gets its file before the project that names it is saved.
  async store(){const {app}=this;for(let n=0;n<20&&this.unsaved;n++)await app.sources.store([...this.shown],async(id,blob)=>{app.pictures.blobs.set(id,blob);await local.put('art',id,blob).catch(()=>{})})}
@@ -138,25 +143,27 @@ export class Space{
  async sweep(){const {app}=this,used=new Set(Object.keys(app.state.project.art));for(const id of [...this.gone]){if(used.has(id))continue;this.gone.delete(id);app.pictures.blobs.delete(id);await local.drop('art',id).catch(()=>{})}}
  tidy(){
   const {app}=this,{state}=app;if(this.desk?.act){this.tidying=setTimeout(()=>this.tidy(),900);return}
-  const kept=()=>new Set([...state.past,...state.future].flatMap(s=>(s.project.designs||[]).flatMap(artOf))),most=app.low?160e6:600e6
+  const kept=()=>new Set([...state.past,...state.future,...state.snaps].flatMap(s=>(s.project.designs||[]).flatMap(artOf))),most=app.low?160e6:600e6
   let bytes=app.sources.tidy(this.shown,kept(),id=>this.gone.add(id));if(app.sources.surfaces.more){this.tidying=setTimeout(()=>this.tidy(),40);return}
   while(bytes>most&&state.past.length>5){state.past.splice(0,Math.ceil(state.past.length/5));bytes=app.sources.tidy(this.shown,kept(),id=>this.gone.add(id))}this.bytes=bytes
  }
  // Turns what is selected into one paint layer.
- async flatten(){
-  const {app}=this,{state}=app,d=state.design,ids=state.pick.filter(id=>!E.isLocked(d,d.layers.find(l=>l.id===id)));if(!ids.length)return
-  const one=ids.length===1&&d.layers.find(l=>l.id===ids[0]);if(one?.type==='paint')return
+ async flatten(copy=false){
+  const {app}=this,{state}=app,d=state.design,ids=state.pick.filter(id=>copy||!E.isLocked(d,d.layers.find(l=>l.id===id)));if(!ids.length)return
+  const one=ids.length===1&&d.layers.find(l=>l.id===ids[0]);if(!copy&&one?.type==='paint'&&!one.warp&&!one.mask)return
   await app.sources.all([{...d,layers:E.leaves(d,ids)}]);let surface,place=still
-  if(one?.type==='image'){const i=app.sources.image(one.art)?.source;if(!i)return app.tell('The picture could not be loaded.',true);surface=Surface.from(i,i.naturalWidth,i.naturalHeight);place=mul(one.m,move(-i.naturalWidth/2,-i.naturalHeight/2))}
+  if(one?.type==='image'&&!one.mask&&!one.warp){const i=app.sources.image(one.art)?.source;if(!i)return app.tell('The picture could not be loaded.',true);surface=Surface.from(i,i.naturalWidth,i.naturalHeight);place=mul(one.m,move(-i.naturalWidth/2,-i.naturalHeight/2))}
   else{const plain=one&&one.type!=='group',at=plain?{...d,layers:d.layers.map(l=>l.id===one.id?{...l,opacity:1,blend:'normal',visible:true}:l)}:d,tiles=new Map(),open=state.project;if(plain)state.project={...open,designs:open.designs.map(x=>x.id===d.id?at:x)};try{for(const [x,y,c] of this.desk.tiles(ids)){const t=new Tile(c);if(!t.empty)tiles.set(x+','+y,t)}}finally{state.project=open}surface=new Surface(tiles)}
-  const id=uid(),b=surface.box,all=new Set(ids.flatMap(i=>E.below(d,i))),top=d.layers.filter(l=>all.has(l.id)).at(-1),art=surface.tiles.size?uid():null;if(art)app.sources.surfaces.set(art,surface)
+  const id=uid(),b=surface.box,all=new Set(ids.flatMap(i=>E.below(d,i))),top=d.layers.filter(l=>all.has(l.id)).at(-1),lowest=d.layers.find(l=>ids.includes(l.id)),art=surface.tiles.size?uid():null;if(art)app.sources.surfaces.set(art,surface)
   if(art&&Object.keys(state.project.art).length>=limits.arts){return this.full()}
-  E.edit(app,one?'Make paintable':'Merge layers',(q,p)=>{
-   const layer={id,type:'paint',name:one?.name||top.name,visible:true,locked:false,fixed:false,opacity:one&&one.type!=='group'?one.opacity:1,blend:one&&one.type!=='group'?one.blend:'normal',parent:q.layers.find(l=>l.id===ids.at(-1)).parent,tag:one?.tag||'',m:place,art,alphaLock:false}
+  E.edit(app,copy?'Flat copy':one?'Make paintable':'Merge layers',(q,p)=>{
+   const layer={id,type:'paint',name:((one?.name||top.name)+(copy?' flat':'')).slice(0,60),visible:true,locked:false,fixed:false,opacity:one&&one.type!=='group'?one.opacity:1,blend:one&&one.type!=='group'?one.blend:'normal',parent:q.layers.find(l=>l.id===ids.at(-1)).parent,tag:one?.tag||'',m:place,art,alphaLock:false,...(lowest.clip&&{clip:true})}
    if(art)p.art[art]={name:layer.name,type:'image/png',w:b.w,h:b.h,size:0,alpha:true,paint:true,ox:b.x,oy:b.y}
-   q.layers.splice(q.layers.findIndex(l=>l.id===top.id)+1,0,layer);q.layers=q.layers.filter(l=>!all.has(l.id));E.sweep(p)
+   q.layers.splice(q.layers.findIndex(l=>l.id===top.id)+1,0,layer);if(!copy)q.layers=q.layers.filter(l=>!all.has(l.id));E.sweep(p)
   });state.choose([id])
  }
+ // Shows only the chosen layers on the table. The garment and exports keep all of them.
+ isolate(on=!this.app.state.ui.solo){const {state}=this.app;state.set({solo:on&&state.pick.length?[...state.pick]:null});this.desk.draw('all')}
  full(){this.app.tell('This project already holds '+limits.arts+' pictures and paint layers. Merge or delete some first.',true)}
  // ----- Bringing pictures in
  async import(files,point){
