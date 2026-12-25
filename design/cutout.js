@@ -8,7 +8,7 @@ import {canvasOf} from '../mockup/noise.js'
 import {palette} from '../mockup/panels.js'
 import {button,choice,collect,color,dialog,h,icon,note,slider,toggle,tool} from '../mockup/ui.js'
 import * as A from './area.js'
-import {agree,colorAt,halo,harden,look,plan,round,spots,takeOut} from './backdrop.js'
+import {agree,closeups,colorAt,decide,halo,harden,look,mergeLooks,plan,round,spots,sweep,takeOut} from './backdrop.js'
 import {calmEdge,feather,follow,kept,shift,trace} from './cut.js'
 import * as C from './craft.js'
 import * as E from './edit.js'
@@ -27,7 +27,7 @@ export async function cutout(app,{way='auto',as='mask'}={}){
  // The layer as it is, at any size.
  const shot=(w,h)=>{const c=canvasOf(w,h);app.painter.draw(ctx(c),bare,[w/W,0,0,h/H,-X*w/W,-Y*h/H],{background:false});return c}
  const small=shot(w,t),data=ctx(small).getImageData(0,0,w,t).data,seen=look(data,w,t),guess=plan(seen)
- const o={mode:way,pick:seen.color?hex(seen.color):'#ffffff',tolerance:0,outside:!guess.holes,hard:0,feather:0,smooth:0,shift:0,fringe:3,pure:true,noWhite:false,noBlack:false,hold:'move',size:46,back:'check',cloth:Object.values(s.colorway.colors)[0],view:'result',split:.5}
+ const o={mode:way,pick:seen.color?hex(seen.color):'#ffffff',tolerance:0,outside:!guess.holes,hard:0,feather:0,smooth:0,shift:0,fringe:3,pure:true,noWhite:false,noBlack:false,hold:'move',size:46,back:'check',cloth:Object.values(s.colorway.colors)[0],view:'result',split:.5,under:false}
  const seeds=[],finds=[],hand=[];let auto=null,groups=[],sheet=null,made=null,busy=false,stopped=false,parts=null,failed=''
  const tolerant=()=>Math.round(Math.max(4,Math.min(24,seen.noise*1.6+3)));o.tolerance=tolerant()
  const method=()=>o.mode==='auto'?guess.way:o.mode==='subject'?'subject':o.mode==='hand'?'hand':'color'
@@ -36,7 +36,7 @@ export async function cutout(app,{way='auto',as='mask'}={}){
  const cut=(source,w,t,k,o2=o)=>{
   const px=new Uint8ClampedArray(source),how=method();let m
   if(how==='color'){const list=refs(),outside=o2.mode==='outer'||o2.outside,same=seen.color&&Math.max(...seen.color.map((v,i)=>Math.abs(v-list[0][i])))<14;m=takeOut(px,w,t,{refs:list,tolerance:o2.tolerance,holes:!outside,wide:Math.min(10,Math.max(1.5,grain*k*1.7)),seeds:outside&&o2.mode==='pick'&&seeds.length?seeds.map(q=>[q.x,q.y]):null,ink:same&&list.length===1&&!outside?seen.ink:null})}
-  else if(how==='subject'&&sheet){m=trace(px,w,t,sheet);for(let i=0;i<m.length;i++)m[i]=m[i]*px[i*4+3]/255}else{m=new Uint8Array(w*t);for(let i=0;i<m.length;i++)m[i]=px[i*4+3]}
+  else if(how==='subject'&&sheet){m=trace(px,w,t,sheet);for(let i=0;i<m.length;i++)m[i]=m[i]<16?0:m[i]*px[i*4+3]/255}else{m=new Uint8Array(w*t);for(let i=0;i<m.length;i++)m[i]=px[i*4+3]}
   if(o2.smooth)m=round(m,w,t,o2.smooth*k,feather);if(o2.shift)m=shift(m,w,t,o2.shift*k);m=halo(px,m,w,t,{white:o2.noWhite,black:o2.noBlack,reach:Math.max(1.5,4*grain*k)});if(o2.hard)m=harden(m,o2.hard);if(o2.feather)m=feather(m,w,t,o2.feather*k);if(o2.shift<0||o2.smooth||o2.feather)for(let i=0;i<m.length;i++)m[i]=Math.min(m[i],px[i*4+3])
   if(how!=='color'&&o2.fringe>0&&o2.pure)calmEdge(px,m,w,t,Math.max(1,Math.round(o2.fringe*Math.max(1,grain)*k)))
   return {px,m}
@@ -71,7 +71,12 @@ export async function cutout(app,{way='auto',as='mask'}={}){
  const zoomed=h('span'),zoom=(by,at=[view.width/2,view.height/2])=>{const z=Math.min(40,Math.max(home().z*.5,cam.z*by)),f=z/cam.z;cam={z,x:at[0]-(at[0]-cam.x)*f,y:at[1]-(at[1]-cam.y)*f};draw()}
  // ----- The subject
  const learnt=()=>{
-  const list=[...(auto?.keep||[]).map(f=>({keep:true,m:f.data,w:f.w,h:f.h})),...finds];if(!list.length){sheet=null;return}const all=new Float32Array(w*t);for(const f of list)for(let y=0;y<t;y++){const row=Math.min(f.h-1,Math.floor(y*f.h/t))*f.w;for(let x=0;x<w;x++){const v=f.m[row+Math.min(f.w-1,Math.floor(x*f.w/w))]*255,i=y*w+x;all[i]=f.keep?Math.max(all[i],v):Math.min(all[i],255-v)}}sheet=follow(data,all,w,t,Math.max(2,Math.round(Math.max(w,t)/160)))
+  const first=[...(auto?.keep||[]).map(f=>({keep:true,m:f.data,w:f.w,h:f.h})),...finds];if(!first.length){sheet=null;return}const all=rough(first),near=Math.max(3,Math.round(Math.max(w,t)*.018)),fine=looks.for===first.length&&looks.auto===auto?.keep&&looks.list.length?mergeLooks(all,w,t,looks.list,near):all
+  const clean=sweep(decide(data,fine,w,t,near),w,t,finds.filter(f=>f.keep).map(f=>f.at));sheet=follow(data,clean.map(v=>v*255),w,t,Math.max(1,Math.round(Math.max(w,t)/500)),.0002)
+ }
+ // What the model said, one answer over the other, 0 to 1 for every pixel of the working size.
+ const rough=list=>{
+  const all=new Float32Array(w*t);for(const f of list)for(let y=0;y<t;y++){const row=Math.min(f.h-1,Math.floor(y*f.h/t))*f.w;for(let x=0;x<w;x++){const v=f.m[row+Math.min(f.w-1,Math.floor(x*f.w/w))],i=y*w+x;all[i]=f.keep?Math.max(all[i],v):Math.min(all[i],1-v)}}return all
  }
  const flat=()=>{const c=canvasOf(w,t),x=ctx(c);x.fillStyle='#808080';x.fillRect(0,0,w,t);x.drawImage(small,0,0);return c}
  const working=on=>{busy=on;stage.toggleAttribute('data-busy',on);go.disabled=more.disabled=on}
@@ -80,9 +85,13 @@ export async function cutout(app,{way='auto',as='mask'}={}){
  async function search(){
   if(auto||busy)return;working(true);say('Looking for the subject on your computer. The first time takes a little longer.');await rest();const S=await engine(),c=flat(),got=[];if(!S)return noEngine()
   try{for(const [n,[x,y]] of spots.entries()){got.push(await S.find(c,x,y));if(stopped)return;say('Looking for the subject, '+Math.round((n+1)/spots.length*100)+'%');await rest();if(n===4){const a=agree(got);if(a.sure>.86)break}}}catch(e){console.warn(e);return noEngine()}
-  auto=agree(got);groups=auto.groups;learnt();working(false);build();paint();alternatives()
+  auto=agree(got);groups=auto.groups;await closer(S);if(stopped)return;learnt();working(false);build();paint();alternatives()
  }
- const learn=async(x,y,keep)=>{if(busy)return;working(true);say('Looking at that part');await rest();const S=await engine();if(!S)return noEngine();try{const got=await S.find(flat(),x,y);if(stopped)return;finds.push({keep,m:got.data,w:got.w,h:got.h});learnt()}catch(e){console.warn(e);return noEngine()}working(false);build();paint()}
+ // The same question again, for parts of the picture at a time: there the model sees twice as much of every edge.
+ let looks={list:[]};const closer=async S=>{
+  const first=[...(auto?.keep||[]).map(f=>({keep:true,m:f.data,w:f.w,h:f.h})),...finds];if(!first.length)return;const c=flat(),list=[],all=rough(first);for(const q of closeups(all,w,t)){const part=canvasOf(q.w,q.h);ctx(part).drawImage(c,-q.x,-q.y);list.push({...q,find:await S.find(part,...q.at)});if(stopped)return;say('Looking closely at the edges');await rest()}looks={list,for:first.length,auto:auto?.keep}
+ }
+ const learn=async(x,y,keep)=>{if(busy)return;working(true);say('Looking at that part');await rest();const S=await engine();if(!S)return noEngine();try{const got=await S.find(flat(),x,y);if(stopped)return;finds.push({keep,m:got.data,w:got.w,h:got.h,at:[x,y]});await closer(S);if(stopped)return;learnt()}catch(e){console.warn(e);return noEngine()}working(false);build();paint()}
  // ----- Other results: small pictures to choose from, so an unsure guess never costs artwork.
  function alternatives(){
   const list=[],how=method(),tiny=Math.min(1,150/Math.max(w,t)),tw=Math.max(1,Math.round(w*tiny)),tt=Math.max(1,Math.round(t*tiny)),mini=(set,run)=>{const was={...o},c=canvasOf(tw,tt);Object.assign(o,set);try{const q=run?run():null,i=canvasOf(w,t),r=q||cut(data,w,t,k);ctx(i).putImageData(new ImageData(merge(r),w,t),0,0);const x=ctx(c);x.imageSmoothingQuality='high';x.drawImage(i,0,0,tw,tt)}finally{Object.assign(o,was)}return c},merge=({px,m})=>{for(let i=0;i<m.length;i++)px[i*4+3]=m[i];return px}
@@ -121,7 +130,7 @@ export async function cutout(app,{way='auto',as='mask'}={}){
    how==='subject'&&note('This runs on your computer. Your picture is not sent anywhere.'),
    h('h4',{},'Fix by hand'),h('div.pair.brushPair',{},[['drop','Erase','eraser'],['keep','Restore','brush']].map(([v,n,i])=>button(n,()=>{o.hold=o.hold===v?'move':v;build();draw()},{name:i,cls:'outline','aria-pressed':String(o.hold===v)}))),o.hold!=='move'&&slider('Brush size',{get:()=>o.size,set:set('size',false),min:4,max:200,...px}),(hand.length||finds.length)>0&&button('Undo last',undo,{name:'undo',cls:'link'}),
    h('details.cutEdge',{open:build.edge||how==='clear'||null,ontoggle:e=>{build.edge=e.currentTarget.open}},h('summary',{},'Edge'),h('div',{},slider('Move the edge',{get:()=>o.shift,set:set('shift'),min:-20,max:20,...px}),slider('Smoothness',{get:()=>o.smooth,set:set('smooth'),min:0,max:30,...px}),slider('Edge hardness',{get:()=>o.hard,set:set('hard')}),slider('Feather',{get:()=>o.feather,set:set('feather'),min:0,max:60,...px}),toggle('Clean the edge colors',{get:()=>o.pure,set:set('pure')},'Takes the old background out of soft edges'),how!=='color'&&slider('Defringe',{get:()=>o.fringe,set:set('fringe'),min:0,max:20,...px}),toggle('Remove white halo',{get:()=>o.noWhite,set:set('noWhite')}),toggle('Remove black halo',{get:()=>o.noBlack,set:set('noBlack')}),button('Reset edge',()=>{Object.assign(o,{hard:0,feather:0,smooth:0,shift:0,fringe:3,pure:true,noWhite:false,noBlack:false});build();paint()},{name:'reset',cls:'link'}))),
-   h('h4',{},'Preview on'),choice('Preview on',[['check','Clear'],['white','White'],['black','Black'],['cloth','Garment']],{get:()=>o.back,set:v=>{stage.dataset.back=v;set('back',false)(v);build()}}),o.back==='cloth'&&color('Garment color',{get:()=>o.cloth,set:v=>{o.cloth=v;stage.style.setProperty('--cloth',v)},saved:palette(app),presets:inkColors})
+   h('h4',{},'Preview on'),choice('Preview on',[['check','Clear'],['white','White'],['black','Black'],['cloth','Garment']],{get:()=>o.back,set:v=>{stage.dataset.back=v;set('back',false)(v);build()}}),o.back==='cloth'&&color('Garment color',{get:()=>o.cloth,set:v=>{o.cloth=v;stage.style.setProperty('--cloth',v)},saved:palette(app),presets:inkColors}),o.back!=='check'&&as!=='area'&&toggle('Keep this color behind it',{get:()=>o.under,set:v=>{o.under=v}},'Adds a color layer below, also in closed gaps')
   ].filter(Boolean))
   side.replaceChildren(...parts.node)
   bar.replaceChildren(choice('View',[['result','After'],['before','Before'],['split','Compare']],{get:()=>o.view,set:v=>{o.view=v;build();draw()}}),h('i.gap'),tool('minus','Zoom out',()=>zoom(1/1.4)),zoomed,tool('plus','Zoom in',()=>zoom(1.4)),tool('full','Fit',()=>{cam=home();draw()}))
@@ -138,13 +147,13 @@ export async function cutout(app,{way='auto',as='mask'}={}){
   let surface=tiles(share,X,Y);if(!surface.tiles.size){working(false);return paint()}
   if(kind==='area'){win.close();s.mark('Select what stays',surface);return app.tell('What stays is selected now. The layer itself is unchanged.')}
   if(kind==='png'){const c=colored(made,cover,W,H,before),x=ctx(c),file={name:slug(l.name+' cutout')+'.png',blob:await writePNG({width:W,height:H,ppi:d.ppi,strip:(y,h)=>x.getImageData(0,y,W,h).data})};save(file);app.lastExport=file;working(false);return say('Saved as '+file.name+', '+W+' × '+H+' px.')}
-  const old=l.mask&&A.ofMask(app.painter,d,l),pure=o.pure&&method()!=='hand',kindOf=method(),both=old?A.combine(old,surface,'meet'):surface,make=art=>({kind:'paint',show:true,m:still,art,density:1,feather:0,on:true,linked:true});win.close();let id=''
+  const old=l.mask&&A.ofMask(app.painter,d,l),pure=o.pure&&method()!=='hand',kindOf=method(),both=old?A.combine(old,surface,'meet'):surface,below=o.under&&o.back!=='check'&&C.groundLayer({white:'#ffffff',black:'#000000',cloth:o.cloth}[o.back]),make=art=>({kind:'paint',show:true,m:still,art,density:1,feather:0,on:true,linked:true});win.close();let id=''
   if(kind==='mask')E.edit(app,'Remove background',(q,p)=>{
-   const x=q.layers.find(y=>y.id===l.id);x.mask=make(C.record(app,p,both,'Mask'));if(!pure)return
+   const x=q.layers.find(y=>y.id===l.id);x.mask=make(C.record(app,p,both,'Mask'));if(below)q.layers.splice(q.layers.indexOf(x),0,{...below,parent:x.parent||null});if(!pure)return
    // Soft edges still hold the old background. An effect takes it out, so the picture itself stays as it was.
    const fx=cleanFx([{id:uid(),kind:'pure',on:true,opacity:1,blend:'normal',set:kindOf==='color'?{way:'mix',from:hex(refs()[0]),size:1}:{way:'near',from:'#ffffff',size:Math.max(1,o.fringe*Math.max(1,grain))}}]);x.fx=[...fx,...(x.fx||[]).filter(f=>f.kind!=='pure')].slice(0,16)
   });else{const clean=colored(made,cover,W,H,before),pix=tiles(clean,X,Y);E.edit(app,'Cut out to a new layer',(q,p)=>{
-   const x=q.layers.find(y=>y.id===l.id);id=uid();const {text,fill,stroke,w:_w,h:_h,shape,design,warp,path,art,adjust,set,...rest}=structuredClone(x);q.layers.splice(q.layers.indexOf(x)+1,0,{...rest,id,type:'paint',name:(x.name+' cutout').slice(0,60),m:still,art:C.record(app,p,pix,x.name),alphaLock:false});x.visible=false
+   const x=q.layers.find(y=>y.id===l.id);id=uid();const {text,fill,stroke,w:_w,h:_h,shape,design,warp,path,art,adjust,set,...rest}=structuredClone(x);q.layers.splice(q.layers.indexOf(x)+1,0,{...rest,id,type:'paint',name:(x.name+' cutout').slice(0,60),m:still,art:C.record(app,p,pix,x.name),alphaLock:false});if(below)q.layers.splice(q.layers.indexOf(x)+1,0,{...below,parent:x.parent||null});x.visible=false
   })}
   if(id)s.choose([id]);app.tell(id?'The cutout is a layer of its own. The original is below it, hidden.':'The background is hidden. Nothing is deleted: paint on the mask to bring parts back.',false,{time:8000,action:id?undefined:'Add Contour',run:()=>app.space.find('contour')?.run()})
  }

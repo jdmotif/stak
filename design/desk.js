@@ -317,7 +317,10 @@ export class Desk{
   app.settled();this.draw('all');return true
  }
  double(e){if(this.poly){this.poly.pop();return this.closePoly()}if(!this.design||this.tool!=='select')return;const l=this.layerAt(...this.on(e),true);if(!l)return;this.app.state.choose([l.id]);if(l.type==='text')this.write(l.id);else if(l.type==='path')this.app.space.use('pen');else if(l.type==='linked')this.app.space.openBoard(l.design)}
- async pour(p){const {app}=this,d=this.design,o=app.space.set.area;if(p[0]<0||p[1]<0||p[0]>=d.w||p[1]>=d.h)return;await app.sources.all([d]);let s=A.similar(app.painter,d,...p,{tolerance:o.tolerance,touching:o.touching});if(app.state.area)s=A.combine(s,app.state.area,'meet');C.fill(app,s,'Fill area')}
+ async pour(p){const {app}=this,d=this.design,o=app.space.set.area;if(p[0]<0||p[1]<0||p[0]>=d.w||p[1]>=d.h)return;await app.sources.all([d]);const l=app.state.picked[0],behind=!d.background&&d.layers.length>0&&l?.type!=='paint'&&app.painter.pixel(d,...p)[3]<40
+  // An empty place is colored behind the artwork and a little under its edge, straight through faint leftovers, so no rim and no specks show.
+  let s=A.similar(app.painter,d,...p,{tolerance:behind?Math.max(110,o.tolerance):o.tolerance,touching:o.touching});if(behind&&s.tiles.size)s=A.grow(d,s,2);if(app.state.area)s=A.combine(s,app.state.area,'meet');C.fill(app,s,'Fill area',behind);const filled=app.state.pick[0]
+  if(behind&&o.touching&&!app.state.area)app.tell('Colored behind the artwork. Closed gaps are areas of their own.',false,{time:9000,action:'Color the whole background',run:()=>C.ground(app,app.space.ink,filled)})}
  sample(p){const d=this.design;if(p[0]<0||p[1]<0||p[0]>=d.w||p[1]>=d.h)return;const c=this.app.painter.pixel(d,...p);if(c[3]>10)this.app.space.setInk('#'+[0,1,2].map(i=>c[i].toString(16).padStart(2,'0')).join(''))}
  // ----- Painting
  // What the brush works on: a paint layer, the mask of a layer, or the selection itself.
