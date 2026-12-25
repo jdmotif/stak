@@ -20,7 +20,9 @@ import * as dialogs from './dialogs.js'
 import * as E from './edit.js'
 import {Painter,dressed} from './painter.js'
 import {retouchKinds,retouchStart} from './retouch.js'
-import {bar,forgetThumbs,inspector,railOf,sheetOf,stack} from './panels.js'
+import {bar,forgetThumbs,inspector,sheetOf,stack} from './panels.js'
+import {railEdge,railKind,railOf,railWide} from './rail.js'
+import {forgetFolds} from './folds.js'
 import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
 import {Surface,Tile} from './surface.js'
@@ -82,7 +84,7 @@ export class Space{
   const grip=$('stackLine');grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=$('side').getBoundingClientRect();grip.onpointermove=m=>{this.set.stack=Math.min(.8,Math.max(.18,(r.bottom-m.clientY)/r.height));this.lay()}};grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null;this.keep({})}
   grip.onkeydown=e=>{const n={ArrowUp:1,ArrowDown:-1}[e.key];if(n){e.preventDefault();e.stopPropagation();this.set.stack=Math.min(.8,Math.max(.18,this.set.stack+n*.04));this.lay();this.keep({})}}
   $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
-  this.widths();this.grip=sheetGrip(this);keyboardRoom(this);$('ownRail').append(...railOf(app))
+  this.widths();this.grip=sheetGrip(this);keyboardRoom(this);$('ownRail').append(...railOf(app));railEdge(this,$('tools'));$('top').insertBefore(this.starKey=tool('star','Quick Actions (Q)',()=>this.find('hub').run(),{'data-act':'hub','data-wide':'','data-about':'The most common jobs, one click each.'}),app.undo)
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
   this.footer();setTimeout(warm,1500);s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
   addEventListener('pagehide',()=>this.keeping&&this.write())
@@ -107,7 +109,7 @@ export class Space{
   requestAnimationFrame(()=>{this.desk?.fit();this.app.stage?.fit()})
  }
  lay(){
-  const b=document.body.dataset,{ui}=this.app.state;b.space=ui.space;b.side=ui.side;b.way=this.upright?'columns':'rows';b.sheet=ui.space!=='mockup'?this.sheet:'';b.level=this.set.level;b.panels=this.set.panels?'':'off';document.documentElement.style.setProperty('--side',Math.min(480,Math.max(256,this.set.side||296))+'px');$('work').style.setProperty('--cut',this.set.cut*100+'%');$('side').style.setProperty('--stack',this.set.stack*100+'%')
+  const b=document.body.dataset,{ui}=this.app.state;b.space=ui.space;b.side=ui.side;b.way=this.upright?'columns':'rows';b.sheet=ui.space!=='mockup'?this.sheet:'';b.level=this.set.level;b.panels=this.set.panels?'':'off';b.rail=railKind(this);document.documentElement.style.setProperty('--rail',(b.rail==='list'||this.set.level==='easy'?railWide(this):b.rail==='icons'?84:railWide(this)+38)+'px');document.documentElement.style.setProperty('--side',Math.min(480,Math.max(256,this.set.side||296))+'px');$('work').style.setProperty('--cut',this.set.cut*100+'%');$('side').style.setProperty('--stack',this.set.stack*100+'%')
   for(const [id,a,b,v] of [['stackLine',18,80,this.set.stack*100],['sideLine',256,480,this.set.side||296]])for(const [k,n] of [['min',a],['max',b],['now',Math.round(v)]])$(id)?.setAttribute('aria-value'+k,n);$('splitter').setAttribute('aria-orientation',this.upright?'vertical':'horizontal');$('splitter').setAttribute('aria-valuenow',String(Math.round(this.set.cut*100)))
  }
  use(name){this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();this.tool=name;this.desk.hover='';this.desk.marks.style.cursor='';if(this.on==='mockup')this.go('design');this.side('desk');this.desk.draw('marks');this.refresh()}
@@ -119,8 +121,10 @@ export class Space{
  present(id){const {state}=this.app;if(this.on==='design')this.go('split');this.sheet='';this.grip?.put('half',true);this.app.open(id,true);state.set({side:'booth'})}
  refresh(){if(this.queued)return;this.queued=true;requestAnimationFrame(()=>{this.queued=false;this.panels()})}
  put(host,name,def,force){
-  const key=JSON.stringify(def.key(this.app));if(!force&&this.parts[name]?.key===key)return this.parts[name].refresh()
-  const scroll=host.closest('.scroll')||host,at=scroll.scrollTop,left=host.scrollLeft,made=collect(()=>def.build(this.app));this.parts[name]={...made,key};host.replaceChildren(...[made.node].flat().filter(Boolean));scroll.scrollTop=at;host.scrollLeft=left
+  const key=JSON.stringify(def.key(this.app)),{state}=this.app,who=state.ui.design+state.pick.join();if(!force&&this.parts[name]?.key===key)return this.parts[name].refresh()
+  // While someone types in a field, the panel around it stays as it is. It catches up when they are done.
+  const busy=document.activeElement;if(!force&&name==='look'&&this.parts[name]?.who===who&&host.contains(busy)&&busy.matches('textarea,input[type=text]')){this.parts[name].refresh();busy.addEventListener('blur',()=>this.refresh(),{once:true});return}
+  const scroll=host.closest('.scroll')||host,at=scroll.scrollTop,left=host.scrollLeft,made=collect(()=>def.build(this.app));this.parts[name]={...made,key,who};host.replaceChildren(...[made.node].flat().filter(Boolean));scroll.scrollTop=at;host.scrollLeft=left
  }
  panels(force=false){
   const {app}=this,{ui}=app.state;this.lay()
@@ -150,23 +154,27 @@ export class Space{
  }
  // ----- The small bar next to the artwork
  float(){
-  const host=$('table'),want=this.set.float!==false&&!narrow.matches&&this.on!=='mockup'&&this.tool==='select'&&this.app.state.pick.length>0&&!!this.app.state.design,key=want&&JSON.stringify([quickKey(this.app),this.app.state.pick.length>1]);if(key!==this.floatKey){this.floatKey=key;this.floater?.remove();this.floater=want?floatBar(this.app):null;if(this.floater)host.append(this.floater)}this.near()
+  const host=$('table'),want=this.set.float!==false&&!narrow.matches&&this.on!=='mockup'&&(this.tool==='select'&&this.app.state.pick.length>0||this.tool==='area'&&!!this.app.state.area)&&!!this.app.state.design,key=want&&JSON.stringify([quickKey(this.app),this.app.state.pick.length>1]);if(key!==this.floatKey){this.floatKey=key;this.floater?.remove();this.floater=want?floatBar(this.app):null;if(this.floater)host.append(this.floater)}this.near()
  }
  // Below the frame, else above its turn handle, else beside it. When there is no room anywhere it steps aside.
  near(){
-  const e=this.floater;if(!e)return;const {desk}=this,f=!desk.act&&!desk.pinch&&desk.words.hidden&&desk.frame();if(!f){e.hidden=true;return}
-  e.hidden=false;const k=1/desk.d,tight=desk.w*k-16;if(this.floatRoom!==tight+this.floatKey){this.floatRoom=tight+this.floatKey;this.floatSize=null;e.removeAttribute('data-tight');if(e.offsetWidth>tight)e.dataset.tight=''}const b0=boxOf(corners(mul(desk.matrix,f.m),f)),rim=Math.min(60/k,this.rim()*desk.matrix[0]),b={x:b0.x-rim,y:b0.y-rim,w:b0.w+rim*2,h:b0.h+rim*2},x=b.x*k,y=b.y*k,w=b.w*k,t=b.h*k,W=desk.w*k,H=desk.h*k,r=this.floatSize?.key===this.floatKey?this.floatSize:this.floatSize={key:this.floatKey,w:e.offsetWidth,h:e.offsetHeight},mid=Math.min(W-r.w-8,Math.max(8,x+w/2-r.w/2)),g=desk.grips(f).at(-1),lift=desk.free()?Math.min(y,g.y*k-8):y,low=desk.free()?Math.max(y+t,g.y*k+8):y+t
-  const at=low+12+r.h<=H-4?[mid,low+12]:lift-10-r.h>=4?[mid,lift-10-r.h]:null;if(!at){e.hidden=true;return}e.style.translate=Math.round(at[0])+'px '+Math.round(at[1])+'px'
+  const e=this.floater;if(!e)return;const {desk}=this,part=this.app.state.area,f=!desk.act&&!desk.pinch&&desk.words.hidden&&(part?.box?{...part.box,m:[1,0,0,1,0,0],bare:true}:desk.frame());if(!f){e.hidden=true;return}
+  e.hidden=false;const k=1/desk.d,tight=desk.w*k-16;if(this.floatRoom!==tight+this.floatKey){this.floatRoom=tight+this.floatKey;this.floatSize=null;e.removeAttribute('data-tight');if(e.offsetWidth>tight)e.dataset.tight=''}const b0=boxOf(corners(mul(desk.matrix,f.m),f)),rim=Math.min(60/k,this.rim()*desk.matrix[0]),b={x:b0.x-rim,y:b0.y-rim,w:b0.w+rim*2,h:b0.h+rim*2},x=b.x*k,y=b.y*k,w=b.w*k,t=b.h*k,W=desk.w*k,H=desk.h*k,r=this.floatSize?.key===this.floatKey?this.floatSize:this.floatSize={key:this.floatKey,w:e.offsetWidth,h:e.offsetHeight},mid=Math.min(W-r.w-8,Math.max(8,x+w/2-r.w/2)),free=!f.bare&&desk.free(),g=free?desk.grips(f).at(-1):null,lift=free?Math.min(y,g.y*k-8):y,low=free?Math.max(y+t,g.y*k+8):y+t
+  // Where the designer put it, or close to the artwork: below, above, else along an edge of the table, clear of the handles.
+  const pin=this.set.floatAt;e.toggleAttribute('data-pinned',!!pin);let at
+  if(pin)at=[Math.max(4,Math.min(W-r.w-4,pin[0]*(W-r.w))),Math.max(4,Math.min(H-r.h-4,pin[1]*(H-r.h)))]
+  else if(low+12+r.h<=H-4)at=[mid,low+12];else if(lift-10-r.h>=4)at=[mid,lift-10-r.h];else{const dots=f.bare?[]:desk.grips(f).map(q=>[q.x*k,q.y*k]),clear=(X,Y)=>dots.every(([a,c])=>a<X-14||a>X+r.w+14||c<Y-14||c>Y+r.h+14),spots=[[mid,H-r.h-8],[mid,8],[8,H-r.h-8],[W-r.w-8,H-r.h-8],[8,8],[W-r.w-8,8]];at=spots.find(q=>clear(...q))||spots[0]}
+  e.style.translate=Math.round(at[0])+'px '+Math.round(at[1])+'px'
  }
  // How far contours reach around what is selected.
  rim(){let n=0;for(const l of this.app.state.picked){let r=0;for(const f of l.fx||[])if(f.kind==='contour'&&f.on&&f.set.side!=='inside')r+=f.set.gap+f.set.width;n=Math.max(n,r)}return n}
- newLayer(){const [l]=E.insert(this.app,'New layer',[{type:'paint',name:'Layer'}]);if(!l)return;this.show3(l.id);if(!['brush','eraser'].includes(this.tool))this.use('brush');this.app.tell('“'+l.name+'” is ready. Draw on it now.')}
+ newLayer(){const [l]=E.insert(this.app,'New layer',[{type:'paint',name:'Layer'}]);if(!l)return;this.show3(l.id);if(!['brush','eraser'].includes(this.tool))this.use('brush');this.app.tell('New layer created. Ready to draw.')}
  // Makes sure a new row can be seen, and marks it for a moment.
  show3(id){requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=document.querySelector('#stack [data-id="'+id+'"]');r?.scrollIntoView({block:'nearest'});if(r){r.dataset.fresh='';setTimeout(()=>delete r.dataset.fresh,1200)}}))}
  newMask(){const {state}=this.app,cut=!!state.area;C.addMask(this.app);if(state.ui.mask&&!cut){this.use('eraser');this.app.tell('Erase to hide parts of “'+state.picked[0].name+'”. The brush brings them back.')}}
  renameNow(id){this.app.state.choose([id]);if(narrow.matches&&this.sheet!=='layers')this.open('layers');requestAnimationFrame(()=>requestAnimationFrame(()=>stack.rename?.(id)))}
  show2(k){this.keep({[k]:!this.set[k]});this.desk.draw('marks')}
- plain(){this.keep({cut:.56,way:'',stack:.46,side:296,panels:true,float:true,thumb:'m',grid:false,rulers:false});for(const k of Object.keys(sessionStorage))if(k.startsWith('stak.fold.'))sessionStorage.removeItem(k);this.panels(true);this.desk.draw('all');this.app.tell('The studio looks as it did at the start. Your artwork is untouched.')}
+ plain(){this.keep({cut:.56,way:'',stack:.46,side:296,panels:true,float:true,floatAt:null,thumb:'m',rail:0,shut:[],grid:false,rulers:false});forgetFolds();this.panels(true);this.desk.draw('all');this.app.tell('The studio looks as it did at the start. Your artwork is untouched.')}
  // Opens the section of the panel that holds a field, and goes there.
  point(label){const f=document.querySelector('#look [aria-label="'+label+'"]');if(!f)return;const d=f.closest('details');if(d)d.open=true;f.scrollIntoView({block:'center'});f.focus();try{f.showPicker?.()}catch{}}
  // Size, softness and strength of the brush from the keyboard, as in other drawing programs.

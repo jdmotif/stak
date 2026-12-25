@@ -11,6 +11,7 @@ import {around,move,mul,scale} from './matrix.js'
 import {menu} from './menu.js'
 import {plainInk} from './shapes.js'
 import {askText,fold} from './sides.js'
+import {peekAt} from './folds.js'
 import {words} from './touch.js'
 
 const W='#f5f5f7',K='#1d1d1f',B='#007aff',one=(ink,width,more={})=>({ink,width,...more})
@@ -56,7 +57,7 @@ const pics=new Map();async function tiles(app,l,jobs,alive){
  const look=canvasOf(96),q=96/Math.max(b.w,b.h);put(look,q,b.x+b.w/2,b.y+b.h/2,x=>({...x,fx:(x.fx||[]).filter(f=>f.kind!=='contour')}));const a=look.getContext('2d').getImageData(0,0,96,96).data;let x0=96,y0=96,x1=-1,y1=-1;for(let i=0;i<9216;i++)if(a[i*4+3]>20){const x=i%96,y=i/96|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<0)return;const cx=b.x+b.w/2+((x0+x1+1)/2-48)/q,cy=b.y+b.h/2+((y0+y1+1)/2-48)/q,z=size/(Math.max(x1-x0+1,y1-y0+1)/q*1.34)
  for(const [host,p] of jobs){if(!alive())return;const id=key+(p.key||p.id);let c=pics.get(id);if(!c){c=canvasOf(size);const boost=Math.max(1,size*.05/(38*fit(app,l)*z)),wide={...p,list:p.list.map(x=>Object.fromEntries(Object.entries(x).map(([n,v])=>[n,['width','gap','smooth','soft','push'].includes(n)?v*boost:v])))};put(c,z,cx,cy,dressIn(app,wide));pics.set(id,c)}const o=canvasOf(size);o.getContext('2d').drawImage(c,0,0);host.replaceChildren(o);await new Promise(q=>setTimeout(q))}
 }
-const show=app=>{sessionStorage.setItem('stak.fold.Contour','1');app.space.panels(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.querySelector('#look .contours');b?.closest('details').scrollIntoView({block:'start'});b?.querySelector('li[data-on]')?.scrollIntoView({block:'nearest'})}))}
+const show=app=>{peekAt('Contour',app.state.pick.join());app.space.panels(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.querySelector('#look .contours');b?.closest('details').scrollIntoView({block:'start'});b?.querySelector('li[data-on]')?.scrollIntoView({block:'nearest'})}))}
 // What the button, the menus and the search run.
 export function contourTool(app,at){
  document.querySelector('.toast .link')?.closest('.toast').remove()

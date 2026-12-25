@@ -10,12 +10,15 @@ import * as A from './area.js'
 import {brushGroups,brushOf,brushes,cleanBrush,learn,strip,textureNames,tipNames} from './brush.js'
 import * as C from './craft.js'
 import * as E from './edit.js'
+import {isOpen,setOpen} from './folds.js'
 import {inkField} from './tones.js'
 import {around,invert,move,mul,read,rotate,scale} from './matrix.js'
 
 // What Essentials keeps behind “More options”.
-const advanced=new Set(['Place and size','Bend','Lettering','Single words','Reusable artwork','Place reusable artwork','Combine shapes','Together','Mask'])
-export const fold=(title,...kids)=>{const key='stak.fold.'+title,d=h('details.block',{'data-adv':advanced.has(title)||null,open:sessionStorage.getItem(key)!=='0'},h('summary',{},title),h('div',{},...kids));d.ontoggle=()=>sessionStorage.setItem(key,d.open?'1':'0');return d}
+const advanced=new Set(['Bend','Lettering','Single words','Reusable artwork','Place reusable artwork','Combine shapes','Together','Advanced'])
+// A section with a title. `shut` sections start closed, until the designer opens them once.
+export const fold=(title,...kids)=>section2(title,true,kids),shutFold=(title,...kids)=>section2(title,false,kids)
+const section2=(title,start,kids)=>{const d=h('details.block',{'data-adv':advanced.has(title)||null,'data-part':title,open:isOpen(title,start)||null},h('summary',{},title),h('div',{},...kids));d.querySelector('summary').addEventListener('click',()=>setTimeout(()=>setOpen(title,d.open)));return d}
 const raw=v=>v,rough=(label,get,set,min,max,unit='px',step=1)=>slider(label,{get,set,min,max,step,show:raw,read:raw,unit})
 const again=app=>app.space.panels(true)
 // One line of text in a small window. Gives the text, or nothing when it is closed.
@@ -28,7 +31,7 @@ export function areaSide(app){
  const s=app.state,{space}=app,on=()=>!!s.area,saved=s.design.saved||[],by=()=>space.reshapeBy||8,shape=(name,fn)=>button(name,()=>C.reshape(app,name+' selection',fn),{cls:'outline'})
  return fold('Selection',h('div.pair',{},button('All',()=>C.selectAll(app),{cls:'outline'}),button('None',()=>C.selectNone(app),{cls:'outline',disabled:!on()}),button('Invert',()=>C.selectInverse(app),{cls:'outline',title:'Invert (Ctrl+Shift+I)'}),button('From layer',()=>C.selectLayers(app),{cls:'outline',disabled:!s.pick.length,title:'Selects what the layer paints'}),button('Clear parts',()=>C.selectLayers(app,true),{cls:'outline',disabled:!s.pick.length,title:'Selects where the layer is transparent'}),button('Color range',()=>colorRange(app),{cls:'outline'})),
   on()&&[rough('By',by,v=>{space.reshapeBy=v;space.refresh()},1,200),h('div.pair',{},shape('Grow',(d,a)=>A.grow(d,a,by())),shape('Shrink',(d,a)=>A.grow(d,a,-by())),shape('Soften',(d,a)=>A.feather(d,a,by())),shape('Smooth',(d,a)=>A.smooth(d,a,by())),shape('Edge only',(d,a)=>A.border(d,a,by())),button('Move or turn',()=>turnArea(app),{cls:'outline'})),
-   h('h4',{},'Use it'),h('div.pair',{},button('Fill',()=>C.fill(app),{name:'bucket',cls:'outline'}),button('Clear',()=>C.clear(app),{name:'eraser',cls:'outline',disabled:!s.pick.length}),button('Copy to layer',()=>C.liftLayer(app),{name:'copy',cls:'outline'}),button('Cut to layer',()=>C.liftLayer(app,true),{name:'copy',cls:'outline',disabled:s.pick.length!==1}),button('Make mask',()=>C.addMask(app),{name:'mask',cls:'outline',disabled:s.pick.length!==1}),button('Keep it',async()=>{const n=await askText('Keep selection','Name','Selection '+(saved.length+1));if(n)C.keepSelection(app,n)},{name:'check',cls:'outline'}))],
+   h('h4',{},'Use it'),h('div.pair',{},button('Fill',()=>C.fill(app),{name:'bucket',cls:'outline'}),button('Clear',()=>C.clear(app),{name:'eraser',cls:'outline',disabled:!s.pick.length}),space.set.float===false&&[button('Copy to layer',()=>C.liftLayer(app),{name:'copy',cls:'outline'}),button('Cut to layer',()=>C.liftLayer(app,true),{name:'copy',cls:'outline',disabled:s.pick.length!==1}),button('Make mask',()=>C.addMask(app),{name:'mask',cls:'outline',disabled:s.pick.length!==1})],button('Keep it',async()=>{const n=await askText('Keep selection','Name','Selection '+(saved.length+1));if(n)C.keepSelection(app,n)},{name:'check',cls:'outline'}))],
   saved.length>0&&[h('h4',{},'Kept selections'),h('ul.where',{},saved.map(x=>h('li',{},h('button',{type:'button',onclick:()=>C.useSelection(app,x.id,space.set.area.how)},h('b',{},x.name)),tool('trash','Forget “'+x.name+'”',()=>C.dropSelection(app,x.id)))))])
 }
 // Pixels close to one color, wherever they are.
@@ -72,11 +75,8 @@ const openBrushes=(app,keep)=>chooseFile('.json,application/json',async f=>{try{
 export function maskSide(app,l,first){
  const s=app.state,m=first.mask,d=s.design,side=E.kids(d,first.parent),i=side.findIndex(x=>x.id===first.id),change=(n,fn,merge)=>C.changeMask(app,n,fn,merge),mask=()=>l().mask||m
  const clip=toggle('Clip to the layer below',{get:()=>!!l().clip,set:v=>C.clipTo(app,v)},first.type==='adjust'?'Changes only that layer':'Shows only where that layer paints')
- if(!m)return fold('Mask',i>0&&clip,h('div.pair',{},button(s.area?'Mask from selection':'Add mask',()=>C.addMask(app),{name:'mask',cls:'outline'}),s.area&&button('Hide selection',()=>C.addMask(app,{hide:true}),{cls:'outline'})),note('A mask hides parts of a layer without deleting them.'))
- return fold('Mask',i>0&&clip,m.kind==='paint'&&choice('The brush paints on',[['','Layer'],['mask','Mask']],{get:()=>s.ui.mask===first.id?'mask':'',set:v=>{s.set({mask:v?first.id:''});if(v&&!['brush','eraser'].includes(app.space.tool))app.space.use('eraser')}}),
-  m.kind==='paint'?note('The eraser hides parts of the layer. The brush brings them back.'):button('Edit points',()=>{s.set({mask:first.id});app.space.use('pen')},{name:'pen',cls:'outline'}),
-  slider('Density',{get:()=>mask().density,set:v=>change('Mask strength',x=>{x.density=v},'density')}),rough('Soft edge',()=>mask().feather,v=>change('Soft mask',x=>{x.feather=v},'feather'),0,200),toggle('Mask on',{get:()=>mask().on,set:v=>change('Mask on or off',x=>{x.on=v})}),toggle('Moves with the layer',{get:()=>mask().linked,set:v=>change('Link mask',x=>{x.linked=v})}),
-  h('div.pair',{},button('Show all',()=>app.space.find('maskShow').run(),{cls:'outline',title:'Brings the whole original back'}),button('Hide all',()=>app.space.find('maskHide').run(),{cls:'outline',title:'Then paint with the brush what should show'}),button('Invert',()=>change('Invert mask',x=>{x.show=!x.show}),{cls:'outline'}),button('To selection',()=>C.maskToSelection(app),{cls:'outline'}),button('Apply mask',()=>app.space.find('applyMask').run(),{cls:'outline',title:'Deletes the hidden parts for good'}),button('Delete mask',()=>C.dropMask(app),{name:'trash',cls:'outline'})))
+ if(!m)return shutFold('Mask',i>0&&clip,h('div.pair',{},button(s.area?'Mask from selection':'Add mask',()=>C.addMask(app),{name:'mask',cls:'outline'}),s.area&&button('Hide selection',()=>C.addMask(app,{hide:true}),{cls:'outline'})),note('A mask hides parts of a layer without deleting them.'))
+ return fold('Mask',i>0&&clip,h('div.maskNow',{},button('Edit mask',()=>s.set({mask:s.ui.mask===first.id?'':first.id}),{name:'mask',cls:'outline',title:'Paint on it, make it softer or larger'}),toggle('Mask on',{get:()=>mask().on,set:v=>change('Mask on or off',x=>{x.on=v})})))
 }
 // ----- Fill, line and path
 export function lineSide(app,l,first,ch,shapeRow){
