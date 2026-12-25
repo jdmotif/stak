@@ -73,14 +73,17 @@ export function clear(app){
  E.edit(app,'Clear selection',(d,p)=>{let n=0;for(const x of list){const l=d.layers.find(y=>y.id===x.id);if(!E.isLocked(d,l)&&hide(app,d,p,l,area))n++}E.sweep(p);return n>0})
 }
 // Fills the selection, or the whole artboard, with the color in hand.
-export function fill(app,area=app.state.area,name='Fill'){
+export function fill(app,area=app.state.area,name='Fill',behind=false){
  const {state}=app,l=one(app),d=state.design,{ink}=app.space;area||=A.all(d);if(!area.tiles.size||!room(app))return
  const paint=l?.type==='paint'&&!l.warp;if(paint&&!open(app,l))return;if(paint&&l.art&&!app.sources.surface(l.art))return
  const base=paint?app.sources.surface(l.art):null,into=paint?invert(l.m):still,shape=paint&&!into.every((v,i)=>v===still[i])?moved(area,into):area,tiles=new Map(base?.tiles)
  for(const [k,t] of shape.tiles){const c=A.tint(t,ink),old=tiles.get(k);if(old){const y=A.copy(old),q=y.getContext('2d');q.globalCompositeOperation=l.alphaLock?'source-atop':'source-over';q.drawImage(c,0,0);tiles.set(k,A.tile(y))}else if(!l?.alphaLock||!paint)tiles.set(k,A.tile(c))}
  const s=new Surface(tiles);if(paint)return app.space.keepPaint(l.id,s,name)
- const id=uid();E.edit(app,name,(q,p)=>{const at=l?Math.max(...E.below(q,l.id).map(i=>q.layers.findIndex(x=>x.id===i))):q.layers.length-1;q.layers.splice(at+1,0,{id,type:'paint',name:E.nextLayer(q),visible:true,locked:false,fixed:false,opacity:1,blend:'normal',parent:l?.parent||null,tag:'',m:still,art:record(app,p,s),alphaLock:false})});state.choose([id])
+ const id=uid();E.edit(app,name,(q,p)=>{const at=behind?-1:l?Math.max(...E.below(q,l.id).map(i=>q.layers.findIndex(x=>x.id===i))):q.layers.length-1;q.layers.splice(at+1,0,{id,type:'paint',name:behind?'Background color':E.nextLayer(q),visible:true,locked:false,fixed:false,opacity:1,blend:'normal',parent:!behind&&l?.parent||null,tag:'',m:still,art:record(app,p,s),alphaLock:false})});state.choose([id])
 }
+// One color behind everything, gaps and edges included.
+export const groundLayer=color=>E.clean({id:uid(),type:'fill',name:'Background color',color,visible:true,locked:false,fixed:false,opacity:1,blend:'normal',parent:null,tag:'',m:still})
+export function ground(app,color=app.space.ink,instead=''){const l=groundLayer(color);E.edit(app,'Background color',q=>{q.layers=[l,...q.layers.filter(x=>x.id!==instead)]});app.state.choose([l.id])}
 // ----- Masks
 export function addMask(app,{hide=false}={}){
  const {state}=app,l=one(app),{area}=state;if(!open(app,l)||area&&!room(app))return

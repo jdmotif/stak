@@ -39,9 +39,13 @@ The six jobs (logo, vintage hoodie, motorsport jacket, layers and masks, phone, 
 - The background window was too wide for a phone, two buttons there were both called Edit, and advice stayed after it was followed.
 - Searching for "speed lines" found nothing.
 
+## Found by the first real photo
+
+A photo of a person came out with grey specks, a dark rim and a checkered gap next to the head after white was filled in. The remover left faint crumbs, and Fill stopped at them and at the closed gap. The edge now gets a second look and is swept clean. Fill colors an empty place behind the artwork, up to under its edge, and offers to color the whole background. The Remove background window can keep a color behind the cutout, gaps included. Compared before and after on ten photos of people, and tried on eight more pictures of people and garments. A poster of letters on a texture is still too hard to do automatically, and the window says it is not sure.
+
 ## How the two main tools work
 
-**Background removal.** The edges and colors of the picture decide. An even color goes by color, with or without the closed-in areas. Anything else is given to a small model that finds the subject. It is asked at up to 11 points, one after the other, about a quarter of a second each without a graphics card. The result is a mask and an effect that takes the old color out of soft edges, so the original always stays. The model (MagicTouch, Apache-2.0) and its engine (MediaPipe, Apache-2.0) were in the studio already. They run on the designer's computer. No artwork is sent anywhere and nothing new was installed for it.
+**Background removal.** The edges and colors of the picture decide. An even color goes by color, with or without the closed-in areas. Anything else is given to a small model that finds the subject. It is asked at up to 11 points, one after the other, about a quarter of a second each without a graphics card. The model works on a small copy, so it then looks a second time at squares around the edge, where it sees about twice as much. Vague pixels are decided by color, loose crumbs go, and pinholes close. The result is a mask and an effect that takes the old color out of soft edges, so the original always stays. The model (MagicTouch, Apache-2.0) and its engine (MediaPipe, Apache-2.0) were in the studio already. They run on the designer's computer. No artwork is sent anywhere and nothing new was installed for it.
 
 **Contour.** It is an effect, not a drawing. The distance of every pixel to the edge of the artwork is calculated, and each contour takes the next ring outside, in the middle or inside. That is why it follows text while it is typed, why several fit around each other, and why each can be changed or taken off later. It can become a layer of its own, or a path for cutting that never mixes with the visible print.
 
