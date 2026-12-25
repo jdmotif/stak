@@ -39,7 +39,7 @@ async function page(req,res,path,send){
     /^\/briefs\/[a-z\d-]+$/.test(path)?sharedBrief(path.slice(8),visitor,designs):null
   return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared,path==='/briefs'?briefList(new URL(req.url,'http://localhost').search,visitor,designs):null)
 }
-const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
+const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',wasm:'application/wasm',tflite:'application/octet-stream',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 const server=http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   // No other site can show STAK inside its own page and trick someone into clicking there.

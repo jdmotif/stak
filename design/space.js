@@ -16,6 +16,7 @@ import * as C from './craft.js'
 import * as dialogs from './dialogs.js'
 import * as E from './edit.js'
 import {Painter,dressed} from './painter.js'
+import {retouchKinds,retouchStart} from './retouch.js'
 import {bar,forgetThumbs,inspector,railOf,sheetOf,stack} from './panels.js'
 import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
@@ -28,7 +29,7 @@ const from=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{retur
 export class Space{
  constructor(app){
   this.app=app;const s=this.set={space:'',cut:.56,way:'',unit:'px',snap:true,ink:'#f5f5f7',brush:{...defaultBrush},eraser:{...defaultBrush,size:120},shape:'rect',line:12,shapes:{},stack:.46,type:{},area:{},pen:{},mine:[],liked:[],keys:{},...from()}
-  if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};s.area={kind:'rect',how:'new',feather:0,tolerance:32,touching:true,all:true,...s.area};s.pen={fill:true,stroke:false,width:12,...s.pen}
+  if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};s.area={kind:'rect',how:'new',feather:0,tolerance:32,touching:true,all:true,...s.area};s.retouch={...retouchStart,...s.retouch};if(!retouchKinds[s.retouch.kind])s.retouch.kind='clone';s.pen={fill:true,stroke:false,width:12,...s.pen}
   // Brushes the designer made are known before the first stroke.
   s.mine=(Array.isArray(s.mine)?s.mine:[]).slice(0,60).map(cleanBrush);learn(s.mine).then(()=>this.panels?.(true));if(brushOf(s.brush.kind).id!==s.brush.kind)s.brush={...defaultBrush}
   this.tool='select';this.sheet='';this.parts={};this.gone=new Set();this.lag=0
@@ -38,7 +39,7 @@ export class Space{
   app.tell=(text,bad,more)=>toast(text,{bad:!!bad,...more});app.settled=()=>this.settled();app.soon=()=>this.soon()
  }
  // ----- What the drawing table asks for
- get brush(){return this.tool==='eraser'?this.set.eraser:this.set.brush}
+ get brush(){const r=this.set.retouch,k=retouchKinds[r.kind];if(this.tool==='retouch')return {...defaultBrush,size:k.size,opacity:k.strength,hardness:r.kind==='repair'?.8:.3,flow:['clone','pattern','repair','cutout'].includes(r.kind)?1:.6,smooth:.15,spacing:r.kind==='smudge'?.06:.12,...r.each[r.kind]};return this.tool==='eraser'?this.set.eraser:this.set.brush}
  get ink(){return this.set.ink}
  get unit(){return this.set.unit}
  get snap(){return this.set.snap}
@@ -51,7 +52,7 @@ export class Space{
  keep(change){Object.assign(this.set,change);clearTimeout(this.keeping);this.keeping=setTimeout(()=>this.write(),300);this.refresh()}
  write(){clearTimeout(this.keeping);this.keeping=0;try{localStorage.setItem(KEY,JSON.stringify(this.set))}catch{}}
  setInk(c){this.keep({ink:c})}
- tune(change){this.keep({[this.tool==='eraser'?'eraser':'brush']:{...this.brush,...change}});this.desk?.draw('marks')}
+ tune(change){if(this.tool==='retouch'){const r=this.set.retouch;this.keep({retouch:{...r,each:{...r.each,[r.kind]:{...r.each[r.kind],...change}}}});return this.desk?.draw('marks')}this.keep({[this.tool==='eraser'?'eraser':'brush']:{...this.brush,...change}});this.desk?.draw('marks')}
  // ----- The page
  frame(){
   const {app}=this,s=app.state

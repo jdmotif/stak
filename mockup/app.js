@@ -350,7 +350,7 @@ class App{
     if(k==='escape')return desk.stop()||(this.space.sheet?this.space.open(''):s.ui.solo?this.space.isolate(false):s.ui.mask?s.set({mask:''}):s.area?this.space.commands.find(x=>x.id==='noArea').run():s.pick.length?s.choose([]):this.space.use('select'))
     if(k===' '){if(!e.target.matches('button,a,input,summary')){e.preventDefault();desk.held='hand';desk.marks.style.cursor='grab'}return}
     if(k.startsWith('arrow')&&!e.target.matches('input')&&!e.target.closest('.choice')){const n=e.shiftKey?10:e.altKey?.1:1,x=k==='arrowleft'?-n:k==='arrowright'?n:0,y=k==='arrowup'?-n:k==='arrowdown'?n:0;if(this.space.tool==='area'&&s.area)go(()=>this.space.nudgeArea(x,y));else if(s.pick.length)go(()=>this.space.tool==='pen'&&desk.pen.nudge(x,y)||desk.nudge(x,y))}
-    if((k===','||k==='.')&&['brush','eraser'].includes(this.space.tool))this.space.tune({size:Math.min(1500,Math.max(1,Math.round(k==='.'?this.space.brush.size*1.15+1:this.space.brush.size/1.15-1)))})
+    if((k===','||k==='.')&&['brush','eraser','retouch'].includes(this.space.tool))this.space.tune({size:Math.min(1500,Math.max(1,Math.round(k==='.'?this.space.brush.size*1.15+1:this.space.brush.size/1.15-1)))})
     return
    }
    if(c&&k==='z')return go(()=>this.step(e.shiftKey?'redo':'undo'));if(c&&k==='y')return go(()=>this.step('redo'))

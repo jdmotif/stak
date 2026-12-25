@@ -1,4 +1,5 @@
 // What can be done with artboards and their layers. Every change goes through State.edit with a name, so it can be undone and listed.
+import {cleanFx,fxStart} from '../design-core.mjs'
 import {uid,wearsOf} from '../mockup-core.mjs'
 import {artOf,cleanDesign,cleanDesignLayer,cmOf,designLimits,designText,masksOf,reaches} from '../design-core.mjs'
 import {fxKinds} from '../design-fx.mjs'
@@ -193,3 +194,6 @@ export function resizeDesign(app,{w,h,ppi,stretch}){
   Object.assign(d,{w,h,ppi})
  })
 }
+
+// The sheet that the pattern brush lets through: a fill that is only a pattern.
+export const patternLayer=(o,color)=>({id:'pattern-brush',type:'fill',visible:true,opacity:1,blend:'normal',parent:null,color,solid:0,fx:cleanFx([{id:uid(),kind:'pattern',on:true,opacity:1,blend:'normal',set:fxStart('pattern',1,{look:o.look,color,size:o.scale})}])})

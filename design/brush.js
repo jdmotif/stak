@@ -123,6 +123,10 @@ export class Stroke{
    t.ctx.globalAlpha=Math.min(1,flow);t.ctx.setTransform(m[0],m[1],m[2],m[3],m[4]-tx*TILE,m[5]-ty*TILE);t.ctx.drawImage(tip,-tip.width/2,-tip.height/2);this.touched.add(key)
   }
  }
+ mark(box){this.dirty=join(this.dirty,box)}
+ // The part of the selection that lies on one tile, and a dab without color.
+ gateAt(tx,ty){const key=keyOf(tx,ty);let g=this.gates.get(key);if(!g)this.gates.set(key,g=gate(this.area,this.into,tx,ty));return g}
+ dabOf(d){return tipOf('round',d-2,this.brush.hardness,'#000000')}
  inside(tx,ty){const back=invert(this.into),b=boxOf(corners(back,{x:tx*TILE,y:ty*TILE,w:TILE,h:TILE}));return b.x>=0&&b.y>=0&&b.x+b.w<=this.page.w&&b.y+b.h<=this.page.h}
  // Puts what was added since the last time over the layer.
  press(){
@@ -139,7 +143,7 @@ export class Stroke{
   if(!this.area&&!this.brush.texture)return b.canvas
   const c=this.spare||=canvasOf(TILE),x=c.getContext('2d',{willReadFrequently:true});x.globalCompositeOperation='copy';x.drawImage(b.canvas,0,0)
   if(this.brush.texture)this.bite(x,b)
-  if(this.area){let g=this.gates.get(key);if(!g)this.gates.set(key,g=gate(this.area,this.into,b.x,b.y));x.globalCompositeOperation='destination-in';x.drawImage(g,0,0)}return c
+  if(this.area){const g=this.gateAt(b.x,b.y);x.globalCompositeOperation='destination-in';x.drawImage(g,0,0)}return c
  }
  // Paint sticks to the high spots of the texture first. More paint fills the low ones.
  bite(x,b){

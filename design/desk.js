@@ -4,6 +4,7 @@ import {uid} from '../mockup-core.mjs'
 import {layout,textSize} from '../mockup/type.js'
 import {canvasOf} from '../mockup/noise.js'
 import {Stroke} from './brush.js'
+import {Retouch,retouchKinds} from './retouch.js'
 import {Surface,TILE} from './surface.js'
 import {frameOf} from './painter.js'
 import * as A from './area.js'
@@ -15,7 +16,7 @@ import {around,at,boxOf,corners,grow,invert,join,meet,move,mul,read,rotate,scale
 
 const BLUE='#2f93ff',HANDLES=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]],clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const turns=['ew-resize','nwse-resize','ns-resize','nesw-resize']
-const cursors={select:'default',brush:'none',eraser:'none',text:'text',shape:'crosshair',pick:'crosshair',hand:'grab',zoom:'zoom-in',area:'crosshair',pen:'crosshair',bend:'default',bucket:'crosshair',measure:'crosshair'}
+const cursors={select:'default',brush:'none',eraser:'none',text:'text',shape:'crosshair',pick:'crosshair',hand:'grab',zoom:'zoom-in',area:'crosshair',pen:'crosshair',bend:'default',bucket:'crosshair',measure:'crosshair',retouch:'none'}
 export class Desk{
  constructor(app,root){
   Object.assign(this,{app,root,views:new Map(),pointers:new Map(),guides:[],need:{},spot:null,held:'',d:1,w:0,h:0})
@@ -110,7 +111,9 @@ export class Desk{
    const p=at(m,...tape.from),q=at(m,...tape.to),n=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=(q[1]-p[1])/n*7*px,v=-(q[0]-p[0])/n*7*px;for(const [c,w] of [['#000000b0',4],[BLUE,2]]){x.strokeStyle=c;x.lineWidth=w*px;x.beginPath();x.moveTo(...p);x.lineTo(...q);for(const e of [p,q]){x.moveTo(e[0]-u,e[1]-v);x.lineTo(e[0]+u,e[1]+v)}x.stroke()}
    const t=this.measured().text;x.font=12*px+'px "JetBrains Mono",monospace';const w=x.measureText(t).width+14*px,bx=clamp((p[0]+q[0])/2+10*px,0,this.w-w),by=clamp((p[1]+q[1])/2+10*px,0,this.h-24*px);x.fillStyle='#101113e6';x.fillRect(bx,by,w,23*px);x.fillStyle='#f5f5f7';x.fillText(t,bx+7*px,by+15.5*px)
   }
-  if(['brush','eraser'].includes(this.tool)&&this.spot&&!this.touch&&!this.pinch){
+  // Where the clone brush copies from.
+  if(this.tool==='retouch'&&app.space.set.retouch.kind==='clone'&&this.source?.design===d.id){const o=this.act?.kind==='stroke'||this.gap&&app.space.set.retouch.aligned&&this.spot?this.gap:null,p=o&&this.spot?[this.spot[0]-o[0],this.spot[1]-o[1]]:this.source.at,[sx,sy]=at(m,...p),r=8*px;for(const [c,w] of [['#000000b0',3.6],['#fff',1.4]]){x.strokeStyle=c;x.lineWidth=w*px;x.beginPath();x.arc(sx,sy,r,0,7);x.moveTo(sx-r*1.7,sy);x.lineTo(sx+r*1.7,sy);x.moveTo(sx,sy-r*1.7);x.lineTo(sx,sy+r*1.7);x.stroke()}}
+  if(['brush','eraser','retouch'].includes(this.tool)&&this.spot&&!this.touch&&!this.pinch){
    // The ring shows the real size of the brush. A tiny brush gets a cross instead.
    const [cx,cy]=at(m,...this.spot),r=app.space.brush.size*this.view.k/2;x.lineWidth=px*2.6;x.strokeStyle='#000000a0';const ring=()=>{x.beginPath();if(r>2.5*px)x.arc(cx,cy,r,0,7);if(r<=2.5*px||this.exact){x.moveTo(cx-6*px,cy);x.lineTo(cx+6*px,cy);x.moveTo(cx,cy-6*px);x.lineTo(cx,cy+6*px)}x.stroke()};ring();x.lineWidth=px;x.strokeStyle='#fff';ring()
   }
@@ -177,7 +180,8 @@ export class Desk{
   if(tool==='measure'){this.tape=null;return this.start({...base,kind:'measure'})}
   if(tool==='zoom')return this.start({...base,kind:'zoom',out:e.altKey})
   if(tool==='pick'||e.altKey&&tool==='brush'){this.start({...base,kind:'pick'});return this.sample(p)}
-  if(tool==='brush'||tool==='eraser')return this.paint(e,base,tool)
+  if(tool==='retouch'&&app.space.set.retouch.kind==='clone'&&(e.altKey||app.space.aiming)){app.space.aiming=false;this.source={design:this.design.id,at:p};this.gap=null;app.space.refresh();return this.draw('marks')}
+  if(['brush','eraser','retouch'].includes(tool))return this.paint(e,base,tool)
   if(tool==='area')return this.zone(e,base)
   if(tool==='pen')return this.pen.down(e,base)
   if(tool==='bend')return this.bender.down(e,base)
@@ -215,7 +219,7 @@ export class Desk{
    const g=this.gripAt(...to),h=g?null:this.layerAt(...this.spot,e.ctrlKey||e.metaKey),id=h?.id||'';if(g){const s=mul(this.matrix,g.f.m),a=Math.atan2(g.j*(s[3]<0?-1:1),g.i*(s[0]*s[3]-s[1]*s[2]<0?-1:1))+Math.atan2(s[1],s[0]);c=g.turn?'grab':turns[((Math.round(a/(Math.PI/4))%4)+4)%4]}else if(h)c='move'
    if(this.hover!==id){this.hover=id;this.draw('marks')}
   }else this.hover=''
-  this.marks.style.cursor=c;if(['brush','eraser','pen'].includes(t)||this.poly)this.draw('marks')
+  this.marks.style.cursor=c;if(['brush','eraser','pen','retouch'].includes(t)||this.poly)this.draw('marks')
  }
  // One step of moving, turning or resizing. It always starts from where the layers were, so nothing adds up wrongly.
  drag(a){
@@ -298,7 +302,7 @@ export class Desk{
  // ----- Painting
  // What the brush works on: a paint layer, the mask of a layer, or the selection itself.
  paint(e,base,tool,on=''){
-  const {app}=this,d=this.design,{space,state}=app;let erase=tool==='eraser',l=state.picked.length===1?state.picked[0]:null,made=false,surface=null,place=still,color=space.ink;const kind=on||(state.ui.mask&&l?.id===state.ui.mask?'mask':'layer')
+  const {app}=this,d=this.design,{space,state}=app;let erase=tool==='eraser',l=state.picked.length===1?state.picked[0]:null,made=false,surface=null,place=still,color=space.ink;const fix=tool==='retouch'?space.set.retouch:null,way=fix&&retouchKinds[fix.kind],kind=on||(!fix&&state.ui.mask&&l?.id===state.ui.mask?'mask':'layer')
   if(kind!=='area'){
    if(l&&E.isLocked(d,l))return app.tell('This layer is locked. Unlock it first.',true)
    if(l&&!E.isShown(d,l))return app.tell('This layer is hidden. Show it first.',true)
@@ -311,11 +315,20 @@ export class Desk{
    if(l?.type==='paint'&&l.warp)return app.tell('This layer is bent. Paint on a new layer, or make this one flat first.',true,{action:'Make it flat',run:()=>space.flatten()})
    if(erase&&l?.type!=='paint')return l?app.tell('The eraser works on paint layers. “'+l.name+'” is '+({image:'a picture',text:'text',shape:'a shape',path:'a path',fill:'a color fill',adjust:'an adjustment',linked:'reusable artwork',group:'a group'})[l.type]+'. A mask can hide parts of it instead.',true,l.type==='adjust'?{action:'Add mask',run:()=>C.addMask(app)}:{action:'Make it paintable',run:()=>space.flatten()}):app.tell('Select a paint layer to erase on.',true)
    if(l?.type==='paint'&&l.art&&!app.sources.surface(l.art))return app.tell('This layer is still loading.',true)
-   if(l?.type!=='paint'){const id=uid();if(!E.insert(app,'Brush stroke',[{id,type:'paint',name:'Paint',m:still}]).length)return;l=this.design.layers.find(x=>x.id===id);made=true}
+   if(fix){
+    if(fix.kind==='clone'&&this.source?.design!==d.id)return app.tell('Pick the place to copy from first: hold Alt and click it, or press “Pick the source”.',true)
+    // These change pixels that are there, so they need a layer with pixels.
+    if(!way.make&&l?.type!=='paint')return l?app.tell('“'+way.name+'” works on paint layers. Make a paint layer out of “'+l.name+'”? The look stays the same.',true,l.type==='adjust'?{}:{action:'Make it paintable',run:()=>space.flatten()}):app.tell('Select a paint layer first.',true)
+   }
+   if(l?.type!=='paint'){const id=uid();if(!E.insert(app,way?.step||'Brush stroke',[{id,type:'paint',name:way?.name||'Paint',m:still}]).length)return;l=this.design.layers.find(x=>x.id===id);made=true}
    surface=l.art?app.sources.surface(l.art):null;place=l.m
   }
-  const brush=kind==='area'?{...space.brush,kind:'round',hardness:.95,opacity:1,flow:1,size:space.set.brush.size}:space.brush,[x,y]=base.p,stroke=new Stroke({base:surface,place,brush,color,erase,alphaLock:kind==='layer'&&l.alphaLock&&!erase,page:this.design,seed:space.set.seed||(Math.random()*1e9)|0,area:kind==='area'?null:state.area})
-  const a={...base,kind:'stroke',on:kind,stroke,layer:l?.id,made,erase,points:[{x,y,p:e.pointerType==='pen'?Math.max(.02,e.pressure):1}],board:this.design.id,was:state.area}
+  const brush=kind==='area'?{...space.brush,kind:'round',hardness:.95,opacity:1,flow:1,size:space.set.brush.size}:space.brush,[x,y]=base.p;let stroke;if(fix){
+   const [sx,sy]=this.source?.at||[0,0];if(fix.kind==='clone'&&(!fix.aligned||!this.gap))this.gap=[x-sx,y-sy]
+   const all=way.make&&(fix.from==='all'||made),look=fix.kind==='pattern'&&{id:'pattern-brush',w:d.w,h:d.h,ppi:d.ppi,background:null,layers:[E.patternLayer(fix,space.ink)]},from=look||d,sample=all||look?(c,m)=>{const {live}=app.painter;app.painter.live=null;try{app.painter.draw(c,from,m,{background:false})}finally{app.painter.live=live}}:null
+   stroke=new Retouch({kind:fix.kind,set:fix,sample,offset:fix.kind==='clone'?this.gap:null,base:surface,place,brush:{...space.brush,kind:'round'},alphaLock:!!l.alphaLock,page:d,seed:1,area:state.area})
+  }else stroke=new Stroke({base:surface,place,brush,color,erase,alphaLock:kind==='layer'&&l.alphaLock&&!erase,page:this.design,seed:space.set.seed||(Math.random()*1e9)|0,area:kind==='area'?null:state.area})
+  const a={...base,kind:'stroke',on:kind,stroke,layer:l?.id,made,erase,name:way?.step,points:[{x,y,p:e.pointerType==='pen'?Math.max(.02,e.pressure):1}],board:this.design.id,was:state.area}
   // With Shift the line starts where the last one ended.
   const last=this.ended;if(e.shiftKey&&last&&last.layer===l?.id&&kind!=='area')a.points.unshift({...last.point})
   if(kind!=='area')app.painter.live={layer:l.id,surface:stroke.surface,mask:kind==='mask'};this.start(a);this.flow(a)
@@ -327,7 +340,7 @@ export class Desk{
   if(a.on==='area'){const {state}=app;state.zone=a.was&&{design:a.board,s:a.was};state.mark(a.erase?'Take off selection':'Paint selection',surface);return this.draw('marks')}
   if(!used){app.painter.live=null;return this.draw('all')}
   this.ended={layer:a.layer,point:a.last};if(b)b=app.painter.reaching(this.design,a.layer,b);if(b)app.sheets.touch(a.board,b)
-  if(a.on==='mask'){const l=this.design.layers.find(x=>x.id===a.layer),f=l.mask.feather;if(f&&b)b=grow(b,f*2);C.changeMask(app,a.erase===l.mask.show?'Hide with mask':'Show with mask',(m,x,p)=>{m.art=C.record(app,p,surface,'Mask')})}else app.space.keepPaint(a.layer,surface,a.erase?'Erase':'Brush stroke',{quiet:a.made});app.painter.live=null;app.sheets.adopt(a.board);if(b)this.draw('art',b);this.draw('marks');app.settled()
+  if(a.on==='mask'){const l=this.design.layers.find(x=>x.id===a.layer),f=l.mask.feather;if(f&&b)b=grow(b,f*2);C.changeMask(app,a.erase===l.mask.show?'Hide with mask':'Show with mask',(m,x,p)=>{m.art=C.record(app,p,surface,'Mask')})}else app.space.keepPaint(a.layer,surface,a.name||(a.erase?'Erase':'Brush stroke'),{quiet:a.made});app.painter.live=null;app.sheets.adopt(a.board);if(b)this.draw('art',b);this.draw('marks');app.settled()
  }
  // ----- Writing on the artboard
  async newText(x,y){const l=await E.addText(this.app,{value:'Text',color:this.app.space.ink,...this.app.space.type,align:'left'},x,y,this.design.w*.5);if(!l)return;this.app.space.use('select');this.write(l.id,true)}

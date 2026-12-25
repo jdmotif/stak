@@ -18,16 +18,18 @@ import {produce} from './produce.js'
 import {separation} from './separate.js'
 import * as E from './edit.js'
 import {frameOf} from './painter.js'
+import {cutout} from './cutout.js'
+import {retouchBar,retouchSide} from './retouchside.js'
 import {drawShape,inkCss,plainInk,shapeNames} from './shapes.js'
 import {fxKey,fxSide,gallery,surfaces} from './fxside.js'
 import {areaSide,askText,brushSide,fold,fontList,fresh,howRow,letterSide,lineSide,linkedSide,manySide,maskSide,reusableList,setSlant,slantOf,warpSide,weights} from './sides.js'
 import {inkField,toneSide} from './tones.js'
 import {around,at,invert,move,mul,read,rotate,scale,sizeOf} from './matrix.js'
 
-const hands=[['create','Create',[['brush','Brush','B'],['eraser','Eraser','E'],['text','Text','T'],['shape','Shape','U'],['pen','Pen','P'],['bucket','Fill','G']]],['modify','Modify',[['select','Move','V'],['area','Select','M'],['bend','Bend','W'],['pick','Pick color','I'],['hand','Hand','H'],['zoom','Zoom','Z'],['measure','Measure','R']]]]
+const hands=[['create','Create',[['brush','Brush','B'],['eraser','Eraser','E'],['text','Text','T'],['shape','Shape','U'],['pen','Pen','P'],['bucket','Fill','G'],['retouch','Retouch','Y']]],['modify','Modify',[['select','Move','V'],['area','Select','M'],['bend','Bend','W'],['pick','Pick color','I'],['hand','Hand','H'],['zoom','Zoom','Z'],['measure','Measure','R']]]]
 const presents=[['garments','Garment'],['colors','Color'],['backgrounds','Backdrop'],['models','Models']]
 const names=Object.fromEntries(hands.flatMap(g=>g[2].map(([id,n])=>[id,n])))
-const glyphs={brush:'brush',eraser:'eraser',text:'text',shape:'shape',select:'select',pick:'dropper',hand:'pan',zoom:'zoom',pen:'pen',bucket:'bucket',area:'area',bend:'bend',measure:'ruler'}
+const glyphs={brush:'brush',eraser:'eraser',text:'text',shape:'shape',select:'select',pick:'dropper',hand:'pan',zoom:'zoom',pen:'pen',bucket:'bucket',area:'area',bend:'bend',measure:'ruler',retouch:'repair'}
 const units=[['px','px'],['in','in'],['cm','cm'],['mm','mm']]
 export function railOf(app){
  const {space}=app,hand=([id,n,key])=>h('button',{type:'button','data-hand':id,'aria-pressed':'false','aria-label':n,title:n+' ('+key+')',onclick:()=>space.use(id)},icon(glyphs[id]),h('span',{},n))
@@ -52,7 +54,7 @@ const shapeRow=(get,set)=>{const row=h('div.shapeRow',{role:'group','aria-label'
 const ink=(app,label,get,set)=>{const c=h('input',{type:'color','aria-label':label}),w=h('label.well.ink',{title:label},c);c.oninput=()=>set(c.value);c.onchange=()=>remember(c.value);follow(()=>{c.value=get()||'#000000';w.style.setProperty('--c',c.value)});return w}
 // ----- The bar under the top: only what belongs to the tool in hand.
 export const bar={
- key:app=>{const {tool}=app.space,{pick}=app.state;return [tool,!!app.state.design,tool==='select'?[pick.length,app.state.picked[0]?.type,app.state.picked[0]?.id]:0,app.space.brush.kind,app.space.set.shapes.fill===null,tool==='area'?app.space.set.area.kind:0,tool==='pen'?[app.space.set.pen,app.state.picked[0]?.type]:0,tool==='bend'?app.state.picked[0]?.warp?.kind:0,app.state.ui.mask,tool==='measure'&&app.space.desk.tape?.to.join()]},
+ key:app=>{const {tool}=app.space,{pick}=app.state;return [tool,!!app.state.design,tool==='select'?[pick.length,app.state.picked[0]?.type,app.state.picked[0]?.id]:0,app.space.brush.kind,app.space.set.shapes.fill===null,tool==='area'?app.space.set.area.kind:0,tool==='pen'?[app.space.set.pen,app.state.picked[0]?.type]:0,tool==='bend'?app.state.picked[0]?.warp?.kind:0,app.state.ui.mask,tool==='measure'&&app.space.desk.tape?.to.join(),tool==='retouch'&&[app.space.set.retouch.kind,app.space.set.retouch.from,app.space.aiming]]},
  build(app){
   const {space}=app,{tool:t}=space,s=app.state;if(!s.design)return h('div.kit',{},note('Make an artboard to start drawing.'))
   const title=h('b.what',{},icon(glyphs[t]),h('span',{},names[t]))
@@ -61,6 +63,7 @@ export const bar={
    // The size runs in even steps for the hand: small sizes need more room than large ones.
    return h('div.kit',{},title,masked&&h('b.onMask',{},'On the mask'),t==='brush'&&!masked&&ink(app,'Color',()=>space.ink,c=>space.setInk(c)),kind,slider('Size',{get:()=>Math.sqrt(space.brush.size),set:v=>space.tune({size:Math.max(1,Math.round(v*v))}),min:1,max:Math.sqrt(1500),step:.1,show:v=>v*v,read:v=>Math.sqrt(v),unit:'px'}),slider('Opacity',{get:get('opacity'),set:set('opacity'),min:.01}),slider('Flow',{get:get('flow'),set:set('flow'),min:.01}),slider('Hardness',{get:get('hardness'),set:set('hardness')}),slider('Smoothing',{get:get('smooth'),set:set('smooth')}))
   }
+  if(t==='retouch')return retouchBar(app,title)
   if(t==='area'){const o=()=>space.set.area,set=k=>v=>space.keep({area:{...o(),[k]:v}}),k=o().kind
    return h('div.kit',{},title,choice('Kind',[['rect','Rectangle','area'],['ellipse','Ellipse','round'],['lasso','Lasso (L)','lasso'],['polygon','Polygon','polygon'],['wand','By color','wand'],['brush','Brush','areabrush']],{get:()=>o().kind,set:set('kind')}),howRow(()=>o().how,set('how')),
     k==='wand'?[slider('Tolerance',{get:()=>o().tolerance,set:set('tolerance'),min:0,max:255,step:1,show:v=>v,read:v=>v,unit:''}),toggle('Only touching',{get:()=>o().touching,set:set('touching')}),toggle('All layers',{get:()=>o().all,set:set('all')})]:k==='brush'?slider('Size',{get:()=>Math.sqrt(space.set.brush.size),set:v=>{space.keep({brush:{...space.set.brush,size:Math.max(1,Math.round(v*v))}})},min:1,max:Math.sqrt(1500),step:.1,show:v=>v*v,read:v=>Math.sqrt(v),unit:'px'}):slider('Soft edge',{get:()=>o().feather,set:set('feather'),min:0,max:200,step:1,show:v=>v,read:v=>v,unit:'px'}),
@@ -83,8 +86,8 @@ export const bar={
 }
 // ----- The inspector: everything about the selection, or about the artboard when nothing is selected.
 export const inspector={
- key:app=>{const s=app.state,l=s.picked[0],d=s.design;return [d?.id,s.pick,l&&[l.type,l.locked,l.fixed,l.shape,l.text&&[l.text.font,l.text.shape,!!l.text.box,!!l.text.along,!!l.text.ground,!!l.text.repeat,l.text.value],inkKind(l.fill),inkKind(l.color),!!l.stroke,!!l.dash,l.path?.length>1,l.warp?.kind,l.mask?.kind,l.parent,l.adjust,fxKey(l),l.set?.stops?.length,l.type==='adjust'&&l.visible,l.design],s.pick.length?0:[d?.background===null,d?.w,d?.h,s.project.garment,s.project.layers.filter(x=>x.design).map(x=>[x.id,x.design,x.name,x.panel])],app.space.unit,app.space.tool,!!s.area,d?.saved?.map(x=>x.id),s.ui.mask,s.project.designs?.map(x=>[x.id,x.name,x.w,x.h]),['brush','eraser'].includes(app.space.tool)&&[app.space.brush.kind,app.space.set.mine.length,app.space.set.liked]]},
- build(app){const s=app.state;if(!s.design)return h('div',{},note('No artboard yet.'),button('New artboard',()=>dialogs.newBoard(app),{cls:'primary'}));const {tool:t}=app.space,top=t==='brush'||t==='eraser'?brushSide(app):t==='area'||s.area?areaSide(app):null,rest=s.pick.length?layerSide(app):boardSide(app);if(top)rest.prepend(...[top].flat(3).filter(Boolean));return rest}
+ key:app=>{const s=app.state,l=s.picked[0],d=s.design;return [d?.id,s.pick,l&&[l.type,l.locked,l.fixed,l.shape,l.text&&[l.text.font,l.text.shape,!!l.text.box,!!l.text.along,!!l.text.ground,!!l.text.repeat,l.text.value],inkKind(l.fill),inkKind(l.color),!!l.stroke,!!l.dash,l.path?.length>1,l.warp?.kind,l.mask?.kind,l.parent,l.adjust,fxKey(l),l.set?.stops?.length,l.type==='adjust'&&l.visible,l.design],s.pick.length?0:[d?.background===null,d?.w,d?.h,s.project.garment,s.project.layers.filter(x=>x.design).map(x=>[x.id,x.design,x.name,x.panel])],app.space.unit,app.space.tool,!!s.area,d?.saved?.map(x=>x.id),s.ui.mask,s.project.designs?.map(x=>[x.id,x.name,x.w,x.h]),['brush','eraser'].includes(app.space.tool)&&[app.space.brush.kind,app.space.set.mine.length,app.space.set.liked],app.space.tool==='retouch'&&app.space.set.retouch.kind]},
+ build(app){const s=app.state;if(!s.design)return h('div',{},note('No artboard yet.'),button('New artboard',()=>dialogs.newBoard(app),{cls:'primary'}));const {tool:t}=app.space,top=t==='brush'||t==='eraser'?brushSide(app):t==='retouch'?retouchSide(app):t==='area'||s.area?areaSide(app):null,rest=s.pick.length?layerSide(app):boardSide(app);if(top)rest.prepend(...[top].flat(3).filter(Boolean));return rest}
 }
 const inkKind=i=>i===null?0:typeof i==='object'?i.kind+i.stops.length:1
 const unitPick=app=>choice('Unit',units,{get:()=>app.space.unit,set:v=>app.space.keep({unit:v})})
@@ -117,9 +120,9 @@ function ownSide(app,l,first,ch){
  const s=app.state,{space}=app,colors=(name,get,set)=>color(name,{get,set,saved:palette(app),presets:inkColors})
  if(first.type==='image'){
   const a=s.project.art[first.art],meter=h('div.dpi');follow(()=>{const v=l(),q=Math.round((s.design?.ppi||300)/sizeOf(v.m||[1,0,0,1])),svg=a?.type==='image/svg+xml';meter.dataset.level=q>=300||svg?'good':q>=150?'fair':'low';meter.replaceChildren(h('b',{},q+' PPI'),h('span',{},q>=300?'Sharp at this size':q>=150?'Fine, but not crisp':'Too few pixels for this size'))})
-  return fold('Picture',h('div.facts',{},h('span',{title:a?.name},a?.name),h('span',{},a?.w+' × '+a?.h+' px'),h('span',{},a?.alpha?'Transparent background':'Solid background')),meter,h('div.pair',{},button('Replace',()=>app.chooseFiles('swap'),{cls:'outline'}),button('Make paintable',()=>space.flatten(),{cls:'outline'})),note('The original file is kept at its full size.'))
+  return fold('Picture',h('div.facts',{},h('span',{title:a?.name},a?.name),h('span',{},a?.w+' × '+a?.h+' px'),h('span',{},a?.alpha?'Transparent background':'Solid background')),meter,h('div.pair',{},button('Replace',()=>app.chooseFiles('swap'),{cls:'outline'}),button('Make paintable',()=>space.flatten(),{cls:'outline'}),button('Remove background',()=>cutout(app),{name:'cut',cls:'outline'})),note('The original file is kept at its full size.'))
  }
- if(first.type==='paint')return fold('Paint',h('div.pair',{},button('Draw',()=>space.use('brush'),{name:'brush',cls:'outline'}),button('Erase',()=>space.use('eraser'),{name:'eraser',cls:'outline'})))
+ if(first.type==='paint')return fold('Paint',h('div.pair',{},button('Draw',()=>space.use('brush'),{name:'brush',cls:'outline'}),button('Erase',()=>space.use('eraser'),{name:'eraser',cls:'outline'}),button('Remove background',()=>cutout(app),{name:'cut',cls:'outline'})))
  if(first.type==='fill')return fold('Color fill',inkField(app,'Color',()=>l().color,v=>ch('Color',x=>{x.color=v},'fill'),()=>space.panels(true)))
  if(first.type==='adjust')return fold(adjustKinds[first.adjust].name,...toneSide(app,l,first,ch),tonePresets(app,first))
  if(first.type==='linked')return linkedSide(app,l,first)
