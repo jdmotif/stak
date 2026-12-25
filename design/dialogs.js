@@ -18,7 +18,8 @@ import * as E from './edit.js'
 import {fontsOf} from './painter.js'
 import {rgbOf} from './adjust.js'
 import {inkSwapper} from '../mockup/inks.js'
-import {writePNG} from './png.js'
+import {drawAway} from './away.js'
+import {drawFile} from './filed.js'
 import {askText} from './sides.js'
 import {noteList} from './bring.js'
 import {psdNotes,toPsd} from './psd.js'
@@ -98,17 +99,8 @@ export function keysOf(app){
 // ----- Artwork files
 export const artKinds={png:['Transparent PNG','png'],solid:['PNG with background','png'],jpg:['JPG','jpg'],webp:['WebP','webp'],svg:['SVG','svg'],pdf:['PDF','pdf'],psd:['PSD with layers','psd']}
 const whole=['svg','pdf','psd']
-export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality=.92,inks,tint:one,hard,signal,step=()=>{}}={}){
- const flat=one&&rgbOf(one).map(v=>v*255),dye=flat?()=>flat:inks&&inkSwapper(inks),tint=data=>{if(dye)for(let i=0;i<data.length;i+=4)if(data[i+3]){const m=dye(data[i],data[i+1],data[i+2]);if(flat){data[i]=m[0];data[i+1]=m[1];data[i+2]=m[2]}else{data[i]+=m[0];data[i+1]+=m[1];data[i+2]+=m[2]}}return data}
- await Promise.all([app.sources.all([d]),fontsOf([d])]);const w=Math.max(1,Math.round(d.w*scale)),t=Math.max(1,Math.round(d.h*scale)),view=y=>[w/d.w,0,0,t/d.h,0,-y],art=kind==='png'||kind==='webp'?d:{...d,background:d.background||ground}
- const probe=()=>{if(app.painter.missing)throw Error('A picture in “'+d.name+'” is missing. Replace or delete that layer first.')},pause=async p=>{step(p);await new Promise(r=>setTimeout(r));if(signal?.aborted)throw new Stopped()}
- if(kind==='png'||kind==='solid'){
-  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y),{exact:true});probe();const q=tint(x.getImageData(0,0,w,n).data);if(hard)for(let i=3;i<q.length;i+=4)q[i]=q[i]<128?0:255;return q}
-  let blob;try{blob=await writePNG({width:w,height:t,ppi:d.ppi*scale,strip:draw,step:pause})}finally{app.painter.release()}line.width=1;return {name:slug(d.name)+'.png',blob}
- }
- const c=canvasOf(w,t),x=c.getContext('2d');for(let y=0;y<t;y+=1024){app.painter.draw(x,art,view(0),{clip:{x:0,y,w,h:Math.min(1024,t-y)},exact:true});probe();await pause(Math.min(.9,(y+1024)/t))}
- app.painter.release();if(dye){const i=x.getImageData(0,0,w,t);tint(i.data);x.putImageData(i,0,0)}const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
-}
+// Large files are drawn by a worker where the browser can do that, the others here.
+export const artFile=async(app,d,o={},here=false)=>{const f=here?null:await drawAway(app,d,o);if(app.queue)app.queue.by=f?'worker':'page';return f||drawFile(app,d,o)}
 export async function layered(app,x,{kind,signal,step}){
  const more={step,stopped:()=>signal.aborted};if(kind==='svg')return {name:slug(x.name)+'.svg',blob:await toSVG(app,x,more)}
  await Promise.all([app.sources.all([x]),fontsOf([x])]);const {writePsdUint8Array}=await import('/design-formats.js');return {name:slug(x.name)+'.psd',blob:new Blob([writePsdUint8Array(await toPsd(app,x,more),{noBackground:true})],{type:'image/vnd.adobe.photoshop'})}
@@ -121,13 +113,13 @@ export function exportArt(app){
  const told=h('div'),row2=section('Size',row('Size',[[.25,'25%'],[.5,'50%'],[1,'Full size']],'scale')),quality=slider('Quality',{get:()=>o.quality,set:v=>{o.quality=v},min:.5}),ground=h('label.field.flat',{},h('span',{},'Background color'),h('input',{type:'color',value:o.ground,oninput:e=>{o.ground=e.target.value}}))
  const paint=()=>{const list=all.filter(d=>chosen.has(d.id));go.disabled=!list.length;quality.hidden=!['jpg','webp'].includes(o.kind);row2.hidden=whole.includes(o.kind);const notes=o.kind==='psd'?list.flatMap(psdNotes):whole.includes(o.kind)?list.flatMap(x=>vectorNotes(x,o.kind==='pdf')):[];told.replaceChildren(...(notes.length?[noteList(notes.filter((n,i)=>notes.findIndex(m=>m.title===n.title&&m.text===n.text)===i).slice(0,8))]:[]));ground.hidden=!['solid','jpg'].includes(o.kind)||list.every(d=>d.background);info.textContent=!list.length?'Choose at least one artboard.':list.map(d=>o.kind==='pdf'||o.kind==='svg'?cmOf(d.w,d.ppi).toFixed(1)+' × '+cmOf(d.h,d.ppi).toFixed(1)+' cm':Math.round(d.w*(o.kind==='psd'?1:o.scale))+' × '+Math.round(d.h*(o.kind==='psd'?1:o.scale))+' px'+(['png','solid'].includes(o.kind)?', '+Math.round(d.ppi*o.scale)+' PPI':'')).filter((v,i,a)=>a.indexOf(v)===i).join('; ')+(list.length>1?o.kind==='pdf'?', one page each':', in one ZIP file':'')+'. No watermark.'+(o.kind==='png'&&list.some(d=>d.background)?' An artboard here has a background color, so that is not transparent.':'')}
  const d=dialog('Export artwork',h('div.exporter',{},all.length>1&&section('Artboards',h('div.picks',{},all.map(x=>h('label.pick',{},h('input',{type:'checkbox',checked:chosen.has(x.id),onchange:e=>{e.target.checked?chosen.add(x.id):chosen.delete(x.id);paint()}}),h('span',{},x.name))))),section('Format',row('Format',Object.entries(artKinds).map(([k,[n]])=>[k,n]),'kind'),ground,quality),told,row2,note('Only the artwork is saved, without the garment. Colors are sRGB. If your printer asks for CMYK, they convert the file.'),bar),{cls:'wide slim',onclose:()=>stop.abort(),actions:[info,button('Files for a printer',()=>{d.close();produce(app)},{cls:'link'}),button('Mockup pictures instead',()=>{d.close();app.exportMockup()},{cls:'link'}),go]});paint()
- const run=async()=>{
-  go.disabled=true;bar.hidden=false;const list=all.filter(x=>chosen.has(x.id)),files=[],used=new Set()
-  try{
-   if(o.kind==='pdf'){info.textContent='Making the PDF';files.push({name:slug(list.length>1?s.project.name:list[0].name)+'.pdf',blob:await toPDF(app,list,{title:list.length>1?s.project.name:list[0].name,step:p=>{bar.value=p},stopped:()=>stop.signal.aborted})})}
-   else for(const [i,x] of list.entries()){info.textContent='Making “'+x.name+'”';const f=await (whole.includes(o.kind)?layered:artFile)(app,x,{...o,signal:stop.signal,step:p=>{bar.value=(i+p)/list.length}});let [base,end]=f.name.split(/\.(?=\w+$)/),n=base,k=2;while(used.has(n))n=base+'-'+k++;used.add(n);files.push({name:n+'.'+end,blob:f.blob})}
-   let out=files[0];if(files.length>1){const pack={};for(const f of files)pack[f.name]=new Uint8Array(await f.blob.arrayBuffer());out={name:slug(s.project.name)+'-artwork.zip',blob:new Blob([zipSync(pack,{level:0})],{type:'application/zip'}),count:files.length}}
-   save(out);app.lastExport=out;d.close();app.tell('Saved as '+out.name)
-  }catch(e){if(e instanceof Stopped||e.stop)return app.tell('Export stopped. Nothing was saved.');console.error(e);info.textContent=e.message;bar.hidden=true;go.disabled=false}
+ const run=()=>{
+  const ids=[...chosen],set={...o},one=all.find(x=>x.id===ids[0]);stop.abort();d.close()
+  app.queue.add({name:ids.length>1?s.project.name+', '+ids.length+' artboards':one.name,what:artKinds[set.kind][0]+(ids.length>1?'':', '+Math.round(one.w*(whole.includes(set.kind)?1:set.scale))+' × '+Math.round(one.h*(whole.includes(set.kind)?1:set.scale))+' px'),run:async({app,signal,step,say})=>{
+   const p=app.state.project,list=p.designs.filter(x=>ids.includes(x.id)),files=[],used=new Set()
+   if(set.kind==='pdf'){say('Making the PDF');return {name:slug(list.length>1?p.name:list[0].name)+'.pdf',blob:await toPDF(app,list,{title:list.length>1?p.name:list[0].name,step,stopped:()=>signal.aborted})}}
+   for(const [i,x] of list.entries()){say('Drawing “'+x.name+'”');const f=await (whole.includes(set.kind)?layered:artFile)(app,x,{...set,signal,step:v=>step((i+v)/list.length)});let [base,end]=f.name.split(/\.(?=\w+$)/),n=base,k=2;while(used.has(n))n=base+'-'+k++;used.add(n);files.push({name:n+'.'+end,blob:f.blob})}
+   if(files.length===1)return files[0];const pack={};for(const f of files)pack[f.name]=new Uint8Array(await f.blob.arrayBuffer());return {name:slug(p.name)+'-artwork.zip',blob:new Blob([zipSync(pack,{level:0})],{type:'application/zip'}),count:files.length}
+  }})
  }
 }

@@ -259,6 +259,7 @@ export class Space{
  get dialogs(){return dialogs}
  get brushKit(){return {Stroke,brushes}}
  files(){return Promise.resolve(dialogs)}
+ get artFile(){return dialogs.artFile}
  get fxKit(){return {fxKinds,fxStart,cleanFx,wear,card,library,build}}
  // An artboard with the size of a place on the garment, already in that place.
  areaBoard(place){

@@ -14,6 +14,7 @@ const loading=new Map(),ready=new Set(),waiting=new Set()
 export const onFont=fn=>waiting.add(fn)
 // Fonts from the designer's own device. They stay in this browser and are never sent anywhere.
 export async function ownFont(name,blob){const face=new FontFace('MK '+name,await blob.arrayBuffer());await face.load();document.fonts.add(face);if(!fonts.some(f=>f.name===name))fonts.push({name,group:'From your device',weights:[400],own:true});ready.add(name);loading.set(name,Promise.resolve());measured.clear();tall.clear();for(const fn of waiting)fn(name)}
+export const hasFont=name=>ready.has(name)
 export function forgetFont(name){const i=fonts.findIndex(f=>f.name===name&&f.own);if(i>=0)fonts.splice(i,1);loading.delete(name);ready.delete(name);for(const f of [...document.fonts])if(f.family.replaceAll('"','')==='MK '+name)document.fonts.delete(f);measured.clear();tall.clear()}
 export function loadFont(name){
  const font=fonts.find(f=>f.name===name)

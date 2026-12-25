@@ -30,6 +30,7 @@ export class Stage{
  // While another garment loads, the one on screen has other pieces.
  get fits(){return this.model?.id===this.state.project.garment}
  async garment(){
+  if(this.hold)return
   const id=this.state.project.garment,who=personOf(this.state.project),same=()=>id===this.state.project.garment&&who===personOf(this.state.project);this.loading=true;this.root.dataset.loading=who?'Loading model':'Loading garment';this.root.style.setProperty('--still',`url(${who?modelPhoto(who.id,true):'/mockup-'+id+'.webp'})`)
   try{const m=await loadGarment(id,who);if(!same())return;this.model=m;await this.engine?.setGarment(id,who);this.root.removeAttribute('data-loading');this.sync();this.enter();this.onMessage('ready')}
   catch(e){console.error(e);this.onMessage('failed')}finally{this.loading=false;if(!same())this.garment()}
@@ -46,8 +47,13 @@ export class Stage{
   const to={...this.view};this.view={...to,yaw:to.yaw-.9,pitch:clamp(to.pitch+.16,...TILT),zoom:to.zoom*.82};this.fly={from:{...this.view},to,at:performance.now(),time:1500,soft:true,intro:true}
  }
  draw(...what){for(const w of what)this.dirty[w]=true}
+ // While a file is made, the last picture of the garment stands in for it.
+ freeze(on){
+  this.still?.remove();this.still=null;if(on&&this.engine&&this.model&&this.w&&!this.away){const a=this.areas().solid;if(a){this.engine.draw(a,this.view);const c=this.still=document.createElement('canvas');c.className='stillView';c.width=this.gl.width;c.height=this.gl.height;c.getContext('2d').drawImage(this.gl,0,0);this.gl.after(c)}}
+  this.gl.style.visibility=on?'hidden':'';this.hold=on;if(!on)this.draw('scene','over')
+ }
  sync(){
-  if(!this.model)return
+  if(!this.model||this.hold)return
   if(this.model.id!==this.state.project.garment||this.model.person!==personOf(this.state.project)){if(!this.loading)this.garment();return}
   this.engine?.sync(this.state.project,{size:this.drag?this.slow?this.engine.size/2:this.engine.size:this.detail||this.engine.size})
   const b=this.state.project.scene.background,key=JSON.stringify(b);if(this.backKey!==key){this.backKey=key;this.draw('back')}

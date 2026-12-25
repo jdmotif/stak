@@ -14,6 +14,7 @@ import {colorways,left,modelCards,palette,right,tools} from './panels.js'
 import {check,worst} from './quality.js'
 import {openGarment,renderRange} from './range.js'
 import {clearPictures} from './raster.js'
+import {Queue} from '../design/queue.js'
 import {Stage} from './stage.js'
 import {State} from './state.js'
 import {loadProject,local,Saver,SaveError} from './storage.js'
@@ -65,9 +66,10 @@ class App{
  // The static parts of the page: toolbar, side menu and view bar.
  frame(){
   const s=this.state,name=h('input',{id:'name',type:'text',maxlength:String(limits.name),'aria-label':'Project name',value:s.project.name});name.onchange=()=>{const v=name.value.trim();if(v&&v!==s.project.name)s.edit('Rename project',p=>{p.name=v});name.value=s.project.name};name.onkeydown=e=>{if(e.key==='Enter')name.blur()};this.name=name
+  this.queue=new Queue(this);document.body.append(this.queue.box)
   $('top').append(h('a.logo',{href:HOME,'aria-label':'STAK Design Studio',onclick:e=>this.leave(e,HOME)},h('img',{src:'/mark.svg',alt:'',width:'26',height:'26'})),tool('back','Back to projects',e=>this.leave(e,HOME+'/projects')),name,h('span#status.status',{}),h('i.gap'),
    this.undo=tool('undo','Undo (Ctrl+Z)',()=>this.step('undo')),this.redo=tool('redo','Redo (Ctrl+Shift+Z)',()=>this.step('redo')),h('i.bar'),tool('full','Full screen (F)',()=>this.full(),{cls:'wideOnly','data-wide':''}),tool('keys','Shortcuts (?)',()=>this.shortcuts(),{'data-wide':''}),tool('help','Help',()=>this.help(),{'data-wide':'','data-help':''}),
-   button('Save',()=>this.saver.save(),{cls:'outline','data-wide':''}),this.previewButton=button('Preview',()=>this.preview(),{name:'eye',cls:'outline','data-preview':'',title:'Preview (P)'}),button('Export',()=>this.export(),{name:'download',cls:'outline','data-export':''}),button('Publish',()=>this.publish(),{cls:'primary'}))
+   button('Save',()=>this.saver.save(),{cls:'outline','data-wide':''}),this.previewButton=button('Preview',()=>this.preview(),{name:'eye',cls:'outline','data-preview':'',title:'Preview (P)'}),this.queue.chip,button('Export',()=>this.export(),{name:'download',cls:'outline','data-export':''}),button('Publish',()=>this.publish(),{cls:'primary'}))
   $('top').querySelector('#status')||($('top').querySelector('.status').id='status')
   $('rail').append(...tools.map(([id,label])=>h('button',{type:'button','data-tool':id,'aria-pressed':'false',onclick:()=>this.open(id,true)},icon(id),h('span',{},label))),h('button.editTab',{type:'button','data-tool':'edit',onclick:()=>this.open('edit',true)},icon('edit'),h('span',{},'Edit')))
   $('modes').append(...modes.map(([id,label,key])=>tool(id==='move'?'move':id,label+' ('+key+')',()=>s.set({mode:id}),{'data-mode':id})))
@@ -284,14 +286,12 @@ class App{
   const kind=choice('Format',Object.entries(kinds).map(([k,[n]])=>[k,n]),{get:()=>o.kind,set:v=>{o.kind=v;for(const [i,b] of [...kind.children].entries())b.setAttribute('aria-pressed',String(Object.keys(kinds)[i]===v));paint()}})
   const d=dialog('Export pictures',h('div.exporter',{},section('Format',kind,quality),section('Size',sizeRow,h('div.numbers',{},h('label.number',{},h('span',{},'Width'),w,h('i',{},'px')),h('label.number',{},h('span',{},'Height'),t,h('i',{},'px')))),this.pickViews(o.views,cw),section('',toggle('Floor shadow',{get:()=>o.shadow,set:v=>{o.shadow=v}})),bar),{cls:'wide',onclose:()=>{stop.abort();this.refreshPick=null},actions:[info,button('Cancel',()=>d.close(),{cls:'outline'}),go]})
   mark();paint()
-  const run=async()=>{
-   size();go.disabled=true;bar.hidden=false;this.busy=true
-   try{
-    await this.ready();const now=this.state.project
-    const out=await exportAll({engine:this.stage.engine,project:now,colorways:now.colorways.filter(c=>cw.has(c.id)),views:viewsOf([...o.views],this.stage.view,now),width:o.w,height:o.h,kind:o.kind,shadow:o.shadow,quality:o.quality,backdrop:this.backdrop(now.scene.background),signal:stop.signal,progress:(v,name)=>{bar.value=v;if(name)info.textContent='Making '+name},after:()=>{clearPictures();this.stage.sync()}})
-    save(out);this.lastExport=out;d.close();toast(out.count?out.count+' pictures saved as '+out.name:'Saved as '+out.name)
-   }catch(e){if(e instanceof Stopped)toast('Export stopped. Nothing was saved.');else{console.error(e);info.textContent=e.message;bar.hidden=true;go.disabled=false}}
-   finally{this.relax()}
+  const run=()=>{
+   size();const set={...o,views:[...o.views],cw:new Set(cw)},n=set.views.length*set.cw.size,look={...this.stage.view};d.close()
+   this.queue.add({name:this.state.project.name+(n>1?', '+n+' pictures':''),what:kinds[set.kind][0]+', '+set.w+' × '+set.h+' px',said:f=>f.count?f.count+' pictures saved as '+f.name:'Saved as '+f.name,run:async({app,signal,step,say,solid})=>{
+    await solid();await app.ready();const now=app.state.project
+    return exportAll({engine:app.stage.engine,project:now,colorways:now.colorways.filter(c=>set.cw.has(c.id)),views:viewsOf(set.views,look,now),width:set.w,height:set.h,kind:set.kind,shadow:set.shadow,quality:set.quality,backdrop:app.backdrop(now.scene.background),signal,progress:(v,name)=>{step(v);if(name)say('Making '+name)},after:()=>{}})
+   }})
   }
  }
  review(){return clientReview(this)}
