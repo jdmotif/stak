@@ -14,7 +14,7 @@ export function frozen(app){
  for(const id of ids){const f=(stored?stored.then(()=>app.pictures.source(id)):app.pictures.source(id));f.catch(()=>{});files.set(id,f)}
  const pictures=Object.create(app.pictures,{info:{value:p.art,writable:true},source:{value:id=>files.get(id)||app.pictures.source(id)}}),sources=new Sources(pictures,()=>{},()=>boards)
  for(const id of ids){if(from.images.has(id))sources.images.set(id,[from.images.get(id)[0]]);const s=from.surfaces.get(id);if(s){sources.surfaces.set(id,s);if(from.stored.has(id))sources.stored.add(id)}}
- Object.assign(still,{state:Object.assign(Object.create(state),{project:p,ui:{...state.ui},pick:[...state.pick]}),pictures,sources,painter:new Painter(sources),busy:false});still.sheets=new Sheets(still);still.sheets.stamps=++turn*1e6
+ Object.assign(still,{state:Object.assign(Object.create(state),{project:p,ui:{...state.ui},pick:[...state.pick]}),pictures,sources,painter:new Painter(sources),busy:false});still.sheets=new Sheets(still);still.sheets.stamps=++turn*1e6;still.sheets.away=true
  still.prints=Object.assign(id=>still.sheets.get(id)||app.pictures.get(id),{stamp:id=>still.sheets.stamp(id)});return still
 }
 export class Queue{
