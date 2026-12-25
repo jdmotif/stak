@@ -1,5 +1,6 @@
 // Everything around the drawing table: which workspace is open, which tool is in hand, and how painted layers are kept.
 // The mockup part of the studio stays as it was. This class only opens and closes it, and keeps the garment up to date.
+import {fit} from './touch.js'
 import {build,library} from './library.js'
 import {card} from './gpu.js'
 import {wear} from './fx.js'
@@ -27,6 +28,7 @@ import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
 import {Surface,Tile} from './surface.js'
 import {Guide} from './guide.js'
+import {focusMode,moreHint} from './focus.js'
 import {flatPhone,keyboardRoom,sheetGrip} from './phone.js'
 import {maskBar} from './masks.js'
 import {clothRow} from './cloth.js'
@@ -84,7 +86,7 @@ export class Space{
   const grip=$('stackLine');grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=$('side').getBoundingClientRect();grip.onpointermove=m=>{this.set.stack=Math.min(.8,Math.max(.18,(r.bottom-m.clientY)/r.height));this.lay()}};grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null;this.keep({})}
   grip.onkeydown=e=>{const n={ArrowUp:1,ArrowDown:-1}[e.key];if(n){e.preventDefault();e.stopPropagation();this.set.stack=Math.min(.8,Math.max(.18,this.set.stack+n*.04));this.lay();this.keep({})}}
   $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
-  this.widths();this.grip=sheetGrip(this);keyboardRoom(this);$('ownRail').append(...railOf(app));railEdge(this,$('tools'));$('top').insertBefore(this.starKey=tool('star','Quick Actions (Q)',()=>this.find('hub').run(),{'data-act':'hub','data-wide':'','data-about':'The most common jobs, one click each.'}),app.undo)
+  this.widths();this.grip=sheetGrip(this);keyboardRoom(this);moreHint($('bar'));$('ownRail').append(...railOf(app));railEdge(this,$('tools'));$('top').insertBefore(this.starKey=tool('star','Quick Actions (Q)',()=>this.find('hub').run(),{'data-act':'hub','data-wide':'','data-about':fit('The most common jobs, one click each.')}),app.undo)
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
   this.footer();setTimeout(warm,1500);s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
   addEventListener('pagehide',()=>this.keeping&&this.write())
@@ -114,11 +116,11 @@ export class Space{
  }
  use(name){this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();this.tool=name;this.desk.hover='';this.desk.marks.style.cursor='';if(this.on==='mockup')this.go('design');this.side('desk');this.desk.draw('marks');this.refresh()}
  // On a phone one panel at a time slides up from below.
- open(name){this.sheet=this.sheet===name?'':name;if(this.grip?.at!=='half')this.grip?.put('half',true);if(this.sheet)this.side('desk');this.refresh();requestAnimationFrame(()=>this.desk.fit())}
- // On a phone: nothing but the artwork, with undo and the way back in reach.
- zen(on=!('zen' in document.body.dataset)){this.sheet='';this.app.state.set({open:false});document.body.toggleAttribute('data-zen',on);this.zenKey?.setAttribute('aria-pressed',String(on));this.refresh();requestAnimationFrame(()=>this.desk.fit())}
+ open(name){this.sheet=this.sheet===name?'':name;if(this.sheet)this.grip?.put(this.set.sheetAt||'half',true);if(this.sheet)this.side('desk');this.refresh();requestAnimationFrame(()=>this.desk.fit())}
+ // Nothing but the artwork, with undo and the way back in reach.
+ zen(on){focusMode(this,on)}
  // Opens one of the mockup panels next to the garment.
- present(id){const {state}=this.app;if(this.on==='design')this.go('split');this.sheet='';this.grip?.put('half',true);this.app.open(id,true);state.set({side:'booth'})}
+ present(id){const {state}=this.app;if(this.on==='design')this.go('split');this.sheet='';this.grip?.put(this.set.sheetAt||'half',true);this.app.open(id,true);state.set({side:'booth'})}
  refresh(){if(this.queued)return;this.queued=true;requestAnimationFrame(()=>{this.queued=false;this.panels()})}
  put(host,name,def,force){
   const key=JSON.stringify(def.key(this.app)),{state}=this.app,who=state.ui.design+state.pick.join();if(!force&&this.parts[name]?.key===key)return this.parts[name].refresh()
@@ -136,7 +138,7 @@ export class Space{
  }
  boards(){
   const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
-  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'',this.zenKey=tool('full','Only the artwork',()=>this.zen(),{'data-zen':'','aria-pressed':String('zen' in document.body.dataset)}))
+  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'',this.zenKey=button('Focus',()=>this.zen(),{name:'full',title:'Focus mode: only the artwork (Shift+F)','data-zen':'','aria-pressed':String('zen' in document.body.dataset)}))
  }
  openBoard(id){const {state}=this.app;if(id===state.ui.design)return;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.ui.mask='';state.set({design:id});this.desk.draw('all');this.turn()}
  // Turns the garment to the side where the open artboard is, unless it already shows one.

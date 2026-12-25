@@ -1,4 +1,5 @@
 // The panel and the bar of the retouch brushes.
+import {words} from './touch.js'
 import {patterns} from '../design-fx.mjs'
 import {button,choice,follow,h,icon,note,select,slider,toggle} from '../mockup/ui.js'
 import {fold} from './sides.js'
@@ -13,7 +14,7 @@ export function retouchBar(app,title){
 export function retouchSide(app){
  const p=parts(app),{o,put,get,space}=p,k=o().kind,ink=h('input',{type:'color','aria-label':'Pattern color'}),well=h('label.well.ink',{title:'Pattern color'},ink);ink.oninput=()=>space.setInk(ink.value);if(k==='pattern')follow(()=>{ink.value=space.ink;well.style.setProperty('--c',ink.value)})
  const row=h('div.options.retouch',{role:'group','aria-label':'Retouch brush'},Object.entries(retouchKinds).map(([id,v])=>h('button.tool',{type:'button','aria-pressed':String(id===k),onclick:()=>put('kind')(id)},icon(v.icon),h('span',{},v.name))))
- return fold('Retouch',row,note(retouchKinds[k].hint),
+ return fold('Retouch',row,note(k==='clone'?words(retouchKinds[k].hint,'Press “Pick the source” and tap where to copy from. Then paint.'):retouchKinds[k].hint),
   k==='clone'&&[h('div.row.tight',{},aim(app)),toggle('Keep the distance',{get:get('aligned'),set:put('aligned')}),toggle('Match the colors',{get:get('match'),set:put('match')}),o().match&&note('The copy fits itself to the colors around it when you let go.')],
   retouchKinds[k].make&&k!=='pattern'&&choice('Look at',[['all','All layers'],['this','This layer']],{get:get('from'),set:put('from')}),
   size(p),slider('Strength',{get:p.now('opacity'),set:p.tune('opacity'),min:.02}),slider('Hardness',{get:p.now('hardness'),set:p.tune('hardness')}),

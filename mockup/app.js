@@ -1,4 +1,5 @@
 // The editor page: opens a project, connects the panels to the stage and saves.
+import {fit} from './hand.js'
 import {activeColorway,cleanLayer,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,renamePictures,uid} from '../mockup-core.mjs'
 import {accept,acceptMore,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
@@ -241,7 +242,7 @@ class App{
  // Shows every garment of the project next to each other, as they are now.
  async range(){
   if(this.lacks3D())return
-  const p=this.state.project,grid=h('div.compare'),stop=new AbortController(),d=dialog('All garments',h('div',{},grid,note('Every garment shows the same artboards. Click one to open it.')),{cls:'wide',onclose:()=>stop.abort()})
+  const p=this.state.project,grid=h('div.compare'),stop=new AbortController(),d=dialog('All garments',h('div',{},grid,note(fit('Every garment shows the same artboards. Click one to open it.'))),{cls:'wide',onclose:()=>stop.abort()})
   await renderRange(this,{width:560,height:560,signal:stop.signal},(o,name,pic)=>grid.append(h('button',{type:'button',onclick:()=>{d.close();openGarment(this.state,o)}},pic,h('b',{},name)))).catch(e=>{if(!stop.signal.aborted){console.warn(e);toast('The garments could not be drawn.',{bad:true})}})
  }
  // After pictures were made, artboards go back to the size the screen needs.
@@ -365,7 +366,7 @@ class App{
    if(found&&(found.when()||c)){if(found.when())this.space.desk.stop();return go(()=>found.when()&&found.run())}
    if(this.space.drawing){
     const {desk}=this.space
-    if(k==='escape')return desk.stop()||(this.space.sheet?this.space.open(''):s.ui.solo?this.space.isolate(false):s.ui.mask?s.set({mask:''}):s.area?this.space.commands.find(x=>x.id==='noArea').run():s.pick.length?s.choose([]):this.space.use('select'))
+    if(k==='escape')return desk.stop()||(this.space.focusBar?this.space.zen(false):this.space.sheet?this.space.open(''):s.ui.solo?this.space.isolate(false):s.ui.mask?s.set({mask:''}):s.area?this.space.commands.find(x=>x.id==='noArea').run():s.pick.length?s.choose([]):this.space.use('select'))
     if(k===' '){if(!e.target.matches('button,a,input,summary')){e.preventDefault();desk.held='hand';desk.marks.style.cursor='grab'}return}
     if(k.startsWith('arrow')&&!e.target.matches('input')&&!e.target.closest('.choice')){const [one,ten]=this.space.set.steps||[1,10],n=e.shiftKey?ten:e.altKey?.1:one,x=k==='arrowleft'?-n:k==='arrowright'?n:0,y=k==='arrowup'?-n:k==='arrowdown'?n:0;if(this.space.tool==='area'&&s.area)go(()=>this.space.nudgeArea(x,y));else if(s.pick.length)go(()=>this.space.tool==='pen'&&desk.pen.nudge(x,y)||desk.nudge(x,y))}
     if((k===','||k==='.')&&['brush','eraser','retouch'].includes(this.space.tool))this.space.tune({size:Math.min(1500,Math.max(1,Math.round(k==='.'?this.space.brush.size*1.15+1:this.space.brush.size/1.15-1)))})

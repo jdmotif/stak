@@ -1,5 +1,6 @@
 // Halftone: turns the shades of a layer into dots, lines or grain, with a close look at the dots in their printed size. The result is an
 // effect on the layer, so every setting can be changed later.
+import {fit} from './touch.js'
 import {uid} from '../mockup-core.mjs'
 import {cleanFx,fxStart} from '../design-core.mjs'
 import {fxKinds,fxLimit} from '../design-fx.mjs'
@@ -33,7 +34,7 @@ export async function halftoner(app){
   // Light ink normally draws the light parts. Artwork that is all dark, or all light, would vanish, so then the ink follows the artwork itself.
   const mean=ink?tone/ink:.5,light=mean<.15?false:mean>.85?true:dark;make('round',9,{of:light?'light':'dark',ink:dark?'#f5f5f7':'#1d1d1f',contrast:.25})}
  // ----- One centimeter of the print, with every pixel of the file
- const loupe=canvasOf(270),near=h('button.loupe',{type:'button','aria-label':'Move on to another part',title:'Click for another part'},loupe,h('small'));let part=0
+ const loupe=canvasOf(270),near=h('button.loupe',{type:'button','aria-label':'Move on to another part',title:fit('Click for another part')},loupe,h('small'));let part=0
  const close=()=>{
   const cm=ppmm*10,n=Math.max(16,Math.min(1200,Math.round(cm))),c=canvasOf(n),x=X+o.at[0]*b.W-cm/2,y=Y+o.at[1]*b.H-cm/2,layers=b.all.map(q=>q.id===l.id?{...q,opacity:1,blend:'normal',visible:true,parent:null,clip:undefined,fx:list()}:q);app.painter.draw(c.getContext('2d',{willReadFrequently:true}),{...d,background:null,layers},[n/cm,0,0,n/cm,-x*n/cm,-y*n/cm],{background:false})
   const v=loupe.getContext('2d');v.clearRect(0,0,270,270);v.imageSmoothingEnabled=n>270;v.drawImage(c,0,0,270,270);near.lastChild.textContent='1 cm of print, enlarged'

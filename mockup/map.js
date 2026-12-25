@@ -1,5 +1,6 @@
 // The garment as a map: every piece that can be printed on, seen flat, with what is on it. Pointing at an area lights it up on the
 // garment. The same panel holds the other garments of the project.
+import {fit} from './hand.js'
 import {garmentParts} from '../mockup-core.mjs'
 import {garments} from './garments.js'
 import {addGarment,dropGarment,openGarment,shareColors} from './range.js'
@@ -24,7 +25,7 @@ export const mapPanel={title:'Garment map',key:(p,ui)=>JSON.stringify([p.garment
  // ----- The other garments
  const others=p.others||[],shown=[...others.map(o=>h('li',{},h('button.name',{type:'button',title:'Open this garment',onclick:()=>openGarment(state,o.id)},h('img',{src:'/mockup-'+o.garment+'.webp',alt:'',width:'64',height:'64'}),h('span',{},h('b',{},garments[o.garment].name),h('small',{},o.colorways.length+(o.colorways.length===1?' colorway':' colorways')))),tool('trash','Remove '+garments[o.garment].name,async()=>{if(await ask1('Remove this garment?','Your artboards stay. You can undo this.'))dropGarment(state,o.id)})))]
  const pick=h('select',{'aria-label':'Garment to add'},Object.values(garments).map(x=>h('option',{value:x.id},x.name)));pick.value=['hoodie','tee','tote','cap'].find(x=>x!==p.garment&&garments[x]&&!others.some(o=>o.garment===x))||p.garment
- return h('div',{},section(g.name,pieces,note('Click a piece to work on it. Print areas light up on the garment when you point at them.')),
+ return h('div',{},section(g.name,pieces,note(fit('Click a piece to work on it. Print areas light up on the garment when you point at them.'))),
   section(g.panels[face].name+', places',on.length>0&&h('div.chips',{},on.map(l=>button(l.name,()=>app.space.edit(l.design),{name:'edit',title:'Edit the artwork of '+l.name}))),list,button('An artboard for every piece',()=>app.space.areaBoards(),{cls:'outline wide'})),
   section('Also on',shown.length>0&&h('ul.also',{},shown),h('div.pair.join',{},pick,button('Add garment',()=>{if(addGarment(state,pick.value))app.tell('The same artwork is now on the '+garments[pick.value].name.toLowerCase()+' too.')},{name:'plus',cls:'outline'})),
    others.length>0&&h('div.pair',{},button('See all together',()=>app.range(),{name:'grid',cls:'outline'}),button('Same colorways on all',()=>{shareColors(state,true);app.tell('Every garment now comes in the same colorways.')},{cls:'outline'})),note('All garments share your artboards. Change the artwork once and it changes everywhere.')))

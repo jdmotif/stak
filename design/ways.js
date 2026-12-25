@@ -1,5 +1,6 @@
 // Makes colorways: garment colors together with inks that can be read on them. The artwork itself never changes. Each colorway only
 // remembers which ink takes the place of which.
+import {fit} from './touch.js'
 import {garmentParts,limits,uid} from '../mockup-core.mjs'
 import {fromHsl,rgbOf,toHsl} from './adjust.js'
 import {calmParts,contrastOf,gap,harmony,hexOf,lab,mainColors,unlab} from './palette.js'
@@ -40,7 +41,7 @@ export async function makeWays(app){
   grid.replaceChildren(...made.map(m=>{const c=canvasOf(240,240),x=c.getContext('2d');x.fillStyle=m.cloth;x.fillRect(0,0,240,240);const z=Math.min(190/pic.width,190/pic.height),q=canvasOf(pic.width*z,pic.height*z),y=q.getContext('2d',{willReadFrequently:true});y.imageSmoothingQuality='high';y.drawImage(pic,0,0,q.width,q.height);if(m.inks.some(([a,b])=>a!==b))swapInks(y,q.width,q.height,m.inks);x.drawImage(q,120-q.width/2,120-q.height/2)
    const [level,say]=readsOn(m.inks.map(([a,b],i)=>({color:b,share:inks[i].share})),m.cloth);return h('button',{type:'button','data-way':m.way,'aria-pressed':String(chosen.has(m.key)),onclick:e=>{chosen.has(m.key)?chosen.delete(m.key):chosen.add(m.key);e.currentTarget.setAttribute('aria-pressed',String(chosen.has(m.key)));count()}},c,h('b',{},nameOf(m.cloth)),h('small',{},waysToColor[m.way]),h('small',{'data-level':level},say))}));count()
  }
- const count=()=>{const n=chosen.size;go.disabled=!n||n>room;info.textContent=n>room?'This garment has room for '+room+' more.':n?n+(n===1?' colorway':' colorways')+' chosen':'Click the ones you like.'}
+ const count=()=>{const n=chosen.size;go.disabled=!n||n>room;info.textContent=n>room?'This garment has room for '+room+' more.':n?n+(n===1?' colorway':' colorways')+' chosen':fit('Click the ones you like.')}
  const build=()=>{
   const flip=(k,v)=>{const l=o[k];o[k]=l.includes(v)?l.filter(x=>x!==v):[...l,v];build();paint()},packs=[['','Colors of this project'],['wheel','Around the current color'],...(app.space.set.palettes||[]).map(x=>[x.id,x.name])]
   tools.replaceChildren(section('Garment colors',h('div.row.wide',{},garmentColors.map(([n,c])=>swatch(c,n,()=>flip('cloths',c),o.cloths.includes(c))),h('label.well',{style:{'--c':'#8a8d93'},title:'Another color'},h('input',{type:'color','aria-label':'Another garment color',onchange:e=>flip('cloths',e.target.value)})))),

@@ -1,4 +1,5 @@
 // The project as a file, its earlier versions, and the files it was made from.
+import {fit} from './touch.js'
 import {cleanProject,renamePictures,uid} from '../mockup-core.mjs'
 import {readArt} from '../mockup/art.js'
 import {save,slug} from '../mockup/export.js'
@@ -46,7 +47,7 @@ export function versionsOf(app){
  const back=async v=>{const data=cleanProject(await versions.load(id,v));if(!data)return app.tell('This version can’t be read.',true);d.close();app.space.desk.stop();app.pictures.info={...app.pictures.info,...data.art};state.edit('Go to '+(v.name||'an earlier version'),p=>{for(const k of Object.keys(p))if(!['id','created'].includes(k))delete p[k];Object.assign(p,{...data,id,created:p.created})});app.tell('This is the version from '+when(v.at)+' again. Undo brings back what you had.')}
  const paint=async()=>{let all=[];try{all=await versions.list(id,saver.rev)}catch(e){list.replaceChildren(note(e.message));return}
   list.replaceChildren(...all.map(v=>h('li',{},h('button',{type:'button',onclick:()=>back(v).catch(e=>app.tell(e.message,true))},v.thumb&&h('img',{src:v.thumb,alt:'',width:'44',height:'44'}),h('span',{},h('b',{},v.name||'Kept by the studio'),h('small',{},when(v.at)))),tool('trash','Delete the version from '+when(v.at),async()=>{if(await ask('Delete this version?','The project itself stays as it is. This cannot be undone.',{yes:'Delete',danger:true})){await versions.drop(id,v);paint()}}))));if(!all.length)list.append(h('li',{},note('No earlier versions yet. The studio keeps one from time to time while you work.')))
-  const files=await originals.list(id);box.hidden=!files.length;old.replaceChildren(...files.map(o=>h('li',{},h('button',{type:'button',onclick:()=>save({name:o.name,blob:o.blob})},h('span',{},h('b',{},o.name),h('small',{},(o.blob.size/1e6).toFixed(1)+' MB. Click to save it.'))),tool('trash','Delete the copy of '+o.name,async()=>{await originals.drop(o.id);paint()}))))}
+  const files=await originals.list(id);box.hidden=!files.length;old.replaceChildren(...files.map(o=>h('li',{},h('button',{type:'button',onclick:()=>save({name:o.name,blob:o.blob})},h('span',{},h('b',{},o.name),h('small',{},(o.blob.size/1e6).toFixed(1)+fit(' MB. Click to save it.')))),tool('trash','Delete the copy of '+o.name,async()=>{await originals.drop(o.id);paint()}))))}
  d=dialog('Versions',h('div',{},section('',list,button('Keep this version',async()=>{const n=await askText('Keep this version','Name','Version '+(list.querySelectorAll('button[type=button] b').length+1));if(!n)return;try{app.fresh=false;app.saver.dirty=true;await app.shot?.();await saver.save();await versions.keep(id,n,saver.rev);paint()}catch(e){app.tell(e.message,true)}},{name:'camera',cls:'outline'})),box,note('The studio keeps a version every 20 minutes of work, up to 12, and up to 20 that you name. '+(saver.rev?'They are in your account.':'They are in this browser only.'))),{cls:'small'});paint();return d
 }
 export async function saveAs(app){

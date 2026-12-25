@@ -10,6 +10,8 @@ import {frameOf} from './painter.js'
 import * as A from './area.js'
 import * as C from './craft.js'
 import {areaLines,between,distances,printArea} from './arrange.js'
+import {drawing,palm,penFound,penOf,pressed} from './pen.js'
+import {words} from './touch.js'
 import * as E from './edit.js'
 import {eraseChoice} from './handy.js'
 import {artMenu} from './quick.js'
@@ -41,7 +43,7 @@ export class Desk{
  get busy(){return !!this.act&&this.act.kind!=='pan'}
  // ----- Where the artboard is on the screen. `k` is screen pixels per artboard pixel, `x` and `y` the artboard point in the middle.
  get view(){const d=this.design;if(!d)return null;let v=this.views.get(d.id);if(!v||v.fit&&(v.w!==this.w||v.h!==this.h||v.dw!==d.w||v.dh!==d.h))this.views.set(d.id,v=this.whole());return v}
- whole(){const d=this.design,room=Math.min(56*this.d,this.w*.08);return {k:Math.max(.01,Math.min((this.w-room*2)/d.w,(this.h-room*2)/d.h)),x:d.w/2,y:d.h/2,fit:true,w:this.w,h:this.h,dw:d.w,dh:d.h}}
+ whole(){const d=this.design,room=Math.min(56*this.d,this.w*.08,this.h*.1);return {k:Math.max(.01,Math.min((this.w-room*2)/d.w,(this.h-room*2)/d.h)),x:d.w/2,y:d.h/2,fit:true,w:this.w,h:this.h,dw:d.w,dh:d.h}}
  get matrix(){const v=this.view;return [v.k,0,0,v.k,this.w/2-v.x*v.k,this.h/2-v.y*v.k]}
  fit(){
   const r=this.root.getBoundingClientRect();if(!r.width||!r.height)return
@@ -175,7 +177,10 @@ export class Desk{
  at(e){const r=this.marks.getBoundingClientRect();return [(e.clientX-r.left)*this.d,(e.clientY-r.top)*this.d]}
  rest(){clearTimeout(this.press?.t);this.press=null}
  on(e){return at(invert(this.matrix),...this.at(e))}
- gripAt(px,py){const f=this.app.state.pick.length&&this.free()&&this.frame();if(!f)return null;const reach=(this.touch?22:9)*this.d;let best=null;for(const g of this.grips(f)){const n=Math.hypot(g.x-px,g.y-py);if(n<reach&&(!best||n<best.n))best={...g,n}}return best&&{...best,f}}
+ gripAt(px,py){const f=this.app.state.pick.length&&this.free()&&this.frame();if(!f)return null;const reach=(this.touch?22:this.pen2?14:9)*this.d;let best=null
+  // On something small the handles would cover all of it. There a finger inside moves it, and only outside it resizes.
+  if(this.touch){const m=mul(this.matrix,f.m),w=Math.hypot(m[0],m[1])*f.w,h=Math.hypot(m[2],m[3])*f.h,[u,v]=at(invert(m),px,py),in4=(n,z)=>n>z*.12&&n<z*.88;if(Math.min(w,h)<96*this.d&&in4(u-f.x,f.w)&&in4(v-f.y,f.h))return null}
+  for(const g of this.grips(f)){const n=Math.hypot(g.x-px,g.y-py);if(n<reach&&(!best||n<best.n))best={...g,n}}return best&&{...best,f}}
  // The topmost layer that has something at this point. Text counts as a whole, or thin letters would be hard to catch.
  layerAt(x,y,deep){
   const {app}=this,d=this.design
@@ -187,14 +192,15 @@ export class Desk{
   }return null
  }
  down(e){
-  this.touch=e.pointerType==='touch';this.marks.focus({preventScroll:true});if(!this.words.hidden)this.endText();this.app.space.side('desk');if(!this.design)return
+  if(palm(this,e))return;const pen=e.pointerType==='pen',hand=penOf(this.app.space);if(pen){penFound(this.app);if(!this.act?.pen){if(this.act||this.pinch)this.stop();this.pointers.clear();this.pinch=null}this.penAt=performance.now()}
+  this.touch=e.pointerType==='touch';this.pen2=pen;this.marks.focus({preventScroll:true});if(!this.words.hidden)this.endText();this.app.space.side('desk');if(!this.design)return
   try{this.marks.setPointerCapture(e.pointerId)}catch{}this.pointers.set(e.pointerId,this.at(e))
   if(this.pointers.size===2){this.rest();this.stop();const [a,b]=[...this.pointers.values()];this.pinch={n:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
   if(this.pointers.size>2||this.pinch)return
   // A finger that stays put opens the same menu as the right button.
   this.rest();if(this.touch&&this.tool==='select')this.press={x:e.clientX,y:e.clientY,t:setTimeout(()=>{const {press}=this;this.press=null;if(press&&this.pointers.size===1){this.stop();this.menu({clientX:press.x,clientY:press.y},at(invert(this.matrix),...this.pointers.values().next().value))}},550)}
-  const {app}=this,to=this.at(e),p=at(invert(this.matrix),...to),base={from:to,to,p,moved:false,merge:uid()},tool=e.button===1?'hand':this.tool
-  if(e.button===2)return this.menu(e,p)
+  const {app}=this,to=this.at(e),p=at(invert(this.matrix),...to),base={from:to,to,p,moved:false,merge:uid(),pen},drawn=drawing.includes(this.tool),tool=e.button===1||hand.only&&this.touch&&drawn||pen&&e.button===2&&hand.side==='hand'?'hand':pen&&e.button===2&&hand.side==='pick'?'pick':pen&&hand.tail&&(e.button===5||e.buttons&32)&&this.tool==='brush'?'eraser':this.tool
+  if(e.button===2&&tool===this.tool)return this.menu(e,p)
   if(tool==='hand')return this.start({...base,kind:'pan'})
   if(tool==='measure'){this.tape=null;return this.start({...base,kind:'measure'})}
   if(tool==='zoom')return this.start({...base,kind:'zoom',out:e.altKey})
@@ -223,13 +229,14 @@ export class Desk{
  hits(l,x,y){const {app}=this,d=this.design;if(l.type==='fill'||l.type==='group'||!E.isShown(d,l)||E.isLocked(d,l))return false;const f=frameOf(l,app.sources,app.state.project.art);if(!f?.w)return false;const [u,v]=at(invert(l.m),x,y);return u>=f.x&&v>=f.y&&u<=f.x+f.w&&v<=f.y+f.h&&(l.type==='text'||app.painter.pixel(d,x,y,new Set([l.id]))[3]>6)}
  start(a){this.act=a;this.draw('marks')}
  move(e){
+  if(e.pointerType==='touch'&&!this.pointers.has(e.pointerId))return;if(e.pointerType==='pen')this.penAt=performance.now()
   if(this.pointers.has(e.pointerId))this.pointers.set(e.pointerId,this.at(e));if(this.press&&Math.hypot(e.clientX-this.press.x,e.clientY-this.press.y)>9)this.rest()
   if(!this.design)return
   if(this.pinch){if(this.pointers.size===2){const [a,b]=[...this.pointers.values()],n=Math.hypot(a[0]-b[0],a[1]-b[1]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;this.zoom(n/this.pinch.n,x,y);this.pan(x-this.pinch.x,y-this.pinch.y);this.pinch={n,x,y}}return}
   const a=this.act,to=this.at(e);this.spot=at(invert(this.matrix),...to);this.app.space.foot()
   if(!a){this.point(e,to);return}
   if(a.kind==='points')return a.move(e,at(invert(this.matrix),...to),to)
-  if(a.kind==='stroke'){for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const [x,y]=this.on(c);a.points.push({x,y,p:c.pointerType==='pen'?Math.max(.02,c.pressure):1})}this.draw('marks');a.wait||=requestAnimationFrame(()=>{a.wait=0;this.flow(a)});return}
+  if(a.kind==='stroke'){for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const [x,y]=this.on(c);a.points.push({x,y,p:c.pointerType==='pen'?pressed(this.app.space,c.pressure):1})}this.draw('marks');a.wait||=requestAnimationFrame(()=>{a.wait=0;this.flow(a)});return}
   if(!a.moved&&Math.hypot(to[0]-a.from[0],to[1]-a.from[1])<(this.touch?7:3)*this.d)return
   const last=a.to;a.to=to;a.moved=true;a.keys={shift:e.shiftKey,alt:e.altKey,ctrl:e.ctrlKey||e.metaKey}
   if(a.kind==='zone'&&a.path){for(const c of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])a.path.push(this.on(c));return this.draw('marks')}
@@ -294,6 +301,7 @@ export class Desk{
   return out
  }
  up(e,cancel=false){
+  if(e.pointerType==='touch'&&!this.pointers.has(e.pointerId))return;if(e.pointerType==='pen')this.penAt=performance.now()
   this.rest();this.pointers.delete(e.pointerId);if(this.pinch){if(!this.pointers.size)this.pinch=null;return}
   const a=this.act,{app}=this
   if(this.addAt&&!a){const p=this.addAt;this.addAt=null;if(!cancel)this.newText(...p);return}
@@ -354,7 +362,7 @@ export class Desk{
    }
    if(l?.type==='paint'&&l.art&&!app.sources.surface(l.art))return app.tell('This layer is still loading.',true)
    if(fix){
-    if(fix.kind==='clone'&&this.source?.design!==d.id)return app.tell('Pick the place to copy from first: hold Alt and click it, or press “Pick the source”.',true)
+    if(fix.kind==='clone'&&this.source?.design!==d.id)return app.tell(words('Pick the place to copy from first: hold Alt and click it, or press “Pick the source”.','Pick the place to copy from first: press “Pick the source”, then tap that place.'),true)
     // These change pixels that are there, so they need a layer with pixels.
     if(!way.make&&l?.type!=='paint')return l?app.tell('“'+way.name+'” works on paint layers. Make a paint layer out of “'+l.name+'”? The look stays the same.',true,l.type==='adjust'?{}:{action:'Make it paintable',run:()=>space.flatten()}):app.tell('Select a paint layer first.',true)
    }
@@ -366,7 +374,7 @@ export class Desk{
    const all=way.make&&(fix.from==='all'||made),look=fix.kind==='pattern'&&{id:'pattern-brush',w:d.w,h:d.h,ppi:d.ppi,background:null,layers:[E.patternLayer(fix,space.ink)]},from=look||d,sample=all||look?(c,m)=>{const {live}=app.painter;app.painter.live=null;try{app.painter.draw(c,from,m,{background:false})}finally{app.painter.live=live}}:null
    stroke=new Retouch({kind:fix.kind,set:fix,sample,offset:fix.kind==='clone'?this.gap.map(v=>-v):null,base:surface,place,brush:{...space.brush,kind:'round'},alphaLock:!!l.alphaLock,page:d,seed:1,area:state.area})
   }else stroke=new Stroke({base:surface,place,brush,color,erase,alphaLock:kind==='layer'&&l.alphaLock&&!erase,page:this.design,seed:space.set.seed||(Math.random()*1e9)|0,area:kind==='area'?null:state.area})
-  const a={...base,kind:'stroke',on:kind,stroke,layer:l?.id,made,erase,name:way?.step,points:[{x,y,p:e.pointerType==='pen'?Math.max(.02,e.pressure):1}],board:this.design.id,was:state.area}
+  const a={...base,kind:'stroke',on:kind,stroke,layer:l?.id,made,erase,name:way?.step,points:[{x,y,p:e.pointerType==='pen'?pressed(space,e.pressure):1}],board:this.design.id,was:state.area}
   // With Shift the line starts where the last one ended.
   const last=this.ended;if(e.shiftKey&&last&&last.layer===l?.id&&kind!=='area')a.points.unshift({...last.point})
   if(kind!=='area')app.painter.live={layer:l.id,surface:stroke.surface,mask:kind==='mask'};this.start(a);this.flow(a)

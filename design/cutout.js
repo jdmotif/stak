@@ -143,7 +143,7 @@ export async function cutout(app,{way='auto',as='mask'}={}){
  const set=key=>v=>{o[key]=v;o.result='';parts?.refresh();paint()},px={step:1,show:v=>v,read:v=>v,unit:'px'},off=(b,why)=>{follow(()=>{b.disabled=why()});return b}
  const mode=v=>{o.mode=v;o.hold=v==='hand'?'drop':'move';if(['white','black','pick'].includes(v))o.outside=!seen.look.oneInk||v==='pick';Object.assign(o,own());o.flip=[];failed='';others.replaceChildren();build();desk.build();if(method()==='subject'&&!auto){search();return}paint().then(alternatives)}
  function build(){
-  const how=method(),holds=how==='subject'?[['add','Add part','plus','Tap or click something that should stay'],['take','Take away','minus','Tap or click something that should go'],...brushes]:brushes,brush=brushes.some(b=>b[0]===o.hold);if(!brush&&!['move',...holds.map(b=>b[0])].includes(o.hold))o.hold='move'
+  const how=method(),holds=how==='subject'?[['add','Add part','plus','Press something that should stay'],['take','Take away','minus','Press something that should go'],...brushes]:brushes,brush=brushes.some(b=>b[0]===o.hold);if(!brush&&!['move',...holds.map(b=>b[0])].includes(o.hold))o.hold='move'
   parts=collect(()=>[
    h('div',{},h('h4',{},'Kind of artwork'),choice('Kind of artwork',Object.entries(kinds),{get:()=>o.mode==='auto'?o.kind:'',set:v=>{o.kind=v;mode('auto')}})),
    how==='color'&&h('div',{},o.mode==='pick'&&note(words('Click the color in the picture. Hold Shift to add one more.','Tap the color in the picture.')),o.mode==='pick'&&toggle('Add to the colors already picked',{get:()=>o.addColor,set:v=>{o.addColor=v}}),

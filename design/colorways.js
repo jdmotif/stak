@@ -12,7 +12,7 @@ import {gap} from './palette.js'
 import {fontsOf} from './painter.js'
 import {putEarly,sets} from './recolor.js'
 import {chance,dressed,inkSteps,madeFor,swatches} from './swap.js'
-import {words} from './touch.js'
+import {fit,words} from './touch.js'
 
 const light='#f7f7f8',dark='#1b1b1d'
 export async function createColorways(app){
@@ -37,7 +37,7 @@ export async function createColorways(app){
  const paint=w=>{const c=w.canvas,x=c.getContext('2d'),pic=w.pairs?app.painter.picture({...plain,layers:d.layers.map(l=>seen(l)&&!full.includes(l)&&differs(w)?wear(l,w.pairs):l)},440,{background:false}):first,ground=cloth||w.cloth;x.fillStyle=ground;x.fillRect(0,0,c.width,c.height);const z=Math.min(400/pic.width,400/pic.height);x.imageSmoothingQuality='high';x.drawImage(pic,220-pic.width*z/2,220-pic.height*z/2,pic.width*z,pic.height*z)
   const [level,say]=readsOn((w.pairs||same).map(([,b],i)=>({color:b,share:shares[i]})),ground);w.says.dataset.level=level;w.says.textContent=say+(w.pairs&&!differs(w)?'. Nothing had to change.':'')}
  const grid=h('div.versions',{role:'group','aria-label':'Colorways'}),info=h('p.note',{role:'status'}),room=designLimits.designs-(s.project.designs?.length||0),go=button('Make artboards',()=>make(),{cls:'primary'})
- const count=()=>{const n=ways.filter(w=>w.on).length;go.disabled=!n||n>room;go.lastChild.textContent=n>1?'Make '+n+' artboards':'Make artboard';info.textContent=n>room?'This project has room for '+Math.max(0,room)+' more artboards.':n?n+' chosen. Each becomes an artboard you can edit.':words('Click the versions you want to keep.','Tap the versions you want to keep.')}
+ const count=()=>{const n=ways.filter(w=>w.on).length;go.disabled=!n||n>room;go.lastChild.textContent=n>1?'Make '+n+' artboards':'Make artboard';info.textContent=n>room?'This project has room for '+Math.max(0,room)+' more artboards.':n?n+' chosen. Each becomes an artboard you can edit.':words(fit('Click the versions you want to keep.'),'Tap the versions you want to keep.')}
  const well=(c,label,set)=>h('label.well',{style:{'--c':c},title:label},h('input',{type:'color',value:c,'aria-label':label,oninput:e=>{e.target.parentNode.style.setProperty('--c',e.target.value);set(e.target.value)}}))
  function card(w){
   w.canvas=canvasOf(440);w.says=h('small',{});if(!w.pairs)return h('article.version',{'data-version':'original'},h('div.verPic',{},w.canvas),h('b',{},'Original'),w.says,h('small',{},'Stays as it is'))

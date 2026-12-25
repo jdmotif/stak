@@ -1,5 +1,6 @@
 // Recolor: the colors of the artwork as a list, each one with the color it should become. The result is an effect on the layer, so the
 // artwork stays whole and every color can be changed again later.
+import {fit} from './touch.js'
 import {cleanFx} from '../design-core.mjs'
 import {fxLimit} from '../design-fx.mjs'
 import {uid} from '../mockup-core.mjs'
@@ -47,7 +48,7 @@ export async function recolor(app,{cloth}={}){
  const info=h('p.cutSays',{role:'status'}),side=h('div.cutSide'),change=()=>pairs.some(([p,q])=>p!==q)
  const advise=()=>{
   const low=o.back==='cloth'?faint(pairs,shares,o.cloth):[];info.dataset.kind=low.length?'unsure':'';go.disabled=!change()||o.where==='brush'&&!strokes.length
-  info.replaceChildren(...(low.length?[wordFor(low[0].color)+(low.length>1?' and '+(low.length-1)+' more colors nearly disappear':' nearly disappears')+' on this garment. ',button('Make it readable',()=>{keep();pairs=madeFor(pairs,shares,o.cloth);build();paint()},{cls:'link'})]:[!list.length?'There are no colors here to change.':change()?'Only the colors change. Light, shadow and see-through parts stay.':'Pick a new color for any of these, or click a color in the picture.']))
+  info.replaceChildren(...(low.length?[wordFor(low[0].color)+(low.length>1?' and '+(low.length-1)+' more colors nearly disappear':' nearly disappears')+' on this garment. ',button('Make it readable',()=>{keep();pairs=madeFor(pairs,shares,o.cloth);build();paint()},{cls:'link'})]:[!list.length?'There are no colors here to change.':change()?'Only the colors change. Light, shadow and see-through parts stay.':fit('Pick a new color for any of these, or click a color in the picture.')]))
  }
  const put=(i,c)=>{pairs=o.similar?followers(pairs,i,c):pairs;pairs[i]=[pairs[i][0],c];parts?.refresh();paint()}
  let hot=0;const settled=()=>{const now=performance.now();if(now-hot>700)keep();hot=now}
