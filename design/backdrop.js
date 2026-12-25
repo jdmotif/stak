@@ -139,10 +139,11 @@ function box(a,w,h,r){
  for(let x=0;x<w;x++){let s=0;for(let y=0;y<Math.min(r,h);y++)s+=t[y*w+x];for(let y=0;y<h;y++){if(y+r<h)s+=t[(y+r)*w+x];if(y-r-1>=0)s-=t[(y-r-1)*w+x];o[y*w+x]=s/((2*r+1)**2)}}return o
 }
 // Loose crumbs go, and pinholes inside the subject close. A part stays when it is large enough, or when somebody clicked it (`wanted`).
-export function sweep(all,w,h,wanted=[]){
+// `first` is the first look: a small hole where it surely saw the subject is a mistake of the colors, such as a white camera on white.
+export function sweep(all,w,h,wanted=[],first=null){
  const n=w*h,seen=new Uint8Array(n),list=new Int32Array(n),out=Float32Array.from(all),keep=new Set(wanted.map(([x,y])=>clamp(Math.floor(y*h),0,h-1)*w+clamp(Math.floor(x*w),0,w-1)))
- const parts=on=>{seen.fill(0);const all=[];let e=0;for(let s=0;s<n;s++){if(seen[s]||!on(s))continue;const from=e;let top=0,want=false,rim=false;list[e++]=s;seen[s]=1;for(let k=from;k<e;k++){const i=list[k],x=i%w;top=Math.max(top,out[i]);if(keep.has(i))want=true;if(!x||x===w-1||i<w||i>=n-w)rim=true;for(const j of [x?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<n-w?i+w:-1])if(j>=0&&!seen[j]&&on(j)){seen[j]=1;list[e++]=j}}all.push({from,to:e,size:e-from,top,want,rim})}return all}
+ const parts=on=>{seen.fill(0);const all=[];let e=0;for(let s=0;s<n;s++){if(seen[s]||!on(s))continue;const from=e;let top=0,want=false,rim=false;list[e++]=s;seen[s]=1;for(let k=from;k<e;k++){const i=list[k],x=i%w;top=Math.max(top,out[i]);if(keep.has(i))want=true;if(!x||x===w-1||i<w||i>=n-w)rim=true;for(const j of [x?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<n-w?i+w:-1])if(j>=0&&!seen[j]&&on(j)){seen[j]=1;list[e++]=j}}const to=e;all.push({from,to,size:to-from,top,want,rim,inside:a=>{let s=0;for(let k=from;k<to;k++)s+=a[list[k]];return s/(to-from)}})}return all}
  const solid=parts(i=>out[i]>.04),most=solid.reduce((m,p)=>Math.max(m,p.size),0);for(const p of solid)if(!p.want&&(p.top<.6||p.size<most*.004))for(let k=p.from;k<p.to;k++)out[list[k]]=0
- for(const p of parts(i=>out[i]<.96))if(!p.rim&&p.size<n*.00002)for(let k=p.from;k<p.to;k++)out[list[k]]=1
+ for(const p of parts(i=>out[i]<.96))if(!p.rim&&(p.size<n*.00002||first&&p.size<n*.002&&p.inside(first)>.93))for(let k=p.from;k<p.to;k++)out[list[k]]=1
  return out
 }

@@ -72,7 +72,7 @@ export async function cutout(app,{way='auto',as='mask'}={}){
  // ----- The subject
  const learnt=()=>{
   const first=[...(auto?.keep||[]).map(f=>({keep:true,m:f.data,w:f.w,h:f.h})),...finds];if(!first.length){sheet=null;return}const all=rough(first),near=Math.max(3,Math.round(Math.max(w,t)*.018)),fine=looks.for===first.length&&looks.auto===auto?.keep&&looks.list.length?mergeLooks(all,w,t,looks.list,near):all
-  const clean=sweep(decide(data,fine,w,t,near),w,t,finds.filter(f=>f.keep).map(f=>f.at));sheet=follow(data,clean.map(v=>v*255),w,t,Math.max(1,Math.round(Math.max(w,t)/500)),.0002)
+  const clean=sweep(decide(data,fine,w,t,near),w,t,finds.filter(f=>f.keep).map(f=>f.at),all);sheet=follow(data,clean.map(v=>v*255),w,t,Math.max(1,Math.round(Math.max(w,t)/500)),.0002)
  }
  // What the model said, one answer over the other, 0 to 1 for every pixel of the working size.
  const rough=list=>{
