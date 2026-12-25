@@ -9,6 +9,7 @@ import {Surface,TILE} from './surface.js'
 import {frameOf} from './painter.js'
 import * as A from './area.js'
 import * as C from './craft.js'
+import {areaLines,between,distances,printArea} from './arrange.js'
 import * as E from './edit.js'
 import {eraseChoice} from './handy.js'
 import {artMenu} from './quick.js'
@@ -113,6 +114,8 @@ export class Desk{
   if(app.space.set.grid)grid(x,this);app.space.near?.()
   this.ants(x);if(this.tool==='pen')this.pen.lines(x);if(this.tool==='bend')this.bender.lines(x);if(this.tool==='crop')this.cropper.lines(x)
   if(this.guides.length){x.strokeStyle='#ff5fa2';x.lineWidth=px;x.beginPath();for(const g of this.guides){if(g.axis){const y=at(m,0,g.line)[1];x.moveTo(0,y);x.lineTo(this.w,y)}else{const v=at(m,g.line,0)[0];x.moveTo(v,0);x.lineTo(v,this.h)}}x.stroke()}
+  if(this.act?.kind==='move'&&this.act.moved&&this.act.t){areaLines(this,x);if(app.space.set.gaps!==false){const {box:b,t}=this.act;distances(this,x,{...b,x:b.x+t[4],y:b.y+t[5]},this.act.others||(this.act.others=this.neighbors()))}}
+  if(app.space.keyLayer){const b=E.boundsOf(app,d,[app.space.keyLayer]);if(b){x.save();x.strokeStyle='#ff5fa2';x.lineWidth=3*px;path(corners(m,b));x.restore()}}
   const a=this.act;if(a?.kind==='zone'||this.poly)this.sketch(x)
   if(a?.kind==='area'||a?.kind==='shape'){const b=boxOf(corners(m,a.box||{x:0,y:0,w:0,h:0}));x.setLineDash(a.kind==='area'?[4*px,3*px]:[]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([])}
   if(a?.label){const [lx,ly]=a.to,t=a.label;x.font=12*px+'px "JetBrains Mono",monospace';const w=x.measureText(t).width+14*px,bx=clamp(lx+16*px,0,this.w-w),by=clamp(ly+18*px,0,this.h-24*px);x.fillStyle='#101113e6';x.fillRect(bx,by,w,23*px);x.fillStyle='#f5f5f7';x.fillText(t,bx+7*px,by+15.5*px)}
@@ -277,13 +280,17 @@ export class Desk{
   }
   a.t=t;a.name=name;E.edit(app,name,q=>{for(const l of q.layers){const was=a.hold.get(l.id);if(!was)continue;if(was.m)l.m=mul(t,was.m);if(was.mask?.linked)l.mask.m=mul(t,was.mask.m);if(!was.m)continue;if(was.type==='path')l.path=structuredClone(was.path);if(was.type==='shape'){l.w=was.w;l.h=was.h}if(was.text)l.text={...was.text};E.settle(l)}},{merge:a.merge});this.draw('marks')
  }
+ neighbors(){const {app}=this,d=this.design,mine=new Set(E.leaves(d,app.state.pick).map(l=>l.id));return d.layers.filter(l=>l.m&&l.type!=='fill'&&!mine.has(l.id)&&E.isShown(d,l)).slice(-40).map(l=>E.boundsOf(app,d,[l.id])).filter(Boolean)}
  // Pulls the selection to the middle and edges of the artboard and to other layers.
  snap(b,dx,dy,keys){
   this.guides=[];if(!this.app.space.snap||keys.ctrl)return [dx,dy]
-  const {app}=this,d=this.design,near=6*this.d/this.view.k,mine=new Set(E.leaves(d,app.state.pick).map(l=>l.id)),xs=[0,d.w/2,d.w],ys=[0,d.h/2,d.h],out=[dx,dy]
-  if(!this.act.others)this.act.others=d.layers.filter(l=>l.m&&l.type!=='fill'&&!mine.has(l.id)&&E.isShown(d,l)).slice(-40).map(l=>E.boundsOf(app,d,[l.id])).filter(Boolean)
+  const {app}=this,d=this.design,near=6*this.d/this.view.k,xs=[0,d.w/2,d.w],ys=[0,d.h/2,d.h],out=[dx,dy]
+  if(!this.act.others)this.act.others=this.neighbors()
   for(const o of this.act.others){xs.push(o.x,o.x+o.w/2,o.x+o.w);ys.push(o.y,o.y+o.h/2,o.y+o.h)}
-  for(const [axis,list,from,size] of [[0,xs,b.x,b.w],[1,ys,b.y,b.h]]){if(keys.shift&&!out[axis])continue;let best=null;for(const line of list)for(const side of [.5,0,1]){const n=line-(from+out[axis]+size*side);if(Math.abs(n)<near&&(!best||Math.abs(n)<Math.abs(best.n)-.01))best={n,line}}if(best){out[axis]+=best.n;this.guides.push({axis,line:best.line})}}
+  // The print area and the middle of the garment pull too, and so does the place exactly between two neighbors.
+  if(this.act.area===undefined)this.act.area=printOf(app,d).layer?printArea(app,d):null;const area=this.act.area;if(area){const {box:o}=area;xs.push(o.x,area.mid,o.x+o.w);ys.push(o.y,o.y+o.h/2,o.y+o.h)}
+  for(const [axis,list,from,size] of [[0,xs,b.x,b.w],[1,ys,b.y,b.h]]){if(keys.shift&&!out[axis])continue;let best=null;for(const line of list)for(const side of [.5,0,1]){const n=line-(from+out[axis]+size*side);if(Math.abs(n)<near&&(!best||Math.abs(n)<Math.abs(best.n)-.01))best={n,line}}if(best){out[axis]+=best.n;this.guides.push({axis,line:best.line})}
+   else{const now={x:b.x+out[0],y:b.y+out[1],w:b.w,h:b.h},mid=between(now,this.act.others,d,axis),n=mid===null?near:mid-(from+out[axis]+size/2);if(Math.abs(n)<near){out[axis]+=n;this.act.even=true}}}
   return out
  }
  up(e,cancel=false){

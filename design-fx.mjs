@@ -73,7 +73,7 @@ export const fxKinds={
  drop:{name:'Remove colors',group:'color',set:{colors:{name:'Colors',t:'colors',start:['#ffffff']},near:count('Tolerance',8,0,60),inside:flag('Keep closed-in areas',true)}},
  contrast:{name:'Contrast',group:'color',set:{amount:part('Contrast',.35,-1),light:part('Lightness',0,-1),color:part('Color strength',1,0,2)}},
  recolor:{name:'Replace color',group:'color',set:{from:color('This color','#d8352a'),to:color('Becomes','#007aff'),reach:part('Tolerance',.2,.01),soft:part('Soft edge',.35),shade:flag('Keep light and shadow',true)}},
- reduce:{name:'Reduce colors',group:'color',set:{colors:{name:'Colors',t:'colors',start:['#1d1d1f','#f5f5f7','#007aff','#d8352a']},smooth:px('Smoothing',6,100),mix:part('Dots between colors',0)}},
+ reduce:{name:'Reduce colors',group:'color',set:{colors:{name:'Colors',t:'colors',start:['#1d1d1f','#f5f5f7','#007aff','#d8352a']},smooth:px('Smoothing',6,100),mix:part('Dots between colors',0),dot:px('Dot size',12,60,1)}},
  // ----- Distortion
  wave:{name:'Wave',group:'bend',grow:'by',set:{by:px('Height',60,600),size:px('Length',900,4000,20),angle:deg('Direction',0),shift:deg('Start',0),shape:one('Form',{round:'Round',sharp:'Zigzag',step:'Steps'})}},
  ripple:{name:'Ripple',group:'bend',grow:'by',set:{by:px('Height',40,400),size:px('Length',320,2000,20),x:part('Middle, across',.5),y:part('Middle, down',.5)}},

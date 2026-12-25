@@ -25,7 +25,7 @@ export const topOf=(d,l)=>parentsOf(d,l).at(-1)||l
 export const isLocked=(d,l)=>l.locked||parentsOf(d,l).some(g=>g.locked)
 export const isShown=(d,l)=>l.visible&&parentsOf(d,l).every(g=>g.visible)
 // Selected layers without those whose group is selected too.
-const roots=(d,ids)=>ids.filter(id=>{const l=d.layers.find(x=>x.id===id);return l&&!parentsOf(d,l).some(g=>ids.includes(g.id))})
+export const roots=(d,ids)=>ids.filter(id=>{const l=d.layers.find(x=>x.id===id);return l&&!parentsOf(d,l).some(g=>ids.includes(g.id))})
 // Empty layers count on: Layer 1, Layer 2, and never a number twice.
 const freeName=(d,name)=>{if(name==='Layer')return 'Layer '+(Math.max(0,...d.layers.map(l=>+(l.name.match(/^Layer (\d+)$/)?.[1]||0)))+1);let n=name,i=2;while(d.layers.some(l=>l.name===n))n=name+' '+i++;return n}
 export const cornersOf=(app,l)=>{const f=l.type==='fill'?null:frameOf(l,app.sources,app.state.project.art);return f&&f.w?corners(l.m,f):[]}
@@ -137,18 +137,20 @@ export const nextLayer=d=>freeName(d,'Layer')
 export function flip(app,axis){const b=boundsOf(app,app.state.design,app.state.pick);if(b)transform(app,'Flip',around(axis==='x'?scale(-1,1):scale(1,-1),b.x+b.w/2,b.y+b.h/2))}
 export function turn(app,deg){const b=boundsOf(app,app.state.design,app.state.pick);if(b)transform(app,'Rotate',around(rotate(deg),b.x+b.w/2,b.y+b.h/2))}
 // One layer lines up with the artboard. Several line up with each other.
-export function align(app,to){
- const {state}=app,d=state.design,ids=roots(d,state.pick),boxes=new Map(ids.map(id=>[id,boundsOf(app,d,[id])]).filter(x=>x[1]));if(!boxes.size)return
- const b=boxes.size>1?[...boxes.values()].reduce(join):{x:0,y:0,w:d.w,h:d.h}
- edit(app,'Align',q=>{for(const [id,o] of boxes){
+// To what things line up is given as a box. With `key` one of the layers stays where it is and the others come to it.
+export function align(app,to,ref){
+ const {state}=app,d=state.design,boxes=new Map(roots(d,state.pick).map(id=>[id,boundsOf(app,d,[id])]).filter(x=>x[1]));if(!boxes.size)return
+ const b=ref?.box||(boxes.size>1?[...boxes.values()].reduce(join):{x:0,y:0,w:d.w,h:d.h})
+ edit(app,'Align',q=>{for(const [id,o] of boxes){if(id===ref?.key)continue
   const dx=to==='left'?b.x-o.x:to==='right'?b.x+b.w-o.x-o.w:to==='center'?b.x+b.w/2-o.x-o.w/2:0,dy=to==='top'?b.y-o.y:to==='bottom'?b.y+b.h-o.y-o.h:to==='middle'?b.y+b.h/2-o.y-o.h/2:0
   for(const l of whole(q,id))if(!l.fixed&&!isLocked(q,l))shift(l,move(dx,dy))
  }})
 }
-export function spread(app,axis){
- const {state}=app,d=state.design,side=axis==='x'?'w':'h',list=roots(d,state.pick).map(id=>({id,b:boundsOf(app,d,[id])})).filter(x=>x.b).sort((a,b)=>a.b[axis]-b.b[axis]);if(list.length<3)return
- const from=list[0].b[axis],end=list.at(-1).b,gap=(end[axis]+end[side]-from-list.reduce((n,x)=>n+x.b[side],0))/(list.length-1);let pos=from
- edit(app,'Space evenly',q=>{for(const {id,b} of list){const d=pos-b[axis];for(const l of whole(q,id))if(!l.fixed&&!isLocked(q,l))shift(l,axis==='x'?move(d,0):move(0,d));pos+=b[side]+gap}})
+// The same space between all of them: what fits between the outer two, or an exact number of pixels from the first one on.
+export function spread(app,axis,exact){
+ const {state}=app,d=state.design,side=axis==='x'?'w':'h',list=roots(d,state.pick).map(id=>({id,b:boundsOf(app,d,[id])})).filter(x=>x.b).sort((a,b)=>a.b[axis]-b.b[axis]),fixed=Number.isFinite(exact);if(list.length<(fixed?2:3))return
+ const from=list[0].b[axis],end=list.at(-1).b,gap=fixed?exact:(end[axis]+end[side]-from-list.reduce((n,x)=>n+x.b[side],0))/(list.length-1);let pos=from
+ edit(app,fixed?'Set the space between':'Space evenly',q=>{for(const {id,b} of list){const d=pos-b[axis];for(const l of whole(q,id))if(!l.fixed&&!isLocked(q,l))shift(l,axis==='x'?move(d,0):move(0,d));pos+=b[side]+gap}})
 }
 // Text stays where its first letter is, or its middle or last, depending on how it is lined up.
 export function retype(l,next){

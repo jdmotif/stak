@@ -17,6 +17,7 @@ import {colorLab} from './lab.js'
 import {printCheck} from './check.js'
 import {produce} from './produce.js'
 import {separation} from './separate.js'
+import {arrange} from './arrange.js'
 import * as E from './edit.js'
 import {frameOf} from './painter.js'
 import {tracer} from './tracer.js'
@@ -80,7 +81,7 @@ export const bar={
   if(t==='hand'||t==='zoom')return h('div.kit',{},title,button('Fit artboard',()=>space.desk.reset(),{cls:'outline'}),button('100%',()=>space.desk.real(),{cls:'outline'}),note(t==='hand'?'Drag to move around. Hold Space to do this with any tool.':'Click to zoom in, with Alt to zoom out. Drag sideways to zoom smoothly.'))
   if(!s.pick.length)return h('div.kit',{},title,button('Import',()=>app.chooseFiles('design'),{name:'upload',cls:'outline'}),button('Text',()=>space.use('text'),{name:'text',cls:'outline'}),button('Brush',()=>space.use('brush'),{name:'brush',cls:'outline'}),note('Click a layer to select it.'))
   const many=s.pick.length>1,first=s.picked[0];if(phone.matches)return h('div.kit',{},floatBar(app,12))
-  return h('div.kit',{},title,h('div.row.tight',{},[['left','Align left'],['center','Center'],['right','Align right'],['top','Align top'],['middle','Middle'],['bottom','Align bottom']].map(([k,n])=>tool(k,n+(many?'':' of the artboard'),()=>E.align(app,k)))),s.pick.length>2&&h('div.row.tight',{},tool('spacex','Space evenly across',()=>E.spread(app,'x')),tool('spacey','Space evenly down',()=>E.spread(app,'y'))),
+  return h('div.kit',{},title,h('div.row.tight',{},[['left','Align left'],['center','Center'],['right','Align right'],['top','Align top'],['middle','Middle'],['bottom','Align bottom']].map(([k,n])=>tool(k,n+(many?'':' of the artboard'),()=>E.align(app,k))),tool('ruler','More: print area, one layer, exact space',e=>arrange(app,e?.currentTarget||document.querySelector('.moreAlign')),{cls:'moreAlign'})),s.pick.length>2&&h('div.row.tight',{},tool('spacex','Space evenly across',()=>E.spread(app,'x')),tool('spacey','Space evenly down',()=>E.spread(app,'y'))),
    h('div.row.tight',{},tool('flipx','Flip sideways',()=>E.flip(app,'x')),tool('flipy','Flip upside down',()=>E.flip(app,'y')),tool('turnright','Turn right',()=>E.turn(app,90))),
    (many||first&&!['paint','adjust'].includes(first.type))&&button(many||first.type==='group'?'Merge':'Make paintable',()=>space.flatten(),{name:'brush',cls:'outline',title:'Turns this into one paint layer that you can draw and erase on'}))
  }
@@ -103,7 +104,7 @@ const unitPick=app=>choice('Unit',units,{get:()=>app.space.unit,set:v=>app.space
 function boardSide(app){
  const s=app.state,d=()=>s.design,g=garments[s.project.garment],on=s.project.layers.filter(l=>l.design===s.design.id),free=d().background===null,places=g.places
  return h('div',{},fold('Artboard',input('Name',{get:()=>d()?.name,set:v=>{if(v.trim())E.edit(app,'Rename artboard',q=>{q.name=v.slice(0,60)},{merge:'boardname'})},max:60}),
-   h('div.facts',{},h('span',{},d().w+' × '+d().h+' px'),h('span',{},(d().w/d().ppi).toFixed(2)+' × '+(d().h/d().ppi).toFixed(2)+' in'),h('span',{},cmOf(d().w,d().ppi).toFixed(1)+' × '+cmOf(d().h,d().ppi).toFixed(1)+' cm'),h('span',{},d().ppi+' PPI')),button('Change size',()=>dialogs.resize(app),{cls:'outline wide'}),unitPick(app)),
+   h('div.facts',{},h('span',{},d().w+' × '+d().h+' px'),h('span',{},(d().w/d().ppi).toFixed(2)+' × '+(d().h/d().ppi).toFixed(2)+' in'),h('span',{},cmOf(d().w,d().ppi).toFixed(1)+' × '+cmOf(d().h,d().ppi).toFixed(1)+' cm'),h('span',{},d().ppi+' PPI')),button('Change size',()=>app.space.find('size').run(),{cls:'outline wide'}),unitPick(app)),
   fold('For print',h('div.pair',{},button('Print Check',()=>printCheck(app),{name:'ruler',cls:'outline'}),button('Separate inks',()=>separation(app),{name:'plates',cls:'outline'}),button('Print files',()=>produce(app),{name:'download',cls:'outline'}),button('Garment map',()=>app.space.present('map'),{name:'map',cls:'outline'}))),
   fold('Background',toggle('Transparent',{get:()=>d()?.background===null,set:v=>E.edit(app,'Background',q=>{q.background=v?null:'#ffffff'})}),!free&&color('Color',{get:()=>d()?.background||'#ffffff',set:v=>E.edit(app,'Background',q=>{q.background=v},{merge:'ground'}),saved:palette(app),presets:inkColors}),!free&&note('This color is printed too.')),
   reusableList(app),
@@ -138,7 +139,7 @@ function printSide(app,l,first,own){
  const s=app.state,line=(n,get)=>{const v=h('b');follow(()=>{v.textContent=get()});return h('div.fact',{},h('span',{},n),v)},worn=()=>s.project.layers.find(x=>x.design===s.design?.id&&x.visible),dot=()=>{const d=s.design,w=worn();return w?w.w/d.w:2.54/d.ppi},size=()=>{const o=own(),k=dot();return (o.w*k).toFixed(1)+' × '+(o.h*k).toFixed(1)+' cm ('+(o.w*k/2.54).toFixed(1)+' × '+(o.h*k/2.54).toFixed(1)+' in)'}
  const a=first.type==='image'&&s.project.art[first.art],svg=a?.type==='image/svg+xml',drawn=svg||['text','shape','path'].includes(first.type),pixels=first.type==='image'||first.type==='paint',meter=pixels&&!svg&&h('div.dpi')
  if(meter)follow(()=>{const q=Math.round(2.54/dot()/sizeOf(l().m||[1,0,0,1]));meter.dataset.level=q>=300?'good':q>=150?'fair':'low';meter.replaceChildren(h('b',{},q+' PPI'),h('span',{},q>=300?'Sharp at this size':q>=150?'Fine, but not crisp':'Too few pixels for this size'))})
- return fold('Print information',a&&line('Source',()=>a.w+' × '+a.h+' px'),line('Print size',size),meter,drawn&&note('Drawn as shapes, so it stays sharp at every size.'),h('small.fine',{},worn()?'Measured on the garment, where this artboard is now.':'Measured on the artboard at '+s.design.ppi+' PPI.'))
+ return fold('Print information',a&&line('Source',()=>a.w+' × '+a.h+' px'),line('Print size',size),a&&!svg&&line('Scaling',()=>Math.round(sizeOf(l().m||[1,0,0,1])*100)+'%'),meter,drawn&&note('Drawn as shapes, so it stays sharp at every size.'),h('small.fine',{},worn()?'Measured on the garment, where this artboard is now.':'Measured on the artboard at '+s.design.ppi+' PPI.'),pixels&&button('Size and resolution',()=>app.space.find('size').run(),{name:'ratio',cls:'outline wide'}))
 }
 function ownSide(app,l,first,ch){
  const s=app.state,{space}=app,colors=(name,get,set)=>color(name,{get,set,saved:palette(app),presets:inkColors})

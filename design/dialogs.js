@@ -27,7 +27,7 @@ import {toPDF,toSVG,vectorNotes} from './vector-out.js'
 const HOME='/tools/design-studio',units=[['px','Pixels'],['in','Inches'],['cm','Centimeters'],['mm','Millimeters']]
 const megabytes=(w,t)=>Math.round(w*t*4/1e6)
 // Width, height and PPI with a unit. Nothing is made until the numbers are possible.
-function sizeFields(o,onChange){
+export function sizeFields(o,onChange){
  const f=(name,get,set)=>{const i=h('input',{type:'text',inputmode:'decimal','aria-label':name}),paint=()=>{if(document.activeElement!==i)i.value=String(+get().toFixed(o.unit==='px'||name==='PPI'?0:3))};i.oninput=()=>{const v=parseFloat(i.value.replace(',','.'));set(Number.isFinite(v)?v:0);all()};i.onblur=paint;return {node:h('label.number',{},h('span',{},name),i,name!=='PPI'&&(u[name]=h('i'))),paint}}
  const u={},w=f('Width',()=>fromPixels(o.w,o.unit,o.ppi),v=>{o.w=toPixels(v,o.unit,o.ppi)}),t=f('Height',()=>fromPixels(o.h,o.unit,o.ppi),v=>{o.h=toPixels(v,o.unit,o.ppi)})
  const p=f('PPI',()=>o.ppi,v=>{const n=Math.min(1200,Math.max(0,v));if(o.unit!=='px'&&n>=30&&o.ppi){o.w=Math.round(o.w*n/o.ppi);o.h=Math.round(o.h*n/o.ppi)}if(n>=30)o.ppi=n;o.badPPI=n<30})
@@ -69,14 +69,8 @@ export function start(app,{files}={}){
 export function boardMenu(app){
  const s=app.state,b=s.design,all=s.project.designs,i=all.indexOf(b),run=fn=>()=>{d.close();fn()}
  const shift=by=>run(()=>s.edit('Move artboard',p=>{const [x]=p.designs.splice(i,1);p.designs.splice(i+by,0,x)}))
- const d=dialog(b.name,h('div.options',{},button('Change size',run(()=>resize(app)),{name:'ratio'}),button('Duplicate',run(()=>E.copyDesign(app)),{name:'copy'}),button(b.part?'Show as an ordinary artboard':'Mark as reusable',run(()=>E.edit(app,'Reusable',q=>{if(q.part)delete q.part;else q.part=true})),{name:'reuse'}),button('Export this artwork',run(()=>exportArt(app)),{name:'download'}),i>0&&button('Move left',shift(-1),{name:'left1'}),i<all.length-1&&button('Move right',shift(1),{name:'right1'}),
+ const d=dialog(b.name,h('div.options',{},button('Change size',run(()=>app.space.find('size').run()),{name:'ratio'}),button('Duplicate',run(()=>E.copyDesign(app)),{name:'copy'}),button(b.part?'Show as an ordinary artboard':'Mark as reusable',run(()=>E.edit(app,'Reusable',q=>{if(q.part)delete q.part;else q.part=true})),{name:'reuse'}),button('Export this artwork',run(()=>exportArt(app)),{name:'download'}),i>0&&button('Move left',shift(-1),{name:'left1'}),i<all.length-1&&button('Move right',shift(1),{name:'right1'}),
   button('Delete',run(async()=>{const on=s.project.layers.filter(l=>l.design===b.id).length;if(await ask('Delete “'+b.name+'”?',(on?'It also goes off the garment. ':'')+'You can bring it back with Undo until you close this tab.',{yes:'Delete',danger:true}))E.dropDesign(app,b.id)}),{name:'trash'})),{cls:'small'})
-}
-export function resize(app){
- const b=app.state.design,o={w:b.w,h:b.h,ppi:b.ppi,unit:app.space.unit};let stretch=false
- const go=button('Change size',()=>{if(f.problem())return;d.close();if(o.w===b.w&&o.h===b.h&&o.ppi===b.ppi)return;E.resizeDesign(app,{w:o.w,h:o.h,ppi:o.ppi,stretch});app.space.desk.reset()},{cls:'primary'}),f=sizeFields(o,ok=>{go.disabled=!ok})
- const way=choice('Layers',[['keep','Keep the layers as they are'],['grow','Scale the layers too']],{get:()=>stretch?'grow':'keep',set:v=>{stretch=v==='grow';mark()}}),mark=()=>[...way.children].forEach((x,i)=>x.setAttribute('aria-pressed',String(!!i===stretch)));f.paint();mark()
- const d=dialog('Change size',h('div',{},f.node,way,note('Layers that end up outside the artboard are kept. You can still move them back.')),{cls:'wide slim',actions:[button('Cancel',()=>d.close(),{cls:'outline'}),go]})
 }
 export function history(app){
  const s=app.state,list=h('ol.steps2'),shots=h('ul.where'),go=fn=>{app.space.desk.stop();fn();paint()},time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),paint=()=>{

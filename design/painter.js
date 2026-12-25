@@ -164,7 +164,7 @@ export class Painter{
    // Shrinking to less than half looks noisy, so a smaller copy is used.
    const got=this.sources.image(l.art,Math.max(0,Math.floor(Math.log2(1/k)+.01)));if(!got){this.missing++;return}
    const i=got.source,full=this.sources.image(l.art).source,w=full.naturalWidth||full.width,h=full.naturalHeight||full.height
-   ctx.save();set(ctx);ctx.setTransform(...m);ctx.imageSmoothingEnabled=k<4;ctx.imageSmoothingQuality='high';ctx.drawImage(i,-w/2,-h/2,w,h);ctx.restore();return
+   ctx.save();set(ctx);ctx.setTransform(...m);ctx.imageSmoothingEnabled=k<4&&!(l.crisp&&k>1);ctx.imageSmoothingQuality='high';ctx.drawImage(i,-w/2,-h/2,w,h);ctx.restore();return
   }
   if(l.type==='paint'){const s=this.live&&!this.live.mask&&this.live.layer===l.id?this.live.surface:this.sources.surface(l.art);if(!s){if(l.art)this.missing++;return}ctx.save();set(ctx);this.tiles(ctx,s,m,job.part);ctx.restore();return}
   if(l.type==='linked')return this.apart(ctx,job,depth,l.opacity,l.blend,x=>this.inner(x,job,l,m,depth+1))
