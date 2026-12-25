@@ -185,7 +185,7 @@ function openUpload(designer,draft){
   try{await mockupSite.create(picker.files(),form.elements.title.value.trim(),form.elements.category.value==='Hoodies'?'hoodie':'')}
   catch{$('photoMessage').textContent='The studio could not be opened. Try again.'}
  }
- // Finished pictures from the Mockup Studio.
+ // Finished pictures from the Design Studio.
  if(draft){
   form.elements.title.value=draft.title.slice(0,60)
   form.elements.category.value=draft.category

@@ -31,9 +31,9 @@ async function fromSVG(file){
 }
 function clear(source){const c=canvasOf(Math.min(256,source.width),Math.min(256,source.height)),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(source,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]<250)return true;return false}
 // Checks one file. Returns what the project remembers about it and the picture to keep, or throws a plain reason.
-export async function readArt(file){
+export async function readArt(file,{painted=false}={}){
  const type=await typeOf(file);if(!type)throw Error('is not a PNG, JPG, WebP or SVG file.')
- if(file.size>limits.artBytes)throw Error('is over 25 MB.')
+ if(file.size>(painted?limits.paintBytes:limits.artBytes))throw Error('is over 25 MB.')
  let blob=file.type===type?file:new Blob([file],{type});if(type==='image/svg+xml')blob=await fromSVG(file)
  let i;try{i=await image(blob)}catch{throw Error('could not be opened. It may be damaged.')}
  const w=i.naturalWidth,h=i.naturalHeight

@@ -1,5 +1,6 @@
 // Where projects live. Everything is kept in this browser first; with an account it is saved to STAK as well.
 // This file is also used by the main site, so it must stay free of 3D code.
+import {limits} from '../mockup-core.mjs'
 const NAME='stak-mockups'
 let opening=null
 function open(){
@@ -28,7 +29,7 @@ const send=(method,body)=>call('/api/mockups',{method,headers:{'Content-Type':'a
 export const server={
  list:()=>call('/api/mockups'),load:id=>call('/api/mockups?id='+id),save:body=>send('POST',body),remove:id=>send('DELETE',{id}),
  art:id=>call('/api/mockup-art?id='+id),
- addArt:(id,blob)=>call('/api/mockup-art?id='+id,{method:'POST',headers:{'Content-Type':blob.type},body:blob})
+ addArt:(id,blob,paint)=>call('/api/mockup-art?id='+id+(paint?'&paint':''),{method:'POST',headers:{'Content-Type':blob.type},body:blob})
 }
 // Every project on this device and in the account, newest first. A project in both places appears once.
 export async function allProjects(){
@@ -86,7 +87,7 @@ export async function copyProject(id){
  const names=new Map()
  for(const [key,a] of Object.entries(copy.art)){const next=crypto.randomUUID();names.set(key,next);if(!a.src)await local.put('art',next,await artBlob(key))}
  copy.art=Object.fromEntries(Object.entries(copy.art).map(([k,v])=>[names.get(k),v]))
- for(const l of copy.layers)if(l.art)l.art=names.get(l.art)
+ for(const l of [...copy.layers,...(copy.designs||[]).flatMap(d=>d.layers)])if(l.art)l.art=names.get(l.art)
  if(copy.scene.background.image)copy.scene.background.image=names.get(copy.scene.background.image)
  let thumb=old?.thumb||'';if(!thumb)thumb=(await server.list().catch(()=>({items:[]}))).items.find(p=>p.id===id)?.thumb||''
  await local.put('projects',copy.id,{project:copy,thumb,rev:0,dirty:true})
@@ -94,7 +95,7 @@ export async function copyProject(id){
 }
 // Saves one after another, and always the newest version.
 export class Saver{
- constructor({read,onState,rev=0,dirty=false}){Object.assign(this,{read,onState,rev,dirty,timer:0,working:null,again:false,account:null})}
+ constructor({read,onState,before,after,rev=0,dirty=false}){Object.assign(this,{read,onState,before,after,rev,dirty,timer:0,working:null,again:false,account:null})}
  state(name,detail=''){this.now=name;this.onState(name,detail)}
  touch(){this.dirty=true;if(this.now!=='conflict')this.state('unsaved');clearTimeout(this.timer);this.timer=setTimeout(()=>this.save(),1600)}
  async save(force=false){
@@ -104,27 +105,29 @@ export class Saver{
   return this.working
  }
  async write(force){
+  // Painted layers need a file of their own before the project can name them.
+  await this.before?.()
   const {project,thumb,blobs}=this.read(),stamp=project.updated
   this.state('saving')
   let kept=false
   try{await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:true});kept=true}catch{}
   if(this.account===null)this.account=await server.list().then(r=>r.account,()=>null)
   if(!this.account){
-   this.dirty=!kept
+   this.dirty=!kept;if(kept)this.after?.()
    return this.state(kept?'browser':'failed',kept?'':'This browser blocks storage. Download the project file to keep your work.')
   }
   try{
-   for(let tries=0;tries<41;tries++){
+   for(let tries=0;tries<=limits.arts;tries++){
     try{const r=await server.save({project,thumb,rev:this.rev,force});this.rev=r.rev;break}
     catch(e){
      if(e.status!==422||!e.missing)throw e
-     const blob=blobs.get(e.missing)||await artBlob(e.missing);await server.addArt(e.missing,blob)
+     const blob=blobs.get(e.missing)||await artBlob(e.missing);await server.addArt(e.missing,blob,project.art[e.missing]?.paint)
     }
    }
    const same=this.read().project.updated===stamp
    await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:false}).catch(()=>{})
    if(same)this.dirty=false
-   this.state(same?'saved':'unsaved');if(!same)this.touch()
+   this.state(same?'saved':'unsaved');if(!same)this.touch();this.after?.()
   }catch(e){
    if(e.conflict)return this.state('conflict',e)
    if(e.status===401)this.account=null

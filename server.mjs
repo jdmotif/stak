@@ -54,7 +54,9 @@ const server=http.createServer(async(req,res)=>{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
     if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact','/api/mockups','/api/mockup-art'].includes(path)){
       // The studio editor is a page of its own. Projects are private, so search engines stay out.
-      if(/^\/tools\/mockup-studio\/project\/(new|[\da-f-]{36})$/.test(path)){res.setHeader('X-Robots-Tag','noindex');return send(200,readFileSync('dist/mockup.html'),types.html)}
+      // The studio was called Mockup Studio first. Old links and bookmarks lead to the same project, with everything after the question mark.
+      if(/^\/tools\/mockup-studio(\/|$)/.test(path)){res.writeHead(301,{Location:'/tools/design-studio'+req.url.slice('/tools/mockup-studio'.length)});return res.end()}
+      if(/^\/tools\/design-studio\/project\/(new|[\da-f-]{36})$/.test(path)){res.setHeader('X-Robots-Tag','noindex');return send(200,readFileSync('dist/mockup.html'),types.html)}
       if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
       if(path.startsWith('/brief-images/'))return briefImage(path,Number(new URL(req.url,'http://localhost').searchParams.get('w')),await identify(req).catch(()=>({})),send)
       const file=path==='/'?'/index.html':path

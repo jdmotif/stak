@@ -13,8 +13,8 @@ const publicPath=key=>{
  const [section,id]=key.split('/')
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
- if(section==='mockup-studio')return '/tools/mockup-studio'
- if(section==='mockups')return '/tools/mockup-studio/projects'
+ if(section==='mockup-studio')return '/tools/design-studio'
+ if(section==='mockups')return '/tools/design-studio/projects'
  if(['designers','for-designers','briefs','contact','about','faq','assets'].includes(section))return '/'+section
  if(section==='board')return '/boards/'+id
  if(section==='brief')return '/briefs/'+id
@@ -106,8 +106,8 @@ function metadata(key,items,people,origin,preview=false,asset){
   picture='/mockup-share.webp'
   subject={'@type':'SoftwareApplication',name:heading,applicationCategory:'DesignApplication',operatingSystem:'Any, in a web browser',description,offers:{'@type':'Offer',price:0,priceCurrency:'USD'}}
  }else if(type==='mockups'){
-  heading='My mockups'
-  title='My mockups | STAK'
+  heading='My projects'
+  title='My projects | STAK Design Studio'
   list=[]
   index=false
  }else if(type==='contact'){

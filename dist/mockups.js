@@ -1,17 +1,19 @@
-// STAK Mockup Studio on the site: its introduction, the list of projects and the ways in from other pages.
+// STAK Design Studio on the site: its introduction, the list of projects and the ways in from other pages.
 // The editor itself is a page of its own (mockup.html). The server renders the introduction too, so it works without JavaScript.
 const mockupInfo={
- title:'Free 3D apparel mockup generator | STAK Mockup Studio',heading:'STAK Mockup Studio',
- description:'Put your artwork on a realistic 3D T-shirt, hoodie, cap, tote bag, jeans or shorts, or on a streetwear model. Choose colors, fabric and light, then save pictures without a watermark. Free.'
+ title:'STAK Design Studio | Free apparel design editor with 3D mockups',heading:'STAK Design Studio',
+ description:'Design streetwear graphics in your browser with layers, type, shapes and brushes, and see them on a 3D T-shirt, hoodie or cap while you work. Save print files and mockups without a watermark. Free.'
 }
 const mockupSteps=[
- ['Add your artwork','Upload a PNG, JPG, WebP or SVG. Or start with text, shapes or a template.'],
- ['Make it yours','Drag the print into place on the 3D garment. Pick the color, fabric, print method and light.'],
- ['Show it off','See it on a streetwear model, export pictures up to 4096 pixels wide, or send your mockups to your STAK portfolio.']
+ ['Make the graphic','Start with an empty artboard at print size. Draw, type, add shapes and import pictures, each on its own layer.'],
+ ['See it on the garment','Open Split and your artwork is on a 3D garment. Every change shows on the fabric while you work. Pick the color, fabric and print method.'],
+ ['Save it or show it','Save the artwork as a transparent PNG at full size. Export mockups, see it on a streetwear model, or send the pictures to your STAK portfolio.']
 ]
 const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.'],['cap','Structured cap','Firm front panels and a curved, stitched brim. Print on the front, back, both sides and the brim.'],['dadcap','Washed vintage cap','Soft, low and faded along the seams. Print on the front, back, both sides and the brim.'],['tote','Canvas tote bag','Heavy canvas with long webbing handles. Print on the front and back.'],['jeans','Straight jeans','Heavy denim with double stitching. Print on both legs, front and back, and on the back pockets.'],['shorts','Mesh shorts','Wide sports shorts with a drawstring. Print on both legs, front and back.'],['jorts','Denim shorts','Cut-off denim with a frayed edge. Print on both legs and on the back pockets.'],['tracksuit','Nylon tracksuit','Zip jacket and matching pants with side panels and piping. Print on the chest, back, sleeves and legs.'],['trackjacket','Nylon track jacket','Stand collar, full zipper and elastic edges. Print on the front, back and both sleeves.'],['trackpants','Nylon track pants','Wide legs with side panels and gathered ankles. Print on the front and back of both legs.']]
 const mockupTemplates=[['racing','Racing Division'],['gothic','Gothic Archive'],['tokyo','Tokyo Nights'],['athletics','Street Athletics'],['chrome','Chrome System'],['desert','Desert Supply'],['club','Underground Club'],['minimal','Minimal Form']]
 const mockupAnswers=[
+ ['Can I draw my own graphics?','Yes. The studio has layers, groups, text, shapes, blend modes, a brush and an eraser. Artboards can be up to 12,000 pixels on one side and 64 megapixels in total.'],
+ ['Can I still use finished artwork?','Yes. Choose Garment mockup, upload your file and place it on the garment. Projects made when this was called Mockup Studio open as before.'],
  ['Is it really free?','Yes. There is no paid plan, no export limit and no watermark.'],
  ['Do I need an account?','Not to design and export. Without an account your projects are stored in this browser only. Log in to keep them in your account and to publish on STAK.'],
  ['Who can see my artwork?','Only you. Original files and projects are private. When you publish, people see the finished pictures, not your files.'],
@@ -22,7 +24,7 @@ const mockupAnswers=[
 ]
 const mockupArtNames=[['gothic','Gothic'],['tokyo','Tokyo'],['racing','Racing'],['desert','Desert']]
 const mockupColors=[['Jet Black','#1b1b1d'],['Off White','#efece4'],['Heather Grey','#a9abb0'],['Forest Green','#20402f'],['Navy','#1c2740'],['Burgundy','#5f1a28']]
-const newMockup='/tools/mockup-studio/project/new'
+const newMockup='/tools/design-studio/project/new'
 // The models, shown on the home page and in the introduction. Their pictures and dist/worn.js come from mockup/prepare/worn.mjs.
 // A picture is the model in a blank garment with the print of one sample design on top, so another design is one small file.
 const wornArts=[['tokyo','Crane'],['racing','Race car'],['desert','Desert'],['club','Sound system'],['golden','Golden hour'],['gothic','Angel']]
@@ -50,25 +52,25 @@ function peopleHTML(){
 }
 function mockupHTML(){
  return `<div class="mockupIntro">
- <section class="mockupHero"><div><h1><span>Your art.</span> <span>Your garment.</span> <span>Your vision.</span></h1>
- <p>Turn your graphics into professional apparel mockups. Customize garments, preview your artwork in 3D, put it on a streetwear model and publish to your portfolio.</p>
- <div class="row"><a class="primary" href="${newMockup}">Create a mockup</a><a class="outline" href="#mockup-people" data-go="mockupPeople">See it on a model</a><a class="outline" href="#mockup-templates" data-go="mockupTemplates">Explore templates</a></div></div>
- <div class="mockupDemo"><div class="mockupView" id="mockupView"><img src="/mockup-hero.webp" alt="Black oversized T-shirt with a gothic print, made in Mockup Studio" width="900" height="900" fetchpriority="high"></div>
+ <section class="mockupHero"><div><h1><span>Draw it.</span> <span>Wear it.</span> <span>Publish it.</span></h1>
+ <p>Make streetwear graphics with layers, type, shapes and brushes, and watch them land on a 3D garment while you work. Then save the print file or publish the mockup to your portfolio.</p>
+ <div class="row"><a class="primary" href="${newMockup}?start">Start designing</a><a class="outline" href="${newMockup}">Mock up finished artwork</a><a class="outline" href="#mockup-people" data-go="mockupPeople">See it on a model</a></div></div>
+ <div class="mockupDemo"><div class="mockupView" id="mockupView"><img src="/mockup-hero.webp" alt="Black oversized T-shirt with a gothic print, made in STAK Design Studio" width="900" height="900" fetchpriority="high"></div>
  <div class="mockupPicks" id="mockupPicks" hidden></div></div></section>
  <section id="mockupRecent" hidden></section>
  ${peopleHTML()}
- <section class="mockupSteps"><h2>How it works</h2><ol>${mockupSteps.map(([n,t])=>`<li><h3>${n}</h3><p>${t}</p></li>`).join('')}</ol></section>
+ <section class="mockupSteps"><h2>How it works</h2><ol>${mockupSteps.map(([n,t])=>`<li><h3>${n}</h3><p>${t}</p></li>`).join('')}</ol><img class="studioLook" loading="lazy" src="/design-studio.webp" alt="STAK Design Studio in Split view: a graphic with layers on the left and the same graphic on the back of a black T-shirt on the right" width="1760" height="1100"></section>
  <section class="mockupKinds"><h2>Pick your blank</h2><div>${mockupGarments.map(([id,n,t])=>`<a href="${newMockup}?garment=${id}"><img loading="lazy" src="/mockup-${id}.webp" alt="Blank ${n.toLowerCase()}" width="640" height="640"><h3>${n}</h3><p>${t}</p></a>`).join('')}</div></section>
  <section class="mockupStarts" id="mockupTemplates"><h2>Start from a template</h2><p>Made by STAK as examples. Every word, color and picture can be changed.</p><div>${mockupTemplates.map(([id,n])=>`<a href="${newMockup}?template=${id}"><img loading="lazy" src="/mockup-template-${id}.webp" alt="${n} mockup template" width="640" height="640"><h3>${n}</h3></a>`).join('')}</div></section>
  <section class="guide mockupAsk"><h2>Good to know</h2><div>${mockupAnswers.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
- <section class="mockupEnd"><h2>Design it. Visualize it. Publish it.</h2><a class="primary" href="${newMockup}">Create a mockup</a></section></div>`
+ <section class="mockupEnd"><h2>Design it. Visualize it. Publish it.</h2><a class="primary" href="${newMockup}?start">Start designing</a></section></div>`
 }
 globalThis.mockupPage={info:mockupInfo,answers:mockupAnswers,mockupHTML}
 const mockupSite=(()=>{
  let store=null,view=null,turn=0
  const load=()=>store||=import('/mockup-store.js').catch(e=>{store=null;throw e})
  const ago=t=>{const d=Math.round((Date.now()-t)/864e5);return d<1?'Today':d===1?'Yesterday':d<30?d+' days ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
- const card=(p,full)=>`<article class="mockupCard" data-id="${p.id}"><a class="cover" href="/tools/mockup-studio/project/${p.id}">${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:`<img src="/mockup-${p.garment}.webp" alt="">`}</a><strong><a href="/tools/mockup-studio/project/${p.id}">${esc(p.name)}</a></strong><p>${mockupGarments.find(g=>g[0]===p.garment)?.[1]||''}. ${ago(p.updated)}.${p.published?.length?' Published.':''}${p.place==='browser'?' This browser only.':''}</p>
+ const card=(p,full)=>`<article class="mockupCard" data-id="${p.id}"><a class="cover" href="/tools/design-studio/project/${p.id}">${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:`<img src="/mockup-${p.garment}.webp" alt="">`}</a><strong><a href="/tools/design-studio/project/${p.id}">${esc(p.name)}</a></strong><p>${mockupGarments.find(g=>g[0]===p.garment)?.[1]||''}. ${ago(p.updated)}.${p.published?.length?' Published.':''}${p.place==='browser'?' This browser only.':''}</p>
   ${full?`<div class="row"><button class="outline" data-act="copy">Duplicate</button><button class="outline" data-act="drop">Delete</button></div>`:''}</article>`
  function leave(){turn++;view?.dispose();view=null}
  async function intro(){
@@ -119,7 +121,7 @@ const mockupSite=(()=>{
  function home(show){
   const root=$('onModels'),five=wornFirst.map(([id])=>wornCast().find(m=>m.id===id)).filter(Boolean)
   root.hidden=!show||!five.length;if(root.hidden||root.firstElementChild)return
-  root.innerHTML=`<div class="wornTop"><h2 id="onModelsTitle">Your design. On a model.</h2><div><p>Upload your artwork, pick a streetwear model and download the picture. It’s free, with no photo shoot and no watermark.</p><div class="row"><a class="primary" href="${newMockup}?model=${five[0].id}">Put my design on a model ${glyph('go')}</a><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/mockup-studio?show=models'}">See all models</a></div></div></div>
+  root.innerHTML=`<div class="wornTop"><h2 id="onModelsTitle">Your design. On a model.</h2><div><p>Upload your artwork, pick a streetwear model and download the picture. It’s free, with no photo shoot and no watermark.</p><div class="row"><a class="primary" href="${newMockup}?model=${five[0].id}">Put my design on a model ${glyph('go')}</a><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/design-studio?show=models'}">See all models</a></div></div></div>
   <div class="wornRow">${five.map(m=>`<a href="${wornLink(m)}" data-person="${m.id}" aria-label="${m.look}, ${m.name.toLowerCase()}. Use this model">${wornPicture(m,wornStart(m))}<b aria-hidden="true">Use this model ${glyph('go')}</b></a>`).join('')}</div>
   <div class="wornBar"><strong>Change their shirts</strong>${wornChoices('Put one sample design on every model','',wornArts.filter(([id])=>five.every(m=>wornFits(m,id))))}<p>${wornNote}</p></div>`
   const arts=root.querySelector('.wornArts')
@@ -150,18 +152,18 @@ const mockupSite=(()=>{
  }
  async function recent(host,title,mine){
   try{const {items}=await (await load()).allProjects();if(mine!==turn&&mine!==undefined||!host.isConnected||!items.length)return
-   host.innerHTML=`<div class="row split"><h2>${title}</h2><a class="outline" href="/tools/mockup-studio/projects">All projects</a></div><div class="mockupGrid">${items.slice(0,4).map(p=>card(p)).join('')}</div>`;host.hidden=false
+   host.innerHTML=`<div class="row split"><h2>${title}</h2><a class="outline" href="/tools/design-studio/projects">All projects</a></div><div class="mockupGrid">${items.slice(0,4).map(p=>card(p)).join('')}</div>`;host.hidden=false
   }catch{}
  }
  async function projects(){
   leave();const mine=turn,publish=new URLSearchParams(location.search).has('publish')
-  $('heading').innerHTML=`<div class="mockupHead"><div><h1 class="pageHeading">My mockups</h1><p id="mockupPlace">Loading your projects</p></div><a class="primary" href="${newMockup}">Create a mockup</a></div><div class="mockupGrid" id="mockupList"></div>`
+  $('heading').innerHTML=`<div class="mockupHead"><div><h1 class="pageHeading">My projects</h1><p id="mockupPlace">Loading your projects</p></div><a class="primary" href="${newMockup}?start">New project</a></div><div class="mockupGrid" id="mockupList"></div>`
   if(publish)takeOver()
   try{
    const s=await load(),{items,account:known}=await s.allProjects();if(mine!==turn)return
    $('mockupPlace').innerHTML=known?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
    if($('mockupLogin')){$('mockupLogin').hidden=!account.enabled;$('mockupLogin').onclick=()=>openAccount()}
-   const list=$('mockupList');list.innerHTML=items.map(p=>card(p,true)).join('')||`<div class="mockupEmpty"><h2>Nothing here yet</h2><p>Upload your artwork and see it on a garment in a minute.</p><div class="row"><a class="primary" href="${newMockup}">Create a mockup</a><a class="outline" href="/tools/mockup-studio">See how it works</a></div></div>`
+   const list=$('mockupList');list.innerHTML=items.map(p=>card(p,true)).join('')||`<div class="mockupEmpty"><h2>Nothing here yet</h2><p>Draw something new, or upload your artwork and see it on a garment in a minute.</p><div class="row"><a class="primary" href="${newMockup}?start">Start designing</a><a class="outline" href="/tools/design-studio">See how it works</a></div></div>`
    list.onclick=async e=>{
     const b=e.target.closest('[data-act]');if(!b)return
     const id=b.closest('article').dataset.id,p=items.find(x=>x.id===id);b.disabled=true
@@ -185,10 +187,10 @@ const mockupSite=(()=>{
   if(files.length){const s=await load();await s.local.put('handoff','artwork',{files,title,at:Date.now()})}
   location.href=newMockup+'?'+new URLSearchParams({...(files.length&&{from:'artwork'}),...(garment&&{garment}),...(model&&{model})})
  }
- const studioHTML=()=>`<section id="studioMockups"><div class="row split"><h2>My mockups</h2><div class="row"><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/mockup-studio'}">About the studio</a><a class="primary" href="${newMockup}">Create a mockup</a></div></div><div class="mockupGrid"><p>Put your artwork on a 3D T-shirt, hoodie, cap or tote bag, then publish the pictures here.</p></div></section>`
+ const studioHTML=()=>`<section id="studioMockups"><div class="row split"><h2>Design Studio projects</h2><div class="row"><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/design-studio'}">About the studio</a><a class="primary" href="${newMockup}?start">New project</a></div></div><div class="mockupGrid"><p>Draw a graphic, see it on a 3D T-shirt, hoodie, cap or tote bag, then publish the pictures here.</p></div></section>`
  async function studio(){
   const host=$('studioMockups')?.querySelector('.mockupGrid');if(!host||prototypeMode)return
-  try{const {items}=await (await load()).allProjects();if(!items.length||!host.isConnected)return;host.innerHTML=items.slice(0,4).map(p=>card(p)).join('');if(items.length>4)host.insertAdjacentHTML('afterend','<a href="/tools/mockup-studio/projects">See all '+items.length+' mockups</a>')}catch{}
+  try{const {items}=await (await load()).allProjects();if(!items.length||!host.isConnected)return;host.innerHTML=items.slice(0,4).map(p=>card(p)).join('');if(items.length>4)host.insertAdjacentHTML('afterend','<a href="/tools/design-studio/projects">See all '+items.length+' projects</a>')}catch{}
  }
  // Clears this browser's copies when somebody logs out or deletes the account.
  const forget=everything=>prototypeMode?Promise.resolve():load().then(s=>s.forget(everything)).catch(()=>{})

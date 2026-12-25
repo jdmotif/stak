@@ -191,7 +191,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -----------------------------------------------------------
-Mockup Studio also uses these fonts.
+STAK Design Studio also uses these fonts.
 
 League Gothic: Copyright 2020 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic) SIL Open Font License 1.1, the same text as above.
 

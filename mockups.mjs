@@ -1,4 +1,4 @@
-// Mockup Studio projects and their artwork. Both are private: only the owner can open them, and nothing here has a public address.
+// Design Studio projects and their artwork. Both are private: only the owner can open them, and nothing here has a public address.
 import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import sharp from 'sharp'
@@ -13,7 +13,7 @@ const projects=new Map(),arts=new Map()
 // Written next to the old file first, so a crash never leaves half a project.
 const write=(file,data)=>{const draft=file+'.'+randomUUID()+'.part';writeFileSync(draft,data,{mode:0o600});renameSync(draft,file)}
 const parts=(folder,into)=>{for(const f of readdirSync(folder)){if(f.endsWith('.part'))rmSync(folder+f);else if(f.endsWith('.json'))try{into(JSON.parse(readFileSync(folder+f,'utf8')))}catch{console.error('Could not read '+folder+f)}}}
-const entry=x=>({id:x.project.id,owner:x.owner,rev:x.rev,name:x.project.name,garment:x.project.garment,created:x.project.created,updated:x.project.updated,published:x.project.published,layers:x.project.layers.length,art:Object.keys(x.project.art),thumb:x.thumb})
+const entry=x=>({id:x.project.id,owner:x.owner,rev:x.rev,name:x.project.name,garment:x.project.garment,created:x.project.created,updated:x.project.updated,published:x.project.published,layers:x.project.layers.length,art:Object.keys(x.project.art),paint:Object.keys(x.project.art).filter(id=>x.project.art[id].paint),designs:x.project.designs?.length||0,thumb:x.thumb})
 parts(dir,x=>projects.set(x.project.id,entry(x)))
 parts(artDir,x=>arts.set(x.id,x))
 const own=(map,owner)=>[...map.values()].filter(x=>x.owner===owner)
@@ -30,7 +30,7 @@ const json=(send,value,code=200)=>send(code,JSON.stringify(value),'application/j
 export function mockupList(visitor,query,send){
  if(!mayPublish(visitor))return json(send,{account:false,items:[]})
  const id=new URLSearchParams(query).get('id')
- if(id===null)return json(send,{account:true,items:own(projects,visitor.owner).map(({owner,art,...p})=>p).sort((a,b)=>b.updated-a.updated)})
+ if(id===null)return json(send,{account:true,items:own(projects,visitor.owner).map(({owner,art,paint,...p})=>p).sort((a,b)=>b.updated-a.updated)})
  const p=projects.get(id)
  if(!p||p.owner!==visitor.owner)return send(404,'This project is no longer here.')
  const {project,rev}=JSON.parse(readFileSync(dir+id+'.json','utf8'))
@@ -58,6 +58,8 @@ export function mockupChange(method,visitor,input,send){
  if(!spend('mockupSaves',owner))return send(429,'Too many saves in a short time. Your work is kept in this browser.')
  const thumb=typeof input.thumb==='string'&&input.thumb.length<200000&&/^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/.test(input.thumb)?input.thumb:old?.thumb||'',saved={owner,rev:(old?.rev||0)+1,thumb,project}
  write(dir+project.id+'.json',JSON.stringify(saved));projects.set(project.id,entry(saved))
+ // Every brush stroke replaces the file of its layer, so the one before it goes right away. The editor still has it for undo and sends it again when needed.
+ const used=new Set(own(projects,owner).flatMap(p=>p.art));for(const id of old?.paint||[])if(!used.has(id))dropArt(id)
  return json(send,{rev:saved.rev})
 }
 export function mockupArt(visitor,query,send){
@@ -73,10 +75,12 @@ export async function addMockupArt(req,visitor,query,send){
  if(!mayPublish(visitor))return send(401,'Log in to save projects to your account.')
  if(!isId(id)||!['image/png','image/jpeg','image/webp'].includes(type))return send(400,'Choose a PNG, JPG or WebP picture.')
  if(arts.has(id))return arts.get(id).owner===owner?json(send,{ok:true}):send(409,'Choose the file again.')
- if(Number(req.headers['content-length'])>limits.artBytes)return send(413,'Choose a picture under 25 MB.')
- if(!spend('mockupArt',owner))return send(429,'You added many pictures this hour. Try again later.')
+ // A painted layer can cover a whole print, so its file may be larger than one that was uploaded.
+ const painted=new URLSearchParams(query).has('paint')&&type==='image/png',most=painted?limits.paintBytes:limits.artBytes,big=painted?'This layer is too large to save. Split it into smaller layers.':'Choose a picture under 25 MB.'
+ if(Number(req.headers['content-length'])>most)return send(413,big)
+ if(!spend(painted?'mockupPaint':'mockupArt',owner))return send(429,'You added many pictures this hour. Try again later.')
  const chunks=[];let size=0
- for await(const c of req){size+=c.length;if(size>limits.artBytes)return send(413,'Choose a picture under 25 MB.');chunks.push(c)}
+ for await(const c of req){size+=c.length;if(size>most)return send(413,big);chunks.push(c)}
  if(own(arts,owner).reduce((n,a)=>n+a.size,0)+size>limits.ownerBytes)return send(409,'Your projects use all of their 1 GB. Delete an old one to add more artwork.')
  if(!roomFor(size))return send(507,'STAK is out of space right now. Please try again later.')
  const data=Buffer.concat(chunks);let info

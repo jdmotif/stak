@@ -1,4 +1,4 @@
-// Mockup Studio: the rules of a project, private storage, and the whole way from artwork to a published design in a browser.
+// The mockup side of STAK Design Studio: the rules of a project, private storage, and the whole way from artwork to a published design in a browser.
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync} from 'node:fs'
@@ -9,7 +9,7 @@ import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,
 
 // The editor's files expect a page, but its rules for models don't draw anything.
 globalThis.document={createElement:()=>({getContext:()=>null})}
-const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor}=await import('./mockup/garments.js'),products=Object.keys(garmentParts).filter(id=>!['tee','hoodie'].includes(id));delete globalThis.document
+const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor}=await import('./mockup/garments.js'),products=Object.keys(garmentParts).filter(id=>!['tee','hoodie'].includes(id)&&(!process.env.QA_GARMENTS||process.env.QA_GARMENTS.split(',').includes(id)));delete globalThis.document
 
 // Rules without a browser.
 {
@@ -44,7 +44,7 @@ const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')&&!f.includes('qa')))cpSync(f,temp+'/'+f,{recursive:true})
-const url='http://127.0.0.1:3199',studio=url+'/tools/mockup-studio',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3199'}
+const port=process.env.QA_PORT||'3199',url='http://127.0.0.1:'+port,studio=url+'/tools/design-studio',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:port}
 const start=()=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const up=async()=>{for(let i=0;i<60;i++)try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))}throw Error('Server did not start')}
 let server=start()
@@ -80,9 +80,9 @@ try{
  assert.deepEqual([list.items.length,list.items[0].name],[1,'Newer'],'projects survive a restart')
  // Search engines see the introduction, not the projects.
  const map=await (await fetch(url+'/sitemap.xml')).text()
- assert(map.includes('/tools/mockup-studio</loc>')&&!map.includes('mockup-studio/project'))
+ assert(map.includes('/tools/design-studio</loc>')&&!map.includes('design-studio/project')&&!map.includes('mockup-studio'))
  const intro=await (await fetch(studio)).text()
- for(const part of ['<title>Free 3D apparel mockup generator | STAK Mockup Studio</title>','"SoftwareApplication"','"FAQPage"','rel="canonical" href="'+studio+'"','Is it really free?','mockup-share.webp'])assert(intro.includes(part),part)
+ for(const part of ['<title>STAK Design Studio | Free apparel design editor with 3D mockups</title>','"SoftwareApplication"','"FAQPage"','rel="canonical" href="'+studio+'"','Is it really free?','mockup-share.webp'])assert(intro.includes(part),part)
  for(const path of ['/projects','/project/new','/project/'+p.id])assert.match((await fetch(studio+path)).headers.get('x-robots-tag')||'',/noindex/,path)
  assert.equal((await fetch(studio+'/project/nothing')).status,404)
 
@@ -163,7 +163,7 @@ try{
    const w=Math.max(...xs)-Math.min(...xs),t=Math.max(...ys)-Math.min(...ys),x0=Math.min(...xs),y0=Math.min(...ys),[l,r]=[Math.min,Math.max].map(f=>f(...m.quad.map(c=>c[0]*.24))),[top,end]=[Math.min,Math.max].map(f=>f(...m.quad.map(c=>c[1]*.24)))
    assert(red>w*t*.7&&red>xs.length*.95&&x0>l-4&&x0+w<r+4&&y0>top-3&&y0+t<end+2&&Math.abs(w-(r-l))<11&&Math.abs(w-t)<9,'the print sits on the chest of '+m.id+' '+[red,xs.length,w,t,x0,y0])
   }
-  const wait=q.waitForEvent('download');await q.click('dialog .choice button:has-text("Small")');await q.click('dialog footer .primary');const d=await wait,i=await sharp(readFileSync(await d.path())).metadata();assert.deepEqual([i.format,i.width,i.height,d.suggestedFilename()],['jpeg',1080,1350,'untitled-mockup-'+models.at(-1).id+'.jpg'])
+  const wait=q.waitForEvent('download');await q.click('dialog .choice button:has-text("Small")');await q.click('dialog footer .primary');const d=await wait,i=await sharp(readFileSync(await d.path())).metadata();assert.deepEqual([i.format,i.width,i.height,d.suggestedFilename()],['jpeg',1080,1350,'untitled-project-'+models.at(-1).id+'.jpg'])
   // A link can open the studio with a model.
   const link=await open();await link.goto(studio+'/project/new?template=racing&model=bob');await link.waitForSelector('dialog.models [data-model=bob][aria-pressed=true]');assert(await link.evaluate(()=>mockupApp.state.project.layers.length>1));await link.goto(studio+'/project/new?model=bob');await link.waitForSelector('dialog.models');assert.equal(await link.evaluate(()=>mockupApp.state.project.garment),'hoodie');await link.goto(studio+'/project/new?model=nobody');await link.waitForSelector('body[data-started]');assert.equal(await link.locator('dialog[open]').count(),0);await link.close()
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}

@@ -79,7 +79,7 @@ export class Engine{
   }
   for(const name in g.panels){
    const own=layers.filter(l=>l.panel===name),m=this.materials.get(name),u=m.userData.u,cloth=colorway.colors[partOf(name)]
-   const key=own.length?JSON.stringify([own,own.some(l=>l.blend!=='normal')?cloth:0,size]):''
+   const key=own.length?JSON.stringify([own,own.some(l=>l.blend!=='normal')?cloth:0,size,own.map(l=>l.design?this.pictures.stamp?.(l.design):0)]):''
    if(m.userData.art===key)continue
    m.userData.art=key
    const frame=own.length&&frameFor(own,this.model.surfaces[name].box,size)

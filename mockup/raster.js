@@ -7,7 +7,7 @@ const star=(n,inner,turn=-Math.PI/2)=>c=>{for(let i=0;i<n*2;i++){const r=i%2?inn
 const poly=points=>c=>points.forEach(([x,y])=>c.lineTo(x,y))
 export const shapeLooks={
  rect:['Rectangle',c=>c.rect(0,0,1,1)],round:['Rounded',(c,w,h)=>{const r=Math.min(w,h)*.18;c.roundRect(0,0,1,1,[{x:r/w,y:r/h}])}],ellipse:['Ellipse',c=>c.ellipse(.5,.5,.5,.5,0,0,7)],triangle:['Triangle',poly([[.5,0],[1,1],[0,1]])],
- star:['Star',star(5,.42)],burst:['Burst',star(16,.72)],line:['Line',c=>c.rect(0,0,1,1)],ring:['Ring',c=>{c.ellipse(.5,.5,.5,.5,0,0,7);c.moveTo(.92,.5);c.ellipse(.5,.5,.42,.42,0,0,7,true)}],
+ star:['Star',star(5,.42)],burst:['Burst',star(16,.72)],line:['Line',c=>c.rect(0,0,1,1)],ring:['Ring',c=>{c.ellipse(.5,.5,.5,.5,0,0,Math.PI*2);c.moveTo(.92,.5);c.ellipse(.5,.5,.42,.42,0,0,Math.PI*2,true)}],
  bolt:['Bolt',poly([[.62,0],[.08,.58],[.44,.58],[.34,1],[.92,.38],[.54,.38]])],
  sigil:['Sigil',c=>{const p=[];for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,b=a+Math.PI/8,long=i%2?.6:1;p.push([a-.09,.34],[a,long],[a+.09,.34],[b,.16])}for(const [a,r] of p)c.lineTo(.5+Math.cos(a)*r/2,.5+Math.sin(a)*r/2)}]
 }
@@ -37,12 +37,16 @@ export function layerPicture(layer,ppcm,pictures,most=4096){
  const fit=Math.min(1,most/(layer.w*ppcm),most/(layer.h*ppcm)),w=Math.max(1,Math.round(layer.w*ppcm*fit)),h=Math.max(1,Math.round(layer.h*ppcm*fit))
  let source=null
  if(layer.type==='art'&&!(source=pictures(layer.art)))return null
+ // An artboard changes while it is on the garment. Only its newest picture is kept.
+ const board=layer.type==='design',stamp=board?pictures.stamp?.(layer.design):0
+ if(board&&!(source=pictures(layer.design)))return null
  const key=look(layer)+'|'+w+'|'+h
  let out=cache.get(key)
+ if(out&&out.stamp!==stamp){cache.delete(key);held-=out.art.width*out.art.height;out=null}
  if(out){cache.delete(key);cache.set(key,out);return out}
  const art=canvasOf(w,h),ctx=art.getContext('2d',{willReadFrequently:['embroidery','puff','metallic','reflective'].includes(layer.effect.type)})
  ctx.imageSmoothingQuality='high'
- if(layer.type==='art'){
+ if(layer.type==='art'||board){
   // Large reductions go in halves, so fine detail does not turn to noise.
   let from=source,fw=source.width,fh=source.height
   while(fw>w*2&&fh>h*2){const half=canvasOf(fw/2,fh/2),c=half.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(from,0,0,half.width,half.height);from=half;fw=half.width;fh=half.height}
@@ -52,7 +56,7 @@ export function layerPicture(layer,ppcm,pictures,most=4096){
  else if(layer.type==='shape')shape(ctx,layer,w,h)
  else if(layer.type==='fill'){ctx.fillStyle=layer.color;ctx.fillRect(0,0,w,h)}
  else texture(ctx,layer,w,h,w/layer.w)
- out=applyEffect(art,layer.effect,w/layer.w)
+ out={...applyEffect(art,layer.effect,w/layer.w),stamp}
  cache.set(key,out);held+=w*h
  for(const [k,v] of cache){if(held<4e7||k===key)break;cache.delete(k);held-=v.art.width*v.art.height}
  return out

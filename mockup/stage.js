@@ -54,7 +54,10 @@ export class Stage{
   this.draw('scene','over')
  }
  fit(){
-  const r=this.root.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);this.w=Math.max(1,Math.round(r.width));this.h=Math.max(1,Math.round(r.height));this.d=d
+  const r=this.root.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1)
+  // While only the artboard is shown, the garment rests.
+  this.away=!r.width&&!r.height;if(this.away)return
+  this.w=Math.max(1,Math.round(r.width));this.h=Math.max(1,Math.round(r.height));this.d=d
   this.over.width=this.w*d;this.over.height=this.h*d;this.back.width=this.w;this.back.height=this.h;this.shown=1;this.engine?.resize(this.w,this.h,d);this.draw('scene','over','back')
  }
  // The parts of the stage that show the garment and the flat piece.
@@ -68,7 +71,7 @@ export class Stage{
  flatScale(a){const b=this.model.surfaces[this.state.ui.face].box;return Math.max(.5,Math.min((a.w-70)/(b.x1-b.x0),(a.h-90)/(b.y1-b.y0)))*this.sheet.zoom}
  flatPage(a){const b=this.model.surfaces[this.state.ui.face].box,s=this.flatScale(a),cx=a.x+a.w/2+this.sheet.x,cy=a.y+a.h/2+this.sheet.y;return (x,y)=>[cx+(x-(b.x0+b.x1)/2)*s,cy-(y-(b.y0+b.y1)/2)*s]}
  frame(t){
-  const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.fits||!this.w||this.engine?.busy)return
+  const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.fits||!this.w||this.away||this.engine?.busy)return
   const turnOn=this.state.project.scene.turn,kind=this.can3D?this.state.ui.view:'flat'
   if(this.kind!==kind){const old=this.kind;this.kind=kind;if(old&&this.engine&&!calm())this.cross(old,kind,t)}
   if(this.swap){const s=this.swap,k=clamp((t-s.at)/s.time,0,1),e=k*k*(3-2*k);s.now=s.flat?e:1-e;if(k===1)this.swap=null;this.draw('scene','over')}

@@ -17,6 +17,8 @@ import {ask,button,choice,color,follow,h,icon,input,note,number,section,select,s
 export const current=p=>p.colorways.find(c=>c.id===p.active)
 export const palette=app=>({get:()=>app.state.project.palette,set:v=>app.state.edit('Saved colors',p=>{p.palette=v})})
 export const picture=(app,id,alt='')=>{const i=h('img',{alt,draggable:'false'});app.pictures.url(id).then(u=>{i.src=u},()=>i.replaceWith(icon('warn')));return i}
+// An artboard as it is now, small.
+export const boardPicture=(app,id)=>{const d=app.state.project.designs?.find(x=>x.id===id),from=app.sheets.get(id);if(!d||!from)return icon('artwork');const c=document.createElement('canvas'),k=116/Math.max(from.width,from.height);c.width=Math.max(1,from.width*k);c.height=Math.max(1,from.height*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(from,0,0,c.width,c.height);return c}
 const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB'
 const inks=inkColors
 export const unitSize=p=>p.units==='in'?2.54:p.units==='px'?2.54/300:1
@@ -34,25 +36,26 @@ export const left={
   return h('div',{},search,choice('Garment type',kinds.map(k=>[k,k||'All']),{get:()=>garmentKind,set:v=>{garmentKind=v;app.panels()}}),list)
  }},
  models:{title:'Models',key:p=>p.garment+p.scene.person+p.scene.pose,build:app=>h('div',{},section('In 3D',h('div.cards.models.solo',{},[['','Garment only','/mockup-'+app.state.project.garment+'.webp'],...Object.values(people).map(p=>[p.id,p.look,modelPhoto(p.id,true)])].map(([id,name,src])=>h('button.card',{type:'button','data-person':id,'aria-pressed':String((app.state.project.scene.person||'')===id),onclick:()=>app.person(id)},h('img',{src,alt:'',width:'480',height:'600'}),h('b',{},name)))),personOf(app.state.project)&&choice('Pose',Object.entries(personOf(app.state.project).poses),{get:()=>personOf(app.state.project).pose,set:v=>app.state.edit('Pose',p=>{p.scene.pose=v})}),note('Turn the model around with your design on.')),h('h3',{},'As a photo'),note('Pick a model to see your design on them. The garment color comes from the photo.'),modelCards(app,m=>app.onModel(m)),note('The models are made with AI and are not real people.'))},
- artwork:{title:'Artwork',key:p=>Object.keys(p.art).join()+p.layers.map(l=>l.art||'').join(),build(app){
-  const {state}=app,p=state.project,items=Object.entries(p.art).filter(([id])=>id!==p.scene.background.image)
+ artwork:{title:'Artwork',key:p=>JSON.stringify([Object.keys(p.art),p.layers.map(l=>l.art||l.design||''),p.designs?.map(d=>[d.id,d.name,d.layers.length])]),build(app){
+  const {state}=app,p=state.project,items=Object.entries(p.art).filter(([id,a])=>id!==p.scene.background.image&&!a.paint)
   return h('div',{},
    h('button.drop',{type:'button',onclick:()=>app.chooseFiles()},icon('upload'),h('b',{},'Upload artwork'),h('small',{},'PNG, JPG, WebP or SVG, up to 25 MB. You can also drop or paste files.')),
    button('Use one of my STAK designs',()=>app.fromStak(),{cls:'outline wide'}),
+   section('Artboards',(p.designs||[]).length>0&&h('div.arts',{},p.designs.map(d=>h('div.art',{},h('button.thumb',{type:'button',title:'Add to the garment','aria-label':'Add '+d.name+' to the garment',onclick:()=>app.space.board(d.id)},boardPicture(app,d.id)),h('div',{},h('b',{title:d.name},d.name),h('small',{},d.w+' × '+d.h+' px')),tool('edit','Edit '+d.name,()=>app.space.edit(d.id))))),button('Draw something new',()=>app.space.dialogs.newBoard(app),{name:'brush',cls:'outline wide'})),
    section('Add something else',h('div.pair',{},button('Text',()=>app.text(),{name:'text',cls:'outline'}),button('Color fill',()=>app.fill(),{name:'colors',cls:'outline'}))),
    section('Shapes',h('div.shapes',{},Object.entries(shapeLooks).map(([id,[name]])=>h('button',{type:'button',title:name,'aria-label':'Add '+name.toLowerCase(),onclick:()=>app.shape(id)},shapeIcon(id))))),
    section('Textures',h('div.chips',{},Object.entries(textureLooks).map(([id,name])=>button(name,()=>app.texture(id))))),
-   section('In this project',items.length?h('div.arts',{},items.map(([id,a])=>{const uses=p.layers.filter(l=>l.art===id).length;return h('div.art',{},h('button.thumb',{type:'button',title:'Add to the garment','aria-label':'Add '+a.name,onclick:()=>L.addArt(state,id,a)},picture(app,id)),
+   section('In this project',items.length?h('div.arts',{},items.map(([id,a])=>{const uses=[...p.layers,...(p.designs||[]).flatMap(d=>d.layers)].filter(l=>l.art===id).length;return h('div.art',{},h('button.thumb',{type:'button',title:'Add to the garment','aria-label':'Add '+a.name,onclick:()=>L.addArt(state,id,a)},picture(app,id)),
      h('div',{},h('b',{title:a.name},a.name),h('small',{},a.w+' × '+a.h+' px'),h('small',{},a.type.split('/')[1].replace('+xml','').replace('jpeg','jpg').toUpperCase()+(a.size?', '+kb(a.size):'')+(a.alpha?', transparent':''))),
-     tool('trash','Remove '+a.name,async()=>{if(uses&&!await ask('Remove this artwork?',a.name+' is used on '+uses+(uses===1?' layer. That layer':' layers. Those layers')+' will be removed too. You can undo this.',{yes:'Remove'}))return;state.edit('Remove artwork',q=>{delete q.art[id];q.layers=q.layers.filter(l=>l.art!==id)})}))})):note('Artwork you add shows up here. Click it to place it again.')),
+     tool('trash','Remove '+a.name,async()=>{if(uses&&!await ask('Remove this artwork?',a.name+' is used on '+uses+(uses===1?' layer. That layer':' layers. Those layers')+' will be removed too. You can undo this.',{yes:'Remove'}))return;state.edit('Remove artwork',q=>{delete q.art[id];q.layers=q.layers.filter(l=>l.art!==id);for(const d of q.designs||[])d.layers=d.layers.filter(l=>l.art!==id)})}))})):note('Artwork you add shows up here. Click it to place it again.')),
    note('Your files stay private. Only the mockup pictures you publish can be seen by others.'))
  }},
- layers:{title:'Layers',key:(p,ui,sel)=>JSON.stringify([p.layers.map(l=>[l.id,l.name,l.visible,l.locked,l.group,l.panel,l.type]),p.groups,sel,ui.face,ui.allLayers]),build(app){
+ layers:{title:'Layers',key:(p,ui,sel)=>JSON.stringify([p.layers.map(l=>[l.id,l.name,l.visible,l.locked,l.group,l.panel,l.type,l.design&&p.designs?.find(d=>d.id===l.design)?.layers.length]),p.groups,sel,ui.face,ui.allLayers]),build(app){
   const {state}=app,p=state.project,g=garments[p.garment],list=h('ol.layers'),shown=p.layers.filter(l=>state.ui.allLayers||l.panel===state.ui.face).reverse(),done=new Set()
   const pickRow=(l,e)=>{const many=e.ctrlKey||e.metaKey||e.shiftKey;state.select(many?state.sel.includes(l.id)?state.sel.filter(i=>i!==l.id):[...state.sel,l.id]:[l.id]);if(!many)app.show(l.panel)}
   const row=l=>{
    const r=h('li.layer',{draggable:'true','data-id':l.id,'aria-selected':String(state.sel.includes(l.id))},
-    h('button.name',{type:'button',onclick:e=>pickRow(l,e),ondblclick:()=>rename(r,l)},h('i.pic',{},l.type==='art'?picture(app,l.art):icon(l.type==='text'?'text':l.type==='shape'?'shape':l.type==='texture'?'materials':'colors')),h('span',{},l.name,state.ui.allLayers&&h('small',{},g.panels[l.panel].name))),
+    h('button.name',{type:'button',onclick:e=>pickRow(l,e),ondblclick:()=>rename(r,l)},h('i.pic',{},l.type==='art'?picture(app,l.art):l.type==='design'?boardPicture(app,l.design):icon(l.type==='text'?'text':l.type==='shape'?'shape':l.type==='texture'?'materials':'colors')),h('span',{},l.name,state.ui.allLayers&&h('small',{},g.panels[l.panel].name))),
     tool('edit','Rename '+l.name,()=>rename(r,l)),tool(l.visible?'eye':'hidden',(l.visible?'Hide ':'Show ')+l.name,()=>state.edit('Visibility',q=>{const x=q.layers.find(v=>v.id===l.id);x.visible=!x.visible})),tool(l.locked?'lock':'open',(l.locked?'Unlock ':'Lock ')+l.name,()=>state.edit('Lock',q=>{const x=q.layers.find(v=>v.id===l.id);x.locked=!x.locked})))
    r.ondragstart=e=>{e.dataTransfer.setData('text/layer',l.id);e.dataTransfer.effectAllowed='move';r.classList.add('drag')};r.ondragend=()=>r.classList.remove('drag')
    r.ondragover=e=>{if(e.dataTransfer.types.includes('text/layer')){e.preventDefault();e.stopPropagation();const b=r.getBoundingClientRect();r.dataset.drop=e.clientY<b.y+b.height/2?'above':'below'}};r.ondragleave=()=>delete r.dataset.drop
@@ -150,9 +153,14 @@ function layerPanel(app){
 }
 function own(app,l,first,ch){
  const {state}=app
+ if(first.type==='design'){
+  const d=state.project.designs.find(x=>x.id===first.design),meter=h('div.dpi');follow(()=>{const r=app.dpi(l());if(r){meter.dataset.level=r.grade;meter.replaceChildren(h('b',{},r.text),h('span',{},r.note))}})
+  return section('Artboard',h('div.art',{},h('span.thumb',{},boardPicture(app,first.design)),h('div',{},h('b',{title:d.name},d.name),h('small',{},d.w+' × '+d.h+' px'),h('small',{},d.layers.length+(d.layers.length===1?' layer':' layers')))),meter,button('Edit the artwork',()=>app.space.edit(first.design),{name:'edit',cls:'primary wide'}),
+   toggle('Print in one color',{get:()=>!!l().tint,set:v=>ch('One color',x=>{x.tint=v?'#f5f5f7':null})}),(()=>{const c=color('Ink color',{get:()=>l().tint||'#f5f5f7',set:v=>ch('Ink color',x=>{x.tint=v},'tint'),saved:palette(app),presets:inks});follow(()=>{c.hidden=!l().tint});return c})())
+ }
  if(first.type==='art'){
   const a=state.project.art[first.art],meter=h('div.dpi');follow(()=>{const r=app.dpi(l());if(r){meter.dataset.level=r.grade;meter.replaceChildren(h('b',{},r.text),h('span',{},r.note))}})
-  return section('Artwork',h('div.art',{},h('span.thumb',{},picture(app,first.art)),h('div',{},h('b',{title:a.name},a.name),h('small',{},a.w+' × '+a.h+' px'),h('small',{},a.alpha?'Transparent background':'Solid background'))),meter,h('div.pair',{},button('Replace',()=>app.chooseFiles('replace'),{cls:'outline'}),button('Print check',()=>app.check(),{cls:'outline'})),
+  return section('Artwork',h('div.art',{},h('span.thumb',{},picture(app,first.art)),h('div',{},h('b',{title:a.name},a.name),h('small',{},a.w+' × '+a.h+' px'),h('small',{},a.alpha?'Transparent background':'Solid background'))),meter,h('div.pair',{},button('Replace',()=>app.chooseFiles('replace'),{cls:'outline'}),button('Print check',()=>app.check(),{cls:'outline'})),button('Draw on this artwork',()=>app.space.convert(first.id),{name:'brush',cls:'outline wide',title:'Makes an artboard from it, with layers, text and brushes'}),
    toggle('Print in one color',{get:()=>!!l().tint,set:v=>ch('One color',x=>{x.tint=v?'#f5f5f7':null})}),(()=>{const c=color('Ink color',{get:()=>l().tint||'#f5f5f7',set:v=>ch('Ink color',x=>{x.tint=v},'tint'),saved:palette(app),presets:inks});follow(()=>{c.hidden=!l().tint});return c})())
  }
  if(first.type==='shape')return section('Shape',h('div.shapes',{},Object.entries(shapeLooks).map(([id,[name]])=>h('button',{type:'button',title:name,'aria-label':name,'aria-pressed':String(l().shape===id),onclick:e=>{ch('Shape',x=>{x.shape=id});for(const b of e.currentTarget.parentNode.children)b.setAttribute('aria-pressed',String(b===e.currentTarget))}},shapeIcon(id)))),color('Color',{get:()=>l().color,set:v=>ch('Color',x=>{x.color=v},'color'),saved:palette(app),presets:inks}))
