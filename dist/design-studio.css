@@ -453,3 +453,8 @@ dialog.outsBox{width:min(1180px,calc(100vw - 32px));max-width:none}.toggle small
 }
 #space button[aria-pressed=true] i{color:#fff}
 #space button[aria-pressed=true] i{opacity:1}
+.floating[data-tight] button:not(.tool){width:36px;padding:0;justify-content:center}.floating[data-tight] button span{display:none}
+#ownRail .levelKeys{position:sticky;bottom:0;z-index:1}
+.cutBar .choice{flex:none;flex-wrap:nowrap}@media(max-width:480px){.cutBar .choice button{padding:0 9px}.cutBar{gap:2px}.cutBar .tool{width:36px;min-width:0}.cutMain{min-width:0}.cutBar>span,.cutBar .gap{display:none}}
+.unseen{position:absolute;inset:auto 0 0;margin:auto;width:fit-content;max-width:calc(100% - 24px);bottom:12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:9px 13px;background:#24262b;border:1px solid #4a4e57;font-size:13px;z-index:2}.unseen[hidden]{display:none}
+@media(max-width:360px){.cutBar .choice button{padding:0 6px;font-size:11.5px}.cutBar .tool{width:32px}}

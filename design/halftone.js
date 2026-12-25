@@ -19,6 +19,8 @@ const ready=[
  {name:'Black ink, light shirt',form:'round',mm:9,set:{ink:'#1d1d1f',of:'dark',contrast:.25},cloth:'#e9e6df'},{name:'White ink, dark shirt',form:'round',mm:9,set:{ink:'#f5f5f7',of:'light',contrast:.25},cloth:'#1b1b1d'},{name:'Fade into a dark shirt',form:'round',mm:7,set:{own:true,of:'light',contrast:.2,light:.12},cloth:'#1b1b1d'},{name:'Fade into a light shirt',form:'round',mm:7,set:{own:true,of:'dark',contrast:.2,light:-.1},cloth:'#e9e6df'},
  {name:'Big pop dots',form:'round',mm:26,set:{own:true,of:'dark',contrast:.3}},{name:'Retro lines',form:'line',mm:14,set:{ink:'#1d1d1f',of:'dark',angle:20,contrast:.3}},{name:'Color print',form:'multi',mm:8,set:{}},{name:'Sketched',form:'hatch',mm:11,set:{ink:'#1d1d1f',contrast:.25}},{name:'Sprayed grain',form:'stipple',mm:7,set:{ink:'#1d1d1f'}},{name:'Pixel art',form:'dither',mm:9,set:{own:true,steps:3}},{name:'Hard black and white',form:'bitmap',mm:0,set:{ink:'#1d1d1f'}}
 ]
+// Effects that change the tones come before the dots, so the dots show the picture as it looks now. Wear, outlines and shadows come after them.
+const late=new Set(['worn','cracks','edges','washed','weather','erode','grain','paper','bleed','screen','sewn']),afterTone=list=>list.findLastIndex(f=>!f.mask&&!late.has(f.kind)&&fxKinds[f.kind].group!=='style')+1
 export async function halftoner(app){
  const s=app.state,l=s.picked[0];if(s.pick.length!==1||!canPrepare(l))return app.tell('Select one picture, text or layer first.',true);if(E.isLocked(s.design,l))return app.tell('This layer is locked. Unlock it first.',true)
  const b=await benchOf(app,l);if(!b)return app.tell('This layer lies outside the artboard.',true)
@@ -26,8 +28,10 @@ export async function halftoner(app){
  const raw=b.draw(x=>({...x,fx:rest.filter(f=>isEarly(f))})),seen=look(dataOf(raw),w,t),found=plan(seen),guess=had?had.set:found.kind&&seen.share>.72?fxStart('drop',d,{colors:[hexOf(...seen.color.map(v=>v/255))],near:Math.round(Math.min(24,Math.max(6,seen.noise*1.6+3))),inside:!found.holes}):null
  const o={...benchStart(app),bare:!!guess&&(!!had||!old&&(found.sure||seen.share>.9)),form:'',f:null,at:[.5,.5]};let after=null,stopped=false,queued=false,parts=null
  const make=(form,mm,set={})=>{const [,kind,more={}]=forms[form],f={id,kind,on:true,opacity:1,blend:'normal',set:fxStart(kind,d)},r=fxKinds[kind].set.size;Object.assign(f.set,more,set);if(mm&&r)f.set.size=Math.min(r.max,Math.max(r.min,mm/10*ppmm));o.form=form;o.f=cleanFx([f])[0]}
- const list=(f=o.f,bare=o.bare)=>{let out=[...rest];if(bare&&guess)out=putEarly(out,cleanFx([{id:dropId,kind:'drop',on:true,opacity:1,blend:'normal',set:guess}])[0]);const at=old?Math.min(out.length,(l.fx||[]).filter(x=>x.id!==had?.id).indexOf(old)+(bare&&guess?1:0)):out.filter(isEarly).length;out.splice(at,0,f);return out}
- if(old){o.f=structuredClone(old);o.form=Object.keys(forms).find(n=>forms[n][1]===old.kind&&(old.kind!=='halftone'||forms[n][2].shape===old.set.shape))||'round'}else{const dark=lightness(o.cloth)<.45;make('round',9,{of:dark?'light':'dark',ink:dark?'#f5f5f7':'#1d1d1f',contrast:.25})}
+ const list=(f=o.f,bare=o.bare)=>{let out=[...rest];if(bare&&guess)out=putEarly(out,cleanFx([{id:dropId,kind:'drop',on:true,opacity:1,blend:'normal',set:guess}])[0]);const at=old?Math.min(out.length,(l.fx||[]).filter(x=>x.id!==had?.id).indexOf(old)+(bare&&guess?1:0)):afterTone(out);out.splice(at,0,f);return out}
+ if(old){o.f=structuredClone(old);o.form=Object.keys(forms).find(n=>forms[n][1]===old.kind&&(old.kind!=='halftone'||forms[n][2].shape===old.set.shape))||'round'}else{const dark=lightness(o.cloth)<.45,v=dataOf(b.draw(x=>({...x,fx:rest.slice(0,afterTone(rest))}),Math.min(1,200/Math.max(w,t))));let ink=0,tone=0;for(let i=0;i<v.length;i+=4){ink+=v[i+3];tone+=v[i+3]*(v[i]*.3+v[i+1]*.59+v[i+2]*.11)/255}
+  // Light ink normally draws the light parts. Artwork that is all dark, or all light, would vanish, so then the ink follows the artwork itself.
+  const mean=ink?tone/ink:.5,light=mean<.15?false:mean>.85?true:dark;make('round',9,{of:light?'light':'dark',ink:dark?'#f5f5f7':'#1d1d1f',contrast:.25})}
  // ----- One centimeter of the print, with every pixel of the file
  const loupe=canvasOf(270),near=h('button.loupe',{type:'button','aria-label':'Move on to another part',title:'Click for another part'},loupe,h('small'));let part=0
  const close=()=>{

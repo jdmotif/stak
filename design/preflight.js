@@ -47,7 +47,7 @@ export function survey(data,w,h,{perMm,line=0,gap=0}){
  // In a blend the color a little further on is a little different. In solid colors it is the same, or another color altogether.
  const inks=inksOf(calmParts(data,w));let between=0
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!full[i])continue;for(const j of [x+12<w?i+12:-1,y+12<h?i+12*w:-1]){if(j<0||!full[j])continue;const d=Math.abs(data[i*4]-data[j*4])+Math.abs(data[i*4+1]-data[j*4+1])+Math.abs(data[i*4+2]-data[j*4+2]);if(d>1&&d<150&&near(data,i,j)){between++;break}}}
- return {rim:rim.share,rimMask:rim.mask,ink,share:ink/n,opaque:opaque/n,soft:semi/ink,softMask:soft,stray:faint/n,strayMask:stray,thin,thinSpots:spotsOf(thin,w,h,least),closed,gapSpots:spotsOf(closed,w,h,least),cut,frame:(t+b)/(2*w)>.97&&(l+r)/(2*h)>.97,inks,blends:between/ink}
+ return {rim:rim.share,rimMask:rim.mask,ink,share:ink/n,opaque:opaque/n,soft:Math.min(1,semi/ink),softMask:soft,stray:faint/n,strayMask:stray,thin,thinSpots:spotsOf(thin,w,h,least),closed,gapSpots:spotsOf(closed,w,h,least),cut,frame:(t+b)/(2*w)>.97&&(l+r)/(2*h)>.97,inks,blends:between/ink}
 }
 // Screens glow brighter than ink can. This is a rough line, not the range of any real printer.
 export function tooBright(color){const [L,a,b]=lab(...rgbOf(color)),c=Math.hypot(a,b),h=Math.atan2(b,a)*180/Math.PI,most=h>100&&h<175?.17:h>=175||h<-60?.17:h>-60&&h<10?.21:.235;return c>most&&L>.5}

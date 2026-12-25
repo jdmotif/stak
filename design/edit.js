@@ -170,7 +170,10 @@ export async function addText(app,text,x,y,width=0){
 }
 export const addShape=(app,shape,box,look)=>insert(app,'Add shape',[{type:'shape',shape,name:shapeNames[shape],w:box.w,h:box.h,m:move(box.x+box.w/2,box.y+box.h/2),...look}])[0]
 export function addImage(app,id,info,point){
- const d=app.state.design,k=Math.min(1,d.w*.9/info.w,d.h*.9/info.h);app.state.edit('Import '+info.name,p=>{p.art[id]=info})
+ const d=app.state.design,k=Math.min(1,d.w*.9/info.w,d.h*.9/info.h),near=app.state.picked[0],side=near&&!near.parent&&near.type!=='group'?kids(d,null):[],X=point?.x??d.w/2,Y=point?.y??d.h/2,w=info.w*k,t=info.h*k
+ // A new picture goes above the selected layer, unless something further up would hide it. Then it goes on top.
+ if(side.slice(side.indexOf(near)+1).some(l=>{const b=isShown(d,l)&&boundsOf(app,d,[l.id]);return b&&b.x<X+w/2&&b.x+b.w>X-w/2&&b.y<Y+t/2&&b.y+b.h>Y-t/2}))app.state.choose([side.at(-1).id])
+ app.state.edit('Import '+info.name,p=>{p.art[id]=info})
  const made=insert(app,'Import '+info.name,[{type:'image',art:id,name:info.name.replace(/\.\w+$/,''),m:mul(move(point?.x??d.w/2,point?.y??d.h/2),scale(k))}])
  // The file and its layer are one step.
  app.state.past.pop();return made[0]

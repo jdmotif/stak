@@ -3,7 +3,7 @@ const of=(kind,set={},more={})=>({kind,set,...more}),cut=(...c)=>c.flatMap((x,i)
 export const looks=[
  {name:'Vintage band shirt',use:'Music merchandise',fx:[of('fade',{amount:.45,warmth:.35}),of('worn',{amount:.3,size:900}),of('cracks',{amount:.35,size:1000}),of('grain',{amount:.2})]},
  {name:'Race number',use:'Motorsport',fx:[of('blendin',{ink:{kind:'linear',angle:90,stops:cut('#ffffff','#dfe6ee')}}),line(34,'#1d1d1f'),line(26,'#d8352a'),of('extrude',{by:120,angle:40,color:'#1d1d1f',shade:.2})]},
- {name:'Speed lines',use:'Motorsport',fx:[of('trails',{by:900,angle:180,count:26,fade:.95}),line(22,'#1d1d1f',{side:'outside'})]},
+ {name:'Speed lines',use:'Motorsport',fx:[line(22,'#1d1d1f',{side:'outside'}),of('trails',{by:900,angle:180,count:26,fade:.95})]},
  {name:'Mirror chrome',use:'Chrome lettering',fx:[of('chrome',{look:'mirror',depth:80,bands:.6}),line(16,'#1d1d1f'),of('shadow',{by:40,blur:60},{opacity:.5})]},
  {name:'Blue sky chrome',use:'Chrome lettering',fx:[of('chrome',{look:'sky',depth:70,bands:.8,wave:.1}),line(24,'#0b2f7a'),of('glow',{color:'#5aa9ff',blur:160})]},
  {name:'Liquid metal',use:'Chrome lettering',fx:[of('chrome',{look:'liquid',depth:150,bands:.9,wave:.6})]},

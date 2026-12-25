@@ -2,7 +2,7 @@
 // It reads the ordinary title, so screen readers and tests keep finding it, and shows more than the browser would.
 import {h} from './ui.js'
 
-let about=()=>'',box=null,wait=0,on=null
+let about=()=>'',box=null,wait=0,on=null,tab=0,done=''
 // The studio gives the sentence that belongs to a name.
 export const explain=fn=>{about=fn}
 export function hideTip(){clearTimeout(wait);wait=0;if(on){if(on.dataset.title&&!on.title)on.title=on.dataset.title;delete on.dataset.title;on=null}box?.remove();box=null}
@@ -14,7 +14,9 @@ function show(e){
 }
 export function tips(){
  const find=e=>e.target.closest?.('[title],[data-title]')
- addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!matchMedia('(hover:hover)').matches)return;const t=find(e);if(t===on)return;const quick=!!box;hideTip();if(t&&t.matches('button,a,label,summary,select,[data-about],canvas,span'))wait=setTimeout(()=>show(t),quick?80:480)},{passive:true})
- addEventListener('focusin',e=>{hideTip();const t=find(e);if(t&&t===e.target&&t.matches(':focus-visible')&&t.matches('button,a'))wait=setTimeout(()=>show(t),500)})
+ addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!matchMedia('(hover:hover)').matches)return;const t=find(e);if(t===on)return;const name=t&&(t.title||t.dataset.title);if(name&&name===done)return;done='';const quick=!!box;hideTip();if(t&&t.matches('button,a,label,summary,select,[data-about],canvas,span'))wait=setTimeout(()=>show(t),quick?80:480)},{passive:true})
+ addEventListener('focusin',e=>{hideTip();const t=find(e);if(performance.now()-tab<400&&t&&t===e.target&&t.matches(':focus-visible')&&t.matches('button,a'))wait=setTimeout(()=>show(t),500)})
+ // No help for a button that was just pressed, until the pointer has been somewhere else. Keyboard help follows the Tab key.
+ addEventListener('pointerdown',e=>{const t=find(e);done=t&&(t.title||t.dataset.title)||''},{passive:true,capture:true});addEventListener('keydown',e=>{if(e.key==='Tab')tab=performance.now()},{passive:true,capture:true})
  for(const n of ['pointerdown','keydown','wheel','focusout'])addEventListener(n,hideTip,{passive:true,capture:true});document.addEventListener('pointerleave',hideTip)
 }

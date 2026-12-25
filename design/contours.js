@@ -42,6 +42,7 @@ export function wearContours(app,preset){
 const show=app=>{sessionStorage.setItem('stak.fold.Contour','1');app.space.panels(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.querySelector('#look .contours');b?.closest('details').scrollIntoView({block:'start'});b?.querySelector('li[data-on]')?.scrollIntoView({block:'nearest'})}))}
 // What the button, the menus and the search run.
 export function contourTool(app,at){
+ document.querySelector('.toast .link')?.closest('.toast').remove()
  const s=app.state,list=s.picked.filter(wears);if(!list.length)return app.tell('Select the artwork that should get a contour.',true)
  if(list.length>1)return menu([{name:'One border around all of it',icon:'group',about:'The layers become a group',run:()=>{E.group(app);addContour(app)}},{name:'A border around each one',icon:'contour',run:()=>addContour(app)}],{at:at?.isConnected?at:null,x:innerWidth/2-120,y:innerHeight/2-80,label:'Add contour',tell:t=>app.tell(t,true)})
  if(list[0].type==='fill')return app.tell('A color fill covers the whole artboard, so it has no shape to go around.',true)

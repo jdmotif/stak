@@ -136,7 +136,7 @@ export class Space{
  }
  openBoard(id){const {state}=this.app;if(id===state.ui.design)return;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.ui.mask='';state.set({design:id});this.desk.draw('all');this.turn()}
  // Turns the garment to the side where the open artboard is, unless it already shows one.
- turn(){const {app}=this,{project,ui}=app.state,on=project.layers.filter(l=>l.design===ui.design&&l.visible);if(this.on==='split'&&on.length&&!on.some(l=>l.panel===ui.face))app.show(on[0].panel)}
+ turn(){const {app}=this,{project,ui}=app.state,on=project.layers.filter(l=>l.design===ui.design&&l.visible);if(this.on!=='design'&&on.length&&!on.some(l=>l.panel===ui.face)&&!(this.on==='mockup'&&project.layers.some(l=>l.visible&&l.panel===ui.face)))app.show(on[0].panel)}
  footer(){
   const s=(id,title,rest={})=>this[id]=h('span',{title,...rest});$('foot').append(s('fSize','Size of the artboard'),this.fQuality=h('button',{type:'button',title:'STAK Print Check',onclick:()=>dialogs.printCheck(this.app)}),s('fPoint','Pointer',{cls:'point'}),s('fPick','Selected layer'),h('i.gap'),s('fColor','Files are saved in sRGB, the color space of screens'),
    this.fSnap=button('Snap',()=>{this.keep({snap:!this.snap})},{title:'Snap to the middle, the edges and other layers'}),button('History',()=>dialogs.history(this.app),{title:'Go back to an earlier step'}),h('span.zoomer',{},tool('minus','Zoom out',()=>this.desk.zoom(1/1.4)),this.fZoom=button('100%',()=>this.desk.reset(),{title:'Fit the artboard on the screen (Shift+1)'}),tool('plus','Zoom in',()=>this.desk.zoom(1.4)),this.fWide=tool('full','Hide the panels (\\)',()=>this.keep({panels:!this.set.panels}),{'data-about':'More room for the artwork. Press it again to bring them back.'})));this.fColor.dataset.color='';this.fColor.textContent='sRGB'
@@ -155,7 +155,7 @@ export class Space{
  // Below the frame, else above its turn handle, else beside it. When there is no room anywhere it steps aside.
  near(){
   const e=this.floater;if(!e)return;const {desk}=this,f=!desk.act&&!desk.pinch&&desk.words.hidden&&desk.frame();if(!f){e.hidden=true;return}
-  e.hidden=false;const k=1/desk.d,b0=boxOf(corners(mul(desk.matrix,f.m),f)),rim=Math.min(60/k,this.rim()*desk.matrix[0]),b={x:b0.x-rim,y:b0.y-rim,w:b0.w+rim*2,h:b0.h+rim*2},x=b.x*k,y=b.y*k,w=b.w*k,t=b.h*k,W=desk.w*k,H=desk.h*k,r=this.floatSize?.key===this.floatKey?this.floatSize:this.floatSize={key:this.floatKey,w:e.offsetWidth,h:e.offsetHeight},mid=Math.min(W-r.w-8,Math.max(8,x+w/2-r.w/2)),g=desk.grips(f).at(-1),lift=desk.free()?Math.min(y,g.y*k-8):y,low=desk.free()?Math.max(y+t,g.y*k+8):y+t
+  e.hidden=false;const k=1/desk.d,tight=desk.w*k-16;if(this.floatRoom!==tight+this.floatKey){this.floatRoom=tight+this.floatKey;this.floatSize=null;e.removeAttribute('data-tight');if(e.offsetWidth>tight)e.dataset.tight=''}const b0=boxOf(corners(mul(desk.matrix,f.m),f)),rim=Math.min(60/k,this.rim()*desk.matrix[0]),b={x:b0.x-rim,y:b0.y-rim,w:b0.w+rim*2,h:b0.h+rim*2},x=b.x*k,y=b.y*k,w=b.w*k,t=b.h*k,W=desk.w*k,H=desk.h*k,r=this.floatSize?.key===this.floatKey?this.floatSize:this.floatSize={key:this.floatKey,w:e.offsetWidth,h:e.offsetHeight},mid=Math.min(W-r.w-8,Math.max(8,x+w/2-r.w/2)),g=desk.grips(f).at(-1),lift=desk.free()?Math.min(y,g.y*k-8):y,low=desk.free()?Math.max(y+t,g.y*k+8):y+t
   const at=low+12+r.h<=H-4?[mid,low+12]:lift-10-r.h>=4?[mid,lift-10-r.h]:null;if(!at){e.hidden=true;return}e.style.translate=Math.round(at[0])+'px '+Math.round(at[1])+'px'
  }
  // How far contours reach around what is selected.

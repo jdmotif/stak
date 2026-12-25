@@ -6,6 +6,7 @@ import {choice,color,h,tool} from '../mockup/ui.js'
 import * as A from './area.js'
 import * as E from './edit.js'
 import {grow,meet} from './matrix.js'
+import {gap,hexOf} from './palette.js'
 import {Surface,Tile,TILE} from './surface.js'
 
 export const ctx=c=>c.getContext('2d',{willReadFrequently:true}),benchStart=app=>({view:'result',split:.5,back:'cloth',cloth:Object.values(app.state.colorway.colors)[0],hold:'move',size:60})
@@ -23,12 +24,21 @@ export function drawStrokes(c,list){
  const x=ctx(c),w=c.width,t=c.height;x.lineCap=x.lineJoin='round';x.strokeStyle='#000'
  for(const a of list){x.globalCompositeOperation=a.keep?'source-over':'destination-out';x.lineWidth=a.size*w;x.beginPath();a.points.forEach(([u,v],n)=>n?x.lineTo(u*w,v*t):x.moveTo(u*w,v*t));if(a.points.length===1)x.lineTo(a.points[0][0]*w+.01,a.points[0][1]*t);x.stroke()}x.globalCompositeOperation='source-over';return c
 }
+// What can be seen of a picture on a color: '' when enough shows, 'gone' when nothing is left of it, 'same' when it has the color of the ground.
+function hiddenOn(c,ground){
+ const a=canvasOf(48),x=ctx(a);x.drawImage(c,0,0,48,48);const {data:v}=x.getImageData(0,0,48,48);let ink=0,seen=0;for(let i=0;i<v.length;i+=4)if(v[i+3]>12){ink++;if(ground&&gap(hexOf(v[i]/255,v[i+1]/255,v[i+2]/255),ground)*v[i+3]/255>.07)seen++}
+ return ink<2?'gone':ground&&seen<ink*.04?'same':''
+}
 // `pics` gives the pictures {before, after}. `tap` gets a click on the artwork, `stroke` a line of the brush while it is drawn.
 export function bench(app,{w,t,k,o,pics,tap,stroke,focus,built=()=>{}}){
  const view=canvasOf(10,10),stage=h('div.cutStage',{role:'group',tabindex:'0','aria-label':'Preview'},view),zoomed=h('span'),bar=h('div.cutBar'),q=()=>devicePixelRatio||1;let cam=null,ring=null,act=null;const fingers=new Map()
  const home=()=>{const f=focus?.();if(f){const z=Math.min(view.width/f.w,view.height/f.h)*.86;return {z,x:view.width/2-(f.x+f.w/2)*z,y:view.height/2-(f.y+f.h/2)*z}}const z=Math.min(view.width/w,view.height/t)*.94;return {z,x:(view.width-w*z)/2,y:(view.height-t*z)/2}},limit=z=>Math.min(60,Math.max(Math.min(home().z*.5,.08),z))
+ // A dark print on a dark shirt looks like an empty window, so the window says what is going on.
+ const says=h('div.unseen',{role:'status',hidden:true});let looked='',later=0;stage.append(says)
+ const look=()=>{if(!stage.isConnected)return;const {after}=pics(),{back}=o,ground={white:'#ffffff',black:'#000000',cloth:o.cloth}[back],how=after&&o.view!=='before'?hiddenOn(after,ground):'',key=how+back;if(key===looked)return;looked=key;says.hidden=!how;if(!how)return
+  const to=ground&&gap(ground,'#ffffff')>.45?'white':'black';says.replaceChildren(...[h('span',{},how==='gone'?'Nothing is left of the artwork with these settings.':'The artwork has the same color as this ground, so it can’t be seen.'),how==='same'&&h('button.link',{type:'button',onclick:()=>{o.back=to;built();dress();draw()}},'Show it on '+to)].filter(Boolean))}
  const draw=()=>{
-  const {before,after}=pics();if(!after||!view.width)return;cam||=home();const x=view.getContext('2d'),{z}=cam;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,view.width,view.height);x.imageSmoothingEnabled=z<3;x.imageSmoothingQuality='high';const pic=c=>x.drawImage(c,cam.x,cam.y,w*z,t*z),half=(from,to,c)=>{x.save();x.beginPath();x.rect(from,0,to-from,view.height);x.clip();pic(c);x.restore()}
+  clearTimeout(later);later=setTimeout(look,160);const {before,after}=pics();if(!after||!view.width)return;cam||=home();const x=view.getContext('2d'),{z}=cam;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,view.width,view.height);x.imageSmoothingEnabled=z<3;x.imageSmoothingQuality='high';const pic=c=>x.drawImage(c,cam.x,cam.y,w*z,t*z),half=(from,to,c)=>{x.save();x.beginPath();x.rect(from,0,to-from,view.height);x.clip();pic(c);x.restore()}
   if(o.view==='before')pic(before);else if(o.view==='result')pic(after);else{const at=cam.x+w*z*o.split,n=q();half(0,at,before);half(at,view.width,after);x.fillStyle='#fff';x.fillRect(at-n,0,2*n,view.height);x.fillStyle='#007aff';x.fillRect(at-9*n,view.height/2-16*n,18*n,32*n);x.fillStyle='#fff';x.fillRect(at-4*n,view.height/2-7*n,2*n,14*n);x.fillRect(at+2*n,view.height/2-7*n,2*n,14*n)}
   if(ring&&o.hold!=='move'&&stroke){const r=o.size/2*q();x.lineWidth=q()*1.5;for(const [c,g] of [['#000',1],['#fff',0]]){x.strokeStyle=c;x.beginPath();x.arc(ring[0],ring[1],r+g,0,7);x.stroke()}}
   zoomed.textContent=Math.round(z/q()*k*100)+'%'

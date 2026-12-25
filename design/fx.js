@@ -64,6 +64,14 @@ function read(f,size,seed=0,e,turn=0,stretch=1){
 }
 const each=(p,fn)=>{const {data:d,w,h}=p;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4)if(d[i+3])fn(d,i,x,y)}
 // ----- From tone to ink
+// How see-through each part is as a whole, from 0 to 1, without counting the thin soft edge that all artwork has. A half clear part
+// gets smaller dots of full ink, because a print has no half clear ink. The pixels themselves become as solid as they can be.
+function solidly({data:d,w,h}){
+ const n=w*h;let out=null;const near=[];for(const r of [1.5,3])for(let a=0;a<8;a++)near.push([Math.round(Math.cos(a*Math.PI/4)*r),Math.round(Math.sin(a*Math.PI/4)*r)])
+ for(let i=0,y=0;y<h;y++)for(let x=0;x<w;x++,i++){const a=d[i*4+3];if(!a||a===255)continue;let top=a;for(const [q,z] of near){const X=x+q,Y=y+z;if(X>=0&&Y>=0&&X<w&&Y<h){const v=d[(Y*w+X)*4+3];if(v>top)top=v}}if(top<250){out||=new Float32Array(n).fill(1);out[i]=top/255}}
+ if(out)for(let i=0;i<n;i++)if(out[i]<1)d[i*4+3]=Math.min(255,d[i*4+3]/out[i])
+ return out
+}
 const reachOf=(s,p,e)=>{
  const d=p.around(s.size*e.k*.42*(1-(s.detail??.1)*.95+.095)),of=s.of||'dark',low=s.cut||0;return {d,at:i=>{const a=d[i+3];if(!a)return 0;const l=lumaOf(d[i],d[i+1],d[i+2])/255;let v=of==='clear'?a/255:of==='light'?l:1-l;v=pull(v,s.contrast||0)+(of==='light'||of==='clear'?1:-1)*(s.light||0);return low&&v<low?0:clamp(v)}}
 }
@@ -136,14 +144,14 @@ const runs={
  paper(p,s,e){const z=s.size*e.k,a=read(even('wear'),z*1.2,s.seed,e,12,4),b=read(even('wear'),z*1.2,s.seed+2,e,102,4),c=read(even('grain'),z*.8,s.seed+5,e),q=read(raw('crack'),z*7,s.seed+6,e),{w}=p,f=p.edge(6);each(p,(d,i,x,y)=>{const n=Math.max(a(x,y),b(x,y))*.6+c(x,y)*.4;let m=smooth((n-1+s.amount*.55)*6);if(s.crease)m=Math.max(m,clamp(1-(q(x,y)-s.crease*.035)/(.012+s.crease*.03))*c(x,y)*1.5);d[i+3]*=1-clamp(m)*(f[y*w+x]>-1.5?.8:1)})},
  oldcopy(p,s,e){const put=inker(s),b=read(even('grain'),s.size*e.k*42,s.seed,e),c=read(even('patch'),s.size*e.k*90,s.seed+3,e),t=read(even('wear'),s.size*e.k*50,s.seed+4,e,90,14),q=p.around(2*e.k);each(p,(d,i,x,y)=>{const n=b(x,y),l=1-(lumaOf(d[i],d[i+1],d[i+2])*.6+lumaOf(q[i],q[i+1],q[i+2])*.4)/255;let v=clamp((l-(1-s.level)+(n-.5)*s.noise*.9)*5+.5);v*=1-smooth((t(x,y)-1+s.streak*.4)*5)*.85;v=Math.max(v,clamp((n*c(x,y)-1+s.noise*.13)*30)*.9);put(d,i,v)})},
  halftone(p,s,e){
-  const z=Math.max(1,s.size*e.k),t=reachOf(s,p,e),put=inker(s,t.d),spot=spotOf(s.shape),gain=Math.max(1.2,z/2.7),c=Math.cos(rad(s.angle))/z,q=Math.sin(rad(s.angle))/z,{data:d,w,h}=p,all=s.of==='clear'
-  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!d[i+3]&&!(all&&t.d[i+3]))continue;const X=x+e.x,Y=y+e.y,u=X*c+Y*q,v=Y*c-X*q;put(d,i,fill(clamp(t.at(i)*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain))}p.far=null
+  const z=Math.max(1,s.size*e.k),t=reachOf(s,p,e),put=inker(s,t.d),spot=spotOf(s.shape),gain=Math.max(1.2,z/2.7),c=Math.cos(rad(s.angle))/z,q=Math.sin(rad(s.angle))/z,{data:d,w,h}=p,all=s.of==='clear',part=!all&&!s.paper&&solidly(p)
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!d[i+3]&&!(all&&t.d[i+3]))continue;const X=x+e.x,Y=y+e.y,u=X*c+Y*q,v=Y*c-X*q;put(d,i,fill(clamp(t.at(i)*(part?part[i/4]:1)*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain))}p.far=null
  },
  colorhalf(p,s,e){
-  const z=Math.max(1,s.size*e.k),spot=spotOf('round'),gain=Math.max(1.2,z/2.7),soft=p.around(z*.42*(1-s.detail*.95+.095)),[R,G,B]=bytes(s.ground),turns=[15,75,0,45].map(a=>[Math.cos(rad(a+s.angle))/z,Math.sin(rad(a+s.angle))/z]),k=new Float32Array(4)
+  const z=Math.max(1,s.size*e.k),spot=spotOf('round'),gain=Math.max(1.2,z/2.7),soft=p.around(z*.42*(1-s.detail*.95+.095)),[R,G,B]=bytes(s.ground),turns=[15,75,0,45].map(a=>[Math.cos(rad(a+s.angle))/z,Math.sin(rad(a+s.angle))/z]),k=new Float32Array(4),part=!s.paper&&solidly(p)
   each(p,(d,i,x,y)=>{
    const r=clamp(pull(soft[i]/255,s.contrast)+s.light),g=clamp(pull(soft[i+1]/255,s.contrast)+s.light),b=clamp(pull(soft[i+2]/255,s.contrast)+s.light),m=1-Math.max(r,g,b),K=m*m,n=1-K||1;k[0]=(1-r-K)/n;k[1]=(1-g-K)/n;k[2]=(1-b-K)/n;k[3]=K
-   const X=x+e.x,Y=y+e.y;for(let c=0;c<4;c++){const [a,q]=turns[c],u=X*a+Y*q,v=Y*a-X*q;k[c]=fill(clamp(k[c]*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain)*s.strength}
+   const X=x+e.x,Y=y+e.y;for(let c=0;c<4;c++){const [a,q]=turns[c],u=X*a+Y*q,v=Y*a-X*q;k[c]=fill(clamp(k[c]*(part?part[i/4]:1)*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain)*s.strength}
    const n0=1-k[3]*.92,v0=(1-k[0]*.95)*(1-k[1]*.06)*n0,v1=(1-k[0]*.35)*(1-k[1]*.9)*(1-k[2]*.05)*n0,v2=(1-k[0]*.08)*(1-k[1]*.45)*(1-k[2]*.92)*n0
    if(s.paper){d[i]=R*v0;d[i+1]=G*v1;d[i+2]=B*v2;return}
    // Without paper the ink is as clear as the paper would have been white.
@@ -151,13 +159,13 @@ const runs={
   });p.far=null
  },
  hatch(p,s,e){
-  const z=Math.max(2,s.size*e.k),t=reachOf(s,p,e),put=inker(s),n=s.levels,wob=read(even('wear'),z*22,3,e),lines=Array.from({length:n},(_,j)=>{const a=rad(s.angle+[0,90,45,-45][j]);return [Math.cos(a)/z,Math.sin(a)/z]})
-  each(p,(d,i,x,y)=>{const v=t.at(i),X=x+e.x,Y=y+e.y,o=(wob(x,y)-.5)*s.wobble*1.4;let c=0;for(let j=0;j<n;j++){const q=clamp((v-j/(n+.6))*(n+.6)/2.1);if(!q)break;const [a,b]=lines[j],l=Math.abs(frac(Y*a-X*b+o)-.5)*z;c=Math.max(c,clamp(q*.42*z*s.dot*(1+(wob(x+99,y)-.5)*s.wobble)-l+.5)*Math.min(1,q*z))}put(d,i,c)});p.far=null
+  const z=Math.max(2,s.size*e.k),t=reachOf(s,p,e),put=inker(s),n=s.levels,wob=read(even('wear'),z*22,3,e),part=!s.paper&&s.of!=='clear'&&solidly(p),lines=Array.from({length:n},(_,j)=>{const a=rad(s.angle+[0,90,45,-45][j]);return [Math.cos(a)/z,Math.sin(a)/z]})
+  each(p,(d,i,x,y)=>{const v=t.at(i)*(part?part[i/4]:1),X=x+e.x,Y=y+e.y,o=(wob(x,y)-.5)*s.wobble*1.4;let c=0;for(let j=0;j<n;j++){const q=clamp((v-j/(n+.6))*(n+.6)/2.1);if(!q)break;const [a,b]=lines[j],l=Math.abs(frac(Y*a-X*b+o)-.5)*z;c=Math.max(c,clamp(q*.42*z*s.dot*(1+(wob(x+99,y)-.5)*s.wobble)-l+.5)*Math.min(1,q*z))}put(d,i,c)});p.far=null
  },
  stipple(p,s,e){
-  const z=Math.max(1.6,s.size*e.k),t=reachOf({...s,size:s.size*1.2},p,e),put=inker(s),{w,h,data:d}=p,ink=new Float32Array(w*h),gx=Math.floor(e.x/z)-1,gy=Math.floor(e.y/z)-1
+  const z=Math.max(1.6,s.size*e.k),t=reachOf({...s,size:s.size*1.2},p,e),put=inker(s),{w,h,data:d}=p,part=!s.paper&&s.of!=='clear'&&solidly(p),ink=new Float32Array(w*h),gx=Math.floor(e.x/z)-1,gy=Math.floor(e.y/z)-1
   // Tones that a dot cannot cover alone get more dots, on a finer grid.
-  for(let round=0;round<3;round++){const g=z/(1+round*.35),nx=Math.ceil(w/g)+3,ny=Math.ceil(h/g)+3,sx=Math.floor(e.x/g)-1,sy=Math.floor(e.y/g)-1;for(let j=0;j<ny;j++)for(let q=0;q<nx;q++){const cx=sx+q,cy=sy+j,X=(cx+.5+(hash(cx,cy,s.seed+round*50)-.5)*.95)*g-e.x,Y=(cy+.5+(hash(cy,cx,s.seed+9+round*50)-.5)*.95)*g-e.y,ix=X|0,iy=Y|0;if(X<0||Y<0||ix>=w||iy>=h)continue;const v=t.at((iy*w+ix)*4)*1.25-round*.33;if(v<=0||hash(cx,cy,s.seed+77+round)>v*2.2)continue
+  for(let round=0;round<3;round++){const g=z/(1+round*.35),nx=Math.ceil(w/g)+3,ny=Math.ceil(h/g)+3,sx=Math.floor(e.x/g)-1,sy=Math.floor(e.y/g)-1;for(let j=0;j<ny;j++)for(let q=0;q<nx;q++){const cx=sx+q,cy=sy+j,X=(cx+.5+(hash(cx,cy,s.seed+round*50)-.5)*.95)*g-e.x,Y=(cy+.5+(hash(cy,cx,s.seed+9+round*50)-.5)*.95)*g-e.y,ix=X|0,iy=Y|0;if(X<0||Y<0||ix>=w||iy>=h)continue;const v=t.at((iy*w+ix)*4)*(part?part[iy*w+ix]:1)*1.25-round*.33;if(v<=0||hash(cx,cy,s.seed+77+round)>v*2.2)continue
    const r=Math.max(.45,s.dot*z*.62*Math.sqrt(Math.min(1,v))),R=Math.ceil(r+1);for(let b=Math.max(0,iy-R);b<=Math.min(h-1,iy+R);b++)for(let a=Math.max(0,ix-R);a<=Math.min(w-1,ix+R);a++){const c=clamp(r+.5-Math.hypot(a-X,b-Y));if(c>ink[b*w+a])ink[b*w+a]=c}}}
   for(let i=0;i<ink.length;i++)if(d[i*4+3])put(d,i*4,ink[i]);p.far=null
  },

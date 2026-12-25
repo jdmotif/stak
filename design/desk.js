@@ -368,7 +368,12 @@ export class Desk{
   if(a.on==='mask'){const l=this.design.layers.find(x=>x.id===a.layer),f=l.mask.feather;if(f&&b)b=grow(b,f*2);C.changeMask(app,a.erase===l.mask.show?'Hide with mask':'Show with mask',(m,x,p)=>{m.art=C.record(app,p,surface,'Mask')})}else app.space.keepPaint(a.layer,surface,a.name||(a.erase?'Erase':'Brush stroke'),{quiet:a.made});app.painter.live=null;app.sheets.adopt(a.board);if(b)this.draw('art',b);this.draw('marks');app.settled()
  }
  // ----- Writing on the artboard
- async newText(x,y){const l=await E.addText(this.app,{value:'Text',color:this.app.space.ink,...this.app.space.type,align:'left'},x,y,this.design.w*.5);if(!l)return;this.app.space.use('select');this.write(l.id,true)}
+ async newText(x,y){
+  // The letters may need a moment to load. What is typed until then is kept.
+  const w=this.words;w.value='';w.hidden=false;w.style.cssText='left:0;top:0;width:1px;opacity:0';w.focus({preventScroll:true})
+  const l=await E.addText(this.app,{value:'Text',color:this.app.space.ink,...this.app.space.type,align:Math.abs(x-this.design.w/2)<this.design.w*.12?'center':'left'},x,y,this.design.w*.5);const early=w.value;if(!l){w.hidden=true;return}
+  this.app.space.use('select');this.write(l.id,true);if(early){w.value=early;w.setSelectionRange(early.length,early.length);this.typed()}
+ }
  write(id,fresh=false){
   const l=this.design.layers.find(x=>x.id===id);if(!l||E.isLocked(this.design,l))return
   this.writing=id;const w=this.words;w.value=l.text.value;w.hidden=false;this.placeWords();w.focus({preventScroll:true});w.select();this.fresh=fresh;this.draw('marks')
@@ -383,7 +388,7 @@ export class Desk{
   const top=-h/2-b.y*k-(((t.line*F-up-low)/2+up)*q),left=-w/2-b.x*k,n=mul(m,mul(move(left,top),scale(q)))
   s.cssText='left:0;top:0;transform:matrix('+n.join()+');font:'+t.weight+' '+F+'px/'+t.line+' "MK '+t.font+'";letter-spacing:'+t.spacing*F+'px;text-align:'+t.align+';width:'+((b.wide+t.spacing)*F+4)+'px;height:'+(t.value.split('\n').length*t.line*F)+'px;text-transform:'+(t.caps?'uppercase':'none')+';caret-color:'+BLUE
  }
- typed(){const v=this.words.value;E.edit(this.app,'Edit text',d=>{const l=d.layers.find(x=>x.id===this.writing);if(!l)return false;E.retype(l,{value:v,...E.keepParts(l.text,v)});if(this.fresh)l.name=v.split('\n')[0].trim().slice(0,24)||'Text'},{merge:'words'+this.writing});this.placeWords()}
+ typed(){if(!this.writing)return;const v=this.words.value;E.edit(this.app,'Edit text',d=>{const l=d.layers.find(x=>x.id===this.writing);if(!l)return false;E.retype(l,{value:v,...E.keepParts(l.text,v)});if(this.fresh)l.name=v.split('\n')[0].trim().slice(0,24)||'Text'},{merge:'words'+this.writing});this.placeWords()}
  endText(){
   const id=this.writing;this.writing=null;this.words.hidden=true;if(!id)return;this.app.state.seal();const l=this.design?.layers.find(x=>x.id===id)
   if(l&&!l.text.value.trim()){this.app.state.choose([id]);E.remove(this.app)}this.app.settled();this.draw('marks')
