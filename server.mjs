@@ -8,6 +8,7 @@ import {briefApplications,briefList,briefs,socialMe,socialRequest,sharedBoard,sh
 import {addBriefImage,briefImage} from './brief-files.mjs'
 import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {addMockupArt,mockupArt,mockupChange,mockupList} from './mockups.mjs'
+import {addReviewPicture,reviewChange,reviewList,reviewPicture,reviewSay,reviewShow} from './reviews.mjs'
 import {departed,report,suspended,withheld} from './moderation.mjs'
 import {directoryStats} from './directory.mjs'
 import {adminRequest} from './admin.mjs'
@@ -52,11 +53,13 @@ const server=http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
-    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact','/api/mockups','/api/mockup-art'].includes(path)){
+    if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact','/api/mockups','/api/mockup-art','/api/reviews','/api/review','/api/review-picture'].includes(path)){
       // The studio editor is a page of its own. Projects are private, so search engines stay out.
       // The studio was called Mockup Studio first. Old links and bookmarks lead to the same project, with everything after the question mark.
       if(/^\/tools\/mockup-studio(\/|$)/.test(path)){res.writeHead(301,{Location:'/tools/design-studio'+req.url.slice('/tools/mockup-studio'.length)});return res.end()}
       if(/^\/tools\/design-studio\/project\/(new|[\da-f-]{36})$/.test(path)){res.setHeader('X-Robots-Tag','noindex');return send(200,readFileSync('dist/mockup.html'),types.html)}
+      // A review link is private: search engines stay out, and other sites never learn its address.
+      if(/^\/review\/[\w-]{32}$/.test(path)){res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Referrer-Policy','no-referrer');return send(200,readFileSync('dist/review.html'),types.html)}
       if((!path.includes('.')||['/index.html','/robots.txt','/sitemap.xml'].includes(path))&&await page(req,res,path,send))return
       if(path.startsWith('/brief-images/'))return briefImage(path,Number(new URL(req.url,'http://localhost').searchParams.get('w')),await identify(req).catch(()=>({})),send)
       const file=path==='/'?'/index.html':path
@@ -97,6 +100,9 @@ const server=http.createServer(async(req,res)=>{
     const query=new URL(req.url,'http://localhost').search
     if(path==='/api/mockups'&&req.method==='GET')return mockupList(visitor,query,send)
     if(path==='/api/mockup-art')return req.method==='GET'?mockupArt(visitor,query,send):req.method==='POST'?await addMockupArt(req,visitor,query,send):send(405,'Unsupported method')
+    if(path==='/api/reviews'&&req.method==='GET')return reviewList(visitor,send)
+    if(path==='/api/review'&&req.method==='GET')return reviewShow(visitor,query,send)
+    if(path==='/api/review-picture')return req.method==='GET'?reviewPicture(visitor,query,send):req.method==='POST'?await addReviewPicture(req,visitor,query,send):send(405,'Unsupported method')
     const designs=designsFor(owner)
     if(path==='/api/admin'&&req.method==='GET')return await adminRequest(req,send,visitor)
     if(path==='/api/theme'&&req.method==='GET')return readTheme(req,send,owner)
@@ -147,6 +153,8 @@ const server=http.createServer(async(req,res)=>{
         return ratingRequest(req,send,owner,designs,input)
       }
       if(path==='/api/mockups')return mockupChange(req.method,visitor,input,send)
+      if(path==='/api/reviews')return reviewChange(req.method,visitor,input,send)
+      if(path==='/api/review')return req.method==='POST'?reviewSay(req,visitor,input,send):send(405,'Unsupported method')
       if(path==='/api/brief-image')return await addBriefImage(owner,input,send)
       if(path==='/api/social'){
         // Views need no login, so they are limited per connection.

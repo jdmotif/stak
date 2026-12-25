@@ -162,7 +162,7 @@ const mockupSite=(()=>{
   }catch{}
  }
  // My projects. Which part is open is in the address, so going back and reloading keep it.
- const shelves=[['recent','Recent'],['all','All'],['favorites','Favorites'],['folders','Folders'],['templates','Templates'],['archived','Archived'],['deleted','Deleted']]
+ const shelves=[['recent','Recent'],['all','All'],['favorites','Favorites'],['folders','Folders'],['templates','Templates'],['archived','Archived'],['deleted','Deleted'],['reviews','Reviews']]
  const nothing={recent:['Nothing here yet','Draw something new, or upload your artwork and see it on a garment in a minute.'],favorites:['No favorites yet','Press the star on a project and it stays here.'],folders:['No folders yet','Open the menu of a project and choose “Move to a folder”.'],templates:['No templates yet','Open the menu of a project and choose “Use as a template”. Every project you start from it is a new copy.'],archived:['The archive is empty','Projects that you put away stay here, out of your list.'],deleted:['Nothing deleted','Deleted projects wait here until you restore them or delete them for good.']}
  async function projects(){
   leave();const mine=turn,q=new URLSearchParams(location.search),publish=q.has('publish');let items=[],s=null,shelf=shelves.some(x=>x[0]===q.get('view'))?q.get('view'):'recent',folder=q.get('folder')||'',words=''
@@ -170,13 +170,16 @@ const mockupSite=(()=>{
   <div id="mockupShelves" hidden><div class="findTabs"><div role="group" aria-label="Which projects">${shelves.map(([id,n])=>`<button data-shelf="${id}">${n}</button>`).join('')}</div></div><label class="mockupFind"><span class="srOnly">Search your projects</span><input type="search" placeholder="Search your projects" autocomplete="off"></label></div><p id="mockupTold" role="status"></p><div class="mockupGrid" id="mockupList"></div>`
   if(publish)takeOver()
   const list=$('mockupList'),bar=$('mockupShelves'),tell=t=>{$('mockupTold').textContent=t}
-  const inside={recent:p=>!away(p),all:p=>!away(p),favorites:p=>!away(p)&&p.shelf?.fav,folders:p=>!away(p)&&p.shelf?.folder,templates:p=>!away(p)&&p.shelf?.pattern,archived:p=>!p.shelf?.deleted&&p.shelf?.archived,deleted:p=>p.shelf?.deleted}
+  const inside={recent:p=>!away(p),all:p=>!away(p),favorites:p=>!away(p)&&p.shelf?.fav,folders:p=>!away(p)&&p.shelf?.folder,templates:p=>!away(p)&&p.shelf?.pattern,archived:p=>!p.shelf?.deleted&&p.shelf?.archived,deleted:p=>p.shelf?.deleted,reviews:()=>false}
+  const told=r=>r.closed?'Closed':r.ended?'Ended':r.answer?(r.answer.kind==='yes'?'Approved by ':'Changes asked by ')+r.answer.name:r.notes?r.notes+(r.notes===1?' open note':' open notes'):'No answer yet'
+  let links=[]
+  const linkCards=()=>links.length?`<ul class="reviewList">${links.map(r=>`<li data-review="${r.id}"><a href="/review/${r.key}">${r.cover?`<img src="/api/review-picture?key=${r.key}&id=${r.cover}" alt="" loading="lazy">`:'<i></i>'}<span><strong>${esc(r.title)}${r.fresh?`<em>${r.fresh} new</em>`:''}</strong><small>${esc(told(r))} · ${r.pictures} ${r.pictures===1?'picture':'pictures'}</small></span></a><button class="outline" data-link="copy">Copy link</button><button class="outline" data-link="drop">Delete</button></li>`).join('')}</ul>`:`<div class="mockupEmpty"><h2>No review links yet</h2><p>Open a project and choose “Send for review” in the Publish window. Your client can put notes on the pictures and approve them, without an account.</p></div>`
   const names=()=>[...new Set(items.filter(inside.folders).map(p=>p.shelf.folder))].sort((a,b)=>a.localeCompare(b))
   const paint=()=>{
    if(!list.isConnected)return
    const word=words.trim().toLowerCase(),has=p=>!word||(p.name+' '+(p.shelf?.folder||'')).toLowerCase().includes(word);if(folder&&!names().includes(folder))folder=''
    for(const b of bar.querySelectorAll('[data-shelf]')){const on=b.dataset.shelf===shelf;b.setAttribute('aria-pressed',String(on))}
-   bar.hidden=!items.length;let show=items.filter(inside[shelf]).filter(has),top=''
+   bar.hidden=!items.length&&!links.length;const fresh=links.reduce((n,r)=>n+r.fresh,0);bar.querySelector('[data-shelf=reviews]').textContent='Reviews'+(fresh?' ('+fresh+')':'');if(shelf==='reviews'){list.innerHTML=linkCards();return}let show=items.filter(inside[shelf]).filter(has),top=''
    if(shelf==='recent'&&!word)show=show.slice(0,12);if(shelf==='all')show.sort((a,b)=>a.name.localeCompare(b.name));if(shelf==='deleted')show.sort((a,b)=>b.shelf.deleted-a.shelf.deleted)
    if(shelf==='folders'&&show.length&&!word&&!folder){list.innerHTML=names().map(n=>{const got=items.filter(p=>inside.folders(p)&&p.shelf.folder===n);return `<button class="mockupFolder" data-folder="${esc(n)}"><span>${got.slice(0,4).map(p=>`<img src="${esc(p.thumb||'/mockup-'+p.garment+'.webp')}" alt="">`).join('')}</span><strong>${esc(n)}</strong><small>${got.length} ${got.length===1?'project':'projects'}</small></button>`}).join('');return}
    if(shelf==='folders'&&folder){show=show.filter(p=>p.shelf.folder===folder);top=`<div class="mockupPath"><button class="link" data-folder="">All folders</button><h2>${esc(folder)}</h2></div>`}
@@ -184,7 +187,7 @@ const mockupSite=(()=>{
    const [title,text]=word?['Nothing found','No project here has “'+esc(words.trim())+'” in its name.']:nothing[items.length&&['recent','all'].includes(shelf)?'':shelf]||(items.length?['No projects here','They are all in the archive or deleted.']:nothing.recent)
    list.innerHTML=top+(show.map(p=>card(p,true)).join('')||`<div class="mockupEmpty"><h2>${title}</h2><p>${text}</p>${items.length?'':`<div class="row"><a class="primary" href="${newMockup}?start">Start designing</a><a class="outline" href="/tools/design-studio">See how it works</a></div>`}</div>`)
   }
-  const refresh=async()=>{const r=await s.allProjects();if(mine!==turn)return;items=r.items;paint();return r}
+  const refresh=async()=>{const [r,q]=await Promise.all([s.allProjects(),s.reviews.list().catch(()=>({items:[]}))]);if(mine!==turn)return;items=r.items;links=q.items;paint();return r}
   const go=(to,name='')=>{shelf=to;folder=name;const a=new URLSearchParams();if(to!=='recent')a.set('view',to);if(name)a.set('folder',name);history.replaceState(history.state,'',location.pathname+(a.size?'?'+a:''));tell('');paint()}
   bar.onclick=e=>{const b=e.target.closest('[data-shelf]');if(b)go(b.dataset.shelf)}
   bar.querySelector('input').oninput=e=>{words=e.target.value;paint()}
@@ -206,6 +209,11 @@ const mockupSite=(()=>{
    async erase(p){if(!confirm('Delete “'+p.name+'” for good? Its artwork and earlier versions are deleted too. This cannot be undone.'+(p.published?.length?' Designs you published stay online.':'')))return;await s.removeProject(p.id,p.rev);await refresh();tell('“'+p.name+'” is gone.')}
   }
   list.onclick=async e=>{
+   const l=e.target.closest('[data-link]');if(l){
+    const r=links.find(x=>x.id===l.closest('li').dataset.review),address=s.reviews.link(r)
+    if(l.dataset.link==='copy'){try{await navigator.clipboard.writeText(address);tell('Link copied.')}catch{prompt('Copy this link',address)}return}
+    if(!confirm('Delete “'+r.title+'”? The link stops working, and its pictures and notes are deleted. Your project stays.'))return;try{await s.reviews.remove(r.id);await refresh();tell('The review link is gone.')}catch(err){tell(err.message)}return
+   }
    const f=e.target.closest('[data-folder]');if(f)return go('folders',f.dataset.folder)
    const b=e.target.closest('[data-act]');if(!b)return
    const p=items.find(x=>x.id===b.closest('article').dataset.id);b.closest('details')?.removeAttribute('open');b.disabled=true

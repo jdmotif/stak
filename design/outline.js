@@ -43,19 +43,19 @@ export function fitCurve(p,near,from,to,out=[]){
   // Better places on the curve for every point, then once more.
   u=u.map((t,i)=>{if(!i||i===n-1)return t;const s=1-t,e=sub(bez(q,t),p[i]),d1=add(add(mul(sub(q[1],q[0]),3*s*s),mul(sub(q[2],q[1]),6*s*t)),mul(sub(q[3],q[2]),3*t*t)),d2=add(mul(add(sub(q[2],mul(q[1],2)),q[0]),6*s),mul(add(sub(q[3],mul(q[2],2)),q[1]),6*t)),k=dot(d1,d1)+dot(e,d2);return k?Math.min(1,Math.max(0,t-dot(e,d1)/k)):t})
  }
- const k=Math.min(3,split,n-1-split),mid=unit(sub(p[split-k],p[split+k]));fitCurve(p.slice(0,split+1),near,from,mid,out);return fitCurve(p.slice(split),near,mul(mid,-1),to,out)
+ const k=Math.min(Math.max(3,Math.min(36,n>>3)),split,n-1-split),mid=unit(sub(p[split-k],p[split+k]));fitCurve(p.slice(0,split+1),near,from,mid,out);return fitCurve(p.slice(split),near,mul(mid,-1),to,out)
 }
 // Where a closed line has a real corner: it turns a lot within a few pixels.
 export function cornersOf(p,sharp=.9,reach=4){
- const n=p.length,turn=new Float32Array(n);if(n<reach*3)return [];for(let i=0;i<n;i++){const a=unit(sub(p[i],p[(i-reach+n)%n])),b=unit(sub(p[(i+reach)%n],p[i]));turn[i]=Math.acos(Math.max(-1,Math.min(1,dot(a,b))))}
+ const n=p.length,turn=new Float32Array(n);if(n<16)return [];for(let i=0;i<n;i++){const a=unit(sub(p[i],p[(i-reach+n)%n])),b=unit(sub(p[(i+reach)%n],p[i]));turn[i]=Math.acos(Math.max(-1,Math.min(1,dot(a,b))))}
  const out=[];for(let i=0;i<n;i++){if(turn[i]<sharp)continue;let top=true;for(let k=1;k<=reach&&top;k++)if(turn[(i+k)%n]>turn[i]||turn[(i-k+n)%n]>=turn[i])top=false;if(top)out.push(i)}return out
 }
 // Pixels round every corner off a little. The two straight sides next to it show where the real point was.
-function pointed(ring,spots){const n=ring.length,p=k=>ring[(k+n)%n],out=ring.slice();for(const i of spots){const a=p(i-6),b=p(i-2),c=p(i+2),d=p(i+6),u=sub(b,a),v=sub(d,c),det=u[0]*v[1]-u[1]*v[0];if(Math.abs(det)<.15*Math.hypot(...u)*Math.hypot(...v))continue;const t=((c[0]-b[0])*v[1]-(c[1]-b[1])*v[0])/det,q=add(b,mul(u,t));if(t<0||Math.hypot(...sub(q,ring[i]))>3.2)continue;out[i]=q;for(const k of [-1,1]){const e=(i+k+n)%n;out[e]=mul(add(q,p(i+2*k)),.5)}}return out}
+function pointed(ring,spots){const n=ring.length,p=k=>ring[(k+n)%n],out=ring.slice();for(const i of spots){const a=p(i-7),b=p(i-3),c=p(i+3),d=p(i+7),u=sub(b,a),v=sub(d,c),det=u[0]*v[1]-u[1]*v[0];if(Math.abs(det)<.15*Math.hypot(...u)*Math.hypot(...v))continue;const t=((c[0]-b[0])*v[1]-(c[1]-b[1])*v[0])/det,q=add(b,mul(u,t));if(t<0||Math.hypot(...sub(q,ring[i]))>3.2)continue;out[i]=q;for(const k of [-1,1])for(let j=1;j<4;j++)out[(i+k*j+n)%n]=add(mul(q,1-j/4),mul(p(i+4*k),j/4))}return out}
 export function curves(ring,{near=.6,sharp=.9}={}){
  const n=ring.length,spots=cornersOf(ring,sharp),cuts=spots.length?spots:[0],list=[];ring=pointed(ring,spots)
  for(let c=0;c<cuts.length;c++){const a=cuts[c],b=cuts[(c+1)%cuts.length],part=[];for(let i=a;;i=(i+1)%n){part.push(ring[i]);if(i===b&&part.length>1)break}
-  const smooth=!spots.length,t0=smooth?unit(sub(ring[(a+2)%n],ring[(a-2+n)%n])):unit(sub(part[Math.min(3,part.length-1)],part[0])),t1=smooth?mul(t0,-1):unit(sub(part[Math.max(0,part.length-4)],part.at(-1)));fitCurve(part,near,t0,t1,list)}
+  const smooth=!spots.length,wide=Math.min(36,Math.max(2,n>>4)),t0=smooth?unit(sub(ring[(a+wide)%n],ring[(a-wide+n)%n])):unit(sub(part[Math.min(3,part.length-1)],part[0])),t1=smooth?mul(t0,-1):unit(sub(part[Math.max(0,part.length-4)],part.at(-1)));fitCurve(part,near,t0,t1,list)}
  return {closed:true,points:list.map((q,i)=>{const b=list[(i-1+list.length)%list.length],p=q[0];return pointOf(p[0],p[1],...sub(b[2],p),...sub(q[1],p))})}
 }
 const area=r=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a/2)}

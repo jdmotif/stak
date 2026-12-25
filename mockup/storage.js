@@ -54,6 +54,12 @@ export const server={
  art:id=>call('/api/mockup-art?id='+id),
  addArt:(id,blob,paint)=>call('/api/mockup-art?id='+id+(paint?'&paint':''),{method:'POST',headers:{'Content-Type':blob.type},body:blob})
 }
+// Private review links for clients. They hold finished pictures only.
+const post=body=>call('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+export const reviews={
+ list:()=>call('/api/reviews'),change:body=>post(body).then(a=>a.review),remove:id=>call('/api/reviews',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}),
+ add:(review,name,blob,picture)=>call('/api/review-picture?'+new URLSearchParams({review,name,...(picture&&{picture})}),{method:'POST',headers:{'Content-Type':blob.type},body:blob}).then(a=>a.review),link:r=>location.origin+'/review/'+r.key
+}
 // Every project on this device and in the account, newest first. A project in both places appears once.
 export async function allProjects(){
  const [mine,account]=await Promise.all([local.all('projects').catch(()=>[]),server.list().catch(()=>({account:false,items:[]}))]),found=new Map()

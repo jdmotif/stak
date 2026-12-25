@@ -23,6 +23,7 @@ import {Space,spaces} from '../design/space.js'
 import {bring} from '../design/bring.js'
 import {download,openFile,openPack,saveAs,versionsOf} from '../design/vault.js'
 import {keyName,pressed} from '../design/commands.js'
+import {clientReview} from '../design/clients.js'
 import {exportArt,printCheck,start as startDialog} from '../design/dialogs.js'
 import {fontsOf} from '../design/painter.js'
 import {addText,copyOf,newDesign,paste,remove as removeLayers} from '../design/edit.js'
@@ -280,13 +281,14 @@ class App{
    finally{this.relax()}
   }
  }
+ review(){return clientReview(this)}
  publish(){
   if(this.lacks3D())return
   const p=this.state.project;if(!p.layers.some(l=>l.visible))return toast('Add your artwork first. Then you can publish the mockup.',{bad:true})
   const picked=new Set(p.scene.mode==='pair'?['pair']:[]),cw=new Set([p.active]),info=h('p.note'),bar=h('progress',{max:'1',value:'0',hidden:true}),stop=new AbortController(),go=button('Continue',()=>run(),{cls:'primary'})
   if(p.layers.some(l=>l.panel==='back'&&l.visible))picked.add('back');if(p.layers.some(l=>l.panel==='front'&&l.visible)&&!picked.has('pair'))picked.add('front');if(!picked.size)picked.add('current')
   this.refreshPick=()=>{const n=picked.size*cw.size;go.disabled=!n||n>8;info.textContent=n>8?'A design can have up to 8 pictures. You picked '+n+'.':n+(n===1?' picture':' pictures')+' will be made.'}
-  const d=dialog('Publish to STAK',h('div',{},h('p',{},'The studio makes finished pictures and opens the upload form with them filled in. You add a title and story there, and nothing goes public until you press Publish.'),h('ul.plain',{},h('li',{},icon('check'),'Only the finished pictures are shared.'),h('li',{},icon('lock'),'Your original artwork and this project stay private.')),this.pickViews(picked,cw),bar),{cls:'wide',onclose:()=>{stop.abort();this.refreshPick=null},actions:[info,button('Cancel',()=>d.close(),{cls:'outline'}),go]});this.refreshPick()
+  const d=dialog('Publish to STAK',h('div',{},h('p',{},'The studio makes finished pictures and opens the upload form with them filled in. You add a title and story there, and nothing goes public until you press Publish.'),h('ul.plain',{},h('li',{},icon('check'),'Only the finished pictures are shared.'),h('li',{},icon('lock'),'Your original artwork and this project stay private.')),h('p.aside',{},'Not ready for everyone? ',button('Send it to a client for review',()=>{d.close();this.review()},{cls:'link'})),this.pickViews(picked,cw),bar),{cls:'wide',onclose:()=>{stop.abort();this.refreshPick=null},actions:[info,button('Cancel',()=>d.close(),{cls:'outline'}),go]});this.refreshPick()
   const run=async()=>{
    go.disabled=true;bar.hidden=false;this.busy=true
    try{

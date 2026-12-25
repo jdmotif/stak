@@ -326,7 +326,7 @@ export class Desk{
   const brush=kind==='area'?{...space.brush,kind:'round',hardness:.95,opacity:1,flow:1,size:space.set.brush.size}:space.brush,[x,y]=base.p;let stroke;if(fix){
    const [sx,sy]=this.source?.at||[0,0];if(fix.kind==='clone'&&(!fix.aligned||!this.gap))this.gap=[x-sx,y-sy]
    const all=way.make&&(fix.from==='all'||made),look=fix.kind==='pattern'&&{id:'pattern-brush',w:d.w,h:d.h,ppi:d.ppi,background:null,layers:[E.patternLayer(fix,space.ink)]},from=look||d,sample=all||look?(c,m)=>{const {live}=app.painter;app.painter.live=null;try{app.painter.draw(c,from,m,{background:false})}finally{app.painter.live=live}}:null
-   stroke=new Retouch({kind:fix.kind,set:fix,sample,offset:fix.kind==='clone'?this.gap:null,base:surface,place,brush:{...space.brush,kind:'round'},alphaLock:!!l.alphaLock,page:d,seed:1,area:state.area})
+   stroke=new Retouch({kind:fix.kind,set:fix,sample,offset:fix.kind==='clone'?this.gap.map(v=>-v):null,base:surface,place,brush:{...space.brush,kind:'round'},alphaLock:!!l.alphaLock,page:d,seed:1,area:state.area})
   }else stroke=new Stroke({base:surface,place,brush,color,erase,alphaLock:kind==='layer'&&l.alphaLock&&!erase,page:this.design,seed:space.set.seed||(Math.random()*1e9)|0,area:kind==='area'?null:state.area})
   const a={...base,kind:'stroke',on:kind,stroke,layer:l?.id,made,erase,name:way?.step,points:[{x,y,p:e.pointerType==='pen'?Math.max(.02,e.pressure):1}],board:this.design.id,was:state.area}
   // With Shift the line starts where the last one ended.

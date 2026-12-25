@@ -1,6 +1,6 @@
 // Softness. Browsers that can blur a picture themselves do it; for the others the same is done by hand.
 import {canvasOf} from '../mockup/noise.js'
-const able=(()=>{const x=canvasOf(4).getContext('2d');if(!('filter' in x))return false;x.filter='blur(1px)';return x.filter==='blur(1px)'})()
+const able=typeof document!=='undefined'&&(()=>{const x=canvasOf(4).getContext('2d');if(!('filter' in x))return false;x.filter='blur(1px)';return x.filter==='blur(1px)'})()
 export const force={hand:false}
 // Three passes of a plain average come very close to a real bell curve.
 export function blurData(data,w,h,sigma){

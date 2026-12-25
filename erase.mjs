@@ -8,6 +8,7 @@ import {forgetRatings} from './ratings.mjs'
 import {erasePerson} from './social.mjs'
 import {tidy} from './brief-files.mjs'
 import {eraseMockups} from './mockups.mjs'
+import {eraseReviews} from './reviews.mjs'
 import {closeReports,forgetReporter} from './moderation.mjs'
 
 export function eraseOwner(owner){
@@ -18,6 +19,7 @@ export function eraseOwner(owner){
  forgetRatings(owner,[...designs.map(d=>'design/'+d.id),...assets.map(x=>'asset/'+x.id)])
  removeTheme(owner)
  eraseMockups(owner)
+ eraseReviews(owner)
  erasePerson(owner,artist)
  // Pictures of the briefs that just went.
  tidy()

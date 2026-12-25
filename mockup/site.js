@@ -1,5 +1,5 @@
 // What the main site needs to know about mockup projects. It has no 3D code, so it stays small.
-export {allProjects,copyProject,forget,loadProject,local,removeProject,renameProject,shelveProject} from './storage.js'
+export {allProjects,copyProject,forget,loadProject,local,removeProject,renameProject,reviews,shelveProject} from './storage.js'
 import {loadProject,local,server} from './storage.js'
 // Remembers which design a project became.
 export async function published(id,design){
