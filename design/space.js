@@ -6,7 +6,7 @@ import {garments} from '../mockup/garments.js'
 import {local} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
 import {onFont} from '../mockup/type.js'
-import {brushOf,brushes,cleanBrush,defaultBrush,learn} from './brush.js'
+import {Stroke,brushOf,brushes,cleanBrush,defaultBrush,learn} from './brush.js'
 import {commandsOf} from './commands.js'
 import {Desk} from './desk.js'
 import * as A from './area.js'
@@ -46,7 +46,8 @@ export class Space{
  show(px){const v=fromPixels(px,this.unit,this.app.state.design?.ppi||300);return this.unit==='px'?String(Math.round(v)):v.toFixed(2)}
  shapeLook(){const {shapes}=this.set;return {fill:shapes.fill===null?null:this.ink,stroke:shapes.stroke||null,strokeWidth:shapes.strokeWidth??12,radius:shapes.radius||0,sides:shapes.sides||6}}
  penLook(){const {pen}=this.set;return {fill:pen.fill?this.ink:null,stroke:pen.stroke||!pen.fill?this.ink:null,strokeWidth:pen.width,cap:'round',join:'round'}}
- keep(change){Object.assign(this.set,change);clearTimeout(this.keeping);this.keeping=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(this.set))}catch{}},300);this.refresh()}
+ keep(change){Object.assign(this.set,change);clearTimeout(this.keeping);this.keeping=setTimeout(()=>this.write(),300);this.refresh()}
+ write(){clearTimeout(this.keeping);this.keeping=0;try{localStorage.setItem(KEY,JSON.stringify(this.set))}catch{}}
  setInk(c){this.keep({ink:c})}
  tune(change){this.keep({[this.tool==='eraser'?'eraser':'brush']:{...this.brush,...change}});this.desk?.draw('marks')}
  // ----- The page
@@ -68,6 +69,7 @@ export class Space{
   $('ownRail').append(...railOf(app))
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
   this.footer();s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
+  addEventListener('pagehide',()=>this.keeping&&this.write())
   addEventListener('beforeunload',e=>{if(!app.safe&&this.unsaved){e.preventDefault();e.returnValue=''}})
  }
  get busy(){return !!this.desk?.busy}
@@ -188,6 +190,7 @@ export class Space{
  // Adds an artboard to the piece of the garment that is in view.
  board(id){const {state}=this.app,d=state.project.designs.find(x=>x.id===id);if(!d||!this.app.room())return;let made;state.edit('Place on garment',p=>{made=E.placeOnGarment(this.app,p,d,state.ui.face)});state.select([made.id])}
  get dialogs(){return dialogs}
+ get brushKit(){return {Stroke,brushes}}
  // Puts the open artboard on the garment, or selects it when it is there already.
  toGarment(place){
   const {app}=this,{state}=app,d=state.design;if(!d||!app.room())return;let made

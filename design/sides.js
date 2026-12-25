@@ -91,7 +91,7 @@ function pathBy(app,title,text,from,min,max,run){let n=from;const d=dialog(title
 export function manySide(app){
  const list=app.state.picked,solid=list.filter(l=>l.type==='shape'||l.type==='path').length,out=[]
  if(solid>1&&solid===list.length)out.push(fold('Combine shapes',h('div.pair',{},button('Join',()=>C.combine(app,'unite'),{name:'join2',cls:'outline'}),button('Cut out',()=>C.combine(app,'subtract'),{name:'cut2',cls:'outline',title:'Takes the upper shapes away from the lowest one'}),button('Keep overlap',()=>C.combine(app,'intersect'),{name:'meet2',cls:'outline'}),button('Remove overlap',()=>C.combine(app,'exclude'),{name:'none2',cls:'outline'}),button('Compound path',()=>C.compound(app),{cls:'outline',title:'One path with holes. The parts stay editable.'}))))
- if(list.length===2&&solid===1){const text=list.some(l=>l.type==='text');out.push(fold('Together',h('div.pair',{},text&&button('Text on path',()=>C.textOnPath(app),{name:'curve',cls:'outline'}),button('Mask with shape',()=>C.maskFromShape(app),{name:'mask',cls:'outline'}))))}
+ if(list.length===2&&solid){const text=list.some(l=>l.type==='text');out.push(fold('Together',h('div.pair',{},text&&button('Text on path',()=>C.textOnPath(app),{name:'curve',cls:'outline'}),button('Mask with shape',()=>C.maskFromShape(app),{name:'mask',cls:'outline'}))))}
  return out
 }
 // ----- Bending

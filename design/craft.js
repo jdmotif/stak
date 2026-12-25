@@ -94,7 +94,7 @@ export function maskToSelection(app,how='new'){
 }
 // A path or shape cuts out the layer below it.
 export function maskFromShape(app){
- const {state}=app,list=state.picked,s=list.find(l=>l.type==='path'||l.type==='shape'),l=list.find(x=>x!==s);if(list.length!==2||!s||!l||!open(app,l))return app.tell('Select a shape and the layer it should cut out.',true)
+ const {state}=app,list=state.design.layers.filter(l=>state.pick.includes(l.id)),s=list.findLast(l=>l.type==='path'||l.type==='shape'),l=list.find(x=>x!==s);if(list.length!==2||!s||!l||!open(app,l))return app.tell('Select a shape and the layer it should cut out.',true)
  E.edit(app,'Mask with shape',(d,p)=>{d.layers.find(x=>x.id===l.id).mask={kind:'path',show:true,m:still,path:movePath(pathOfShape(s),s.m),density:1,feather:0,on:true,linked:true};d.layers=d.layers.filter(x=>x.id!==s.id);E.sweep(p)});state.choose([l.id])
 }
 export function clipTo(app,on){
