@@ -62,6 +62,7 @@
     "test:directory": "node directory-qa.mjs",
     "test:assets": "node hidden-assets-qa.mjs",
     "test:design": "node design-qa.mjs",
+    "test:flows": "node design-flows-qa.mjs",
     "test:mockup": "node mockup-qa.mjs",
     "test:briefs": "node briefs-qa.mjs",
     "test:accounts": "node --env-file-if-exists=.env account-qa.mjs",

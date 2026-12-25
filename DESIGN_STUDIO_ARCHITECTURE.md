@@ -150,6 +150,33 @@ The slowest at full size without a graphics card: lens blur 24 to 36 seconds, re
 
 The first run showed one pause of about 0.9 seconds on the two largest sizes: the small picture for the project list was made in the middle of a stroke. It now waits until the pointer is up. The largest size was measured again after that change. JavaScript memory was 21 to 48 MB, without the pictures the browser itself holds.
 
+## The redesign: which file does what
+
+There is still one editor and one painter. The simple tools are doors to the same layers, masks and effects that the detailed panels show.
+
+| Part | Files | How it works |
+| --- | --- | --- |
+| Background removal | design/cutout.js, backdrop.js, cut.js, bench.js | backdrop.js looks at the picture and plans the way: an even color is removed by color, anything else asks the subject model at up to 11 points. The result is a mask, plus the effect "pure" that takes the old color out of soft edges |
+| Contour | design/contour.js, contours.js | An effect of its own kind. It is measured as a distance from the edge of the artwork, so any number can go around each other |
+| Clean Artwork, Recolor | design/clean.js, tidy.js, recolor.js, swap.js | Effects that come first in the list (isEarly). Taking them off gives the original back |
+| Stickers and patches | design/patch.js | A group with ordinary layers |
+| Halftone, effects | design/halftone.js, effects.js | Windows on the effects of design-fx.mjs. New dots go after effects that change tones and before wear and outlines. Half clear parts become smaller, solid dots |
+| Preview in all these windows | design/bench.js | Before, After and Compare, zoom, the ground below, and a message when the artwork can't be seen on that ground |
+| Quick actions, menus, search | design/quick.js, handy.js, menu.js, hub.js, words.js | They call the commands of commands.js. words.js has the sentence and the everyday words of each |
+| First steps, help on buttons | design/guide.js, mockup/tips.js | tips.js reads the ordinary title of a button |
+| Text and fonts, masks, crop | design/letters.js, masks.js, crop.js, part.js, ruler.js | |
+| On the garment | design/onbody.js, cloth.js | The garment color behind the artwork is only on the screen. It is never in a file |
+| Export by purpose | design/deliver.js, produce.js, check.js | Each purpose sets up an export that already existed. check.js offers repairs |
+| Color picker | mockup/picker.js | One picker for the drawing and the garment side |
+| Phones and tablets | design/phone.js | Moves the same panels into a sheet with three heights |
+
+Settings of the workspace (mode, pins, presets) are kept in this browser under stak.design. They are never part of a project. New fields of a project are optional, so older projects open as before and stay in their format until something new is used.
+
+One difference can show in older projects: a halftone on artwork that is half clear is now printed as solid, smaller dots. Before, the dots were half clear, which no printer can print.
+
 ## Tests
 
-node design-qa.mjs (npm run test:design) checks the rules and then works through the studio in a browser. Parts: whole (blank artboard to published mockup), stack (layers, groups, blending, transforming, history), tools (brush, eraser, text, shapes), files (older projects, SVG, project files, exports), sizes (eight screen widths, touch), areas, masks, paths, letters and reuse (Phase 2), effects and colors (Phase 3), print and wear (Phase 4), formats and vault (Phase 5), retouch, cutouts, review and library (Phase 6). node mockup-qa.mjs still checks everything on the mockup side.
+node design-flows-qa.mjs does six whole jobs only with clicks, taps and keys on what can be seen: logo, vintage, motorsport, layers, phone and print. node design-perf.mjs measures speed against a running server (STUDIO=http://127.0.0.1:3000 node design-perf.mjs WIDTH HEIGHT LAYERS).
+
+
+node design-qa.mjs (npm run test:design) checks the rules and then works through the studio in a browser. Parts: whole (blank artboard to published mockup), stack (layers, groups, blending, transforming, history), tools (brush, eraser, text, shapes), files (older projects, SVG, project files, exports), sizes (eight screen widths, touch), areas, masks, paths, letters and reuse (Phase 2), effects and colors (Phase 3), print and wear (Phase 4), formats and vault (Phase 5), retouch, cutouts, review and library (Phase 6), and for the redesign essentials, backdrops, contours, prepare, firststeps, dots, lettering, onshirt, purposes, deliveries and pocket (phones). node mockup-qa.mjs still checks everything on the mockup side.
