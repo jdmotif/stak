@@ -34,9 +34,3 @@ export async function exportAll({engine,project,colorways,views,width,height,kin
  return {name:slug(project.name)+'.zip',blob:new Blob([zipSync(packed,{level:0})],{type:'application/zip'}),count:files.length}
 }
 export function save({name,blob}){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-// The whole project in one file: its settings and its pictures.
-export async function packProject(project,pictures){
- const files={'project.json':new TextEncoder().encode(JSON.stringify(project))}
- for(const [id,a] of Object.entries(project.art))if(!a.src){const b=await pictures.source(id);files['art/'+id+'.'+b.type.split('/')[1]]=new Uint8Array(await b.arrayBuffer())}
- return {name:slug(project.name)+'.stakmockup',blob:new Blob([zipSync(files,{level:0})],{type:'application/zip'})}
-}

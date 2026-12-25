@@ -1,17 +1,25 @@
 // Everything around the drawing table: which workspace is open, which tool is in hand, and how painted layers are kept.
 // The mockup part of the studio stays as it was. This class only opens and closes it, and keeps the garment up to date.
+import {build,library} from './library.js'
+import {card} from './gpu.js'
+import {wear} from './fx.js'
 import {limits,uid} from '../mockup-core.mjs'
-import {artOf,designLimits,fromPixels} from '../design-core.mjs'
+import {artOf,cleanFx,designLimits,fromPixels,fxStart} from '../design-core.mjs'
+import {fxKinds} from '../design-fx.mjs'
 import {garments} from '../mockup/garments.js'
-import {local} from '../mockup/storage.js'
+import {local,versionArt} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
 import {onFont} from '../mockup/type.js'
-import {brushes,defaultBrush} from './brush.js'
+import {Stroke,brushOf,brushes,cleanBrush,defaultBrush,learn} from './brush.js'
+import {bring,foreign} from './bring.js'
 import {commandsOf} from './commands.js'
 import {Desk} from './desk.js'
+import * as A from './area.js'
+import * as C from './craft.js'
 import * as dialogs from './dialogs.js'
 import * as E from './edit.js'
-import {Painter} from './painter.js'
+import {Painter,dressed} from './painter.js'
+import {retouchKinds,retouchStart} from './retouch.js'
 import {bar,forgetThumbs,inspector,railOf,sheetOf,stack} from './panels.js'
 import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
@@ -23,16 +31,18 @@ export const spaces=[['design','Design'],['split','Split'],['mockup','Mockup']]
 const from=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}}
 export class Space{
  constructor(app){
-  this.app=app;const s=this.set={space:'',cut:.56,way:'',unit:'px',snap:true,ink:'#f5f5f7',brush:{...defaultBrush},eraser:{...defaultBrush,size:120},shape:'rect',line:12,shapes:{},stack:.46,type:{},...from()}
-  if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};if(!brushes.some(b=>b.id===s.brush.kind))s.brush={...defaultBrush}
+  this.app=app;const s=this.set={space:'',cut:.56,way:'',unit:'px',snap:true,ink:'#f5f5f7',brush:{...defaultBrush},eraser:{...defaultBrush,size:120},shape:'rect',line:12,shapes:{},stack:.46,type:{},area:{},pen:{},mine:[],liked:[],keys:{},...from()}
+  if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};s.area={kind:'rect',how:'new',feather:0,tolerance:32,touching:true,all:true,...s.area};s.retouch={...retouchStart,...s.retouch};if(!retouchKinds[s.retouch.kind])s.retouch.kind='clone';s.pen={fill:true,stroke:false,width:12,...s.pen}
+  // Brushes the designer made are known before the first stroke.
+  s.mine=(Array.isArray(s.mine)?s.mine:[]).slice(0,60).map(cleanBrush);learn(s.mine).then(()=>this.panels?.(true));if(brushOf(s.brush.kind).id!==s.brush.kind)s.brush={...defaultBrush}
   this.tool='select';this.sheet='';this.parts={};this.gone=new Set();this.lag=0
-  app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
-  app.painter=new Painter(app.sources);app.sheets=new Sheets(app)
-  onFont(()=>{forgetThumbs();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
+  app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()},()=>app.state?.project.designs||[])
+  E.knowArt(()=>app.state?.project.art||{});app.painter=new Painter(app.sources);app.painter.settle=()=>{this.desk?.draw('all');app.sheets.stale();this.soon()};app.sheets=new Sheets(app)
+  onFont(()=>{forgetThumbs();app.painter.forget();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
   app.tell=(text,bad,more)=>toast(text,{bad:!!bad,...more});app.settled=()=>this.settled();app.soon=()=>this.soon()
  }
  // ----- What the drawing table asks for
- get brush(){return this.tool==='eraser'?this.set.eraser:this.set.brush}
+ get brush(){const r=this.set.retouch,k=retouchKinds[r.kind];if(this.tool==='retouch')return {...defaultBrush,size:k.size,opacity:k.strength,hardness:r.kind==='repair'?.8:.3,flow:['clone','pattern','repair','cutout'].includes(r.kind)?1:.6,smooth:.15,spacing:r.kind==='smudge'?.06:.12,...r.each[r.kind]};return this.tool==='eraser'?this.set.eraser:this.set.brush}
  get ink(){return this.set.ink}
  get unit(){return this.set.unit}
  get snap(){return this.set.snap}
@@ -41,9 +51,11 @@ export class Space{
  get type(){return this.set.type}
  show(px){const v=fromPixels(px,this.unit,this.app.state.design?.ppi||300);return this.unit==='px'?String(Math.round(v)):v.toFixed(2)}
  shapeLook(){const {shapes}=this.set;return {fill:shapes.fill===null?null:this.ink,stroke:shapes.stroke||null,strokeWidth:shapes.strokeWidth??12,radius:shapes.radius||0,sides:shapes.sides||6}}
- keep(change){Object.assign(this.set,change);clearTimeout(this.keeping);this.keeping=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(this.set))}catch{}},300);this.refresh()}
+ penLook(){const {pen}=this.set;return {fill:pen.fill?this.ink:null,stroke:pen.stroke||!pen.fill?this.ink:null,strokeWidth:pen.width,cap:'round',join:'round'}}
+ keep(change){Object.assign(this.set,change);clearTimeout(this.keeping);this.keeping=setTimeout(()=>this.write(),300);this.refresh()}
+ write(){clearTimeout(this.keeping);this.keeping=0;try{localStorage.setItem(KEY,JSON.stringify(this.set))}catch{}}
  setInk(c){this.keep({ink:c})}
- tune(change){this.keep({[this.tool==='eraser'?'eraser':'brush']:{...this.brush,...change}});this.desk?.draw('marks')}
+ tune(change){if(this.tool==='retouch'){const r=this.set.retouch;this.keep({retouch:{...r,each:{...r.each,[r.kind]:{...r.each[r.kind],...change}}}});return this.desk?.draw('marks')}this.keep({[this.tool==='eraser'?'eraser':'brush']:{...this.brush,...change}});this.desk?.draw('marks')}
  // ----- The page
  frame(){
   const {app}=this,s=app.state
@@ -62,7 +74,8 @@ export class Space{
   $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
   $('ownRail').append(...railOf(app))
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
-  this.footer();s.on(what=>{if(what==='project')this.changed();this.refresh()})
+  this.footer();s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
+  addEventListener('pagehide',()=>this.keeping&&this.write())
   addEventListener('beforeunload',e=>{if(!app.safe&&this.unsaved){e.preventDefault();e.returnValue=''}})
  }
  get busy(){return !!this.desk?.busy}
@@ -100,14 +113,14 @@ export class Space{
   this.put($('bar'),'bar',bar,force);this.put($('look'),'look',inspector,force);this.put($('stack'),'stack',stack,force);this.put($('create'),'create',sheetOf,force);this.boards();this.foot();$('noBoard').hidden=!!app.state.design
  }
  boards(){
-  const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
-  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'')
+  const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
+  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'')
  }
- openBoard(id){const {state}=this.app;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.set({design:id});this.desk.draw('all');this.turn()}
+ openBoard(id){const {state}=this.app;if(id===state.ui.design)return;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.ui.mask='';state.set({design:id});this.desk.draw('all');this.turn()}
  // Turns the garment to the side where the open artboard is, unless it already shows one.
  turn(){const {app}=this,{project,ui}=app.state,on=project.layers.filter(l=>l.design===ui.design&&l.visible);if(this.on==='split'&&on.length&&!on.some(l=>l.panel===ui.face))app.show(on[0].panel)}
  footer(){
-  const s=(id,title,rest={})=>this[id]=h('span',{title,...rest});$('foot').append(s('fSize','Size of the artboard'),s('fQuality','Print quality on the garment'),s('fPoint','Pointer',{cls:'point'}),s('fPick','Selected layer'),h('i.gap'),s('fColor','Files are saved in sRGB, the color space of screens'),
+  const s=(id,title,rest={})=>this[id]=h('span',{title,...rest});$('foot').append(s('fSize','Size of the artboard'),this.fQuality=h('button',{type:'button',title:'STAK Print Check',onclick:()=>dialogs.printCheck(app)}),s('fPoint','Pointer',{cls:'point'}),s('fPick','Selected layer'),h('i.gap'),s('fColor','Files are saved in sRGB, the color space of screens'),
    this.fSnap=button('Snap',()=>{this.keep({snap:!this.snap})},{title:'Snap to the middle, the edges and other layers'}),button('History',()=>dialogs.history(this.app),{title:'Go back to an earlier step'}),h('span.zoomer',{},tool('minus','Zoom out',()=>this.desk.zoom(1/1.4)),this.fZoom=button('100%',()=>this.desk.reset(),{title:'Fit the artboard on the screen (Shift+1)'}),tool('plus','Zoom in',()=>this.desk.zoom(1.4))));this.fColor.textContent='sRGB'
  }
  foot(){
@@ -128,40 +141,43 @@ export class Space{
  // ----- Painted layers
  get shown(){return new Set((this.app.state.project.designs||[]).flatMap(artOf))}
  get unsaved(){return this.app.sources.unsaved(this.shown)}
+ nudgeArea(x,y){const {state}=this.app;state.mark('Move selection',A.transform(state.design,state.area,move(x,y)),{merge:'areanudge'})}
  keepPaint(layer,surface,name,{quiet=false,change}={}){
-  const {app}=this,b=surface.box,id=surface.tiles.size?uid():null,old=app.state.design.layers.find(l=>l.id===layer);if(id)app.sources.surfaces.set(id,surface)
-  E.edit(app,name,(d,p)=>{const l=d.layers.find(x=>x.id===layer);if(!l)return false;l.art=id;change?.(l,d);if(id)p.art[id]={name:old?.name||'Paint',type:'image/png',w:b.w,h:b.h,size:0,alpha:true,paint:true,ox:b.x,oy:b.y};E.sweep(p)},{quiet});return id
+  const {app}=this;let id=null;E.edit(app,name,(d,p)=>{const l=d.layers.find(x=>x.id===layer);if(!l)return false;id=l.art=C.record(app,p,surface,l.name);change?.(l,d);E.sweep(p)},{quiet});return id
  }
  // Every painted layer gets its file before the project that names it is saved.
  async store(){const {app}=this;for(let n=0;n<20&&this.unsaved;n++)await app.sources.store([...this.shown],async(id,blob)=>{app.pictures.blobs.set(id,blob);await local.put('art',id,blob).catch(()=>{})})}
  // Files of strokes that nobody can come back to are removed once the project has been saved without them.
- async sweep(){const {app}=this,used=new Set(Object.keys(app.state.project.art));for(const id of [...this.gone]){if(used.has(id))continue;this.gone.delete(id);app.pictures.blobs.delete(id);await local.drop('art',id).catch(()=>{})}}
+ async sweep(){const {app}=this;if(!this.gone.size)return;const used=new Set([...Object.keys(app.state.project.art),...await versionArt()]);for(const id of [...this.gone]){if(used.has(id))continue;this.gone.delete(id);app.pictures.blobs.delete(id);await local.drop('art',id).catch(()=>{})}}
  tidy(){
   const {app}=this,{state}=app;if(this.desk?.act){this.tidying=setTimeout(()=>this.tidy(),900);return}
-  const kept=()=>new Set([...state.past,...state.future].flatMap(s=>(s.project.designs||[]).flatMap(artOf))),most=app.low?160e6:600e6
+  const kept=()=>new Set([...state.past,...state.future,...state.snaps].flatMap(s=>(s.project.designs||[]).flatMap(artOf))),most=app.low?160e6:600e6
   let bytes=app.sources.tidy(this.shown,kept(),id=>this.gone.add(id));if(app.sources.surfaces.more){this.tidying=setTimeout(()=>this.tidy(),40);return}
   while(bytes>most&&state.past.length>5){state.past.splice(0,Math.ceil(state.past.length/5));bytes=app.sources.tidy(this.shown,kept(),id=>this.gone.add(id))}this.bytes=bytes
  }
  // Turns what is selected into one paint layer.
- async flatten(){
-  const {app}=this,{state}=app,d=state.design,ids=state.pick.filter(id=>!E.isLocked(d,d.layers.find(l=>l.id===id)));if(!ids.length)return
-  const one=ids.length===1&&d.layers.find(l=>l.id===ids[0]);if(one?.type==='paint')return
+ async flatten(copy=false){
+  const {app}=this,{state}=app,d=state.design,ids=state.pick.filter(id=>copy||!E.isLocked(d,d.layers.find(l=>l.id===id)));if(!ids.length)return
+  const one=ids.length===1&&d.layers.find(l=>l.id===ids[0]);if(!copy&&one?.type==='paint'&&!one.warp&&!one.mask&&!dressed(one))return
   await app.sources.all([{...d,layers:E.leaves(d,ids)}]);let surface,place=still
-  if(one?.type==='image'){const i=app.sources.image(one.art)?.source;if(!i)return app.tell('The picture could not be loaded.',true);surface=Surface.from(i,i.naturalWidth,i.naturalHeight);place=mul(one.m,move(-i.naturalWidth/2,-i.naturalHeight/2))}
+  if(one?.type==='image'&&!one.mask&&!one.warp&&!dressed(one)){const i=app.sources.image(one.art)?.source;if(!i)return app.tell('The picture could not be loaded.',true);surface=Surface.from(i,i.naturalWidth,i.naturalHeight);place=mul(one.m,move(-i.naturalWidth/2,-i.naturalHeight/2))}
   else{const plain=one&&one.type!=='group',at=plain?{...d,layers:d.layers.map(l=>l.id===one.id?{...l,opacity:1,blend:'normal',visible:true}:l)}:d,tiles=new Map(),open=state.project;if(plain)state.project={...open,designs:open.designs.map(x=>x.id===d.id?at:x)};try{for(const [x,y,c] of this.desk.tiles(ids)){const t=new Tile(c);if(!t.empty)tiles.set(x+','+y,t)}}finally{state.project=open}surface=new Surface(tiles)}
-  const id=uid(),b=surface.box,all=new Set(ids.flatMap(i=>E.below(d,i))),top=d.layers.filter(l=>all.has(l.id)).at(-1),art=surface.tiles.size?uid():null;if(art)app.sources.surfaces.set(art,surface)
+  const id=uid(),b=surface.box,all=new Set(ids.flatMap(i=>E.below(d,i))),top=d.layers.filter(l=>all.has(l.id)).at(-1),lowest=d.layers.find(l=>ids.includes(l.id)),art=surface.tiles.size?uid():null;if(art)app.sources.surfaces.set(art,surface)
   if(art&&Object.keys(state.project.art).length>=limits.arts){return this.full()}
-  E.edit(app,one?'Make paintable':'Merge layers',(q,p)=>{
-   const layer={id,type:'paint',name:one?.name||top.name,visible:true,locked:false,fixed:false,opacity:one&&one.type!=='group'?one.opacity:1,blend:one&&one.type!=='group'?one.blend:'normal',parent:q.layers.find(l=>l.id===ids.at(-1)).parent,tag:one?.tag||'',m:place,art,alphaLock:false}
+  E.edit(app,copy?'Flat copy':one?'Make paintable':'Merge layers',(q,p)=>{
+   const layer={id,type:'paint',name:((one?.name||top.name)+(copy?' flat':'')).slice(0,60),visible:true,locked:false,fixed:false,opacity:one&&one.type!=='group'?one.opacity:1,blend:one&&one.type!=='group'?one.blend:'normal',parent:q.layers.find(l=>l.id===ids.at(-1)).parent,tag:one?.tag||'',m:place,art,alphaLock:false,...(lowest.clip&&{clip:true})}
    if(art)p.art[art]={name:layer.name,type:'image/png',w:b.w,h:b.h,size:0,alpha:true,paint:true,ox:b.x,oy:b.y}
-   q.layers.splice(q.layers.findIndex(l=>l.id===top.id)+1,0,layer);q.layers=q.layers.filter(l=>!all.has(l.id));E.sweep(p)
+   q.layers.splice(q.layers.findIndex(l=>l.id===top.id)+1,0,layer);if(!copy)q.layers=q.layers.filter(l=>!all.has(l.id));E.sweep(p)
   });state.choose([id])
  }
+ // Shows only the chosen layers on the table. The garment and exports keep all of them.
+ isolate(on=!this.app.state.ui.solo){const {state}=this.app;state.set({solo:on&&state.pick.length?[...state.pick]:null});this.desk.draw('all')}
  full(){this.app.tell('This project already holds '+limits.arts+' pictures and paint layers. Merge or delete some first.',true)}
  // ----- Bringing pictures in
  async import(files,point){
   const {app}=this,bad=[];if(!files.length)return
-  if(!app.state.design)return dialogs.start(app,{files})
+  if(!app.state.design&&!(await Promise.all(files.map(f=>foreign(f).catch(()=>'x')))).some(Boolean))return dialogs.start(app,{files})
+  files=await bring(app,files,{point});if(!files.length)return;if(!app.state.design)return dialogs.start(app,{files})
   $('busy').hidden=false
   for(const f of files){$('busy').textContent='Reading '+f.name;if(Object.keys(app.state.project.art).length>=limits.arts){this.full();break}
    try{const {readArt}=await import('../mockup/art.js'),{info,blob}=await readArt(f),id=await app.pictures.keep(blob);app.pictures.info={...app.pictures.info,[id]:info};await app.sources.load(id);E.addImage(app,id,info,point)}catch(e){console.warn(e);bad.push('“'+f.name+'” '+e.message)}}
@@ -181,6 +197,23 @@ export class Space{
  // Adds an artboard to the piece of the garment that is in view.
  board(id){const {state}=this.app,d=state.project.designs.find(x=>x.id===id);if(!d||!this.app.room())return;let made;state.edit('Place on garment',p=>{made=E.placeOnGarment(this.app,p,d,state.ui.face)});state.select([made.id])}
  get dialogs(){return dialogs}
+ get brushKit(){return {Stroke,brushes}}
+ files(){return Promise.resolve(dialogs)}
+ get fxKit(){return {fxKinds,fxStart,cleanFx,wear,card,library,build}}
+ // An artboard with the size of a place on the garment, already in that place.
+ areaBoard(place){
+  const {app}=this,dots=v=>Math.max(designLimits.smallest,Math.min(designLimits.side,Math.round(v/2.54*300)));if(!app.room())return
+  const d=E.newDesign(app,{name:place.name,w:dots(place.w),h:dots(place.h),ppi:300,place:place.id});if(d){if(this.on==='mockup')this.go('split');this.desk.reset();this.side('desk')}return d
+ }
+ // One artboard for every piece that has none yet, all in one step.
+ areaBoards(){
+  const {app}=this,{state}=app,p=state.project,g=garments[p.garment],free=Object.keys(g.panels).filter(id=>!p.layers.some(l=>l.panel===id&&l.design)),room=Math.min(limits.layers-p.layers.length,designLimits.designs-(p.designs?.length||0))
+  if(!free.length)return app.tell('Every piece already has an artboard.');const step=state.past.length
+  for(const id of free.slice(0,room)){const a=g.panels[id].area,x=g.places.filter(v=>v.panel===id).sort((m,n)=>n.w*n.h-m.w*m.h)[0]||{...a,id,name:g.panels[id].name},k=300/2.54;E.newDesign(app,{name:g.panels[id].name,w:Math.round(x.w*k),h:Math.round(x.h*k),ppi:300,place:x.id})}
+  // Undo takes all of them away at once.
+  const first=state.past[step];if(first){first.name='Artboards for every piece';state.past.length=step+1}
+  app.tell(Math.min(free.length,room)+' artboards were made, each with the size of its place.');if(this.on==='mockup')this.go('split')
+ }
  // Puts the open artboard on the garment, or selects it when it is there already.
  toGarment(place){
   const {app}=this,{state}=app,d=state.design;if(!d||!app.room())return;let made

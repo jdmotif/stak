@@ -32,6 +32,11 @@ export class Flat{
   const {box}=model.surfaces[panel],scale=Math.min(width/(box.x1-box.x0),height/(box.y1-box.y0))*.86,out=canvasOf(width,height),keep=this.sheet;this.sheet=null
   this.draw(out.getContext('2d'),{project,panel,model,area:{x:0,y:0,w:width,h:height},scale,toPage:(x,y)=>[width/2+(x-(box.x0+box.x1)/2)*scale,height/2-(y-(box.y0+box.y1)/2)*scale],alone:true,size:3000});this.sheet=keep;this.prints.delete(panel+3000);return out
  }
+ // One piece on a small canvas, for the garment map.
+ small(canvas,{project,panel,model,engine}){
+  const {box}=model.surfaces[panel],ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,scale=Math.min(w/(box.x1-box.x0),h/(box.y1-box.y0))*.94,keep=this.sheet;this.sheet=this.tiny||null;ctx.clearRect(0,0,w,h)
+  this.draw(ctx,{project,panel,model,engine,area:{x:0,y:0,w,h},scale,toPage:(x,y)=>[w/2+(x-(box.x0+box.x1)/2)*scale,h/2-(y-(box.y0+box.y1)/2)*scale],alone:true,size:512});this.tiny=this.sheet;this.sheet=keep
+ }
  draw(ctx,{project,panel,model,engine,area,toPage,scale,alone,size}){
   const surface=model.surfaces[panel],cw=project.colorways.find(c=>c.id===project.active),{box}=surface,[left,top]=toPage(box.x0,box.y1)
   ctx.save();ctx.beginPath();ctx.rect(area.x,area.y,area.w,area.h);ctx.clip()

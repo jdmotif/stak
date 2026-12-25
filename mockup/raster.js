@@ -1,4 +1,5 @@
 // Draws the layers of one piece of fabric into a picture. The 3D garment, the flat view and the exports all print this picture.
+import {swapInks} from './inks.js'
 import {canvasOf,wearTile} from './noise.js'
 import {applyEffect} from './effects.js'
 import {drawText} from './type.js'
@@ -44,13 +45,14 @@ export function layerPicture(layer,ppcm,pictures,most=4096){
  let out=cache.get(key)
  if(out&&out.stamp!==stamp){cache.delete(key);held-=out.art.width*out.art.height;out=null}
  if(out){cache.delete(key);cache.set(key,out);return out}
- const art=canvasOf(w,h),ctx=art.getContext('2d',{willReadFrequently:['embroidery','puff','metallic','reflective'].includes(layer.effect.type)})
+ const art=canvasOf(w,h),ctx=art.getContext('2d',{willReadFrequently:['embroidery','puff','metallic','reflective','chenille','patch','flock','applique','wornstitch'].includes(layer.effect.type)||!!layer.inks})
  ctx.imageSmoothingQuality='high'
  if(layer.type==='art'||board){
   // Large reductions go in halves, so fine detail does not turn to noise.
   let from=source,fw=source.width,fh=source.height
   while(fw>w*2&&fh>h*2){const half=canvasOf(fw/2,fh/2),c=half.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(from,0,0,half.width,half.height);from=half;fw=half.width;fh=half.height}
   ctx.drawImage(from,0,0,w,h)
+  if(layer.inks)swapInks(ctx,w,h,layer.inks)
   if(layer.tint){ctx.globalCompositeOperation='source-in';ctx.fillStyle=layer.tint;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over'}
  }else if(layer.type==='text')drawText(ctx,layer.text,w,h)
  else if(layer.type==='shape')shape(ctx,layer,w,h)

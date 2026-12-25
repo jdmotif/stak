@@ -14,6 +14,7 @@ All files are in dist/*.woff2, their license texts in dist/font-licenses.txt.
 | League Gothic | OFL 1.1 | https://github.com/theleagueof/league-gothic | |
 | Bebas Neue | OFL 1.1 | https://github.com/dharmatype/Bebas-Neue | |
 | Anton, Oswald, Inter, Playfair Display, Space Grotesk, Graduate, Racing Sans One, UnifrakturCook | OFL 1.1 | https://github.com/fontsource/font-files | Installed as @fontsource packages |
+| Caveat Brush, Pirata One, New Rocker, Rye, Holtwood One SC, Alfa Slab One, Black Ops One, Saira Stencil One, Faster One, Dela Gothic One, Rubik Glitch, Monoton, Bungee Shade | OFL 1.1 | https://github.com/fontsource/font-files | Added in Phase 2, installed as @fontsource packages |
 | Permanent Marker | Apache 2.0 | https://github.com/fontsource/font-files | Font Diner, Inc. |
 
 The OFL allows using these fonts in artwork that is sold. It does not allow selling the font files by themselves.
@@ -23,12 +24,20 @@ The OFL allows using these fonts in artwork that is sold. It does not allow sell
 | Asset | Where | Origin |
 | --- | --- | --- |
 | Icons of the editor | mockup/ui.js | Drawn as short paths for STAK |
-| Brush tips (Round, Airbrush, Ink, Spray, Dry ink) | design/brush.js | Calculated, no picture files |
+| Brush tips (21 brushes) | design/brush.js | Calculated, no picture files |
 | Shapes, with Burst, Ring, Bolt and Sigil | design/shapes.js, mockup/raster.js | Drawn by code for STAK |
 | Checkered paper, guides, brush ring | design/desk.js | Drawn by code |
 | Fabric weave, grain and backdrops of the mockups | mockup/noise.js, fabric.js, backdrop.js | Calculated |
+| Effects, looks, patterns and textures | design-fx.mjs, design/fx.js, looks.js | Calculated |
+| Fifteen apparel designs | design/library.js, dist/design-template-*.webp | Made for STAK from shapes, paths and the fonts above. Every brand name, place and number in them is invented |
 
-Phase 1 added no font, picture, brush file, template or model from anybody else.
+## Model for finding the subject
+
+| Asset | Where | Source | License |
+| --- | --- | --- | --- |
+| MagicTouch | dist/subject-model.tflite | Google, MediaPipe Interactive Segmenter. sha256 e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25 | Apache-2.0 |
+
+It runs on the designer's computer. No picture is sent anywhere.
 
 ## Already in the Mockup Studio
 

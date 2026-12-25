@@ -11,10 +11,15 @@ export const effectLooks={
  puff:{name:'Puff print',about:'Ink that swells into rounded shapes',set:['depth','wear']},
  vintage:{name:'Vintage print',about:'Cracked, faded and worn in',set:['crack','wear','fade','grain']},
  reflective:{name:'Reflective',about:'Silver that lights up in a flash',set:['amount']},
- metallic:{name:'Metallic',about:'Gold, silver or chrome foil',set:['metal','gloss','texture']}
+ metallic:{name:'Metallic',about:'Gold, silver or chrome foil',set:['metal','gloss','texture']},
+ chenille:{name:'Chenille',about:'Thick, soft loops of yarn, like a varsity letter',set:['depth','density']},
+ applique:{name:'Appliqué',about:'Cut cloth, sewn on with a stitched border',set:['depth','density','gloss']},
+ wornstitch:{name:'Worn embroidery',about:'Stitches with loose and missing threads',set:['wear','depth','density','angle','gloss']},
+ patch:{name:'Rubber patch',about:'A soft molded patch with rounded edges',set:['depth','gloss']},
+ flock:{name:'Flock',about:'Short fibers that feel like velvet',set:['depth','grain']}
 }
 export const effectControls={amount:'Ink strength',crack:'Cracks',fade:'Fading',wear:'Wear',grain:'Grain',depth:'Height',density:'Thread density',angle:'Stitch direction',gloss:'Shine',metal:'Metal',texture:'Foil texture'}
-export const effectPresets={vintage:{crack:.45,wear:.35,fade:.35,grain:.3},metallic:{gloss:.7,texture:.35},embroidery:{gloss:.35,depth:.5,density:.5,angle:35},puff:{depth:.6},screen:{amount:.5},dtf:{amount:.5,gloss:.45},dtg:{amount:.4},reflective:{amount:.7}}
+export const effectPresets={vintage:{crack:.45,wear:.35,fade:.35,grain:.3},metallic:{gloss:.7,texture:.35},embroidery:{gloss:.35,depth:.5,density:.5,angle:35},puff:{depth:.6},screen:{amount:.5},dtf:{amount:.5,gloss:.45},dtg:{amount:.4},reflective:{amount:.7},chenille:{depth:.7,density:.45},applique:{depth:.45,density:.6,gloss:.3},wornstitch:{wear:.45,depth:.4,density:.45,angle:35,gloss:.2},patch:{depth:.55,gloss:.45},flock:{depth:.4,grain:.4}}
 
 // Shrinks and grows the picture to soften it. It works in every browser, unlike canvas filters.
 export function soften(source,radius){
@@ -38,7 +43,7 @@ const flat=(art,r,g,b)=>{const c=canvasOf(art.width,art.height),x=c.getContext('
 // Takes the drawn layer and gives back what to print and how it sits. `ppcm` is the number of pixels in a centimeter.
 export function applyEffect(art,effect,ppcm){
  const w=art.width,h=art.height,ctx=art.getContext('2d'),type=effect.type,k=effect.amount
- const uses=effectLooks[type].set
+ const uses=['wornstitch','flock'].includes(type)?[]:effectLooks[type].set
  erase(ctx,w,h,ppcm,Object.fromEntries(['crack','wear','grain','fade'].map(n=>[n,uses.includes(n)?effect[n]:0])))
  if(type==='standard')return {art,fx:flat(art,.008,.06,0)}
  if(type==='screen')return {art,fx:flat(art,.02+k*.07,.12+k*.16,0)}
@@ -65,14 +70,33 @@ export function applyEffect(art,effect,ppcm){
   }
  }else{
   // Puff and stitches need to know how far a point is from the edge.
-  const reach=(type==='puff'?.34:.2)*ppcm,a=soften(art,reach*.5).getContext('2d').getImageData(0,0,w,h).data,b=soften(art,reach*1.6).getContext('2d').getImageData(0,0,w,h).data
+  const reach=({puff:.34,chenille:.42,patch:.16,applique:.24,flock:.1}[type]||.2)*ppcm,a=soften(art,reach*.5).getContext('2d').getImageData(0,0,w,h).data,b=soften(art,reach*1.6).getContext('2d').getImageData(0,0,w,h).data
   if(type==='puff'){
    for(let i=0;i<d.length;i+=4)if(d[i+3]){
     const t=Math.min(1,Math.max(0,(a[i+3]/255-.42)*1.5)*.6+Math.max(0,(b[i+3]/255-.35)*1.5)*.4),dome=Math.sqrt(t)
     const s=.9+.1*dome;d[i]*=s;d[i+1]*=s;d[i+2]*=s
     f[i]=(.05+dome*(.25+effect.depth*.7))*255;f[i+1]=.16*255;f[i+3]=d[i+3]
    }
+  }else if(['chenille','patch','flock','applique'].includes(type)){
+   const rnd=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)},loop=(.34-effect.density*.18)*ppcm,cord=Math.max(2.6,(.15-effect.density*.07)*ppcm),band=.2
+   for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+    if(type==='flock'?!d[i+3]:d[i+3]<110){d[i+3]=0;continue}
+    const edge=Math.min(1,Math.max(0,(a[i+3]/255-.42)*1.9)),deep=Math.min(1,Math.max(0,(b[i+3]/255-.45)*2));let s=1,lift=0,shine=0,high=0
+    if(type==='chenille'){
+     // Little rows of loops, each a bit out of line. The nearest loop gives the light and the height.
+     const u=x/loop,v=y/loop;let near=9,tone=0;for(let q=-1;q<2;q++)for(let r=-1;r<2;r++){const U=Math.floor(u)+q,V=Math.floor(v)+r,dx=U+.5+(rnd(U,V)-.5)*.7-u,dy=V+.5+(rnd(V+9,U)-.5)*.7-v,g=dx*dx+dy*dy;if(g<near){near=g;tone=rnd(U+3,V+7)}}
+     const bump=Math.sqrt(Math.max(0,1-near*1.25));s=.5+.52*bump+(tone-.5)*.14;high=.12+Math.sqrt(edge)*(.3+effect.depth*.5)*(.7+.3*deep)+bump*.1;shine=.04
+    }else if(type==='patch'){const slope=Math.sqrt(edge);s=.9+.12*slope;high=.06+slope*(.2+effect.depth*.5);shine=.2+effect.gloss*.55}
+    else if(type==='flock'){const n=rnd(x*.71,y*.93);s=.84+.16*edge+(n-.5)*(.06+effect.grain*.2);high=.05+edge*(.05+effect.depth*.2)+n*.03;shine=.02}
+    else{
+     // The border is stitched across the edge, the middle is plain woven cloth.
+     const rim=b[i+3]/255<.62+band*.4;if(rim){const L=b[i-1]??b[i+3],R=b[i+7]??b[i+3],U=b[i+3-w*4]??b[i+3],D=b[i+3+w*4]??b[i+3],ang=Math.round(Math.atan2(D-U,R-L)/(Math.PI/8))*(Math.PI/8),t=(y*Math.cos(ang)-x*Math.sin(ang))/cord,bow=Math.sin(Math.PI*(t-Math.floor(t)));s=.58+.46*bow;high=.1+Math.sqrt(edge)*(.16+effect.depth*.45)+bow*.08;shine=.1+effect.gloss*.5*bow}
+     else{const q=Math.max(2,.09*ppcm),u=x/q,v=y/q,over=(Math.floor(u)+Math.floor(v))%2;s=.9+.12*Math.sin(Math.PI*(over?u-Math.floor(u):v-Math.floor(v)));high=.08+effect.depth*.1;shine=.06}
+    }
+    d[i]=Math.min(255,d[i]*s);d[i+1]=Math.min(255,d[i+1]*s);d[i+2]=Math.min(255,d[i+2]*s);if(type!=='flock')d[i+3]=255;f[i]=Math.min(1,high)*255;f[i+1]=shine*255;f[i+3]=d[i+3]
+   }
   }else{
+   const loose=type==='wornstitch'?wearTile('wear',.35+effect.wear*.5).getContext('2d').getImageData(0,0,512,512).data:null
    const thread=Math.max(2.6,(.16-effect.density*.1)*ppcm),stitch=.42*ppcm,turn=effect.angle*Math.PI/180
    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
     if(d[i+3]<90){d[i+3]=0;continue}
@@ -80,6 +104,8 @@ export function applyEffect(art,effect,ppcm){
     const edge=a[i+3]/255,left=b[i-1]??b[i+3],right=b[i+7]??b[i+3],up=b[i+3-w*4]??b[i+3],down=b[i+3+w*4]??b[i+3],gx=right-(x?left:right),gy=down-up
     let ang=turn;const rim=b[i+3]<205&&gx*gx+gy*gy>.5;if(rim)ang=Math.round(Math.atan2(gy,gx)/(Math.PI/8))*(Math.PI/8)
     const cos=Math.cos(ang),sin=Math.sin(ang),along=x*cos+y*sin,across=y*cos-x*sin,row=Math.floor(across/thread),t=across/thread-row
+    // Worn threads go missing row by row, where the cloth has been rubbed.
+    if(loose){const q=512/(26*ppcm),gone=loose[((Math.floor(y*q)&511)*512+(Math.floor(x*q)&511))*4+3]/255,row1=Math.sin(row*91.7+Math.floor(along/stitch/3)*37.3)*43758.5,luck=row1-Math.floor(row1);if(gone*.75+luck*.45*effect.wear>.62+(1-effect.wear)*.35){d[i+3]=0;continue}}
     const bow=Math.sin(Math.PI*t),phase=((along/stitch+(row*.382)%1)%1+1)%1,end=rim?1:Math.min(1,Math.min(phase,1-phase)*9),lift=bow*(.55+.45*end)
     const odd=(Math.sin(row*127.1)*43758.5%1)*.05,s=.66+.38*lift+odd
     d[i]=Math.min(255,d[i]*s+lift*6);d[i+1]=Math.min(255,d[i+1]*s+lift*6);d[i+2]=Math.min(255,d[i+2]*s+lift*6);d[i+3]=255

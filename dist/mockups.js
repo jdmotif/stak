@@ -12,11 +12,14 @@ const mockupSteps=[
 const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.'],['cap','Structured cap','Firm front panels and a curved, stitched brim. Print on the front, back, both sides and the brim.'],['dadcap','Washed vintage cap','Soft, low and faded along the seams. Print on the front, back, both sides and the brim.'],['tote','Canvas tote bag','Heavy canvas with long webbing handles. Print on the front and back.'],['jeans','Straight jeans','Heavy denim with double stitching. Print on both legs, front and back, and on the back pockets.'],['shorts','Mesh shorts','Wide sports shorts with a drawstring. Print on both legs, front and back.'],['jorts','Denim shorts','Cut-off denim with a frayed edge. Print on both legs and on the back pockets.'],['tracksuit','Nylon tracksuit','Zip jacket and matching pants with side panels and piping. Print on the chest, back, sleeves and legs.'],['trackjacket','Nylon track jacket','Stand collar, full zipper and elastic edges. Print on the front, back and both sleeves.'],['trackpants','Nylon track pants','Wide legs with side panels and gathered ankles. Print on the front and back of both legs.']]
 const mockupTemplates=[['racing','Racing Division'],['gothic','Gothic Archive'],['tokyo','Tokyo Nights'],['athletics','Street Athletics'],['chrome','Chrome System'],['desert','Desert Supply'],['club','Underground Club'],['minimal','Minimal Form']]
 const mockupAnswers=[
- ['Can I draw my own graphics?','Yes. The studio has layers, groups, text, shapes, blend modes, a brush and an eraser. Artboards can be up to 12,000 pixels on one side and 64 megapixels in total.'],
+ ['Can I draw my own graphics?','Yes. The studio has layers, masks, selections, a pen, brushes, lettering and effects such as halftone, cracks and chrome that you can change at any time. Fifteen designs are there to start from. Artboards can be up to 12,000 pixels on one side and 64 megapixels in total.'],
+ ['Can I open files from other programs?','Yes: PNG, JPG, WebP, SVG, PSD, PDF and TIFF. Not everything in a PSD, SVG or PDF can be carried over, so the studio shows you what will be different before it opens the file.'],
+ ['Can I get files for my printer?','Yes. Export PNG, PDF or SVG at the printed size, or everything in one ZIP with pictures of the garment and a job sheet. Print Check looks for thin lines and low resolution. The files use screen colors (sRGB), so ask your printer how they want them.'],
+ ['Can a client look at my design first?','Yes, with an account. Send for review makes a private link with the pictures you pick. Your client can leave notes on them, approve them or ask for changes. They never get the project itself.'],
  ['Can I still use finished artwork?','Yes. Choose Garment mockup, upload your file and place it on the garment. Projects made when this was called Mockup Studio open as before.'],
  ['Is it really free?','Yes. There is no paid plan, no export limit and no watermark.'],
  ['Do I need an account?','Not to design and export. Without an account your projects are stored in this browser only. Log in to keep them in your account and to publish on STAK.'],
- ['Who can see my artwork?','Only you. Original files and projects are private. When you publish, people see the finished pictures, not your files.'],
+ ['Who can see my artwork?','Only you. Original files and projects are private. When you publish or send a review link, people see the finished pictures, not your files.'],
  ['Is my artwork used to train AI?','No. STAK never uses uploads to train AI, and the studio doesn’t send your artwork to other companies.'],
  ['Are the models real people?','No. They are made with AI. Your design is placed on their shirt by your own browser, so your artwork isn’t sent to an AI company.'],
  ['Will the real print look the same?','Not exactly. Colors, fabric and print effects are a visual simulation, and sizes are measured on the 3D model. Ask your printer for a sample before a big order.'],
@@ -70,8 +73,14 @@ const mockupSite=(()=>{
  let store=null,view=null,turn=0
  const load=()=>store||=import('/mockup-store.js').catch(e=>{store=null;throw e})
  const ago=t=>{const d=Math.round((Date.now()-t)/864e5);return d<1?'Today':d===1?'Yesterday':d<30?d+' days ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
- const card=(p,full)=>`<article class="mockupCard" data-id="${p.id}"><a class="cover" href="/tools/design-studio/project/${p.id}">${p.thumb?`<img src="${esc(p.thumb)}" alt="">`:`<img src="/mockup-${p.garment}.webp" alt="">`}</a><strong><a href="/tools/design-studio/project/${p.id}">${esc(p.name)}</a></strong><p>${mockupGarments.find(g=>g[0]===p.garment)?.[1]||''}. ${ago(p.updated)}.${p.published?.length?' Published.':''}${p.place==='browser'?' This browser only.':''}</p>
-  ${full?`<div class="row"><button class="outline" data-act="copy">Duplicate</button><button class="outline" data-act="drop">Delete</button></div>`:''}</article>`
+ const glyphOf=(d,cls='')=>`<svg viewBox="0 0 24 24" aria-hidden="true"${cls&&` class="${cls}"`}><path d="${d}"/></svg>`
+ const away=p=>p.shelf?.deleted||p.shelf?.archived
+ const acts=p=>p.shelf?.deleted?[['restore','Restore'],['erase','Delete for good']]:p.shelf?.archived?[['restore','Take out of the archive'],['save','Download project file'],['bin','Delete']]:[p.shelf?.pattern&&['use','Use this template'],['publish','Publish'],['save','Download project file'],['name','Rename'],['copy','Duplicate'],['move',p.shelf?.folder?'Change folder':'Move to a folder'],['pattern',p.shelf?.pattern?'Stop using as a template':'Use as a template'],['archive','Archive'],['bin','Delete']].filter(Boolean)
+ const card=(p,full)=>{
+  const picture=p.thumb?`<img src="${esc(p.thumb)}" alt="">`:`<img src="/mockup-${p.garment}.webp" alt="">`,gone=!!p.shelf?.deleted,facts=[mockupGarments.find(g=>g[0]===p.garment)?.[1],gone?'Deleted '+ago(p.shelf.deleted).toLowerCase():ago(p.updated),full&&p.shelf?.folder,p.published?.length&&'Published',p.place==='browser'&&'This browser only'].filter(Boolean)
+  return `<article class="mockupCard" data-id="${p.id}">${gone?`<span class="cover">${picture}</span><strong>${esc(p.name)}</strong>`:`<a class="cover" href="/tools/design-studio/project/${p.id}">${picture}</a><strong><a href="/tools/design-studio/project/${p.id}">${esc(p.name)}</a></strong>`}<p>${facts.map(esc).join('. ')}.</p>
+  ${full?`${away(p)?'':`<button class="cardStar" data-act="fav" aria-pressed="${!!p.shelf?.fav}" aria-label="Favorite: ${esc(p.name)}">${glyphOf('M12 3L14.8 9.2L21 10L16.4 14.4L17.6 21L12 17.6L6.4 21L7.6 14.4L3 10L9.2 9.2Z')}</button>`}<details class="cardMenu"><summary aria-label="More for ${esc(p.name)}">${glyphOf('M5 11H7V13H5ZM11 11H13V13H11ZM17 11H19V13H17Z')}</summary><div>${acts(p).map(([a,n])=>`<button data-act="${a}">${n}</button>`).join('')}</div></details>`:''}</article>`
+ }
  function leave(){turn++;view?.dispose();view=null}
  async function intro(){
   leave();$('heading').innerHTML=mockupHTML();const mine=turn
@@ -151,28 +160,76 @@ const mockupSite=(()=>{
   }
  }
  async function recent(host,title,mine){
-  try{const {items}=await (await load()).allProjects();if(mine!==turn&&mine!==undefined||!host.isConnected||!items.length)return
+  try{const items=(await (await load()).allProjects()).items.filter(p=>!away(p));if(mine!==turn&&mine!==undefined||!host.isConnected||!items.length)return
    host.innerHTML=`<div class="row split"><h2>${title}</h2><a class="outline" href="/tools/design-studio/projects">All projects</a></div><div class="mockupGrid">${items.slice(0,4).map(p=>card(p)).join('')}</div>`;host.hidden=false
   }catch{}
  }
+ // My projects. Which part is open is in the address, so going back and reloading keep it.
+ const shelves=[['recent','Recent'],['all','All'],['favorites','Favorites'],['folders','Folders'],['templates','Templates'],['archived','Archived'],['deleted','Deleted'],['reviews','Reviews']]
+ const nothing={recent:['Nothing here yet','Draw something new, or upload your artwork and see it on a garment in a minute.'],favorites:['No favorites yet','Press the star on a project and it stays here.'],folders:['No folders yet','Open the menu of a project and choose “Move to a folder”.'],templates:['No templates yet','Open the menu of a project and choose “Use as a template”. Every project you start from it is a new copy.'],archived:['The archive is empty','Projects that you put away stay here, out of your list.'],deleted:['Nothing deleted','Deleted projects wait here until you restore them or delete them for good.']}
  async function projects(){
-  leave();const mine=turn,publish=new URLSearchParams(location.search).has('publish')
-  $('heading').innerHTML=`<div class="mockupHead"><div><h1 class="pageHeading">My projects</h1><p id="mockupPlace">Loading your projects</p></div><a class="primary" href="${newMockup}?start">New project</a></div><div class="mockupGrid" id="mockupList"></div>`
+  leave();const mine=turn,q=new URLSearchParams(location.search),publish=q.has('publish');let items=[],s=null,shelf=shelves.some(x=>x[0]===q.get('view'))?q.get('view'):'recent',folder=q.get('folder')||'',words=''
+  $('heading').innerHTML=`<div class="mockupHead"><div><h1 class="pageHeading">My projects</h1><p id="mockupPlace">Loading your projects</p></div><div class="row"><label class="outline mockupFile"><input type="file" accept=".stak,.stakmockup">Open a project file</label><a class="primary" href="${newMockup}?start">New project</a></div></div>
+  <div id="mockupShelves" hidden><div class="findTabs"><div role="group" aria-label="Which projects">${shelves.map(([id,n])=>`<button data-shelf="${id}">${n}</button>`).join('')}</div></div><label class="mockupFind"><span class="srOnly">Search your projects</span><input type="search" placeholder="Search your projects" autocomplete="off"></label></div><p id="mockupTold" role="status"></p><div class="mockupGrid" id="mockupList"></div>`
   if(publish)takeOver()
-  try{
-   const s=await load(),{items,account:known}=await s.allProjects();if(mine!==turn)return
-   $('mockupPlace').innerHTML=known?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
-   if($('mockupLogin')){$('mockupLogin').hidden=!account.enabled;$('mockupLogin').onclick=()=>openAccount()}
-   const list=$('mockupList');list.innerHTML=items.map(p=>card(p,true)).join('')||`<div class="mockupEmpty"><h2>Nothing here yet</h2><p>Draw something new, or upload your artwork and see it on a garment in a minute.</p><div class="row"><a class="primary" href="${newMockup}?start">Start designing</a><a class="outline" href="/tools/design-studio">See how it works</a></div></div>`
-   list.onclick=async e=>{
-    const b=e.target.closest('[data-act]');if(!b)return
-    const id=b.closest('article').dataset.id,p=items.find(x=>x.id===id);b.disabled=true
-    try{
-     if(b.dataset.act==='copy')await s.copyProject(id)
-     else{if(!confirm('Delete “'+p.name+'”? Its artwork is deleted from the project too. This cannot be undone.'+(p.published?.length?' Designs you published stay online.':''))){b.disabled=false;return}await s.removeProject(id,p.rev)}
-     projects()
-    }catch(err){$('mockupPlace').textContent=err.message;b.disabled=false}
+  const list=$('mockupList'),bar=$('mockupShelves'),tell=t=>{$('mockupTold').textContent=t}
+  const inside={recent:p=>!away(p),all:p=>!away(p),favorites:p=>!away(p)&&p.shelf?.fav,folders:p=>!away(p)&&p.shelf?.folder,templates:p=>!away(p)&&p.shelf?.pattern,archived:p=>!p.shelf?.deleted&&p.shelf?.archived,deleted:p=>p.shelf?.deleted,reviews:()=>false}
+  const told=r=>r.closed?'Closed':r.ended?'Ended':r.answer?(r.answer.kind==='yes'?'Approved by ':'Changes asked by ')+r.answer.name:r.notes?r.notes+(r.notes===1?' open note':' open notes'):'No answer yet'
+  let links=[]
+  const linkCards=()=>links.length?`<ul class="reviewList">${links.map(r=>`<li data-review="${r.id}"><a href="/review/${r.key}">${r.cover?`<img src="/api/review-picture?key=${r.key}&id=${r.cover}" alt="" loading="lazy">`:'<i></i>'}<span><strong>${esc(r.title)}${r.fresh?`<em>${r.fresh} new</em>`:''}</strong><small>${esc(told(r))} · ${r.pictures} ${r.pictures===1?'picture':'pictures'}</small></span></a><button class="outline" data-link="copy">Copy link</button><button class="outline" data-link="drop">Delete</button></li>`).join('')}</ul>`:`<div class="mockupEmpty"><h2>No review links yet</h2><p>Open a project and choose “Send for review” in the Publish window. Your client can put notes on the pictures and approve them, without an account.</p></div>`
+  const names=()=>[...new Set(items.filter(inside.folders).map(p=>p.shelf.folder))].sort((a,b)=>a.localeCompare(b))
+  const paint=()=>{
+   if(!list.isConnected)return
+   const word=words.trim().toLowerCase(),has=p=>!word||(p.name+' '+(p.shelf?.folder||'')).toLowerCase().includes(word);if(folder&&!names().includes(folder))folder=''
+   for(const b of bar.querySelectorAll('[data-shelf]')){const on=b.dataset.shelf===shelf;b.setAttribute('aria-pressed',String(on))}
+   bar.hidden=!items.length&&!links.length;const fresh=links.reduce((n,r)=>n+r.fresh,0);bar.querySelector('[data-shelf=reviews]').textContent='Reviews'+(fresh?' ('+fresh+')':'');if(shelf==='reviews'){list.innerHTML=linkCards();return}let show=items.filter(inside[shelf]).filter(has),top=''
+   if(shelf==='recent'&&!word)show=show.slice(0,12);if(shelf==='all')show.sort((a,b)=>a.name.localeCompare(b.name));if(shelf==='deleted')show.sort((a,b)=>b.shelf.deleted-a.shelf.deleted)
+   if(shelf==='folders'&&show.length&&!word&&!folder){list.innerHTML=names().map(n=>{const got=items.filter(p=>inside.folders(p)&&p.shelf.folder===n);return `<button class="mockupFolder" data-folder="${esc(n)}"><span>${got.slice(0,4).map(p=>`<img src="${esc(p.thumb||'/mockup-'+p.garment+'.webp')}" alt="">`).join('')}</span><strong>${esc(n)}</strong><small>${got.length} ${got.length===1?'project':'projects'}</small></button>`}).join('');return}
+   if(shelf==='folders'&&folder){show=show.filter(p=>p.shelf.folder===folder);top=`<div class="mockupPath"><button class="link" data-folder="">All folders</button><h2>${esc(folder)}</h2></div>`}
+   if(shelf==='deleted'&&show.length)top='<p>These projects wait here until you restore them or delete them for good. They still count toward your space.</p>'
+   const [title,text]=word?['Nothing found','No project here has “'+esc(words.trim())+'” in its name.']:nothing[items.length&&['recent','all'].includes(shelf)?'':shelf]||(items.length?['No projects here','They are all in the archive or deleted.']:nothing.recent)
+   list.innerHTML=top+(show.map(p=>card(p,true)).join('')||`<div class="mockupEmpty"><h2>${title}</h2><p>${text}</p>${items.length?'':`<div class="row"><a class="primary" href="${newMockup}?start">Start designing</a><a class="outline" href="/tools/design-studio">See how it works</a></div>`}</div>`)
+  }
+  const refresh=async()=>{const [r,q]=await Promise.all([s.allProjects(),s.reviews.list().catch(()=>({items:[]}))]);if(mine!==turn)return;items=r.items;links=q.items;paint();return r}
+  const go=(to,name='')=>{shelf=to;folder=name;const a=new URLSearchParams();if(to!=='recent')a.set('view',to);if(name)a.set('folder',name);history.replaceState(history.state,'',location.pathname+(a.size?'?'+a:''));tell('');paint()}
+  bar.onclick=e=>{const b=e.target.closest('[data-shelf]');if(b)go(b.dataset.shelf)}
+  bar.querySelector('input').oninput=e=>{words=e.target.value;paint()}
+  $('heading').querySelector('.mockupFile input').onchange=e=>{const f=e.target.files[0];if(f)create([f])}
+  const change=async(p,what,text)=>{await s.shelveProject(p.id,what,p.rev);await refresh();tell(text)}
+  const askFor=(title,label,value,yes,options=[])=>new Promise(done=>{let answer=null;openSheet(title,`<form class="mockupAskName"><label>${label}<input name="value" maxlength="80" value="${esc(value)}"${options.length?' list="mockupNames"':''} autocomplete="off"></label>${options.length?`<div class="row">${options.map(o=>`<button type="button" class="pick" data-pick="${esc(o)}">${esc(o)}</button>`).join('')}</div>`:''}<button class="primary">${yes}</button></form>`);const f=modal.querySelector('form'),i=f.elements.value;f.onclick=e=>{const b=e.target.closest('[data-pick]');if(b){i.value=b.dataset.pick;f.requestSubmit()}};f.onsubmit=e=>{e.preventDefault();answer=i.value.trim();modal.close()};modal.addEventListener('close',()=>done(answer),{once:true});i.focus();i.select()})
+  const does={
+   fav:p=>change(p,{fav:!p.shelf?.fav},p.shelf?.fav?'No longer a favorite.':'Added to your favorites.'),
+   copy:async p=>{await s.copyProject(p.id);await refresh();tell('A copy of “'+p.name+'” was made.')},
+   use:async p=>{location.href='/tools/design-studio/project/'+await s.copyProject(p.id,p.name)},
+   publish:p=>{location.href='/tools/design-studio/project/'+p.id+'?publish'},
+   async save(p){tell('Making the project file');const {packStored}=await import('/design-save.js'),f=await packStored(p.id),a=document.createElement('a');a.href=URL.createObjectURL(f.blob);a.download=(p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'project')+'.stak';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);tell('Project file saved. Keep it somewhere safe.'+(f.ownFonts.length?' Your own fonts are not in it, because fonts have licenses.':''))},
+   async name(p){const n=await askFor('Rename the project','Name',p.name,'Save');if(!n||n===p.name)return;await s.renameProject(p.id,n);await refresh();tell('Renamed to “'+n+'”.')},
+   async move(p){const n=await askFor('Move to a folder','Folder name. Leave it empty to take the project out.',p.shelf?.folder||'','Move',names().filter(x=>x!==p.shelf?.folder));if(n===null||n===(p.shelf?.folder||''))return;await change(p,{folder:n.slice(0,40)},n?'Moved to “'+n.slice(0,40)+'”.':'Taken out of the folder.')},
+   pattern:p=>change(p,{pattern:!p.shelf?.pattern},p.shelf?.pattern?'No longer a template.':'“'+p.name+'” is a template now. Find it under Templates.'),
+   archive:p=>change(p,{archived:Date.now()},'“'+p.name+'” is in the archive now.'),
+   restore:p=>change(p,p.shelf.deleted?{deleted:0}:{archived:0},'“'+p.name+'” is back.'),
+   bin:p=>change(p,{deleted:Date.now()},'“'+p.name+'” is under Deleted now. You can restore it there.'),
+   async erase(p){if(!confirm('Delete “'+p.name+'” for good? Its artwork and earlier versions are deleted too. This cannot be undone.'+(p.published?.length?' Designs you published stay online.':'')))return;await s.removeProject(p.id,p.rev);await refresh();tell('“'+p.name+'” is gone.')}
+  }
+  list.onclick=async e=>{
+   const l=e.target.closest('[data-link]');if(l){
+    const r=links.find(x=>x.id===l.closest('li').dataset.review),address=s.reviews.link(r)
+    if(l.dataset.link==='copy'){try{await navigator.clipboard.writeText(address);tell('Link copied.')}catch{prompt('Copy this link',address)}return}
+    if(!confirm('Delete “'+r.title+'”? The link stops working, and its pictures and notes are deleted. Your project stays.'))return;try{await s.reviews.remove(r.id);await refresh();tell('The review link is gone.')}catch(err){tell(err.message)}return
    }
+   const f=e.target.closest('[data-folder]');if(f)return go('folders',f.dataset.folder)
+   const b=e.target.closest('[data-act]');if(!b)return
+   const p=items.find(x=>x.id===b.closest('article').dataset.id);b.closest('details')?.removeAttribute('open');b.disabled=true
+   try{await does[b.dataset.act](p)}catch(err){console.warn(err);tell(err.message||'That did not work. Try again.')}
+   b.disabled=false;if(!b.isConnected)list.querySelector(`[data-id="${p.id}"] ${b.dataset.act==='fav'?'.cardStar':'summary'}`)?.focus()
+  }
+  // One menu at a time. A click beside it or Escape closes it.
+  const shut=e=>{if(!list.isConnected)return ['click','keydown'].forEach(k=>document.removeEventListener(k,shut));if(e.type==='keydown'&&e.key!=='Escape')return;for(const d of list.querySelectorAll('details[open]'))if(e.type==='keydown'||!d.contains(e.target)){d.open=false;if(e.type==='keydown')d.querySelector('summary').focus()}}
+  document.addEventListener('click',shut);document.addEventListener('keydown',shut)
+  try{
+   s=await load();const r=await refresh();if(!r)return
+   $('mockupPlace').innerHTML=r.account?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
+   if($('mockupLogin')){$('mockupLogin').hidden=!account.enabled;$('mockupLogin').onclick=()=>openAccount()}
   }catch(e){console.warn(e);$('mockupPlace').textContent='Your projects could not be opened. Reload the page to try again.'}
  }
  // Opens the upload form with the finished pictures from the studio.
@@ -190,7 +247,7 @@ const mockupSite=(()=>{
  const studioHTML=()=>`<section id="studioMockups"><div class="row split"><h2>Design Studio projects</h2><div class="row"><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/design-studio'}">About the studio</a><a class="primary" href="${newMockup}?start">New project</a></div></div><div class="mockupGrid"><p>Draw a graphic, see it on a 3D T-shirt, hoodie, cap or tote bag, then publish the pictures here.</p></div></section>`
  async function studio(){
   const host=$('studioMockups')?.querySelector('.mockupGrid');if(!host||prototypeMode)return
-  try{const {items}=await (await load()).allProjects();if(!items.length||!host.isConnected)return;host.innerHTML=items.slice(0,4).map(p=>card(p)).join('');if(items.length>4)host.insertAdjacentHTML('afterend','<a href="/tools/design-studio/projects">See all '+items.length+' projects</a>')}catch{}
+  try{const items=(await (await load()).allProjects()).items.filter(p=>!away(p));if(!items.length||!host.isConnected)return;host.innerHTML=items.slice(0,4).map(p=>card(p)).join('');if(items.length>4)host.insertAdjacentHTML('afterend','<a href="/tools/design-studio/projects">See all '+items.length+' projects</a>')}catch{}
  }
  // Clears this browser's copies when somebody logs out or deletes the account.
  const forget=everything=>prototypeMode?Promise.resolve():load().then(s=>s.forget(everything)).catch(()=>{})

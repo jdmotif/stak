@@ -53,12 +53,25 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
 .mockupHead{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}.mockupHead .pageHeading{margin-bottom:10px}
 .mockupCard .cover{display:block;aspect-ratio:1;overflow:hidden;background:#1d1d1f}
 .mockupCard .cover img{width:100%;height:100%;object-fit:cover}
-.mockupCard strong{margin-top:12px}.mockupCard p{font-size:15px}.mockupCard .row{margin-top:10px;gap:8px}
+.mockupCard{position:relative;min-width:0}.mockupCard strong{display:block;margin-top:12px;padding-right:40px;overflow-wrap:anywhere}.mockupCard p{font-size:15px}
+.cardStar{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:var(--white);color:var(--coal)}
+.cardStar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}.cardStar[aria-pressed=true]{color:var(--blue)}.cardStar[aria-pressed=true] svg{fill:currentColor}
+.cardMenu{position:absolute;right:0;top:0;padding-top:100%;pointer-events:none}.cardMenu>*{pointer-events:auto}
+.cardMenu summary{display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;border-radius:6px}.cardMenu summary::-webkit-details-marker{display:none}
+.cardMenu summary svg{width:24px;height:24px;fill:currentColor;stroke:none}.cardMenu summary:hover,.cardMenu[open] summary{background:var(--coal);color:var(--white)}
+.cardMenu div{position:absolute;right:0;bottom:48px;z-index:3;display:grid;width:max-content;min-width:200px;max-width:78vw;padding:6px;border-radius:6px;background:var(--coal);color:var(--white)}
+.cardMenu div button{justify-content:flex-start;min-height:44px;padding:0 12px;border-radius:4px;font-size:15px;text-align:left}.cardMenu div button:is(:hover,:focus-visible){background:#ffffff1f}
+#mockupShelves{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,280px);align-items:end;gap:0 24px}#mockupShelves[hidden]{display:none}#mockupShelves .findTabs{min-width:0}
+.mockupFind input{height:44px}#mockupTold{min-height:24px;margin:14px 0 0;font-size:15px}#mockupTold+.mockupGrid{margin-top:14px}
+.mockupFile{position:relative;overflow:hidden;cursor:pointer}.mockupFile input{position:absolute;inset:0;opacity:0;cursor:pointer}.mockupFile:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+.mockupFolder{display:block;text-align:left}.mockupFolder span{display:grid;grid-template-columns:1fr 1fr;gap:3px;aspect-ratio:1;background:#1d1d1f;overflow:hidden}.mockupFolder img{width:100%;height:100%;min-height:0;object-fit:cover}.mockupFolder strong{display:block;margin-top:12px;overflow-wrap:anywhere}.mockupFolder small{font-size:15px}
+.mockupPath{grid-column:1/-1;display:grid;justify-items:start;gap:6px}
+.mockupAskName{display:grid;gap:16px;margin-top:16px}.mockupAskName .row{flex-wrap:wrap}.mockupAskName>.primary{justify-self:start}
 .mockupEmpty{grid-column:1/-1}.mockupEmpty .row{margin-top:20px}
 .mockupGrid>p{grid-column:1/-1}
 .mockupHint{padding:14px 16px;border:1px solid var(--line);display:grid;gap:10px;justify-items:start}
 @media(max-width:900px){.mockupKinds>div{grid-template-columns:1fr 1fr}.mockupHero,.mockupAsk{grid-template-columns:minmax(0,1fr)}.mockupStarts>div,.mockupGrid{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.mockupHero h1{font-size:clamp(40px,14.4vw,92px)}.mockupHero p{font-size:17px}.mockupSteps ol,.mockupKinds>div{grid-template-columns:minmax(0,1fr)}.mockupPicks>div{max-width:100%}.mockupPicks :is(button:not(.link),.mockupOwn){padding:0 11px}.mockupCard .row .outline{padding-inline:10px}}
+@media(max-width:600px){.mockupCard:nth-child(odd of .mockupCard) .cardMenu div{right:-90px}.mockupHero h1{font-size:clamp(40px,14.4vw,92px)}.mockupHero p{font-size:17px}.mockupSteps ol,.mockupKinds>div{grid-template-columns:minmax(0,1fr)}.mockupPicks>div{max-width:100%}.mockupPicks :is(button:not(.link),.mockupOwn){padding:0 11px}#mockupShelves{grid-template-columns:minmax(0,1fr);gap:12px}}
 /* The same steps as the other links in the bar. */
 @media(min-width:961px) and (max-width:1520px){.navTools>button{font-size:17px}}
 @media(min-width:961px) and (max-width:1120px){.navTools>button{font-size:15px}}
@@ -125,3 +138,4 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
  .wornBar p{margin:0}
 }
 @media(prefers-reduced-motion:reduce){.worn .print,.wornRow *,.wornRow a{animation:none;transition:none}}
+.reviewList{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;gap:10px}.reviewList li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;background:#fff;border:1px solid #d6d6da}.reviewList a{flex:1 1 240px;display:flex;gap:14px;align-items:center;min-width:0;color:inherit;text-decoration:none}.reviewList :is(img,i){width:72px;height:72px;object-fit:cover;background:#f5f5f7;flex:none}.reviewList span{display:grid;gap:2px;min-width:0}.reviewList strong{overflow-wrap:anywhere}.reviewList em{font-style:normal;font-size:12px;margin-left:8px;padding:2px 8px;background:#0062cc;color:#fff}.reviewList small{color:#5f5f66}

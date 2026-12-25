@@ -33,8 +33,14 @@ An artboard's layers go from bottom to top. Each has an id, name, visibility, tw
 | paint | the id of a PNG with the painted part, and where it starts (ox, oy) | pixels |
 | text | words, font, size, spacing, path, outline, shadow | yes |
 | shape | kind, size, corner, fill, outline | yes |
-| fill | one color over the whole artboard | yes |
+| fill | a color, gradient, pattern or texture over the whole artboard | yes |
 | group | nothing, others name it as parent | yes |
+
+| path | points with handles, fill, outline | yes |
+| linked | the id of another artboard of the project (reusable artwork) | yes |
+| adjust | a change of color for the layers below | yes |
+
+Every layer can also have a mask, a clip to the layer below, a bend (warp) and a list of effects (fx). All of them are numbers or files next to the layer, so the layer itself never changes. A project from an earlier phase simply does not have these fields.
 
 Limits: 16 artboards, 200 layers each, 12,000 pixels per side and 64 megapixels. sizeProblem() answers before any memory is used. Units (inch, centimeter, millimeter) are converted with the artboard's PPI; pixels are what is saved.
 
@@ -49,7 +55,7 @@ design/painter.js draws an artboard through a view matrix into a Canvas 2D conte
 
 design/surface.js holds painted pixels in tiles of 256 × 256. Tiles never change after a stroke ends: a new stroke copies only the tiles it touches and shares the rest with the older states. Tiles that only the history needs are packed (deflate) in short turns of about 10 ms. When all paint together passes 600 MB (160 MB on small devices) the oldest undo steps are dropped.
 
-design/brush.js turns pointer positions into evenly spaced dabs in a buffer per tile, then lays the buffer over the layer once with the stroke's opacity. That is why a stroke never gets darker where it crosses itself. Five brushes: Round, Airbrush, Ink, Spray and Dry ink. Their tips are calculated, there are no brush pictures.
+design/brush.js turns pointer positions into evenly spaced dabs in a buffer per tile, then lays the buffer over the layer once with the stroke's opacity. That is why a stroke never gets darker where it crosses itself. There are 21 brushes. Their tips are calculated, there are no brush pictures.
 
 ## Tools and commands
 
@@ -61,6 +67,37 @@ design/brush.js turns pointer positions into evenly spaced dabs in a buffer per 
 Adding a tool: its pointer behavior in desk.js (down, drag, up), its options in the bar of panels.js, its entry in commands.js and a step in design-qa.mjs.
 
 Adding a layer type: its fields in cleanDesignLayer, its frame and drawing in painter.js, its panel in panels.js.
+
+## Effects
+
+design-fx.mjs lists every effect with its group and the numbers it takes, and the server cleans projects with the same list. design/fx.js holds the sums. A layer's effects run on a sheet of its own, in the order of the list, each with its own opacity and blend mode, and the finished sheet is kept until something about the layer changes. Lengths are written for an artboard of 4500 pixels and scaled, so a small view and the print file look the same.
+
+design/gpu.js runs the long blurs on the graphics card with WebGL 2 and has the same sums in JavaScript for computers without one. Without a graphics card, sheets above 8 megapixels are blurred at a smaller size and enlarged.
+
+design/looks.js holds ready-made looks and design/library.js the designs to start from. Both are only lists of ordinary layers and effects.
+
+## Production
+
+- design/preflight.js measures (thin lines, see-through edges, number of inks, resolution) and design/check.js shows it for one way of printing. The limits are starting values that the designer can change, not rules.
+- design/plates.js splits artwork into one plate per ink, in strips, so a print sized film never has to be in memory at once. design/separate.js is its window.
+- design/produce.js draws the artwork at its printed size and packs the ZIP. design/png.js writes PNG files strip by strip and stores the resolution in them.
+- design/ways.js proposes colorways with inks that can be read on each garment. A colorway keeps its own list of ink changes, the artwork stays one.
+
+## Files of other programs
+
+design/bring.js is the one window for opening PSD, SVG, PDF and TIFF. It reads the file, shows the result next to a list of what is different, and adds nothing until the designer agrees. design/psd.js, svg-in.js and vector-out.js translate. The readers are in design/lazy and are built as separate files, so nobody loads them who does not open such a file.
+
+A .stak file is a ZIP with project.json and the files it names (design/pack.js). Reading one checks sizes and names and cleans the project with the rules of the server. design/vault.js keeps earlier versions of a project.
+
+## Retouching, backgrounds and outlines
+
+- design/retouch.js works on paint layers through the same tiles and history as the brush. Clone, repair and the others can read all layers and write to an empty one.
+- design/cutout.js makes a mask, never a hole. By color it only needs design/cut.js. By subject it runs a small model (MagicTouch) with MediaPipe on the designer's computer. The files come from STAK's own address. The package is held at 0.10.21, because the newer line we looked at (1.x) contains a usage report to Google. Read it before moving to another version.
+- design/outline.js turns pixels into curves: flat color areas, rings around them (marching squares), corners, and Bezier curves fitted with Philip Schneider's method (Graphics Gems, 1990), written new for STAK.
+
+## Private review links
+
+reviews.mjs keeps them in data/reviews. A link has a random key of 32 characters and only opens what the designer picked: finished pictures, drawn again on the server as WebP with at most 2400 pixels. The project, its files and the designer's other work can't be reached from it. The page is not for search engines, sends no referrer and has limits on notes and uploads. The designer can close a link, give it a new address or remove it, and erase.mjs removes all of them with the account. The client's page is review/page.js and does not load the editor.
 
 ## The link to the 3D garment
 
@@ -100,8 +137,19 @@ Measured on 2026-12-25 in headless Chromium at 1440 × 900 on a cloud machine wi
 
 The brush is Round. The Dry ink brush at 450 pixels took about 33 ms per step, measured while other tests kept the machine busy.
 
+Effects, measured the same way at 4500 × 5400. The first drawing is at screen size, later ones come from the kept sheet, the last column is the full print file.
+
+| Effects on a layer | First drawing | Kept | Full size |
+| --- | --- | --- | --- |
+| Chrome, stroke and glow | 459 | 0.7 | 6,347 |
+| Worn ink, cracks and grain | 123 | 0.2 | 1,439 |
+| Halftone | 69 | 0.4 | 937 |
+| Extrusion and shadow | 189 | 0.3 | 3,489 |
+
+The slowest at full size without a graphics card: lens blur 24 to 36 seconds, reduce noise 10 and motion blur 8 to 9. They have not been measured with a real graphics card.
+
 The first run showed one pause of about 0.9 seconds on the two largest sizes: the small picture for the project list was made in the middle of a stroke. It now waits until the pointer is up. The largest size was measured again after that change. JavaScript memory was 21 to 48 MB, without the pictures the browser itself holds.
 
 ## Tests
 
-node design-qa.mjs (npm run test:design) checks the rules and then works through the studio in a browser. Parts: whole (blank artboard to published mockup), stack (layers, groups, blending, transforming, history), tools (brush, eraser, text, shapes), files (older projects, SVG, project files, exports) and sizes (eight screen widths, touch). node mockup-qa.mjs still checks everything on the mockup side.
+node design-qa.mjs (npm run test:design) checks the rules and then works through the studio in a browser. Parts: whole (blank artboard to published mockup), stack (layers, groups, blending, transforming, history), tools (brush, eraser, text, shapes), files (older projects, SVG, project files, exports), sizes (eight screen widths, touch), areas, masks, paths, letters and reuse (Phase 2), effects and colors (Phase 3), print and wear (Phase 4), formats and vault (Phase 5), retouch, cutouts, review and library (Phase 6). node mockup-qa.mjs still checks everything on the mockup side.
