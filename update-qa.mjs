@@ -2,6 +2,7 @@ import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,cpSync,readdirSync,appendFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
+import {finish} from './qa-kit.mjs'
 // Runs on a copy, so nothing in data or dist changes.
 const temp=mkdtempSync('data/test-')
 for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')))cpSync(f,temp+'/'+f,{recursive:true})
@@ -80,4 +81,4 @@ try{
  await stayed('the prototype reloaded')
  assert.deepEqual(errors,[])
  console.log('Update reload, kept search and place, unsaved work and sample designers passed.')
-}finally{await b.close();server.kill()}
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}

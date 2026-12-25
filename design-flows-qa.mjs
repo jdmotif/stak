@@ -2,8 +2,9 @@
 // node design-flows-qa.mjs [logo] [vintage] [motorsport] [layers] [phone] [print]. BROWSER_PATH and QA_PORT work as in design-qa.mjs.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {cpSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync} from 'node:fs'
+import {cpSync,mkdirSync,mkdtempSync,readdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright-core'
+import {finish} from './qa-kit.mjs'
 import sharp from 'sharp'
 
 mkdirSync('data',{recursive:true})
@@ -84,4 +85,4 @@ const flows={
 let code=0
 try{for(const n of process.argv.slice(2).length?process.argv.slice(2):Object.keys(flows)){const t=Date.now();await flows[n]();console.log('flow',n,'ok,',Math.round((Date.now()-t)/1000),'s')}assert.deepEqual(errors,[]);console.log('PASS whole jobs')}
 catch(e){console.error(e,errors);code=1}
-await b.close();server.kill();rmSync(temp,{recursive:true,force:true});process.exit(code)
+process.exit(await finish({browser:b,servers:[server],folders:[temp]})?code:1)

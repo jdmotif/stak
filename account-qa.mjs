@@ -5,6 +5,7 @@ import {mkdirSync,mkdtempSync,cpSync,writeFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import pg from 'pg'
+import {finish} from './qa-kit.mjs'
 
 assert(process.env.DATABASE_URL,'Run npm run setup first.')
 const db=new pg.Client({connectionString:process.env.DATABASE_URL})
@@ -235,8 +236,7 @@ try{
  assert.deepEqual(errors,[])
  console.log('Account checks passed')
 }finally{
- await browser.close()
- server.kill()
+ if(!await finish({browser:browser,servers:[server],folders:[temp]}))process.exitCode=1
  await db.query('delete from accounts where email=$1',[email])
  await db.query('delete from accounts where email=$1',['moved-'+email])
  await db.end()

@@ -12,16 +12,17 @@ import * as E from './edit.js'
 import {still} from './matrix.js'
 import {menu} from './menu.js'
 import {rgbOf} from './adjust.js'
+import {createColorways} from './colorways.js'
 import {gap,hexOf,lab} from './palette.js'
 import {askText} from './sides.js'
-import {dressed,faint,followers,madeFor,readable,swatches} from './swap.js'
+import {chance,dressed,faint,followers,madeFor,readable,swatches} from './swap.js'
 
 export const canPrepare=l=>!!l&&!['adjust','fill'].includes(l.type)
 // Preparing comes first: taking colors out, tidying edges, new colors. Looks and borders come after.
 const ranks={drop:0,pure:1,tidy:2,contrast:3,swap:5}
 export const isEarly=f=>(ranks[f.kind]??9)<6
 export function putEarly(list,f){const r=ranks[f.kind]??4,at=list.findIndex(x=>x.id!==f.id&&(ranks[x.kind]??9)>r);const out=list.filter(x=>x.id!==f.id),i=at<0?out.length:Math.min(out.length,at);out.splice(i,0,f);return out}
-const sets=[['Black and white',['#1d1d1f','#f5f5f7']],['Electric blue',['#0b1a4a','#007aff','#f5f5f7']],['Collegiate',['#10204a','#b3202c','#f3e2c7']],['Washed',['#3b3a3f','#8d6f5e','#d8c7ae','#f3ece0']],['Forest',['#142a1f','#2f6b45','#c9b98a','#f3ece0']],['Night drive',['#0c0d1a','#3a2a8c','#e0389a','#7fe3ff']],['Desert',['#3a1f16','#b4532a','#e2a45a','#f6e3c3']],['Ice',['#0f2a3d','#4d8fb8','#bfe3f2','#ffffff']],['Mono red',['#1d1d1f','#d8352a','#f5f5f7']]]
+export const sets=[['Black and white',['#1d1d1f','#f5f5f7']],['Electric blue',['#0b1a4a','#007aff','#f5f5f7']],['Collegiate',['#10204a','#b3202c','#f3e2c7']],['Washed',['#3b3a3f','#8d6f5e','#d8c7ae','#f3ece0']],['Forest',['#142a1f','#2f6b45','#c9b98a','#f3ece0']],['Night drive',['#0c0d1a','#3a2a8c','#e0389a','#7fe3ff']],['Desert',['#3a1f16','#b4532a','#e2a45a','#f6e3c3']],['Ice',['#0f2a3d','#4d8fb8','#bfe3f2','#ffffff']],['Mono red',['#1d1d1f','#d8352a','#f5f5f7']]]
 const hues=[[8,'Pink'],[29,'Red'],[55,'Orange'],[100,'Yellow'],[145,'Green'],[195,'Teal'],[255,'Blue'],[300,'Purple'],[345,'Pink'],[368,'Pink']]
 // A plain name for a color, by where it lies on the wheel and how light it is.
 export function wordFor(c){
@@ -56,10 +57,11 @@ export async function recolor(app,{cloth}={}){
  function build(){
   const own=app.space.set.palettes||[],brush=o.where==='brush';if(!brush)o.hold='move'
   parts=collect(()=>[
-   h('h4',{},'Colors in this artwork'),h('ol.swaps',{},pairs.map(([p],i)=>h('li',{'data-on':o.on===i||null},h('i.dot',{style:{'--c':p},title:p.toUpperCase()+(shares[i]?', '+Math.max(1,Math.round(shares[i]*100))+'% of the artwork':'')}),icon('right1'),color(wordFor(p),{get:()=>pairs[i]?.[1],set:c=>{settled();put(i,c)},saved:undefined,presets:[]}),off(tool('undo','Back to '+p.toUpperCase(),()=>{keep();pairs[i]=[p,p];build();paint()}),()=>pairs[i]?.[1]===p)))),
+   h('div.swapHead',{'aria-hidden':'true'},h('span',{},'Original'),h('span',{},'New color')),h('ol.swaps',{},pairs.map(([p],i)=>h('li',{'data-on':o.on===i||null},h('i.dot',{style:{'--c':p}}),h('div.swapName',{},h('b',{},wordFor(p)),h('small',{},p.toUpperCase()),shares[i]?h('small',{},Math.max(1,Math.round(shares[i]*100))+'%'):null),icon('right1'),color(wordFor(p),{get:()=>pairs[i]?.[1],set:c=>{settled();put(i,c)},saved:undefined,presets:[]}),off(tool('undo','Back to '+p.toUpperCase(),()=>{keep();pairs[i]=[p,p];build();paint()}),()=>pairs[i]?.[1]===p)))),
+   h('div.pair',{},button('Randomize',()=>{keep();pairs=chance(pairs);build();paint()},{name:'dice',cls:'outline'}),button('Reset',()=>{keep();pairs=pairs.map(([p])=>[p,p]);build();paint()},{name:'reset',cls:'outline'})),
    slider('How many colors',{get:()=>o.count,set:v=>{o.count=Math.round(v);find();build();paint()},min:2,max:14,step:1,show:v=>v,read:v=>v,unit:''}),
    toggle('Change similar shades too',{get:()=>o.similar,set:set('similar',false)}),
-   h('div.pair',{},off(button('Undo',()=>{const last=past.pop();if(!last)return;pairs=last[0];strokes.length=last[1];build();paint()},{name:'undo',cls:'outline'}),()=>!past.length),button('Original colors',()=>{keep();pairs=pairs.map(([p])=>[p,p]);build();paint()},{name:'reset',cls:'outline'})),
+   h('div',{},off(button('Undo last change',()=>{const last=past.pop();if(!last)return;pairs=last[0];strokes.length=last[1];build();paint()},{name:'undo',cls:'outline wide'}),()=>!past.length)),
    h('details.cutEdge',{open:build.sets||null,ontoggle:e=>{build.sets=e.currentTarget.open}},h('summary',{},'Swap the whole palette'),h('div',{},h('div.palettes',{},[...own.map(x=>[x.name,x.colors,x.id]),...sets].map(([n,c])=>h('button',{type:'button',onclick:()=>apply(c)},strip(c),h('span',{},n)))),h('div.pair',{},button('Mix them up',()=>{keep();const c=pairs.map(p=>p[1]);c.push(c.shift());pairs=pairs.map((p,i)=>[p[0],c[i]]);build();paint()},{name:'swap',cls:'outline'}),button('Save palette',async()=>{const n=await askText('Save palette','Name','Palette '+(own.length+1));if(n){app.space.keep({palettes:[...own,{id:uid(),name:n,colors:[...new Set(pairs.map(p=>p[1]))]}]});build()}},{name:'star',cls:'outline'})))),
    h('details.cutEdge',{open:build.fine||null,ontoggle:e=>{build.fine=e.currentTarget.open}},h('summary',{},'Fine tuning'),h('div',{},slider('Tolerance',{get:()=>o.near,set:set('near')}),slider('Keep light and shadow',{get:()=>o.shade,set:set('shade')}),toggle('Keep texture',{get:()=>o.grain,set:set('grain')}))),
    h('h4',{},'Where'),choice('Where',[['layer','All of it'],...(s.area?[['area','Selection']]:[]),['brush','Paint it'],['every','Every layer']],{get:()=>o.where,set:v=>{o.where=v;o.hold=v==='brush'?'keep':'move';build();desk.build();paint()}}),
@@ -85,6 +87,6 @@ export async function recolor(app,{cloth}={}){
   }
   app.space.panels(true);app.tell(kinds.length>1?'Two new artboards: one for light and one for dark garments. The original is unchanged.':'A new artboard for '+kinds[0][0]+'. The original is unchanged.',false,{time:8000})
  }
- const go=button('Apply',()=>done(),{cls:'primary'}),more=button('Other ways',e=>menu([{name:'New recolored layer',icon:'layers',about:'The original stays below it, hidden',off:change()?'':'Change a color first.',run:()=>done('copy')},{name:'Version for dark garments',icon:'garments',about:'A new artboard. Dark colors turn light where needed.',run:()=>versions([['dark garments','#1d1d1f']])},{name:'Version for light garments',icon:'garments',about:'A new artboard. Light colors turn dark where needed.',run:()=>versions([['light garments','#f5f5f7']])},{name:'Both versions',icon:'garments',run:()=>versions([['light garments','#f5f5f7'],['dark garments','#1d1d1f']])}],{at:e.currentTarget,label:'Other ways to use the colors',tell:x=>app.tell(x,true)}),{name:'more',cls:'outline'})
+ const go=button('Apply',()=>done(),{cls:'primary'}),more=button('Other ways',e=>menu([{name:'Create colorways',icon:'colors',about:'Six versions of the artboard, side by side',run:()=>{win.close();createColorways(app)}},{name:'New recolored layer',icon:'layers',about:'The original stays below it, hidden',off:change()?'':'Change a color first.',run:()=>done('copy')},{name:'Version for dark garments',icon:'garments',about:'A new artboard. Dark colors turn light where needed.',run:()=>versions([['dark garments','#1d1d1f']])},{name:'Version for light garments',icon:'garments',about:'A new artboard. Light colors turn dark where needed.',run:()=>versions([['light garments','#f5f5f7']])},{name:'Both versions',icon:'garments',run:()=>versions([['light garments','#f5f5f7'],['dark garments','#1d1d1f']])}],{at:e.currentTarget,label:'Other ways to use the colors',tell:x=>app.tell(x,true)}),{name:'more',cls:'outline'})
  find();const win=dialog('Recolor',h('div.cutout.cutDesk',{},h('div.cutMain',{},desk.bar,desk.stage,info),side),{cls:'wide cutDialog',onclose:()=>{stopped=true;desk.stop()},actions:[button('Cancel',()=>win.close(),{cls:'outline'}),more,go]});build();paint()
 }

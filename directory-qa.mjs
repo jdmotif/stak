@@ -6,6 +6,7 @@ import {mkdirSync,mkdtempSync,cpSync,readdirSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import './dist/talent.js'
+import {finish} from './qa-kit.mjs'
 const T=globalThis.talent,day=86400000,now=Date.parse('2027-03-01')
 // Rules, without a server.
 {
@@ -235,4 +236,4 @@ try{
  assert.equal(await p.locator('.watchBand').count(),0)
  assert.deepEqual(errors,[])
  console.log('Directory rules, settings, shortlists, search, filters, quick view, requests, My Studio, eight widths and prototype passed.')
-}finally{await b.close();server.kill()}
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}

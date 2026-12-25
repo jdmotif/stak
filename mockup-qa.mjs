@@ -6,6 +6,7 @@ import {spawn} from 'node:child_process'
 import {unzipSync} from 'fflate'
 import sharp from 'sharp'
 import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,newProject,uid} from './mockup-core.mjs'
+import {finish} from './qa-kit.mjs'
 
 // The editor's files expect a page, but its rules for models don't draw anything.
 globalThis.document={createElement:()=>({getContext:()=>null})}
@@ -243,4 +244,4 @@ try{
  const parts={whole,sizes,rest,people,live,shown,goods},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])
  console.log('PASS: Mockup Studio '+only.join(' '))
-}finally{await b.close();server.kill()}
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}

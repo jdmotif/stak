@@ -7,6 +7,7 @@ import {randomUUID} from 'node:crypto'
 import http from 'node:http'
 import pg from 'pg'
 import sharp from 'sharp'
+import {finish} from './qa-kit.mjs'
 
 assert(process.env.DATABASE_URL,'Run npm run setup first.')
 const db=new pg.Client({connectionString:process.env.DATABASE_URL})
@@ -156,8 +157,7 @@ try{
  assert.equal((await report('198.51.100.6')).status,204)
  console.log('Security checks passed')
 }finally{
- await browser.close()
- server.kill()
+ if(!await finish({browser:browser,servers:[server],folders:[temp]}))process.exitCode=1
  await db.query('delete from accounts where email like $1',['%-'+stamp+'@security.example'])
  await db.end()
 }

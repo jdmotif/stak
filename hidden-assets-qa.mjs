@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import './dist/market.js'
+import {finish} from './qa-kit.mjs'
 assert.equal(globalThis.marketTools.assetsOpen,false,'STAK Assets is on, so there is nothing to check here.')
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
@@ -65,4 +66,4 @@ try{
   await p.close()
  }
  console.log('STAK Assets is hidden everywhere, old links lead home and the files are kept.')
-}finally{await b.close();server.kill()}
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}

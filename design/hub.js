@@ -11,8 +11,8 @@ import {thumbOf} from './fxside.js'
 import {iconOf} from './quick.js'
 import {aboutOf,score} from './words.js'
 
-const jobs=['cutout','white','blackOut','contour','tracer','halftoner','distress','recolor','clean','clip','patch','dtf','onGarment','exportPng'],board={w:1400,h:1400}
-const names={recolor:'Change artwork color',clip:'Create clipping mask',patch:'Create a sticker or patch',halftoner:'Make halftone',distress:'Distress artwork',tracer:'Convert to vector',contour:'Add contour',dtf:'Prepare for DTF',onGarment:'Preview on garment',exportPng:'Export transparent PNG',clean:'Clean artwork'}
+const jobs=['cutout','white','blackOut','contour','tracer','halftoner','distress','recolor','variants','clean','clip','patch','dtf','onGarment','exportPng'],board={w:1400,h:1400}
+const names={variants:'Create colorways',recolor:'Change artwork color',clip:'Create clipping mask',patch:'Create a sticker or patch',halftoner:'Make halftone',distress:'Distress artwork',tracer:'Convert to vector',contour:'Add contour',dtf:'Prepare for DTF',onGarment:'Preview on garment',exportPng:'Export transparent PNG',clean:'Clean artwork'}
 const fx=(...list)=>()=>cleanFx(list.map(([kind,set])=>({id:uid(),kind,on:true,opacity:1,blend:'normal',set:fxStart(kind,board,set)})))
 // What each job does, shown on the same badge.
 const shows={contour:fx(['contour',{width:120,ink:'#f5f5f7'}],['contour',{width:90,ink:'#007aff'}]),halftoner:fx(['halftone',{own:true,size:130}]),distress:fx(['worn',{amount:.5,size:1500}],['cracks',{amount:.5}]),recolor:fx(['duotone',{dark:'#5a0f1e',light:'#ffd9a0'}]),clip:fx(['pattern',{look:'stripes',size:260,color:'#1d1d1f',angle:45}]),patch:fx(['sewn',{size:70}],['contour',{width:150,ink:'#f3e2c7',holes:'fill',smooth:260}],['contour',{width:110,ink:'#10204a',look:'satin'}]),tracer:fx(['cutout',{levels:3}],['outline',{width:28,ink:'#007aff'}]),clean:fx(['sharpen',{}]),dtf:fx(['contour',{width:40,ink:'#ffffff'}])}

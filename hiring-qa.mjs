@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync,readdirSync,writeFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {spawn} from 'node:child_process'
+import {finish} from './qa-kit.mjs'
 // Runs on a copy, so nothing in data changes.
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
@@ -193,4 +194,4 @@ try{
  assert(!/storefront/i.test(await v.innerText('body')))
  assert.deepEqual(errors,[])
  console.log('Availability, direct requests, directory, home page, menu, keyboard and ten widths passed.')
-}finally{await b.close();server.kill()}
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}
