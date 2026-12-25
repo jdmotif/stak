@@ -73,7 +73,9 @@ export async function smartPrep(app){
  // The same artwork with other inks where it would disappear into the garment.
  const seenOn=()=>{const all=mainColors(facts.data,8,{near:.06,least:.006});return madeFor(all.map(x=>[x.color,x.color]),all.map(x=>x.share),o.cloth)}
  // How large the artwork is printed. The width that is asked for is that of what can be seen, not of the empty space around it.
- const small=q=>app.painter.picture(q,1100,{background:!!q.background}),scaleOf=()=>o.w/(facts?.ink||ink).w,sizeOf=q=>({w:q.w*scaleOf(),h:q.h*scaleOf(),ppi:2.54/scaleOf()})
+ const small=q=>app.painter.picture(q,1100,{background:!!q.background}),scaleOf=()=>o.w/(facts?.ink||ink).w,inks=new WeakMap(),
+ // The size that was asked for belongs to what is left after the corrections, not to a speck that will be gone.
+ sizeOf=q=>{if(!inks.has(q))inks.set(q,inkBox(app,q)||facts?.ink||ink);const k=o.w/inks.get(q).w;return {w:q.w*k,h:q.h*k,ppi:2.54/k}}
  // A picture that was made larger holds less than the artboard says.
  const real=q=>{let k=1;for(const l of q.layers){if(l.type==='image'&&E.isShown(q,l)&&s.project.art[l.art]?.type!=='image/svg+xml')k=Math.max(k,E.sizeOf(l.m))}return sizeOf(q).ppi/k},drawn=isDrawn(app,d)
  async function measure(){

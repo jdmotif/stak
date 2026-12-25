@@ -68,6 +68,8 @@
     "test:accounts": "node --env-file-if-exists=.env account-qa.mjs",
     "test:delete": "node --env-file-if-exists=.env delete-qa.mjs",
     "test:protect": "node protect-qa.mjs",
+    "test:cutout": "node design-cutout-qa.mjs",
+    "test:accept": "node design-flows-qa.mjs badge borders prepared shirt pocket heavy",
     "test:security": "node --env-file-if-exists=.env security-qa.mjs",
     "test:admin": "node --env-file-if-exists=.env admin-qa.mjs",
     "build:stage": "esbuild stage/index.js --bundle --format=esm --target=es2022 --minify --legal-comments=eof --outfile=dist/stage.js",

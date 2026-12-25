@@ -63,7 +63,16 @@ The six phases of the plan and the redesign that followed. All of them are built
 - New color picker, first steps in six parts, templates
 - Phone and tablet layouts with panels in three heights, sideways too
 
-DESIGN_STUDIO_UX_AUDIT.md lists what was wrong, what changed, how it was tested and what remains.
+## The refinement
+
+- Background removal that reads the artwork first, keeps inner details, shows other results and works on its own for logos, illustrations and photos
+- Contours as a set with corner styles, order and own presets. Recolor by area or brush, eight colorways side by side
+- Smart Print Prep, garment contrast check, exact placing, trimming, one window for size and resolution, better outlines
+- One clear place for every kind of action, larger previews, numbers that can be pulled, a color picker for everything
+- Focus mode, messages at the bottom, words for fingers, pen settings, larger targets
+- Exports in the background, no long freezes, a speed test against the version before
+
+DESIGN_STUDIO_REFINEMENT_REPORT.md has the details. DESIGN_STUDIO_UX_AUDIT.md lists what was wrong, what changed, how it was tested and what remains.
 
 ## Not planned without a separate decision
 
@@ -77,6 +86,8 @@ Payments or paid features, services that receive artwork, CMYK claims, licensed 
 - A PSD, SVG or PDF from another program can hold things STAK does not have. The window before opening lists them. Fonts that are not in the studio are replaced.
 - In a PDF, SVG or PSD made by STAK, effects and masks that the format can't hold become pictures.
 - An undo step from before the project was opened is gone. Saved versions stay.
+- While garment pictures are made in the background, the 3D view shows a still picture.
+- Pressure, tilt and pen buttons only work where the pen, the tablet and the browser pass them on. Nothing was tried with a real pen yet.
 - Finding the subject needs a clear edge. Hair and see-through fabric need touching up on the mask.
 - A review link on a local installation only opens on that computer.
 - Safari, real phones and a computer with a real graphics card need a check on real devices. The automatic tests run in Chromium. The main steps were tried once in Firefox 162, without 3D.

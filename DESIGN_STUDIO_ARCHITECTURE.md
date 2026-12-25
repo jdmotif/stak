@@ -174,9 +174,43 @@ Settings of the workspace (mode, pins, presets) are kept in this browser under s
 
 One difference can show in older projects: a halftone on artwork that is half clear is now printed as solid, smaller dots. Before, the dots were half clear, which no printer can print.
 
+## The refinement: which file does what
+
+| Area | Files | How it works |
+| --- | --- | --- |
+| Reading artwork before cutting it | design/reading.js, cutter.js, cutout.js | See below |
+| Heavy sums away from the page | design/work.js, jobs.js, lazy/worker.js | One worker takes plain numbers and gives plain numbers. Without workers the same code runs in the page |
+| Files away from the page | design/queue.js, away.js, filed.js, lazy/export.js | See below |
+| Smart Print Prep | design/prep.js, weak.js, autocut.js, frame.js | Six steps. It works on a copy and makes a new artboard. The original stays |
+| Garment contrast | design/contrast.js | Measures how far the colors of the artwork are from the cloth. A garment color can be left out on purpose |
+| Placing | design/arrange.js | Lining up to the artboard, the selection, a chosen layer or the print area, and exact distances |
+| One window for size | design/resize.js | Artboard, picture and print size. Enlarging says that it adds no detail |
+| Outlines from pictures | design/tracer.js, outline.js | Eight starting points, holes, merged colors, a cut path as a layer of its own |
+| Contours as a set | design/contour.js, contours.js | Distance rings from one map, corner styles, own presets |
+| Fingers and pens | mockup/hand.js, design/touch.js, pen.js, focus.js | Words that fit the hand, who draws and who moves the view, pressure, focus mode |
+
+### How the background is found
+
+1. The picture is made small and cut into connected areas of one color. For each area the size, the solidity, what lies around it and whether it touches the border are written down.
+2. From that the kind of picture follows: already clear, logo or flat artwork, illustration or texture, or photo. Only these kinds are shown, because only these are measured. No percentage is shown.
+3. The background color is the one that rules the border. Areas of that color are taken out when they are connected with the border, or when they are a real opening (the inside of an O). An area of the same color that lies inside a filled shape of another color stays, because it is part of the drawing. That is what keeps a white bolt in a blue badge.
+4. Photos go to the MediaPipe model that was already there. It runs in the browser. Its edge is looked at a second time at full size.
+5. Other results are offered next to the best one, and every area can be put back or taken out by hand.
+6. The result is a mask. A clear picture and a separate layer are choices. A mask that was there is never dropped without asking.
+
+### Files in the background
+
+A project is never changed in place, so an export only has to hold on to the project of that moment. frozen() in design/queue.js gives an export its own painter, its own picture list and its own garment sheets. Everything the designer does after that belongs to a newer project.
+
+A single artboard of more than 2 million pixels is drawn by a worker with an OffscreenCanvas. The worker runs the same painter and the same PNG writer, and design-qa.mjs (part queue) compares the pixels with those of the page. The page does the work itself when the browser has no OffscreenCanvas, when a font can't be loaded in the worker, or when the pictures together are larger than 240 megapixels (60 on small devices).
+
+Garment pictures need the graphics card that also draws the view on screen. While they are made, a still picture stands in for the view, drawing goes on, and the picture is made in pieces whose size follows the speed of the computer.
+
 ## Tests
 
-node design-flows-qa.mjs does six whole jobs only with clicks, taps and keys on what can be seen: logo, vintage, motorsport, layers, phone and print. node design-perf.mjs measures speed against a running server (STUDIO=http://127.0.0.1:3000 node design-perf.mjs WIDTH HEIGHT LAYERS).
+node design-flows-qa.mjs does six whole jobs only with clicks, taps and keys on what can be seen: logo, vintage, motorsport, layers, phone and print. node design-perf.mjs measures speed against a running server (STUDIO=http://127.0.0.1:3000 node design-perf.mjs WIDTH HEIGHT LAYERS ROUNDS). With BASE=http://… it does the same in an older version, turn by turn, and prints both.
+
+node design-cutout-qa.mjs (npm run test:cutout) tries background removal on eighteen pictures made by design-fixtures.mjs, where the right answer is known to the pixel. node design-flows-qa.mjs badge borders prepared shirt pocket heavy (npm run test:accept) does the six acceptance jobs of the refinement through the visible interface. qa-kit.mjs closes browsers and servers and then removes only the folder the test made itself. If that fails, the test says so and fails.
 
 
-node design-qa.mjs (npm run test:design) checks the rules and then works through the studio in a browser. Parts: whole (blank artboard to published mockup), stack (layers, groups, blending, transforming, history), tools (brush, eraser, text, shapes), files (older projects, SVG, project files, exports), sizes (eight screen widths, touch), areas, masks, paths, letters and reuse (Phase 2), effects and colors (Phase 3), print and wear (Phase 4), formats and vault (Phase 5), retouch, cutouts, review and library (Phase 6), and for the redesign essentials, backdrops, contours, prepare, firststeps, dots, lettering, onshirt, purposes, deliveries and pocket (phones). node mockup-qa.mjs still checks everything on the mockup side.
+node design-qa.mjs (npm run test:design) checks the rules and then works through the studio in a browser. Parts: whole (blank artboard to published mockup), stack (layers, groups, blending, transforming, history), tools (brush, eraser, text, shapes), files (older projects, SVG, project files, exports), sizes (eight screen widths, touch), areas, masks, paths, letters and reuse (Phase 2), effects and colors (Phase 3), print and wear (Phase 4), formats and vault (Phase 5), retouch, cutouts, review and library (Phase 6), and for the redesign essentials, backdrops, contours, prepare, firststeps, dots, lettering, onshirt, purposes, deliveries and pocket (phones), and for the refinement prep, contrast, placing, tracing, hands (fingers and pens, simulated) and queue (exports in the background). node mockup-qa.mjs still checks everything on the mockup side.
