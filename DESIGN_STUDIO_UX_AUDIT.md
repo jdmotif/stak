@@ -43,6 +43,23 @@ The six jobs (logo, vintage hoodie, motorsport jacket, layers and masks, phone, 
 
 A photo of a person came out with grey specks, a dark rim and a checkered gap next to the head after white was filled in. The remover left faint crumbs, and Fill stopped at them and at the closed gap. The edge now gets a second look and is swept clean. Fill colors an empty place behind the artwork, up to under its edge, and offers to color the whole background. The Remove background window can keep a color behind the cutout, gaps included. Compared before and after on ten photos of people, and tried on eight more pictures of people and garments. A poster of letters on a texture is still too hard to do automatically, and the window says it is not sure.
 
+## Found during the refinement
+
+| Problem | What changed |
+| --- | --- |
+| A white bolt in a blue badge vanished with the white background | The remover reads the areas first. A white area enclosed by another color belongs to the drawing |
+| Several contours were hard to follow | They are a list that can be reordered and switched off, with corner styles and presets of your own |
+| The same command stood in several places | One toolbar in groups, properties for the chosen kind of layer, a floating bar that can be moved, pinned or turned off |
+| Numbers had to be typed | Pull a number sideways, or use the arrow keys |
+| Preparing a print meant six tools | Smart Print Prep leads through six steps and works on a copy |
+| The print size typed there counted a white margin that was then cut off | The size belongs to the cleaned artwork |
+| On phones the controls covered the artwork | Focus mode, a panel that remembers its height, messages at the bottom |
+| Texts said click and right-click on a phone | The words follow the hand or the mouse |
+| Nothing could be done during an export | Files are made in the background |
+| Distressed took away about three quarters of thin lettering | It starts gentler, and Intensity can still go up |
+
+DESIGN_STUDIO_REFINEMENT_REPORT.md has the details and the measurements.
+
 ## How the two main tools work
 
 **Background removal.** The edges and colors of the picture decide. An even color goes by color, with or without the closed-in areas. Anything else is given to a small model that finds the subject. It is asked at up to 11 points, one after the other, about a quarter of a second each without a graphics card. The model works on a small copy, so it then looks a second time at squares around the edge, where it sees about twice as much. Vague pixels are decided by color, loose crumbs go, and pinholes close. The result is a mask and an effect that takes the old color out of soft edges, so the original always stays. The model (MagicTouch, Apache-2.0) and its engine (MediaPipe, Apache-2.0) were in the studio already. They run on the designer's computer. No artwork is sent anywhere and nothing new was installed for it.
@@ -59,7 +76,7 @@ A photo of a person came out with grey specks, a dark rim and a checkered gap ne
 
 ## Speed
 
-Measured with design-perf.mjs on 2026-12-25 in headless Chromium on a cloud machine without a graphics card. A normal computer should be faster. Milliseconds.
+The comparison with the newer version is in DESIGN_STUDIO_REFINEMENT_REPORT.md. These are the numbers of the redesign. Measured with design-perf.mjs on 2026-12-25 in headless Chromium on a cloud machine without a graphics card. A normal computer should be faster. Milliseconds.
 
 | | 1080 × 1080, 5 layers | 2048 × 2048, 15 | 3600 × 4500, 15 | 4500 × 5400, 30 |
 | --- | --- | --- | --- | --- |
@@ -90,7 +107,7 @@ The first new layer took 579 ms because the brush textures were made at that mom
 - "Convert to Vector" gives flat areas of color. It is not made for photos.
 - Files are sRGB. Print Check, inks and separations help to prepare a file and don't replace the printer's own check.
 - Letters in a font of your own only show on computers that have that font added.
-- Large pictures of the garment are made in the window itself, so it reacts slowly while they are made, above all without a graphics card.
+- Large pictures of the garment still use the graphics card of the window. They are made in pieces now, and the 3D view stands still meanwhile. Without a graphics card a pause of about a second can remain.
 - A halftone on half clear artwork in a project from before looks different, see DESIGN_STUDIO_ARCHITECTURE.md.
 - Layouts sideways on a phone leave little room for the panels.
 
