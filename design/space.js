@@ -24,6 +24,8 @@ import {bar,forgetThumbs,inspector,railOf,sheetOf,stack} from './panels.js'
 import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
 import {Surface,Tile} from './surface.js'
+import {Guide} from './guide.js'
+import {maskBar} from './masks.js'
 import {closeMenu} from './menu.js'
 import {floatBar,quickKey} from './quick.js'
 import {boxOf,corners,mul,move,read,still} from './matrix.js'
@@ -120,9 +122,9 @@ export class Space{
   const {app}=this,{ui}=app.state;this.lay()
   for(const b of this.switcher.children)b.setAttribute('aria-pressed',String(b.dataset.space===ui.space))
   for(const b of $('ownRail').querySelectorAll('[data-hand]'))b.setAttribute('aria-pressed',String(ui.side==='desk'&&b.dataset.hand===this.tool));for(const b of $('ownRail').querySelectorAll('[data-present]'))b.setAttribute('aria-pressed',String(ui.open&&ui.tool===b.dataset.present&&this.on!=='design'))
-  for(const b of $('ownRail').querySelectorAll('[data-sheet]'))b.setAttribute('aria-pressed',String(this.sheet===b.dataset.sheet))
+  for(const b of $('ownRail').querySelectorAll('[data-sheet]'))b.setAttribute('aria-pressed',String(this.sheet===b.dataset.sheet));for(const b of $('ownRail').querySelectorAll('[data-level-key]'))b.setAttribute('aria-pressed',String(this.set.level===b.dataset.levelKey))
   if(ui.space==='mockup'&&!force)return
-  this.put($('bar'),'bar',bar,force);this.put($('look'),'look',inspector,force);this.put($('stack'),'stack',stack,force);this.put($('create'),'create',sheetOf,force);this.boards();this.foot();this.float();$('noBoard').hidden=!!app.state.design
+  this.put($('bar'),'bar',bar,force);this.put($('look'),'look',inspector,force);this.put($('stack'),'stack',stack,force);this.put($('create'),'create',sheetOf,force);this.boards();this.foot();this.float();$('noBoard').hidden=!!app.state.design;(this.guide||=new Guide(app)).frame();maskBar(app)
  }
  boards(){
   const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key

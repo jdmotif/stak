@@ -65,7 +65,7 @@ function read(f,size,seed=0,e,turn=0,stretch=1){
 const each=(p,fn)=>{const {data:d,w,h}=p;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4)if(d[i+3])fn(d,i,x,y)}
 // ----- From tone to ink
 const reachOf=(s,p,e)=>{
- const d=p.around(s.size*e.k*.42),of=s.of||'dark';return {d,at:i=>{const a=d[i+3];if(!a)return 0;const l=lumaOf(d[i],d[i+1],d[i+2])/255;let v=of==='clear'?a/255:of==='light'?l:1-l;v=pull(v,s.contrast||0)+(of==='light'||of==='clear'?1:-1)*(s.light||0);return clamp(v)}}
+ const d=p.around(s.size*e.k*.42*(1-(s.detail??.1)*.95+.095)),of=s.of||'dark',low=s.cut||0;return {d,at:i=>{const a=d[i+3];if(!a)return 0;const l=lumaOf(d[i],d[i+1],d[i+2])/255;let v=of==='clear'?a/255:of==='light'?l:1-l;v=pull(v,s.contrast||0)+(of==='light'||of==='clear'?1:-1)*(s.light||0);return low&&v<low?0:clamp(v)}}
 }
 // Puts `c` of 0 to 1 of ink on one pixel: in the ink color, in its own color, or on paper.
 function inker(s,soft=null){
@@ -137,13 +137,13 @@ const runs={
  oldcopy(p,s,e){const put=inker(s),b=read(even('grain'),s.size*e.k*42,s.seed,e),c=read(even('patch'),s.size*e.k*90,s.seed+3,e),t=read(even('wear'),s.size*e.k*50,s.seed+4,e,90,14),q=p.around(2*e.k);each(p,(d,i,x,y)=>{const n=b(x,y),l=1-(lumaOf(d[i],d[i+1],d[i+2])*.6+lumaOf(q[i],q[i+1],q[i+2])*.4)/255;let v=clamp((l-(1-s.level)+(n-.5)*s.noise*.9)*5+.5);v*=1-smooth((t(x,y)-1+s.streak*.4)*5)*.85;v=Math.max(v,clamp((n*c(x,y)-1+s.noise*.13)*30)*.9);put(d,i,v)})},
  halftone(p,s,e){
   const z=Math.max(1,s.size*e.k),t=reachOf(s,p,e),put=inker(s,t.d),spot=spotOf(s.shape),gain=Math.max(1.2,z/2.7),c=Math.cos(rad(s.angle))/z,q=Math.sin(rad(s.angle))/z,{data:d,w,h}=p,all=s.of==='clear'
-  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!d[i+3]&&!(all&&t.d[i+3]))continue;const X=x+e.x,Y=y+e.y,u=X*c+Y*q,v=Y*c-X*q;put(d,i,fill(t.at(i),spot(u-Math.round(u),v-Math.round(v)),gain))}p.far=null
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!d[i+3]&&!(all&&t.d[i+3]))continue;const X=x+e.x,Y=y+e.y,u=X*c+Y*q,v=Y*c-X*q;put(d,i,fill(clamp(t.at(i)*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain))}p.far=null
  },
  colorhalf(p,s,e){
-  const z=Math.max(1,s.size*e.k),spot=spotOf('round'),gain=Math.max(1.2,z/2.7),soft=p.around(z*.42),[R,G,B]=bytes(s.ground),turns=[15,75,0,45].map(a=>[Math.cos(rad(a+s.angle))/z,Math.sin(rad(a+s.angle))/z]),k=new Float32Array(4)
+  const z=Math.max(1,s.size*e.k),spot=spotOf('round'),gain=Math.max(1.2,z/2.7),soft=p.around(z*.42*(1-s.detail*.95+.095)),[R,G,B]=bytes(s.ground),turns=[15,75,0,45].map(a=>[Math.cos(rad(a+s.angle))/z,Math.sin(rad(a+s.angle))/z]),k=new Float32Array(4)
   each(p,(d,i,x,y)=>{
-   const r=clamp(pull(soft[i]/255,s.contrast)),g=clamp(pull(soft[i+1]/255,s.contrast)),b=clamp(pull(soft[i+2]/255,s.contrast)),m=1-Math.max(r,g,b),K=m*m,n=1-K||1;k[0]=(1-r-K)/n;k[1]=(1-g-K)/n;k[2]=(1-b-K)/n;k[3]=K
-   const X=x+e.x,Y=y+e.y;for(let c=0;c<4;c++){const [a,q]=turns[c],u=X*a+Y*q,v=Y*a-X*q;k[c]=fill(clamp(k[c]),spot(u-Math.round(u),v-Math.round(v)),gain)*s.strength}
+   const r=clamp(pull(soft[i]/255,s.contrast)+s.light),g=clamp(pull(soft[i+1]/255,s.contrast)+s.light),b=clamp(pull(soft[i+2]/255,s.contrast)+s.light),m=1-Math.max(r,g,b),K=m*m,n=1-K||1;k[0]=(1-r-K)/n;k[1]=(1-g-K)/n;k[2]=(1-b-K)/n;k[3]=K
+   const X=x+e.x,Y=y+e.y;for(let c=0;c<4;c++){const [a,q]=turns[c],u=X*a+Y*q,v=Y*a-X*q;k[c]=fill(clamp(k[c]*s.dot*s.dot),spot(u-Math.round(u),v-Math.round(v)),gain)*s.strength}
    const n0=1-k[3]*.92,v0=(1-k[0]*.95)*(1-k[1]*.06)*n0,v1=(1-k[0]*.35)*(1-k[1]*.9)*(1-k[2]*.05)*n0,v2=(1-k[0]*.08)*(1-k[1]*.45)*(1-k[2]*.92)*n0
    if(s.paper){d[i]=R*v0;d[i+1]=G*v1;d[i+2]=B*v2;return}
    // Without paper the ink is as clear as the paper would have been white.
@@ -152,7 +152,7 @@ const runs={
  },
  hatch(p,s,e){
   const z=Math.max(2,s.size*e.k),t=reachOf(s,p,e),put=inker(s),n=s.levels,wob=read(even('wear'),z*22,3,e),lines=Array.from({length:n},(_,j)=>{const a=rad(s.angle+[0,90,45,-45][j]);return [Math.cos(a)/z,Math.sin(a)/z]})
-  each(p,(d,i,x,y)=>{const v=t.at(i),X=x+e.x,Y=y+e.y,o=(wob(x,y)-.5)*s.wobble*1.4;let c=0;for(let j=0;j<n;j++){const q=clamp((v-j/(n+.6))*(n+.6)/2.1);if(!q)break;const [a,b]=lines[j],l=Math.abs(frac(Y*a-X*b+o)-.5)*z;c=Math.max(c,clamp(q*.42*z*(1+(wob(x+99,y)-.5)*s.wobble)-l+.5)*Math.min(1,q*z))}put(d,i,c)});p.far=null
+  each(p,(d,i,x,y)=>{const v=t.at(i),X=x+e.x,Y=y+e.y,o=(wob(x,y)-.5)*s.wobble*1.4;let c=0;for(let j=0;j<n;j++){const q=clamp((v-j/(n+.6))*(n+.6)/2.1);if(!q)break;const [a,b]=lines[j],l=Math.abs(frac(Y*a-X*b+o)-.5)*z;c=Math.max(c,clamp(q*.42*z*s.dot*(1+(wob(x+99,y)-.5)*s.wobble)-l+.5)*Math.min(1,q*z))}put(d,i,c)});p.far=null
  },
  stipple(p,s,e){
   const z=Math.max(1.6,s.size*e.k),t=reachOf({...s,size:s.size*1.2},p,e),put=inker(s),{w,h,data:d}=p,ink=new Float32Array(w*h),gx=Math.floor(e.x/z)-1,gy=Math.floor(e.y/z)-1
@@ -167,7 +167,7 @@ const runs={
   const n=s.own?3:1,val=new Float32Array(W*H*n);for(let o=0;o<W*H;o++){const a=sum[o*5+3]||1,c=[0,1,2].map(q=>sum[o*5+q]/a/255);for(let q=0;q<n;q++)val[o*n+q]=pull(n>1?c[q]:lumaOf(...c),s.contrast)+s.light}
   const L=s.own?s.steps-1:1,bayer=(x,y)=>{let v=0,q=0;for(let b=2;b>=0;b--){const X=x>>q&1,Y=y>>q&1;v|=((X^Y)<<1|Y)<<b*2;q++}return (v+.5)/64},bx=Math.floor(e.x/z),by=Math.floor(e.y/z)
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let q=0;q<n;q++){const o=(y*W+x)*n+q;if(!sum[(y*W+x)*5+3])continue;const v=val[o],r=s.way==='spread'?Math.round(clamp(v)*L)/L:Math.min(L,Math.floor(clamp(v)*L+(s.way==='noise'?hash(x+bx,y+by,q*31+5)*.98:bayer(x+bx&7,y+by&7))))/L;if(s.way==='spread'){const f=v-r,go=(a,b,k)=>{if(a>=0&&a<W&&b<H)val[(b*W+a)*n+q]+=f*k};go(x+1,y,7/16);go(x-1,y+1,3/16);go(x,y+1,5/16);go(x+1,y+1,1/16)}val[o]=r}
-  const put=inker(s);for(let y=0,i=0;y<h;y++){const r=Math.floor((y+oy)/z)*W;for(let x=0;x<w;x++,i+=4){const o=r+Math.floor((x+ox)/z),on=sum[o*5+3]/sum[o*5+4]>127;if(!on){d[i+3]=0;continue}d[i+3]=255;if(s.own){d[i]=val[o*3]*255;d[i+1]=val[o*3+1]*255;d[i+2]=val[o*3+2]*255}else put(d,i,1-val[o])}}p.far=null
+  const put=inker(s);for(let y=0,i=0;y<h;y++){const r=Math.floor((y+oy)/z)*W;for(let x=0;x<w;x++,i+=4){const o=r+Math.floor((x+ox)/z),on=sum[o*5+3]/sum[o*5+4]>127;if(!on){d[i+3]=0;continue}d[i+3]=255;if(s.own){d[i]=val[o*3]*255;d[i+1]=val[o*3+1]*255;d[i+2]=val[o*3+2]*255}else put(d,i,s.of==='light'?val[o]:1-val[o])}}p.far=null
  },
  bitmap(p,s,e){const q=p.around(s.smooth*e.k),put=inker(s),g=Math.max(3,s.smooth*e.k*2);each(p,(d,i)=>{const l=lumaOf(q[i],q[i+1],q[i+2])/255,v=clamp((s.level-l)*g*1.6+.5);put(d,i,s.invert?1-v:v)});p.far=null},
  bleed(p,s,e){

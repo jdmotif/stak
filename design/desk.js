@@ -17,6 +17,7 @@ import {grid,rulers} from './ruler.js'
 import {printOf} from './check.js'
 import {Pen,Bender} from './points.js'
 import {around,at,boxOf,corners,grow,invert,join,meet,move,mul,read,rotate,scale,still} from './matrix.js'
+import {maskSheet} from './masks.js'
 
 const BLUE='#2f93ff',HANDLES=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]],clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const turns=['ew-resize','nwse-resize','ns-resize','nesw-resize']
@@ -96,7 +97,7 @@ export class Desk{
   const [l,r]=[out[7],out[3]],wide=Math.hypot(l.x-r.x,l.y-r.y),list=out.filter(h=>h.i&&h.j||(h.i?long:wide)>44*this.d);list.push({turn:true,x:t.x+(t.x-b.x)/long*lift,y:t.y+(t.y-b.y)/long*lift});return list
  }
  lines(){
-  const x=this.marks.getContext('2d'),{app}=this,d=this.design,m=this.matrix,px=this.d;x.setTransform(...still);x.clearRect(0,0,this.w,this.h);x.lineWidth=px*1.25;x.strokeStyle=BLUE
+  const x=this.marks.getContext('2d'),{app}=this,d=this.design,m=this.matrix,px=this.d;x.setTransform(...still);x.clearRect(0,0,this.w,this.h);x.lineWidth=px*1.25;if(app.maskView)maskSheet(this,x);x.strokeStyle=BLUE
   const path=pts=>{x.beginPath();pts.forEach(p=>x.lineTo(...p));x.closePath();x.stroke()},hot=this.hover&&d.layers.find(l=>l.id===this.hover)
   if(hot&&!app.state.pick.includes(hot.id)&&!this.act)for(const l of E.leaves(d,[hot.id])){const c=E.cornersOf(app,l);if(c.length)path(c.map(p=>at(m,...p)))}
   if(app.state.pick.length&&['select','text','shape','area'].includes(this.tool)){

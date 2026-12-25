@@ -9,12 +9,16 @@ import {loadFont,textSize} from '../mockup/type.js'
 import {button,color,dialog,h,icon,note,select,slider,toggle,tool} from '../mockup/ui.js'
 import * as C from './craft.js'
 import * as E from './edit.js'
+import {effectsDesk} from './effects.js'
+import {canPrepare} from './recolor.js'
 import {looks} from './looks.js'
 import {askText,fold} from './sides.js'
 import {inkField,stopsField} from './tones.js'
 import {still} from './matrix.js'
 
 const open={id:'',tab:'looks'},side=d=>Math.max(d.w,d.h),wears=l=>l&&l.type!=='adjust'
+// Shows the settings of one effect in the panel.
+export const showFx=(app,id)=>{open.id=id;app.space.panels(true)}
 const dress=(list,d,base=4500)=>cleanFx(list.map(f=>({id:uid(),on:true,opacity:f.opacity??fxKinds[f.kind].opacity??1,blend:f.blend,kind:f.kind,set:base===4500?fxStart(f.kind,d,f.set):Object.fromEntries(Object.entries(f.set).map(([k,v])=>[k,fxKinds[f.kind].set[k]?.unit==='px'?v*side(d)/base:v]))})))
 const plain=list=>list.map(({kind,set,opacity,blend})=>({kind,set:structuredClone(set),opacity,blend}))
 // ----- Changes to what the chosen layers wear
@@ -73,7 +77,8 @@ export async function thumbOf(app,key,fx){let c=shown.get(key);if(!c){c=draw(app
 const small=x=>({w:4500*x,h:4500*x})
 // Fills the pictures in one after the other, so the window opens at once.
 function lazily(app,jobs,alive){const go=async()=>{while(jobs.length&&alive()){const t=performance.now();while(jobs.length&&performance.now()-t<24){const [host,key,fx]=jobs.shift();try{const c=await thumbOf(app,key,fx),o=canvasOf(c.width);o.getContext('2d').drawImage(c,0,0);host.replaceChildren(o)}catch(e){console.warn(e)}}await new Promise(r=>setTimeout(r))}};go()}
-export function gallery(app,tab=open.tab){
+export function gallery(app,wanted=''){
+ const l=app.state.picked[0];if(app.state.pick.length===1&&canPrepare(l)&&E.boundsOf(app,app.state.design,[l.id]))return effectsDesk(app,wanted||'vintage');let tab=wanted==='looks'||fxGroups[wanted]?wanted:open.tab
  const {space}=app,body=h('div.fxGrid'),tabs=h('div.chips',{role:'group','aria-label':'Kind of effect'}),info=h('p.note'),find=h('input',{type:'search',placeholder:'Find an effect','aria-label':'Find an effect'});let run=0
  const cell=(name,sub,key,fx,use,extra)=>{const host=h('i.fxPic',{'data-light':['print','drawn'].includes(fxKinds[key]?.group)||null});jobs.push([host,key,fx]);return h('div.fxCell',{},h('button',{type:'button',onclick:()=>{d.close();use()}},host,h('b',{},name),sub&&h('small',{},sub)),extra)};let jobs=[]
  const effect=([k,v])=>cell(v.name,'',k,()=>dress([{kind:k,set:fxStart(k,small(.311*boost[v.group]))}],small(.311),small(.311).w),()=>addFx(app,k)),look=x=>cell(x.name,x.use,'look'+(x.id||x.name),()=>dress(x.fx.map(f=>({...f,set:x.base?f.set:fxStart(f.kind,small(.311*1.6),f.set)})),small(.311),x.base?x.base/1.6:small(.311).w),()=>wearLook(app,x),x.id&&tool('trash','Forget “'+x.name+'”',()=>{space.keep({looks:space.set.looks.filter(y=>y.id!==x.id)});paint()}))

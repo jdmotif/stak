@@ -101,12 +101,6 @@ export function keysOf(app){
  const paint=()=>{const w=find.value.toLowerCase();rows.replaceChildren(...list.filter(c=>c.name.toLowerCase().includes(w)).map(c=>h('li',{},h('span',{},c.name),h('button.outline',{type:'button','aria-label':'Shortcut for '+c.name,onclick:e=>listen(c,e.currentTarget)},c.keys.map(keyName).join(', ')||'None'),c.keys.length>0&&tool('close','Take the shortcut off '+c.name,()=>keep({...space.set.keys,[c.id]:[]})))))}
  find.oninput=paint;paint();const d=dialog('Change shortcuts',h('div',{},note('Click a shortcut, then press the new keys. They are kept in this browser.'),find,rows),{cls:'wide slim',actions:[button('Back to the standard set',()=>keep({}),{cls:'outline'}),button('Done',()=>d.close(),{cls:'primary'})]})
 }
-export function palette(app){
- const {commands}=app.space,list=h('ul',{role:'listbox',id:'found','aria-label':'Actions'}),find=h('input',{type:'text',placeholder:'What do you want to do?','aria-label':'Search actions',role:'combobox','aria-expanded':'true','aria-controls':'found',autocomplete:'off'});let at=0,shown=[]
- const paint=()=>{const words=find.value.toLowerCase().trim().split(/\s+/);shown=commands.filter(c=>c.id!=='palette'&&c.when()&&words.every(w=>c.name.toLowerCase().includes(w)));at=Math.min(at,Math.max(0,shown.length-1));list.replaceChildren(...shown.map((c,i)=>h('li',{role:'option',id:'found-'+i,'aria-selected':String(i===at),onclick:()=>run(c)},h('span',{},c.name),c.keys[0]&&h('kbd',{},keyName(c.keys[0])))));if(!shown.length)list.append(h('li.none',{},'Nothing found. Try another word.'));find.setAttribute('aria-activedescendant','found-'+at);list.children[at]?.scrollIntoView({block:'nearest'})}
- const run=c=>{d.close();c.run()};find.oninput=()=>{at=0;paint()};find.onkeydown=e=>{const n={ArrowDown:1,ArrowUp:-1}[e.key];if(n&&shown.length){e.preventDefault();at=(at+n+shown.length)%shown.length;paint()}if(e.key==='Enter'&&shown[at]){e.preventDefault();run(shown[at])}}
- const d=dialog('Search actions',h('div',{},find,list),{cls:'palette'});paint();find.focus()
-}
 // ----- Artwork files
 export const artKinds={png:['Transparent PNG','png'],solid:['PNG with background','png'],jpg:['JPG','jpg'],webp:['WebP','webp'],svg:['SVG','svg'],pdf:['PDF','pdf'],psd:['PSD with layers','psd']}
 const whole=['svg','pdf','psd']

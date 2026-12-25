@@ -26,7 +26,7 @@ export function drawStrokes(c,list){
 // `pics` gives the pictures {before, after}. `tap` gets a click on the artwork, `stroke` a line of the brush while it is drawn.
 export function bench(app,{w,t,k,o,pics,tap,stroke,focus,built=()=>{}}){
  const view=canvasOf(10,10),stage=h('div.cutStage',{tabindex:'0','aria-label':'Preview'},view),zoomed=h('span'),bar=h('div.cutBar'),q=()=>devicePixelRatio||1;let cam=null,ring=null,act=null;const fingers=new Map()
- const home=()=>{const f=focus?.();if(f){const z=Math.min(view.width/f.w,view.height/f.h)*.86;return {z,x:view.width/2-(f.x+f.w/2)*z,y:view.height/2-(f.y+f.h/2)*z}}const z=Math.min(view.width/w,view.height/t)*.94;return {z,x:(view.width-w*z)/2,y:(view.height-t*z)/2}},limit=z=>Math.min(60,Math.max(home().z*.5,z))
+ const home=()=>{const f=focus?.();if(f){const z=Math.min(view.width/f.w,view.height/f.h)*.86;return {z,x:view.width/2-(f.x+f.w/2)*z,y:view.height/2-(f.y+f.h/2)*z}}const z=Math.min(view.width/w,view.height/t)*.94;return {z,x:(view.width-w*z)/2,y:(view.height-t*z)/2}},limit=z=>Math.min(60,Math.max(Math.min(home().z*.5,.08),z))
  const draw=()=>{
   const {before,after}=pics();if(!after||!view.width)return;cam||=home();const x=view.getContext('2d'),{z}=cam;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,view.width,view.height);x.imageSmoothingEnabled=z<3;x.imageSmoothingQuality='high';const pic=c=>x.drawImage(c,cam.x,cam.y,w*z,t*z),half=(from,to,c)=>{x.save();x.beginPath();x.rect(from,0,to-from,view.height);x.clip();pic(c);x.restore()}
   if(o.view==='before')pic(before);else if(o.view==='result')pic(after);else{const at=cam.x+w*z*o.split,n=q();half(0,at,before);half(at,view.width,after);x.fillStyle='#fff';x.fillRect(at-n,0,2*n,view.height);x.fillStyle='#007aff';x.fillRect(at-9*n,view.height/2-16*n,18*n,32*n);x.fillStyle='#fff';x.fillRect(at-4*n,view.height/2-7*n,2*n,14*n);x.fillRect(at+2*n,view.height/2-7*n,2*n,14*n)}
@@ -61,5 +61,5 @@ export function bench(app,{w,t,k,o,pics,tap,stroke,focus,built=()=>{}}){
  const build=()=>{dress();bar.replaceChildren(choice('View',[['result','After'],['before','Before'],['split','Compare']],{get:()=>o.view,set:v=>{o.view=v;build();draw()}}),h('i.gap'),tool('minus','Zoom out',()=>zoom(1/1.4)),zoomed,tool('plus','Zoom in',()=>zoom(1.4)),tool('full','Fit',()=>{cam=home();draw()}))}
  const grounds=[['check','Clear'],['white','White'],['black','Black'],['cloth','Garment']]
  const ground=()=>[h('h4',{},'Preview on'),choice('Preview on',grounds,{get:()=>o.back,set:v=>{o.back=v;built();dress();draw()}}),o.back==='cloth'&&color('Garment color',{get:()=>o.cloth,set:v=>{o.cloth=v;dress();built('cloth')},saved:palette(app),presets:inkColors})]
- build();return {stage,bar,draw,build,ground,closeTo,resize:(W,T)=>{w=W;t=T;cam=null;draw()},home:()=>{cam=home();draw()},stop:()=>eye.disconnect()}
+ build();return {stage,bar,draw,build,ground,closeTo,exact:z=>{const n=limit(z*q());cam={z:n,x:view.width/2-w/2*n,y:view.height/2-t/2*n};draw()},resize:(W,T)=>{w=W;t=T;cam=null;draw()},home:()=>{cam=home();draw()},stop:()=>eye.disconnect()}
 }

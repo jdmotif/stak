@@ -19,6 +19,7 @@ import {dressed,faint,followers,madeFor,readable,swatches} from './swap.js'
 export const canPrepare=l=>!!l&&!['adjust','fill'].includes(l.type)
 // Preparing comes first: taking colors out, tidying edges, new colors. Looks and borders come after.
 const ranks={drop:0,pure:1,tidy:2,contrast:3,swap:5}
+export const isEarly=f=>(ranks[f.kind]??9)<6
 export function putEarly(list,f){const r=ranks[f.kind]??4,at=list.findIndex(x=>x.id!==f.id&&(ranks[x.kind]??9)>r);const out=list.filter(x=>x.id!==f.id),i=at<0?out.length:Math.min(out.length,at);out.splice(i,0,f);return out}
 const sets=[['Black and white',['#1d1d1f','#f5f5f7']],['Electric blue',['#0b1a4a','#007aff','#f5f5f7']],['Collegiate',['#10204a','#b3202c','#f3e2c7']],['Washed',['#3b3a3f','#8d6f5e','#d8c7ae','#f3ece0']],['Forest',['#142a1f','#2f6b45','#c9b98a','#f3ece0']],['Night drive',['#0c0d1a','#3a2a8c','#e0389a','#7fe3ff']],['Desert',['#3a1f16','#b4532a','#e2a45a','#f6e3c3']],['Ice',['#0f2a3d','#4d8fb8','#bfe3f2','#ffffff']],['Mono red',['#1d1d1f','#d8352a','#f5f5f7']]]
 const hues=[[8,'Pink'],[29,'Red'],[55,'Orange'],[100,'Yellow'],[145,'Green'],[195,'Teal'],[255,'Blue'],[300,'Purple'],[345,'Pink'],[368,'Pink']]

@@ -42,9 +42,11 @@ export const words={
  grid:['Thin lines to line things up.','grid lines'],rulers:['Sizes along the edges.','rulers measure'],level:['Fewer tools for a calm start, or all of them.','essentials advanced beginner professional mode simple interface']
 }
 export const aboutOf=id=>words[id]?.[0]||''
+// Words that mean one thing to a designer, whatever else has them in its name.
+const first={'change color':'recolor',stroke:'contour',border:'contour',outline:'contour',edge:'contour','cut out':'cutout',cutout:'cutout',transparent:'cutout',background:'cutout',vintage:'distress',color:'recolor',font:'typeLibrary',fonts:'typeLibrary',halftone:'halftoner',sticker:'patch',dtf:'dtf',vector:'tracer',template:'library',templates:'library'}
 // How well an action fits what was typed. 0 means not at all.
 export function score(c,typed){
- const q=typed.toLowerCase().trim();if(!q)return 1;const name=c.name.toLowerCase(),more=(words[c.id]?.[1]||'')+' '+(c.also||''),parts=q.split(/\s+/).filter(w=>!['a','an','the','to','my','my','for','of','in','on','with'].includes(w)||q.length<4);if(!parts.length)return 0
- if(name===q)return 100;let n=name.startsWith(q)?60:name.includes(q)?45:more.includes(q)?40:0;let all=0
+ const q=typed.toLowerCase().trim();if(!q)return 1;const name=c.name.toLowerCase(),more=(words[c.id]?.[1]||'')+' '+(c.also||''),parts=q.split(/\s+/).filter(w=>!['make','get','please','want','this','it','me','a','an','the','to','my','my','for','of','in','on','with'].includes(w)||q.length<4);if(!parts.length)return 0
+ if(name===q)return 200;const key=parts.join(' ');let n=first[key]===c.id||first[key.replace(/^add /,'')]===c.id?120:name.startsWith(q)?60:name.includes(q)?45:more.includes(q)?40:0;let all=0
  for(const w of parts){const stem=w.length>4?w.replace(/(ing|ed|es|s)$/,''):w;if(name.split(/[\s:]+/).some(x=>x.startsWith(stem)))all+=8;else if(more.split(/\s+/).some(x=>x.startsWith(stem)))all+=6;else if(name.includes(stem)&&stem.length>2)all+=3;else return n}return n+all/parts.length*2
 }
