@@ -26,9 +26,9 @@ export class Space{
   this.app=app;const s=this.set={space:'',cut:.56,way:'',unit:'px',snap:true,ink:'#f5f5f7',brush:{...defaultBrush},eraser:{...defaultBrush,size:120},shape:'rect',line:12,shapes:{},stack:.46,type:{},...from()}
   if(!/^#[\da-f]{6}$/.test(s.ink))s.ink='#f5f5f7';for(const n of ['brush','eraser'])s[n]={...defaultBrush,...s[n]};if(!brushes.some(b=>b.id===s.brush.kind))s.brush={...defaultBrush}
   this.tool='select';this.sheet='';this.parts={};this.gone=new Set();this.lag=0
-  app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
+  app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()},()=>app.state?.project.designs||[])
   app.painter=new Painter(app.sources);app.sheets=new Sheets(app)
-  onFont(()=>{forgetThumbs();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
+  onFont(()=>{forgetThumbs();app.painter.bent.clear();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
   app.tell=(text,bad,more)=>toast(text,{bad:!!bad,...more});app.settled=()=>this.settled();app.soon=()=>this.soon()
  }
  // ----- What the drawing table asks for

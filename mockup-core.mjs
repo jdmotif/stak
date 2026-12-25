@@ -1,10 +1,10 @@
 // The rules of a mockup project: its shape, limits and checks. The server and the editor both use this file.
 // A project never holds pictures. It names them by id, and the files are kept separately.
-import {cleanDesigns} from './design-core.mjs'
+import {cleanDesigns,isModern} from './design-core.mjs'
 // Version 2 can hold artboards. A project without any is still written as version 1, so nothing changes for older mockups.
-export const VERSION=2
+export const VERSION=3
 export const limits={
- projects:100,layers:60,colorways:24,arts:200,paintBytes:90_000_000,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:2_000_000,
+ projects:100,layers:60,colorways:24,arts:400,paintBytes:90_000_000,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:2_000_000,
  name:80,text:400
 }
 export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
@@ -52,9 +52,9 @@ export function cleanEffect(input){
  return out
 }
 export const defaultText={value:'YOUR TEXT',font:'STAK Display',size:8,weight:400,color:'#f5f5f7',align:'center',spacing:0,line:1,caps:false,stroke:0,strokeColor:'#1d1d1f',outline:false,shadow:0,shadowColor:'#1d1d1f',shape:'none',bend:50}
-export function cleanText(input,[small,large]=[.3,80]){
+export function cleanText(input,[small,large]=[.3,80],most=limits.text){
  const v=object(input),d=defaultText
- return {value:text(v.value,limits.text,d.value),font:text(v.font,40,d.font),size:num(v.size,small,large,d.size),weight:num(v.weight,100,900,d.weight),color:hex(v.color,d.color),align:pick(v.align,['left','center','right'],d.align),
+ return {value:text(v.value,most,d.value),font:text(v.font,40,d.font),size:num(v.size,small,large,d.size),weight:num(v.weight,100,900,d.weight),color:hex(v.color,d.color),align:pick(v.align,['left','center','right'],d.align),
   spacing:num(v.spacing,-.3,2,d.spacing),line:num(v.line,.5,3,d.line),caps:!!v.caps,stroke:num(v.stroke,0,1,d.stroke),strokeColor:hex(v.strokeColor,d.strokeColor),outline:!!v.outline,shadow:num(v.shadow,0,1,d.shadow),shadowColor:hex(v.shadowColor,d.shadowColor),
   shape:pick(v.shape,['none','arc','valley','circle','vertical'],d.shape),bend:num(v.bend,5,100,d.bend)}
 }
@@ -126,7 +126,7 @@ export function cleanProject(input){
  if(scene.background.image&&!art[scene.background.image])scene.background={...scene.background,image:null,type:scene.background.type==='image'?'studio':scene.background.type}
  const g=object(v.guides),guides={}
  for(const key in defaultGuides)guides[key]=typeof g[key]==='boolean'?g[key]:defaultGuides[key]
- return {v:designs.length?VERSION:1,id:v.id,name:text(v.name,limits.name).trim()||'Untitled project',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
+ return {v:designs.length?isModern(designs)?3:2:1,id:v.id,name:text(v.name,limits.name).trim()||'Untitled project',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
   template:text(v.template,40),art,...(designs.length&&{designs}),layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id,scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
   palette:list(v.palette,40).filter(isHex).map(c=>c.toLowerCase()),published:list(v.published,50).filter(isId)}
 }

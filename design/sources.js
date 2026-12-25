@@ -5,13 +5,20 @@ import {writePNG} from './png.js'
 
 export class Sources{
  // `pictures` finds the files, `ready` is called when something that was missing has arrived.
- constructor(pictures,ready){this.pictures=pictures;this.ready=ready;this.images=new Map();this.surfaces=new Surfaces();this.waiting=new Map();this.failed=new Set();this.stored=new Set();this.saving=new Map()}
+ constructor(pictures,ready,designs=()=>[]){this.pictures=pictures;this.designs=designs;this.ready=ready;this.images=new Map();this.surfaces=new Surfaces();this.waiting=new Map();this.failed=new Set();this.stored=new Set();this.saving=new Map()}
  // An original picture at 1, 1/2, 1/4 and so on of its size, or null while it loads.
  image(id,level=0){
   const list=this.images.get(id);if(!list){this.load(id);return null}
   for(let n=1;n<=level;n++)if(!list[n]){const from=list[n-1],w=from.naturalWidth||from.width,h=from.naturalHeight||from.height;if(Math.min(w,h)<4)return {source:from,level:n-1};const c=canvasOf(w/2,h/2),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(from,0,0,c.width,c.height);list[n]=c}
   return {source:list[level],level}
  }
+ // Another artboard that a reusable layer shows.
+ design(id){return this.designs().find(d=>d.id===id)||null}
+ // Everything that decides how a layer looks, apart from where it is.
+ keyOf(l){const {name,visible,locked,fixed,parent,tag,m,opacity,blend,mask,warp,clip,...rest}=l;return JSON.stringify(rest)+(l.type==='linked'?this.boardKey(this.design(l.design)):'')}
+ boardKey(d,deep=0){return !d||deep>8?'':JSON.stringify([d.w,d.h,d.background,d.layers])+d.layers.filter(l=>l.type==='linked').map(l=>this.boardKey(this.design(l.design),deep+1)).join()}
+ // An artboard with all the artboards that can be seen in it.
+ inside(designs,seen=new Set()){for(const d of designs)if(d&&!seen.has(d)){seen.add(d);this.inside(d.layers.filter(l=>l.type==='linked').map(l=>this.design(l.design)),seen)}return [...seen]}
  surface(id){const s=this.surfaces.get(id);if(!s&&id)this.load(id,true);return s}
  load(id,painted=false){
   if(this.waiting.has(id))return this.waiting.get(id)
@@ -30,7 +37,7 @@ export class Sources{
   })()
   this.waiting.set(id,wait);return wait
  }
- all(designs){return Promise.all(designs.flatMap(d=>d.layers.map(l=>l.type==='image'&&!this.images.has(l.art)?this.load(l.art):l.type==='paint'&&l.art&&!this.surfaces.get(l.art)?this.load(l.art,true):null)))}
+ all(designs){return Promise.all(this.inside(designs).flatMap(d=>d.layers.flatMap(l=>[l.type==='image'&&!this.images.has(l.art)?this.load(l.art):0,...[l.type==='paint'&&l.art,l.mask?.art].map(id=>id&&!this.surfaces.get(id)?this.load(id,true):0)])))}
  // Writes painted layers to files before the project that names them is saved. One surface is written once.
  async store(ids,keep){
   for(const id of ids){
