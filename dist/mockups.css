@@ -1,4 +1,4 @@
-/* STAK Tools in the menu, and the pages of the Mockup Studio around the editor */
+/* STAK Tools in the menu, and the pages of the Design Studio around the editor */
 .navTools{position:relative}
 .navTools>button{font:500 12px/1.4 var(--mono);text-transform:uppercase;min-height:44px}
 .navTools>button:before{content:'[ ';content:'[ '/''}.navTools>button:after{content:' ]';content:' ]'/''}

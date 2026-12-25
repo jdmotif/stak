@@ -60,7 +60,7 @@ export function layout(t){
   x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
  }
  if(!glyphs.length){x0=y0=0;x1=1;y1=1}
- const out={glyphs,x:x0-pad,y:y0-pad,w:x1-x0+pad*2,h:y1-y0+pad*2}
+ const out={glyphs,wide:widest,x:x0-pad,y:y0-pad,w:x1-x0+pad*2,h:y1-y0+pad*2}
  if(measured.size>300)measured.clear()
  measured.set(key,out)
  return out

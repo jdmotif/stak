@@ -14,6 +14,10 @@ export function check(project){
    if(!art.alpha&&l.effect.type!=='standard'||!art.alpha&&art.type==='image/jpeg')say('info',l,'Solid background','This picture has no transparent parts, so its background prints too.')
    if(Math.abs(l.w/l.h-art.w/art.h)>.02*art.w/art.h)say('info',l,'Stretched artwork','The width and height no longer match the original file.')
   }
+  if(l.type==='design'){
+   const board=project.designs?.find(d=>d.id===l.design);if(board){const dpi=Math.round(dpiOf(board,l));say(dpiGrade(dpi),l,dpi+' DPI artboard',dpiGrade(dpi)==='good'?'The artboard is sharp enough for this size.':'Make the artboard larger or print it smaller. Aim for 300 DPI.')
+    for(const v of board.layers)if(v.type==='image'&&v.visible&&project.art[v.art]){const real=Math.round(dpi/Math.sqrt(Math.abs(v.m[0]*v.m[3]-v.m[1]*v.m[2])));if(real<150)say('low',l,'Enlarged picture: '+real+' DPI','“'+v.name+'” inside this artboard is stretched beyond its own pixels and may look soft.')}}
+  }
   if(over>.3)say('fair',l,'Outside the print area',over.toFixed(1)+' cm goes past the usual print area. Ask your printer if they can print there.')
   else if(over>-1.5&&!['fill','texture'].includes(l.type))say('info',l,'Close to the edge','Less than 1.5 cm from the edge of the print area.')
   if(l.type==='text'&&l.text.size*.7<.35)say('fair',l,'Very small text','Letters under 3 to 4 mm can fill in or break up.')

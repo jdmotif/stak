@@ -1,15 +1,17 @@
 // The rules of a mockup project: its shape, limits and checks. The server and the editor both use this file.
 // A project never holds pictures. It names them by id, and the files are kept separately.
-export const VERSION=1
+import {cleanDesigns} from './design-core.mjs'
+// Version 2 can hold artboards. A project without any is still written as version 1, so nothing changes for older mockups.
+export const VERSION=2
 export const limits={
- projects:100,layers:60,colorways:24,arts:40,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:400_000,
+ projects:100,layers:60,colorways:24,arts:200,paintBytes:90_000_000,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:2_000_000,
  name:80,text:400
 }
 export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
 export const blends=['normal','multiply','screen','overlay','darken','lighten']
 export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim','twill','canvas','shell']
 export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather','washed','worn']
-export const layerTypes=['art','text','shape','fill','texture']
+export const layerTypes=['art','text','shape','fill','texture','design']
 export const shapes=['rect','round','ellipse','triangle','star','burst','line','ring','bolt','sigil']
 export const textures=['halftone','grain','stripes','checker','grid','scratches']
 // People from the Models panel who can stand in the studio in 3D.
@@ -36,12 +38,12 @@ const idText=/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
 export const isId=v=>typeof v==='string'&&idText.test(v)
 export const isHex=v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v)
 
-const num=(v,min,max,or)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):or
-const pick=(v,list,or)=>list.includes(v)?v:or
-const hex=(v,or)=>isHex(v)?v.toLowerCase():or
-const text=(v,max,or='')=>typeof v==='string'?v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,'').slice(0,max):or
-const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{}
-const list=(v,max)=>Array.isArray(v)?v.slice(0,max):[]
+export const num=(v,min,max,or)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):or
+export const pick=(v,list,or)=>list.includes(v)?v:or
+export const hex=(v,or)=>isHex(v)?v.toLowerCase():or
+export const text=(v,max,or='')=>typeof v==='string'?v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,'').slice(0,max):or
+export const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{}
+export const list=(v,max)=>Array.isArray(v)?v.slice(0,max):[]
 
 export const defaultEffect={type:'standard',amount:.5,crack:0,fade:0,wear:0,grain:0,depth:.5,density:.5,angle:35,gloss:.3,metal:'silver',texture:.5}
 export function cleanEffect(input){
@@ -50,20 +52,21 @@ export function cleanEffect(input){
  return out
 }
 export const defaultText={value:'YOUR TEXT',font:'STAK Display',size:8,weight:400,color:'#f5f5f7',align:'center',spacing:0,line:1,caps:false,stroke:0,strokeColor:'#1d1d1f',outline:false,shadow:0,shadowColor:'#1d1d1f',shape:'none',bend:50}
-function cleanText(input){
+export function cleanText(input,[small,large]=[.3,80]){
  const v=object(input),d=defaultText
- return {value:text(v.value,limits.text,d.value),font:text(v.font,40,d.font),size:num(v.size,.3,80,d.size),weight:num(v.weight,100,900,d.weight),color:hex(v.color,d.color),align:pick(v.align,['left','center','right'],d.align),
+ return {value:text(v.value,limits.text,d.value),font:text(v.font,40,d.font),size:num(v.size,small,large,d.size),weight:num(v.weight,100,900,d.weight),color:hex(v.color,d.color),align:pick(v.align,['left','center','right'],d.align),
   spacing:num(v.spacing,-.3,2,d.spacing),line:num(v.line,.5,3,d.line),caps:!!v.caps,stroke:num(v.stroke,0,1,d.stroke),strokeColor:hex(v.strokeColor,d.strokeColor),outline:!!v.outline,shadow:num(v.shadow,0,1,d.shadow),shadowColor:hex(v.shadowColor,d.shadowColor),
   shape:pick(v.shape,['none','arc','valley','circle','vertical'],d.shape),bend:num(v.bend,5,100,d.bend)}
 }
-const typeNames={art:'Artwork',text:'Text',shape:'Shape',fill:'Color fill',texture:'Texture'}
+const typeNames={art:'Artwork',text:'Text',shape:'Shape',fill:'Color fill',texture:'Texture',design:'Artboard'}
 export function cleanLayer(input,garment='tee'){
  const v=object(input),type=pick(v.type,layerTypes,null)
- if(!type||!isId(v.id)||type==='art'&&!isId(v.art))return null
+ if(!type||!isId(v.id)||type==='art'&&!isId(v.art)||type==='design'&&!isId(v.design))return null
  const out={id:v.id,type,panel:pick(v.panel,garmentParts[garment].panels,garmentParts[garment].panels[0]),name:text(v.name,60)||typeNames[type],
   x:num(v.x,-200,200,0),y:num(v.y,-200,200,0),w:num(v.w,.2,300,20),h:num(v.h,.2,300,20),r:num(v.r,-3600,3600,0),ratio:v.ratio!==false,
   flipX:!!v.flipX,flipY:!!v.flipY,opacity:num(v.opacity,0,1,1),blend:pick(v.blend,blends,'normal'),visible:v.visible!==false,locked:!!v.locked,group:isId(v.group)?v.group:null,effect:cleanEffect(v.effect)}
  if(type==='art')Object.assign(out,{art:v.art,tint:hex(v.tint,null)})
+ if(type==='design')Object.assign(out,{design:v.design,tint:hex(v.tint,null)})
  if(type==='text')out.text=cleanText(v.text)
  if(type==='shape')Object.assign(out,{shape:pick(v.shape,shapes,'rect'),color:hex(v.color,'#007aff')})
  if(type==='fill')out.color=hex(v.color,'#007aff')
@@ -107,12 +110,12 @@ export function cleanProject(input){
  const garment=v.garment,art={}
  for(const [id,a] of Object.entries(object(v.art)).slice(0,limits.arts)){
   const x=object(a)
-  if(isId(id))art[id]={name:text(x.name,120)||'Artwork',type:pick(x.type,['image/png','image/jpeg','image/webp','image/svg+xml'],'image/png'),w:num(x.w,1,limits.artSide,1),h:num(x.h,1,limits.artSide,1),size:num(x.size,0,limits.artBytes*4,0),alpha:!!x.alpha,...(/^\/mockup-art-[\w-]+\.(webp|svg)$/.test(x.src)&&{src:x.src})}
+  if(isId(id))art[id]={name:text(x.name,120)||'Artwork',type:pick(x.type,['image/png','image/jpeg','image/webp','image/svg+xml'],'image/png'),w:num(x.w,1,limits.artSide,1),h:num(x.h,1,limits.artSide,1),size:num(x.size,0,limits.artBytes*4,0),alpha:!!x.alpha,...(x.paint&&{paint:true,ox:Math.round(num(x.ox,-limits.artSide,limits.artSide,0)),oy:Math.round(num(x.oy,-limits.artSide,limits.artSide,0))}),...(/^\/mockup-art-[\w-]+\.(webp|svg)$/.test(x.src)&&{src:x.src})}
  }
- const layers=[],seen=new Set()
+ const designs=cleanDesigns(v.designs,art),layers=[],seen=new Set()
  for(const l of list(v.layers,limits.layers)){
   const c=cleanLayer(l,garment)
-  if(c&&!seen.has(c.id)&&(c.type!=='art'||art[c.art])){seen.add(c.id);layers.push(c)}
+  if(c&&!seen.has(c.id)&&(c.type!=='art'||art[c.art])&&(c.type!=='design'||designs.some(d=>d.id===c.design))){seen.add(c.id);layers.push(c)}
  }
  const groups={}
  for(const [id,g] of Object.entries(object(v.groups)))if(layers.some(l=>l.group===id))groups[id]={name:text(object(g).name,40)||'Group',closed:!!object(g).closed}
@@ -123,11 +126,11 @@ export function cleanProject(input){
  if(scene.background.image&&!art[scene.background.image])scene.background={...scene.background,image:null,type:scene.background.type==='image'?'studio':scene.background.type}
  const g=object(v.guides),guides={}
  for(const key in defaultGuides)guides[key]=typeof g[key]==='boolean'?g[key]:defaultGuides[key]
- return {v:VERSION,id:v.id,name:text(v.name,limits.name).trim()||'Untitled mockup',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
-  template:text(v.template,40),art,layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id,scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
+ return {v:designs.length?VERSION:1,id:v.id,name:text(v.name,limits.name).trim()||'Untitled project',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
+  template:text(v.template,40),art,...(designs.length&&{designs}),layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id,scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
   palette:list(v.palette,40).filter(isHex).map(c=>c.toLowerCase()),published:list(v.published,50).filter(isId)}
 }
-export function newProject({garment='tee',name='Untitled mockup',color,colorName,...rest}={}){
+export function newProject({garment='tee',name='Untitled project',color,colorName,...rest}={}){
  const now=Date.now(),{own={},start=['#1b1b1d','Jet Black'],parts}=garmentParts[garment];colorName||=start[1];color||=start[0]
  const colors=Object.fromEntries(parts.map(p=>[p,own[p]||color]))
  return cleanProject({v:VERSION,id:uid(),garment,name,created:now,updated:now,layers:[],art:{},colorways:[{id:uid(),name:colorName,colors}],scene:defaultScene,...rest})
@@ -142,7 +145,7 @@ export function layersIn(project,colorway){
   if('opacity' in o)out.opacity=o.opacity
   if(o.color){
    if(l.type==='text')out.text={...l.text,color:o.color}
-   else if(l.type==='art')out.tint=o.color
+   else if(l.type==='art'||l.type==='design')out.tint=o.color
    else out.color=o.color
   }
   return out

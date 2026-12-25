@@ -37,12 +37,16 @@ export function layerPicture(layer,ppcm,pictures,most=4096){
  const fit=Math.min(1,most/(layer.w*ppcm),most/(layer.h*ppcm)),w=Math.max(1,Math.round(layer.w*ppcm*fit)),h=Math.max(1,Math.round(layer.h*ppcm*fit))
  let source=null
  if(layer.type==='art'&&!(source=pictures(layer.art)))return null
+ // An artboard changes while it is on the garment. Only its newest picture is kept.
+ const board=layer.type==='design',stamp=board?pictures.stamp?.(layer.design):0
+ if(board&&!(source=pictures(layer.design)))return null
  const key=look(layer)+'|'+w+'|'+h
  let out=cache.get(key)
+ if(out&&out.stamp!==stamp){cache.delete(key);held-=out.art.width*out.art.height;out=null}
  if(out){cache.delete(key);cache.set(key,out);return out}
  const art=canvasOf(w,h),ctx=art.getContext('2d',{willReadFrequently:['embroidery','puff','metallic','reflective'].includes(layer.effect.type)})
  ctx.imageSmoothingQuality='high'
- if(layer.type==='art'){
+ if(layer.type==='art'||board){
   // Large reductions go in halves, so fine detail does not turn to noise.
   let from=source,fw=source.width,fh=source.height
   while(fw>w*2&&fh>h*2){const half=canvasOf(fw/2,fh/2),c=half.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(from,0,0,half.width,half.height);from=half;fw=half.width;fh=half.height}
@@ -52,7 +56,7 @@ export function layerPicture(layer,ppcm,pictures,most=4096){
  else if(layer.type==='shape')shape(ctx,layer,w,h)
  else if(layer.type==='fill'){ctx.fillStyle=layer.color;ctx.fillRect(0,0,w,h)}
  else texture(ctx,layer,w,h,w/layer.w)
- out=applyEffect(art,layer.effect,w/layer.w)
+ out={...applyEffect(art,layer.effect,w/layer.w),stamp}
  cache.set(key,out);held+=w*h
  for(const [k,v] of cache){if(held<4e7||k===key)break;cache.delete(k);held-=v.art.width*v.art.height}
  return out

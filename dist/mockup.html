@@ -1,9 +1,14 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>STAK Mockup Studio</title><meta name="robots" content="noindex"><meta name="theme-color" content="#101113"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/mockup.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>STAK Design Studio</title><meta name="robots" content="noindex"><meta name="theme-color" content="#101113"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/mockup.css"><link rel="stylesheet" href="/design-studio.css"></head><body>
 <header id="top"></header>
 <nav id="rail" aria-label="Tools"></nav>
+<nav id="tools" aria-label="Drawing tools"><div id="ownRail"></div></nav>
+<div id="bar" role="toolbar" aria-label="Tool settings"></div>
 <aside id="left" aria-label="Tool panel"><header></header><div class="scroll"></div></aside>
-<main id="work"><div id="stage" data-loading="Loading garment"></div><div id="modes" role="group" aria-label="Mode"></div><div id="split"></div><div id="quit"></div><div id="dock" role="group" aria-label="Quick look"></div><p id="busy" role="status" hidden></p><div id="views" role="group" aria-label="Views"></div></main>
+<main id="work"><section id="desk" aria-label="Artwork"><div id="boards"></div><div id="table"></div><div id="noBoard" hidden><h2>Start with an artboard</h2><p>It is a transparent sheet at print size. Draw, type and import pictures on it, and see it on the garment while you work.</p><div class="pair"><button type="button" class="primary" id="firstBoard">New artboard</button><button type="button" class="outline" id="firstFile">Upload artwork</button></div></div></section><div id="splitter" role="separator" tabindex="0" aria-label="Size of the two halves" aria-valuemin="22" aria-valuemax="78"></div><section id="booth" aria-label="Garment"><div id="stage" data-loading="Loading garment"></div><div id="modes" role="group" aria-label="Mode"></div><div id="split"></div><div id="quit"></div><div id="dock" role="group" aria-label="Quick look"></div><div id="views" role="group" aria-label="Views"></div></section><p id="busy" role="status" hidden></p></main>
 <aside id="right" aria-label="Properties"><header></header><div class="scroll"></div></aside>
+<aside id="side" aria-label="Artwork properties"><div class="scroll" id="lookScroll"><div id="look"></div></div><div id="stackLine" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the layers"></div><section id="layersBox" aria-label="Layers"><h2>Layers</h2><div id="stack"></div></section></aside>
+<div id="create" role="group" aria-label="Tools"></div>
+<footer id="foot" aria-label="Status"></footer>
 <div id="load" role="status"><p>Opening the studio</p></div>
-<noscript><p>The Mockup Studio needs JavaScript.</p></noscript>
+<noscript><p>The Design Studio needs JavaScript.</p></noscript>
 <script type="module" src="/mockup.js"></script></body></html>

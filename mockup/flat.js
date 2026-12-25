@@ -24,7 +24,7 @@ export class Flat{
   if(m){if(!m.u.uHasArt.value)return null;const r=m.u.uRegion.value;return {image:t.art.image,x:r.x,y:r.y,w:1/r.z,h:1/r.w}}
   const cw=project.colorways.find(c=>c.id===project.active),own=layersIn(project,cw).filter(l=>l.panel===panel&&l.visible),frame=own.length&&frameFor(own,surface.box,size);if(!frame)return null
   let p=this.prints.get(panel+size);if(!p)this.prints.set(panel+size,p={image:canvasOf(size)})
-  const key=JSON.stringify([own,cw.colors]);if(p.key!==key)p.key=drawPanel(p.image,null,own,frame,cw.colors[partOf(panel)],this.pictures)?null:key
+  const key=JSON.stringify([own,cw.colors,own.map(l=>l.design?this.pictures.stamp?.(l.design):0)]);if(p.key!==key)p.key=drawPanel(p.image,null,own,frame,cw.colors[partOf(panel)],this.pictures)?null:key
   const side=size/frame.ppcm;return Object.assign(p,{x:frame.x0,y:frame.y1-side,w:side,h:side})
  }
  // The piece on its own, for a picture without 3D graphics.

@@ -1,0 +1,166 @@
+// What can be done with artboards and their layers. Every change goes through State.edit with a name, so it can be undone and listed.
+import {uid} from '../mockup-core.mjs'
+import {cleanDesign,cleanDesignLayer,cmOf,designLimits,designText} from '../design-core.mjs'
+import {garments} from '../mockup/garments.js'
+import {loadFont,textSize} from '../mockup/type.js'
+import {frameOf} from './painter.js'
+import {shapeNames} from './shapes.js'
+import {around,at,boxOf,corners,join,move,mul,read,rotate,scale,sizeOf} from './matrix.js'
+
+export const kids=(d,id)=>d.layers.filter(l=>l.parent===(id||null))
+// A layer with everything inside it.
+export const below=(d,id)=>[id,...kids(d,id).flatMap(l=>below(d,l.id))]
+export const leaves=(d,ids)=>{const all=new Set(ids.flatMap(id=>below(d,id)));return d.layers.filter(l=>all.has(l.id)&&l.type!=='group')}
+const parentsOf=(d,l)=>{const out=[];for(let up=d.layers.find(x=>x.id===l.parent);up;up=d.layers.find(x=>x.id===up.parent))out.push(up);return out}
+export const topOf=(d,l)=>parentsOf(d,l).at(-1)||l
+export const isLocked=(d,l)=>l.locked||parentsOf(d,l).some(g=>g.locked)
+export const isShown=(d,l)=>l.visible&&parentsOf(d,l).every(g=>g.visible)
+// Selected layers without those whose group is selected too.
+const roots=(d,ids)=>ids.filter(id=>{const l=d.layers.find(x=>x.id===id);return l&&!parentsOf(d,l).some(g=>ids.includes(g.id))})
+const freeName=(d,name)=>{let n=name,i=2;while(d.layers.some(l=>l.name===n))n=name+' '+i++;return n}
+export const cornersOf=(app,l)=>{const f=l.type==='fill'?null:frameOf(l,app.sources,app.state.project.art);return f&&f.w?corners(l.m,f):[]}
+export const boundsOf=(app,d,ids)=>{const all=leaves(d,ids).flatMap(l=>cornersOf(app,l));return all.length?boxOf(all):null}
+// The open artboard inside the project that is being changed.
+export function edit(app,name,fn,options={}){
+ const id=app.state.ui.design
+ app.state.edit(name,p=>{const d=p.designs?.find(x=>x.id===id);return d?fn(d,p):false},options)
+}
+const each=(app,fn)=>d=>{const all=new Set(leaves(d,app.state.pick).map(l=>l.id));let n=0;for(const l of d.layers)if(all.has(l.id)&&!isLocked(d,l)&&l.m){fn(l,d);n++}return n>0}
+export const change=(app,name,fn,merge)=>edit(app,name,d=>{let n=0;for(const l of d.layers)if(app.state.pick.includes(l.id)&&!isLocked(d,l)){fn(l,d);n++}return n>0},{merge:merge&&merge+app.state.pick.join()})
+// Shapes and letters keep their own size instead of being stretched, so corners and outlines stay as they were set.
+export function settle(l){
+ if(l.type!=='shape'&&l.type!=='text')return l
+ const {sx,sy,skew}=read(l.m);if(l.type==='shape'){if(Math.abs(skew)<1e-6){l.w=Math.max(.5,l.w*sx);l.h=Math.max(.5,l.h*Math.abs(sy));l.m=mul(l.m,scale(1/sx,1/Math.abs(sy)))}}
+ else{const k=sizeOf(l.m),size=Math.min(8000,Math.max(4,l.text.size*k)),real=size/l.text.size;l.text.size=size;l.m=mul(l.m,scale(1/real))}
+ return l
+}
+export const transform=(app,name,matrix,merge)=>edit(app,name,each(app,l=>{if(!l.fixed){l.m=mul(matrix,l.m);settle(l)}}),{merge})
+export function insert(app,name,layers){
+ const {state}=app,d=state.design;if(!d)return []
+ if(d.layers.length+layers.length>designLimits.layers){app.tell('An artboard can have up to '+designLimits.layers+' layers.',true);return []}
+ const made=layers.map(l=>cleanDesignLayer({...l,id:l.id||uid()},state.project.art)).filter(Boolean)
+ edit(app,name,q=>{
+  // New layers go above the selected one, in the same group.
+  const near=q.layers.find(l=>l.id===state.pick.at(-1)),place=near?near.type==='group'&&!near.closed?near.id:near.parent:null
+  for(const l of made){l.name=freeName(q,l.name);if(!l.parent)l.parent=place}
+  const last=near?Math.max(...below(q,near.id).map(id=>q.layers.findIndex(l=>l.id===id))):q.layers.length-1;q.layers.splice(last+1,0,...made)
+ });state.choose(made.filter(l=>!made.some(g=>g.id===l.parent)).map(l=>l.id));return made
+}
+export function remove(app){
+ const {state}=app,d=state.design,ids=roots(d,state.pick).filter(id=>!isLocked(d,d.layers.find(l=>l.id===id)));if(!ids.length)return
+ const all=new Set(ids.flatMap(id=>below(d,id)));edit(app,'Delete',(q,p)=>{q.layers=q.layers.filter(l=>!all.has(l.id));sweep(p)})
+}
+// Pictures that nothing in the project shows anymore are let go. Undo brings them back.
+export function sweep(p){
+ const used=new Set([p.scene.background.image,...p.layers.map(l=>l.art),...(p.designs||[]).flatMap(d=>d.layers.map(l=>l.art))])
+ for(const id of Object.keys(p.art))if(!used.has(id)&&p.art[id].paint)delete p.art[id]
+}
+function cloned(d,ids){
+ const names=new Map(),list=[]
+ for(const l of d.layers)if(ids.includes(l.id)){const id=uid();names.set(l.id,id);list.push({...structuredClone(l),id})}
+ for(const l of list)if(names.has(l.parent))l.parent=names.get(l.parent)
+ return list
+}
+export function duplicate(app){
+ const {state}=app,d=state.design,made=[];if(!state.pick.length)return
+ edit(app,'Duplicate',q=>{for(const id of roots(q,state.pick)){
+  const mine=below(q,id),copy=cloned(q,mine),first=copy.find(l=>!copy.some(g=>g.id===l.parent));first.name=freeName(q,first.name.replace(/ copy( \d+)?$/,'')+' copy');first.locked=false
+  if(q.layers.length+copy.length>designLimits.layers)return
+  const last=Math.max(...mine.map(k=>q.layers.findIndex(l=>l.id===k)));q.layers.splice(last+1,0,...copy);made.push(first.id)
+ }});if(made.length)state.choose(made)
+}
+export const copyOf=app=>{const d=app.state.design;return structuredClone(d.layers.filter(l=>roots(d,app.state.pick).flatMap(id=>below(d,id)).includes(l.id)))}
+export function paste(app,layers){
+ const fake={layers},list=cloned(fake,layers.map(l=>l.id));for(const l of list){if(!list.some(g=>g.id===l.parent))l.parent=null;if(l.m)l.m=mul(move(40,40),l.m)}
+ return insert(app,'Paste',list.filter(l=>!l.art||app.state.project.art[l.art]))
+}
+export function group(app){
+ const {state}=app,ids=roots(state.design,state.pick);if(!ids.length)return
+ const id=uid();edit(app,'Group',d=>{
+  const all=new Set(ids.flatMap(i=>below(d,i))),mine=d.layers.filter(l=>all.has(l.id)),top=mine.at(-1),at=d.layers.indexOf(top),rest=d.layers.filter(l=>!all.has(l.id)),n=at-mine.length+1,parent=d.layers.find(l=>l.id===ids.at(-1)).parent
+  for(const l of mine)if(ids.includes(l.id))l.parent=id
+  rest.splice(n,0,cleanDesignLayer({id,type:'group',name:freeName(d,'Group'),parent}),...mine);d.layers=rest
+ });state.choose([id])
+}
+export function ungroup(app){
+ const {state}=app,ids=state.picked.filter(l=>l.type==='group').map(l=>l.id);if(!ids.length)return
+ const freed=[];edit(app,'Ungroup',d=>{for(const id of ids){const g=d.layers.find(l=>l.id===id);for(const l of d.layers)if(l.parent===id){l.parent=g.parent;freed.push(l.id)}d.layers=d.layers.filter(l=>l.id!==id)}});state.choose(freed)
+}
+// Puts a layer above or below another one, or into a group.
+export function place(app,id,target,where){
+ edit(app,'Reorder',d=>{
+  if(id===target||below(d,id).includes(target))return false
+  const all=below(d,id),mine=d.layers.filter(l=>all.includes(l.id)),rest=d.layers.filter(l=>!all.includes(l.id)),t=rest.find(l=>l.id===target),into=where==='into'&&t.type==='group'
+  d.layers.find(l=>l.id===id).parent=into?target:t.parent
+  const spots=below({layers:rest},target).map(k=>rest.findIndex(l=>l.id===k));rest.splice(where==='below'?Math.min(...spots):Math.max(...spots)+1,0,...mine);d.layers=rest
+ })
+}
+export function order(app,by){
+ const {state}=app,d=state.design,ids=roots(d,state.pick);if(!ids.length)return
+ edit(app,by>0?'Bring forward':'Send backward',q=>{
+  let moved=false;for(const id of by>0?[...ids].reverse():ids){
+   const l=q.layers.find(x=>x.id===id),side=kids(q,l.parent),i=side.indexOf(l),next=side[i+by];if(!next||ids.includes(next.id))continue
+   const all=below(q,id),mine=q.layers.filter(x=>all.includes(x.id)),rest=q.layers.filter(x=>!all.includes(x.id)),spots=below({layers:rest},next.id).map(k=>rest.findIndex(x=>x.id===k));rest.splice(by>0?Math.max(...spots)+1:Math.min(...spots),0,...mine);q.layers=rest;moved=true
+  }return moved
+ })
+}
+export function flip(app,axis){const b=boundsOf(app,app.state.design,app.state.pick);if(b)transform(app,'Flip',around(axis==='x'?scale(-1,1):scale(1,-1),b.x+b.w/2,b.y+b.h/2))}
+export function turn(app,deg){const b=boundsOf(app,app.state.design,app.state.pick);if(b)transform(app,'Rotate',around(rotate(deg),b.x+b.w/2,b.y+b.h/2))}
+// One layer lines up with the artboard. Several line up with each other.
+export function align(app,to){
+ const {state}=app,d=state.design,ids=roots(d,state.pick),boxes=new Map(ids.map(id=>[id,boundsOf(app,d,[id])]).filter(x=>x[1]));if(!boxes.size)return
+ const b=boxes.size>1?[...boxes.values()].reduce(join):{x:0,y:0,w:d.w,h:d.h}
+ edit(app,'Align',q=>{for(const [id,o] of boxes){
+  const dx=to==='left'?b.x-o.x:to==='right'?b.x+b.w-o.x-o.w:to==='center'?b.x+b.w/2-o.x-o.w/2:0,dy=to==='top'?b.y-o.y:to==='bottom'?b.y+b.h-o.y-o.h:to==='middle'?b.y+b.h/2-o.y-o.h/2:0
+  for(const l of leaves(q,[id]))if(l.m&&!l.fixed&&!isLocked(q,l))l.m=mul(move(dx,dy),l.m)
+ }})
+}
+export function spread(app,axis){
+ const {state}=app,d=state.design,side=axis==='x'?'w':'h',list=roots(d,state.pick).map(id=>({id,b:boundsOf(app,d,[id])})).filter(x=>x.b).sort((a,b)=>a.b[axis]-b.b[axis]);if(list.length<3)return
+ const from=list[0].b[axis],end=list.at(-1).b,gap=(end[axis]+end[side]-from-list.reduce((n,x)=>n+x.b[side],0))/(list.length-1);let pos=from
+ edit(app,'Space evenly',q=>{for(const {id,b} of list){const d=pos-b[axis];for(const l of leaves(q,[id]))if(l.m&&!l.fixed&&!isLocked(q,l))l.m=mul(axis==='x'?move(d,0):move(0,d),l.m);pos+=b[side]+gap}})
+}
+// Text stays where its first letter is, or its middle or last, depending on how it is lined up.
+export function retype(l,next){
+ const was=textSize(l.text);Object.assign(l.text,next);const now=textSize(l.text),side=l.text.shape==='none'?{left:1,right:-1}[l.text.align]||0:0,top=l.text.shape==='none'?1:0
+ l.m=mul(l.m,move((now.w-was.w)/2*side,(now.h-was.h)/2*top))
+}
+export async function addText(app,text,x,y,width=0){
+ const t={...designText,...text};await loadFont(t.font);const s=textSize(t),d=app.state.design;if(!text.size)t.size*=Math.min(1,(width||d.w*.72)/s.w)
+ return insert(app,'Add text',[{type:'text',text:t,name:t.value.split('\n')[0].slice(0,24),m:move(x??d.w/2,y??d.h/2)}])[0]
+}
+export const addShape=(app,shape,box,look)=>insert(app,'Add shape',[{type:'shape',shape,name:shapeNames[shape],w:box.w,h:box.h,m:move(box.x+box.w/2,box.y+box.h/2),...look}])[0]
+export function addImage(app,id,info,point){
+ const d=app.state.design,k=Math.min(1,d.w*.9/info.w,d.h*.9/info.h);app.state.edit('Import '+info.name,p=>{p.art[id]=info})
+ const made=insert(app,'Import '+info.name,[{type:'image',art:id,name:info.name.replace(/\.\w+$/,''),m:mul(move(point?.x??d.w/2,point?.y??d.h/2),scale(k))}])
+ // The file and its layer are one step.
+ app.state.past.pop();return made[0]
+}
+// ----- Artboards
+export function placeOnGarment(app,p,design,placeId){
+ const g=garments[p.garment],place=g.places.find(x=>x.id===placeId)||g.places.find(x=>x.panel===placeId)||g.places[0],w=cmOf(design.w,design.ppi),h=cmOf(design.h,design.ppi),area=g.panels[place.panel].area,small=place.w<area.w*.6
+ // Its real size, unless the print area is smaller. A chest or sleeve spot has a size of its own.
+ const k=Math.min(1,(small?place.w:area.w)/w,(small?place.h:area.h)/h),l={id:uid(),type:'design',design:design.id,panel:place.panel,name:design.name,x:place.x,y:h*k>area.h*.9?area.y:Math.min(place.y,area.y+(area.h-h*k)/2),w:w*k,h:h*k}
+ p.layers.push(app.cleanLayer(l,p.garment));return l
+}
+export function newDesign(app,{name='Artboard',w,h,ppi=300,background=null,layers=[],place='',garment=''},more){
+ const {state}=app,d=cleanDesign({id:uid(),name,w,h,ppi,background,layers},{...state.project.art,...more?.art});if(!d)return null
+ if((state.project.designs?.length||0)>=designLimits.designs){app.tell('A project can have up to '+designLimits.designs+' artboards.',true);return null}
+ state.edit('New artboard',p=>{let n=d.name,i=2;while(p.designs?.some(x=>x.name===n))n=d.name+' '+i++;d.name=n;Object.assign(p.art,more?.art);(p.designs||=[]).push(d);if(place)placeOnGarment(app,p,d,place)})
+ state.pick=[];state.set({design:d.id});return d
+}
+export function copyDesign(app){
+ const {state}=app,d=state.design,list=cloned(d,d.layers.map(l=>l.id));return newDesign(app,{...d,name:d.name.replace(/ copy( \d+)?$/,'')+' copy',layers:list})
+}
+export function dropDesign(app,id){
+ app.state.edit('Delete artboard',p=>{p.designs=p.designs.filter(d=>d.id!==id);p.layers=p.layers.filter(l=>l.design!==id);if(!p.designs.length)delete p.designs;sweep(p)})
+}
+// Changes the size of the artboard. The layers stay the same size, or grow with it.
+export function resizeDesign(app,{w,h,ppi,stretch}){
+ edit(app,stretch?'Resize artwork':'Resize artboard',(d,p)=>{
+  const k=stretch?Math.min(w/d.w,h/d.h):1,shift=mul(move(w/2,h/2),mul(scale(k),move(-d.w/2,-d.h/2)));for(const l of d.layers)if(l.m){l.m=mul(shift,l.m);settle(l)}
+  // On the garment the print keeps its scale, so a wider artboard is a wider print.
+  for(const l of p.layers)if(l.design===d.id){const cm=l.w/cmOf(d.w,d.ppi);if(stretch){const s=Math.sqrt(l.w*l.h/(w*h));l.w=w*s;l.h=h*s}else{l.w=cmOf(w,ppi)*cm;l.h=cmOf(h,ppi)*cm}}
+  Object.assign(d,{w,h,ppi})
+ })
+}
