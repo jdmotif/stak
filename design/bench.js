@@ -25,7 +25,7 @@ export function drawStrokes(c,list){
 }
 // `pics` gives the pictures {before, after}. `tap` gets a click on the artwork, `stroke` a line of the brush while it is drawn.
 export function bench(app,{w,t,k,o,pics,tap,stroke,focus,built=()=>{}}){
- const view=canvasOf(10,10),stage=h('div.cutStage',{tabindex:'0','aria-label':'Preview'},view),zoomed=h('span'),bar=h('div.cutBar'),q=()=>devicePixelRatio||1;let cam=null,ring=null,act=null;const fingers=new Map()
+ const view=canvasOf(10,10),stage=h('div.cutStage',{role:'group',tabindex:'0','aria-label':'Preview'},view),zoomed=h('span'),bar=h('div.cutBar'),q=()=>devicePixelRatio||1;let cam=null,ring=null,act=null;const fingers=new Map()
  const home=()=>{const f=focus?.();if(f){const z=Math.min(view.width/f.w,view.height/f.h)*.86;return {z,x:view.width/2-(f.x+f.w/2)*z,y:view.height/2-(f.y+f.h/2)*z}}const z=Math.min(view.width/w,view.height/t)*.94;return {z,x:(view.width-w*z)/2,y:(view.height-t*z)/2}},limit=z=>Math.min(60,Math.max(Math.min(home().z*.5,.08),z))
  const draw=()=>{
   const {before,after}=pics();if(!after||!view.width)return;cam||=home();const x=view.getContext('2d'),{z}=cam;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,view.width,view.height);x.imageSmoothingEnabled=z<3;x.imageSmoothingQuality='high';const pic=c=>x.drawImage(c,cam.x,cam.y,w*z,t*z),half=(from,to,c)=>{x.save();x.beginPath();x.rect(from,0,to-from,view.height);x.clip();pic(c);x.restore()}

@@ -10,7 +10,7 @@ import {garments} from '../mockup/garments.js'
 import {local,versionArt} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
 import {onFont} from '../mockup/type.js'
-import {Stroke,brushOf,brushes,cleanBrush,defaultBrush,learn} from './brush.js'
+import {Stroke,brushOf,brushes,cleanBrush,defaultBrush,learn,warm} from './brush.js'
 import {bring,foreign} from './bring.js'
 import {commandsOf} from './commands.js'
 import {Desk} from './desk.js'
@@ -84,7 +84,7 @@ export class Space{
   $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
   this.widths();this.grip=sheetGrip(this);keyboardRoom(this);$('ownRail').append(...railOf(app))
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
-  this.footer();s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
+  this.footer();setTimeout(warm,1500);s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
   addEventListener('pagehide',()=>this.keeping&&this.write())
   addEventListener('beforeunload',e=>{if(!app.safe&&this.unsaved){e.preventDefault();e.returnValue=''}})
  }
@@ -108,7 +108,7 @@ export class Space{
  }
  lay(){
   const b=document.body.dataset,{ui}=this.app.state;b.space=ui.space;b.side=ui.side;b.way=this.upright?'columns':'rows';b.sheet=ui.space!=='mockup'?this.sheet:'';b.level=this.set.level;b.panels=this.set.panels?'':'off';document.documentElement.style.setProperty('--side',Math.min(480,Math.max(256,this.set.side||296))+'px');$('work').style.setProperty('--cut',this.set.cut*100+'%');$('side').style.setProperty('--stack',this.set.stack*100+'%')
-  $('splitter').setAttribute('aria-orientation',this.upright?'vertical':'horizontal');$('splitter').setAttribute('aria-valuenow',String(Math.round(this.set.cut*100)))
+  for(const [id,a,b,v] of [['stackLine',18,80,this.set.stack*100],['sideLine',256,480,this.set.side||296]])for(const [k,n] of [['min',a],['max',b],['now',Math.round(v)]])$(id)?.setAttribute('aria-value'+k,n);$('splitter').setAttribute('aria-orientation',this.upright?'vertical':'horizontal');$('splitter').setAttribute('aria-valuenow',String(Math.round(this.set.cut*100)))
  }
  use(name){this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();this.tool=name;this.desk.hover='';this.desk.marks.style.cursor='';if(this.on==='mockup')this.go('design');this.side('desk');this.desk.draw('marks');this.refresh()}
  // On a phone one panel at a time slides up from below.

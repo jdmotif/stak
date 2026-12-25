@@ -24,7 +24,7 @@ ul,ol{list-style:none}
 .wide{width:100%}
 .link{color:var(--link);font-weight:600;font-size:13px;min-height:28px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .tool{width:34px;height:34px;flex:none;color:var(--soft);transition:color .15s,background-color .15s}
-@media(hover:hover){.outline:hover:not(:disabled){border-color:#5a5f69;background:#2d3036}.primary:hover:not(:disabled){background:#0a7cf5}.tool:hover:not(:disabled){color:var(--ink);background:var(--field)}}
+@media(hover:hover){.outline:hover:not(:disabled){border-color:#5a5f69;background:#2d3036}.primary:hover:not(:disabled){background:#0063d1}.tool:hover:not(:disabled){color:var(--ink);background:var(--field)}}
 #top{grid-area:top;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
 .logo{padding:4px;margin-right:4px}
 .gap{flex:1}
