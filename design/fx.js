@@ -5,6 +5,8 @@ import {fxKinds} from '../design-fx.mjs'
 import {canvasOf,field} from '../mockup/noise.js'
 import {colorAt,fromHsl,lumaOf,rgbOf} from './adjust.js'
 import {blur} from './blur.js'
+import {calmEdge} from './cut.js'
+import {contour} from './contour.js'
 import {sweep} from './far.js'
 import {along,opening,smear,spun,zoomed} from './gpu.js'
 import {lab,unlab} from './palette.js'
@@ -198,6 +200,11 @@ const runs={
  spinblur(p,s,e){smeared(p,s,[spun(...middle(s,e),s.by*e.k,Math.hypot(e.box.w,e.box.h)/2)])},
  lensblur(p,s,e){smeared(p,s,opening(s.size*e.k,s.turn),1+s.light*5)},
  sharpen(p,s,e){const q=p.around(s.size*e.k*.5),low=s.least*24;each(p,(d,i)=>{const v=lumaOf(d[i],d[i+1],d[i+2])-lumaOf(q[i],q[i+1],q[i+2]),k=low?smooth((Math.abs(v)-low*.5)/low):1,b=v*k*s.amount;d[i]+=b;d[i+1]+=b;d[i+2]+=b})},
+ // Soft edges are a mix of the artwork and what was behind it. The part that was behind is taken out again, or covered by its neighbors.
+ pure(p,s,e){
+  if(s.way==='mix'){const b=bytes(s.from);each(p,(d,i)=>{const a=d[i+3]/255;if(a<.996)for(let c=0;c<3;c++)d[i+c]=(d[i+c]-b[c]*(1-a))/a});return}
+  const {data:d,w,h}=p,m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)m[i]=d[i*4+3];calmEdge(d,m,w,h,Math.max(1,Math.round(s.size*e.k)))
+ },
  // Works on the middle tones, so black stays black and white stays white.
  clarity(p,s,e){const q=p.around(s.size*e.k*.5);each(p,(d,i)=>{const l=lumaOf(d[i],d[i+1],d[i+2]),v=l-lumaOf(q[i],q[i+1],q[i+2]),t=l/127.5-1,b=v*s.amount*(1-t*t*t*t);d[i]+=b;d[i+1]+=b;d[i+2]+=b})},
  // Evens out small steps in tone and keeps the big ones: edges stay where they are.
@@ -292,6 +299,12 @@ const styles={
   const w=s.width*e.k,q=Math.max(1,s.soft*e.k),out=s.side==='outside'?w:s.side==='center'?w/2:0,inn=s.side==='inside'?-w:s.side==='center'?-w/2:-1.5,f=p.edge(w*1.3+q)
   return sheetOf(p,x=>{const i=x.createImageData(p.w,p.h),d=i.data;for(let n=0;n<f.length;n++){const v=f[n];if(v>out+q||v<inn-q)continue;d[n*4+3]=clamp((out-v)/q+.5)*clamp((v-inn)/q+.5)*255}x.putImageData(i,0,0);x.globalCompositeOperation='source-in';const g=out;x.fillStyle=inkStyle(x,s.ink,{x:e.box.x-g,y:e.box.y-g,w:e.box.w+g*2,h:e.box.h+g*2});x.fillRect(0,0,p.w,p.h)})
  },
+ contour(p,s,e){
+  const d=(p.body||p.canvas).getContext('2d',{willReadFrequently:true}).getImageData(0,0,p.w,p.h).data,a=new Float32Array(p.w*p.h);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]/255;const {ink:c,body}=contour(a,p.w,p.h,s,e.k),g=s.side==='inside'?0:(s.gap+s.width)*e.k,x=c.getContext('2d');p.next=body
+  // Thread keeps its light and dark lines under the color.
+  const colored=sheetOf(p,y=>{y.fillStyle=inkStyle(y,s.ink,{x:e.box.x-g,y:e.box.y-g,w:e.box.w+g*2,h:e.box.h+g*2});y.fillRect(0,0,p.w,p.h)});if(s.look!=='plain'){const t=canvasOf(p.w,p.h),y=t.getContext('2d',{willReadFrequently:true});y.drawImage(colored,0,0);y.globalCompositeOperation='multiply';y.drawImage(c,0,0);y.globalCompositeOperation='destination-in';y.drawImage(c,0,0);return t}
+  x.globalCompositeOperation='source-in';x.drawImage(colored,0,0);x.globalCompositeOperation='source-over';return c
+ },
  paint:(p,s)=>sheetOf(p,x=>{x.fillStyle=s.color;x.fillRect(0,0,p.w,p.h)}),
  blendin:(p,s,e)=>sheetOf(p,x=>{const {box:b}=e,w=b.w*s.scale,h=b.h*s.scale;x.fillStyle=inkStyle(x,s.ink,{x:b.x+(b.w-w)/2,y:b.y+(b.h-h)/2,w,h});x.fillRect(0,0,p.w,p.h)}),
  pattern(p,s,e){
@@ -319,15 +332,17 @@ export function wear(canvas,list,e,solid=1){
  for(const f of list){
   if(!f.on||!f.opacity)continue;const kind=fxKinds[f.kind],cut=f.mask?.on?e.veil(f.mask):null,limit=c=>{if(cut){const x=c.getContext('2d');x.globalCompositeOperation='destination-in';x.drawImage(cut,0,0);x.globalCompositeOperation='source-over'}return c}
   if(!kind.style){
-   const half=f.opacity<1||cut||f.blend!=='normal',old=half?p.copy():null;runs[f.kind](p,f.set,e);if(!half)continue
+   const half=f.opacity<1||cut||f.blend!=='normal',old=half?p.copy():null;runs[f.kind](p,f.set,e);if(!half){p.body=null;continue}
    const now=limit(p.copy());let out;if(f.blend!=='normal'){const c=canvasOf(p.w,p.h);lay(c,old,1,'normal');lay(c,now,f.opacity,f.blend);const x=c.getContext('2d');x.globalCompositeOperation='destination-in';const keep=canvasOf(p.w,p.h);lay(keep,old,1,'normal');lay(keep,now,1,'normal');x.drawImage(keep,0,0);out=c}
    else{const c=canvasOf(p.w,p.h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(old,0,0);x.globalCompositeOperation='destination-out';x.globalAlpha=f.opacity;if(cut)x.drawImage(cut,0,0);else{x.fillStyle='#000';x.fillRect(0,0,p.w,p.h)}x.globalCompositeOperation='lighter';x.drawImage(now,0,0);out=c}
-   p.c=out;p.i=null;p.far=null;continue
+   p.c=out;p.i=null;p.far=null;p.body=null;continue
   }
   const ink=limit(styles[f.kind](p,f.set,e)),{canvas:art}=p
   if(kind.style==='under'){if(ghost){const x=ink.getContext('2d');x.globalCompositeOperation='destination-out';x.drawImage(shape,0,0);x.globalCompositeOperation='source-over'}under.push({c:ink,opacity:f.opacity,blend:f.blend});continue}
   if(kind.style==='back'){const x=p.x;x.save();x.globalAlpha=f.opacity;x.globalCompositeOperation='destination-over';x.drawImage(ink,0,0);x.restore();if(ghost){const y=ink.getContext('2d');y.globalCompositeOperation='destination-out';y.drawImage(shape,0,0);y.globalCompositeOperation='source-over';lay(ghost,ink,f.opacity,'normal')}p.far=null;continue}
-  if(kind.style==='line'){if(f.set.side==='outside'){const x=p.x;x.save();x.globalAlpha=f.opacity;x.globalCompositeOperation='destination-over';x.drawImage(ink,0,0);x.restore()}else lay(art,ink,f.opacity,f.blend);if(ghost){const y=ink.getContext('2d');if(f.set.side==='outside'){y.globalCompositeOperation='destination-out';y.drawImage(shape,0,0);y.globalCompositeOperation='source-over'}lay(ghost,ink,f.opacity,f.blend)}p.far=null;continue}
+  if(kind.style==='line'){if(f.set.side==='outside'){const x=p.x;x.save();x.globalAlpha=f.opacity;x.globalCompositeOperation='destination-over';x.drawImage(ink,0,0);x.restore()}else lay(art,ink,f.opacity,f.blend);if(ghost){const y=ink.getContext('2d');if(f.set.side==='outside'){y.globalCompositeOperation='destination-out';y.drawImage(shape,0,0);y.globalCompositeOperation='source-over'}lay(ghost,ink,f.opacity,f.blend)}p.far=null;
+   // The next contour goes around this one, and never into the gap a border keeps from the artwork.
+   p.body=f.kind==='contour'?p.next||p.body:null;continue}
   // Emboss also shades what lies around the artwork.
   if(f.kind==='bevel'&&f.set.kind!=='inner'){const o=canvasOf(p.w,p.h),x=o.getContext('2d');x.drawImage(ink,0,0);x.globalCompositeOperation='destination-out';x.drawImage(art,0,0);under.push({c:o,opacity:f.opacity,blend:f.blend})}
   const was=p.copy();lay(art,ink,f.opacity,f.blend);const x=p.x;x.save();x.globalCompositeOperation='destination-in';x.drawImage(was,0,0);x.restore()

@@ -149,9 +149,11 @@ export class Space{
  // Below the frame, else above its turn handle, else beside it. When there is no room anywhere it steps aside.
  near(){
   const e=this.floater;if(!e)return;const {desk}=this,f=!desk.act&&!desk.pinch&&desk.words.hidden&&desk.frame();if(!f){e.hidden=true;return}
-  e.hidden=false;const k=1/desk.d,b=boxOf(corners(mul(desk.matrix,f.m),f)),x=b.x*k,y=b.y*k,w=b.w*k,t=b.h*k,W=desk.w*k,H=desk.h*k,r=this.floatSize?.key===this.floatKey?this.floatSize:this.floatSize={key:this.floatKey,w:e.offsetWidth,h:e.offsetHeight},mid=Math.min(W-r.w-8,Math.max(8,x+w/2-r.w/2)),g=desk.grips(f).at(-1),lift=desk.free()?Math.min(y,g.y*k-8):y,low=desk.free()?Math.max(y+t,g.y*k+8):y+t
+  e.hidden=false;const k=1/desk.d,b0=boxOf(corners(mul(desk.matrix,f.m),f)),rim=Math.min(60/k,this.rim()*desk.matrix[0]),b={x:b0.x-rim,y:b0.y-rim,w:b0.w+rim*2,h:b0.h+rim*2},x=b.x*k,y=b.y*k,w=b.w*k,t=b.h*k,W=desk.w*k,H=desk.h*k,r=this.floatSize?.key===this.floatKey?this.floatSize:this.floatSize={key:this.floatKey,w:e.offsetWidth,h:e.offsetHeight},mid=Math.min(W-r.w-8,Math.max(8,x+w/2-r.w/2)),g=desk.grips(f).at(-1),lift=desk.free()?Math.min(y,g.y*k-8):y,low=desk.free()?Math.max(y+t,g.y*k+8):y+t
   const at=low+12+r.h<=H-4?[mid,low+12]:lift-10-r.h>=4?[mid,lift-10-r.h]:null;if(!at){e.hidden=true;return}e.style.translate=Math.round(at[0])+'px '+Math.round(at[1])+'px'
  }
+ // How far contours reach around what is selected.
+ rim(){let n=0;for(const l of this.app.state.picked){let r=0;for(const f of l.fx||[])if(f.kind==='contour'&&f.on&&f.set.side!=='inside')r+=f.set.gap+f.set.width;n=Math.max(n,r)}return n}
  newLayer(){const [l]=E.insert(this.app,'New layer',[{type:'paint',name:'Layer'}]);if(!l)return;this.show3(l.id);if(!['brush','eraser'].includes(this.tool))this.use('brush');this.app.tell('“'+l.name+'” is ready. Draw on it now.')}
  // Makes sure a new row can be seen, and marks it for a moment.
  show3(id){requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=document.querySelector('#stack [data-id="'+id+'"]');r?.scrollIntoView({block:'nearest'});if(r){r.dataset.fresh='';setTimeout(()=>delete r.dataset.fresh,1200)}}))}
