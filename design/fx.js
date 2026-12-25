@@ -286,7 +286,7 @@ const runs={
  reduce(p,s,e){
   const q=calmColors(p,s.smooth*e.k),list=s.colors.map(c=>[bytes(c),lab(...rgbOf(c))]),known=new Int16Array(32768).fill(-1),two=new Uint8Array(32768),share=new Float32Array(32768)
   const find=n=>{const v=lab(((n>>10)+.5)/32,((n>>5&31)+.5)/32,((n&31)+.5)/32);let a=1e9,b=1e9,A=0,B=0;list.forEach(([,c],j)=>{const d=(c[0]-v[0])**2+(c[1]-v[1])**2+(c[2]-v[2])**2;if(d<a){b=a;B=A;a=d;A=j}else if(d<b){b=d;B=j}});known[n]=A;two[n]=B;a=Math.sqrt(a);b=Math.sqrt(b);share[n]=b<1e8?a/(a+b||1):0}
-  each(p,(d,i,x,y)=>{const n=(q[i]>>3)<<10|(q[i+1]>>3)<<5|q[i+2]>>3;if(known[n]<0)find(n);const z=Math.max(1,Math.round(12*e.k)),c=list[s.mix&&share[n]*s.mix>hash(Math.floor((x+e.x)/z),Math.floor((y+e.y)/z),8)*.98?two[n]:known[n]][0];d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2]})
+  each(p,(d,i,x,y)=>{const n=(q[i]>>3)<<10|(q[i+1]>>3)<<5|q[i+2]>>3;if(known[n]<0)find(n);const z=Math.max(1,Math.round(s.dot*e.k)),c=list[s.mix&&share[n]*s.mix>hash(Math.floor((x+e.x)/z),Math.floor((y+e.y)/z),8)*.98?two[n]:known[n]][0];d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2]})
  },
  wave(p,s,e){const c=Math.cos(rad(s.angle)),q=Math.sin(rad(s.angle)),z=s.size*e.k,a=s.by*e.k,f={round:t=>Math.sin(t*6.2832),sharp:t=>1-4*Math.abs(frac(t+.25)-.5)*1,step:t=>Math.round(Math.sin(t*6.2832)*2)/2}[s.shape];pullPixels(p,(x,y)=>{const u=((x+e.x)*c+(y+e.y)*q)/z,o=f(u+s.shift/360)*a;SX=x+q*o;SY=y-c*o})},
  ripple(p,s,e){const cx=e.box.x+e.box.w*s.x,cy=e.box.y+e.box.h*s.y,z=s.size*e.k,a=s.by*e.k;pullPixels(p,(x,y)=>{const dx=x-cx,dy=y-cy,r=Math.hypot(dx,dy)||1,o=Math.sin(r/z*6.2832)*a/r;SX=x+dx*o;SY=y+dy*o})},

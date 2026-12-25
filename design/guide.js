@@ -1,4 +1,5 @@
 // The first steps: what an empty artboard offers, and a short tour that points at the real buttons and notices when a step is done.
+import {fit} from './touch.js'
 import {button,h,icon,tool} from '../mockup/ui.js'
 import {openLibrary} from './library.js'
 
@@ -30,7 +31,7 @@ export class Guide{
  end(){this.at=-1;this.box.hidden=true;this.box.replaceChildren();this.unpoint();this.app.space.keep({guided:true})}
  paint(){
   const {app}=this,step=steps[this.at];this.box.hidden=false;if(!step){this.unpoint();this.at=-1;this.box.replaceChildren(h('b',{},'That’s the whole way'),h('p',{},'You can open this tour again from Help.'),button('Done',()=>this.end(),{cls:'primary'}));this.app.space.set.guided=true;return}
-  this.box.replaceChildren(h('header',{},h('small',{},'Step '+(this.at+1)+' of '+steps.length),h('i.gap'),tool('close','Close the tour',()=>this.end())),h('b',{},step.name),h('p',{},step.text),h('div.stepBar',{role:'presentation'},steps.map((_,i)=>h('i',{'data-on':i<=this.at||null}))),h('div.pair',{},button('Skip',()=>{this.at++;this.paint()},{cls:'outline'}),button('Do it now',()=>step.go(app),{cls:'primary'})));this.point()
+  this.box.replaceChildren(h('header',{},h('small',{},'Step '+(this.at+1)+' of '+steps.length),h('i.gap'),tool('close','Close the tour',()=>this.end())),h('b',{},step.name),h('p',{},fit(step.text)),h('div.stepBar',{role:'presentation'},steps.map((_,i)=>h('i',{'data-on':i<=this.at||null}))),h('div.pair',{},button('Skip',()=>{this.at++;this.paint()},{cls:'outline'}),button('Do it now',()=>step.go(app),{cls:'primary'})));this.point()
  }
  point(){const on=document.querySelector(steps[this.at]?.at);if(on===this.on)return;this.unpoint();this.on=on;on?.classList.add('pointed')}
  unpoint(){this.on?.classList.remove('pointed');this.on=null}

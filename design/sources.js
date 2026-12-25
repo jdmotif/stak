@@ -32,7 +32,8 @@ export class Sources{
      // The file starts on a tile, so its tiles only have to be renamed.
      for(const [k,t] of Surface.from(bits).tiles){const [x,y]=k.split(',').map(Number);moved.set((x+ox/256)+','+(y+oy/256),t)}
      bits.close();this.surfaces.set(id,new Surface(moved));this.stored.add(id)
-    }else{const url=URL.createObjectURL(blob),i=new Image();i.src=url;try{await i.decode()}finally{URL.revokeObjectURL(url)}this.images.set(id,[i])}
+    }else if(typeof Image==='undefined'){const i=await createImageBitmap(blob);this.images.set(id,[Object.assign(i,{naturalWidth:i.width,naturalHeight:i.height})])}
+    else{const url=URL.createObjectURL(blob),i=new Image();i.src=url;try{await i.decode()}finally{URL.revokeObjectURL(url)}this.images.set(id,[i])}
    }catch(e){console.warn(e);this.failed.add(id);this.ready(id,true);return}finally{this.waiting.delete(id)}
    this.ready(id)
   })()

@@ -169,15 +169,16 @@ export class Engine{
   const seen=this.floors.map(f=>f.visible);if(!shadow)this.floors.forEach(f=>f.visible=false)
   this.busy=true
   try{
-   ctx.imageSmoothingQuality='high';const total=Math.ceil(width/tile)*Math.ceil(height/tile);let done=0
-   for(let y=0;y<height;y+=tile)for(let x=0;x<width;x+=tile){
-    const w=Math.min(tile,width-x),h=Math.min(tile,height-y)
-    r.setPixelRatio(1);r.setSize(w*extra,h*extra,false);r.setViewport(0,0,w*extra,h*extra)
-    this.aim(view,width/height);this.camera.setViewOffset(width,height,x,y,w,h);r.clear();r.render(this.scene,this.camera);ctx.drawImage(r.domElement,0,0,w*extra,h*extra,x,y,w,h);this.camera.clearViewOffset()
-    await step(++done/total)
+   // It starts with a small piece and learns how fast this computer is, so no piece stops the page for long. The shadow is worked out once.
+   ctx.imageSmoothingQuality='high';const todo=[],cut=(x,y,w,h,n)=>{const out=[];for(let b=0;b<h;b+=n)for(let a=0;a<w;a+=n)out.push([x+a,y+b,Math.min(n,w-a),Math.min(n,h-b)]);todo.unshift(...out)};cut(0,0,width,height,tile);let done=0,rate=0
+   while(todo.length){
+    const [x,y,w,h]=todo.shift(),fits=rate?Math.sqrt(220/rate):384,n=Math.max(256,Math.min(tile,Math.floor(fits/64)*64));if(Math.max(w,h)>n*1.4){cut(x,y,w,h,n);continue}
+    const t=performance.now();r.setPixelRatio(1);r.setSize(w*extra,h*extra,false);r.setViewport(0,0,w*extra,h*extra)
+    this.aim(view,width/height);this.camera.setViewOffset(width,height,x,y,w,h);r.clear();r.render(this.scene,this.camera);ctx.drawImage(r.domElement,0,0,w*extra,h*extra,x,y,w,h);this.camera.clearViewOffset();r.shadowMap.autoUpdate=false
+    const now=(performance.now()-t)/(w*h);rate=rate?Math.max(now,rate*.6):now*.7;done+=w*h;await step(done/(width*height))
    }
   }finally{
-   this.camera.clearViewOffset();this.floors.forEach((f,i)=>f.visible=seen[i]);r.setPixelRatio(keep.ratio||1);r.setSize(keep.w,keep.h,false);this.area=keep.area;this.busy=false
+   r.shadowMap.autoUpdate=true;this.camera.clearViewOffset();this.floors.forEach((f,i)=>f.visible=seen[i]);r.setPixelRatio(keep.ratio||1);r.setSize(keep.w,keep.h,false);this.area=keep.area;this.busy=false
   }
   return out
  }

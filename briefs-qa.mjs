@@ -8,6 +8,7 @@ import './dist/talent.js'
 import './dist/brief-core.js'
 import './dist/brief-store.js'
 import './dist/social-core.js'
+import {finish} from './qa-kit.mjs'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','reviews.mjs','mockup-core.mjs','design-core.mjs','design-fx.mjs','print-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
@@ -394,6 +395,5 @@ try{
  assert.deepEqual(errors,[])
  console.log('Brief screens passed')
 }finally{
- await browser.close()
- server.kill()
+ if(!await finish({browser:browser,servers:[server],folders:[temp]}))process.exitCode=1
 }

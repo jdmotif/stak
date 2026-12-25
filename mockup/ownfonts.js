@@ -14,7 +14,7 @@ export async function nameOf(file){
  }catch{}return plain
 }
 export function addFont(app){
- const box=h('div'),pick=()=>{const i=h('input',{type:'file',accept:'.ttf,.otf,.woff,.woff2,font/*',multiple:true});i.onchange=async()=>{for(const f of i.files)await take(f);paint()};i.click()}
+ const box=h('div'),pick=()=>{const i=box.field=h('input',{type:'file',accept:'.ttf,.otf,.woff,.woff2,font/*',multiple:true});i.onchange=async()=>{for(const f of i.files)await take(f);paint()};i.click()}
  const take=async f=>{
   try{if(f.size>20e6)throw Error('too large');const name=await nameOf(f),all=await list();if(all.length>=40)return toast('You can keep up to 40 fonts here.',{bad:true});if(fonts.some(x=>x.name===name&&!x.own))return toast('“'+name+'” is already in the list.')
    await ownFont(name,f);await local.put('handoff',KEY,[...all.filter(x=>x.name!==name),{name,blob:f}]);toast('“'+name+'” is in the font list now.');app.space?.panels(true)}catch(e){console.warn(e);toast('“'+f.name+'” could not be read as a font. Use a TTF, OTF, WOFF or WOFF2 file.',{bad:true})}

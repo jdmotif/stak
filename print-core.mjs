@@ -12,7 +12,8 @@ export const methods={
  embroidery:m('Embroidery','Stitched with thread',300,1,1,12,30,30,false,false),
  sublimation:m('Sublimation','Dye that turns into the fibers of light polyester',200,.3,.3,0,100,140,true,true,false),
  transfer:m('Heat transfer','A printed sheet that is pressed on',300,.5,.5,0,28,40,false,true),
- vinyl:m('Vinyl cutting','Shapes cut out of colored film',300,1,1,3,30,45,false,false)
+ vinyl:m('Vinyl cutting','Shapes cut out of colored film',300,1,1,3,30,45,false,false),
+ general:m('General artwork','Transparent artwork, for any way of printing',300,0,0,0,100,140,true,true)
 }
 const bounds={ppi:[30,1200],line:[0,20],gap:[0,20],colors:[0,40],w:[1,300],h:[1,300]}
 export function cleanPrint(input){

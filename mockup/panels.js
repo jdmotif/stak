@@ -1,4 +1,5 @@
 // The panels on the left. Each one is built once and then kept up to date from the project.
+import {fit} from './hand.js'
 import {activeColorway,blends,defaultScene,defaultText,garmentParts,limits,uid,wearsOf} from '../mockup-core.mjs'
 import {backdropLooks} from './backdrop.js'
 import {garmentColors,inkColors,nameOf} from './colors.js'
@@ -50,7 +51,7 @@ export const left={
    section('Textures',h('div.chips',{},Object.entries(textureLooks).map(([id,name])=>button(name,()=>app.texture(id))))),
    section('In this project',items.length?h('div.arts',{},items.map(([id,a])=>{const uses=[...wearsOf(p).flatMap(w=>w.layers),...(p.designs||[]).flatMap(d=>d.layers)].filter(l=>l.art===id).length;return h('div.art',{},h('button.thumb',{type:'button',title:'Add to the garment','aria-label':'Add '+a.name,onclick:()=>L.addArt(state,id,a)},picture(app,id)),
      h('div',{},h('b',{title:a.name},a.name),h('small',{},a.w+' × '+a.h+' px'),h('small',{},a.type.split('/')[1].replace('+xml','').replace('jpeg','jpg').toUpperCase()+(a.size?', '+kb(a.size):'')+(a.alpha?', transparent':''))),
-     tool('trash','Remove '+a.name,async()=>{if(uses&&!await ask('Remove this artwork?',a.name+' is used on '+uses+(uses===1?' layer. That layer':' layers. Those layers')+' will be removed too. You can undo this.',{yes:'Remove'}))return;state.edit('Remove artwork',q=>{delete q.art[id];for(const w of wearsOf(q))w.layers=w.layers.filter(l=>l.art!==id);for(const d of q.designs||[])d.layers=d.layers.filter(l=>l.art!==id)})}))})):note('Artwork you add shows up here. Click it to place it again.')),
+     tool('trash','Remove '+a.name,async()=>{if(uses&&!await ask('Remove this artwork?',a.name+' is used on '+uses+(uses===1?' layer. That layer':' layers. Those layers')+' will be removed too. You can undo this.',{yes:'Remove'}))return;state.edit('Remove artwork',q=>{delete q.art[id];for(const w of wearsOf(q))w.layers=w.layers.filter(l=>l.art!==id);for(const d of q.designs||[])d.layers=d.layers.filter(l=>l.art!==id)})}))})):note(fit('Artwork you add shows up here. Click it to place it again.'))),
    note('Your files stay private. Only the mockup pictures you publish can be seen by others.'))
  }},
  layers:{title:'Layers',key:(p,ui,sel)=>JSON.stringify([p.layers.map(l=>[l.id,l.name,l.visible,l.locked,l.group,l.panel,l.type,l.design&&p.designs?.find(d=>d.id===l.design)?.layers.length]),p.groups,sel,ui.face,ui.allLayers]),build(app){

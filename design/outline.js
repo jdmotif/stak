@@ -4,8 +4,8 @@ import {pointOf} from './paths.js'
 
 const rgbOf=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))
 // Every pixel gets the number of its color, 0 is clear. Small specks and the soft rows between two colors go to their neighbors.
-export function flatten(d,w,h,{colors=6,speck=12,palette=null}={}){
- const n=w*h,list=palette||mainColors(calmParts(d,w),colors,{near:.03,least:.001}).map(c=>c.color),mids=list.map(c=>lab(...rgbOf(c).map(v=>v/255))),seen=new Map();let m=new Uint8Array(n)
+export function flatten(d,w,h,{colors=6,speck=12,palette=null,merge=0}={}){
+ const n=w*h,list=palette||mainColors(calmParts(d,w),colors,{near:.03+merge*.2,least:.001}).map(c=>c.color),mids=list.map(c=>lab(...rgbOf(c).map(v=>v/255))),seen=new Map();let m=new Uint8Array(n)
  for(let i=0,o=0;i<n;i++,o+=4){if(d[o+3]<128||!mids.length)continue;const k=(d[o]>>2)<<12|(d[o+1]>>2)<<6|d[o+2]>>2;let v=seen.get(k);if(v===undefined){const q=lab(d[o]/255,d[o+1]/255,d[o+2]/255);let far=1/0;mids.forEach((p,j)=>{const e=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(e<far){far=e;v=j+1}});seen.set(k,v)}m[i]=v}
  // Rows of one or two pixels between two other colors are only the soft edge between them.
  const thin=(step,row,len,many)=>{for(let j=0;j<many;j++){let i=0;while(i<len){const s=j*row+i*step,c=m[s];let e=i;while(e<len&&m[j*row+e*step]===c)e++;if(i&&e<len&&e-i<3){const a=m[s-step],b=m[j*row+e*step];if(a!==b&&a&&b&&c){const A=mids[a-1],B=mids[b-1],C=mids[c-1],d=B.map((v,q)=>v-A[q]),k=d.reduce((n,v)=>n+v*v,0),t=d.reduce((n,v,q)=>n+v*(C[q]-A[q]),0)/k,off=Math.hypot(...C.map((v,q)=>v-A[q]-d[q]*t));if(t>.05&&t<.95&&off<.16){const half=i+Math.round((e-i)*(1-t));for(let q=i;q<e;q++)m[j*row+q*step]=q<half?a:b}}}i=e}}}
@@ -66,13 +66,17 @@ function under(map,w,h,own,later,reach=3){
   while(top){const i=stack[--top],x=i%w;mine.push(i);if(x)see(i-1);else held=false;if(x<w-1)see(i+1);else held=false;if(i>=w)see(i-w);else held=false;if(i<n-w)see(i+w);else held=false}if(held)for(const i of mine)f[i]=1}
  for(let r=0;r<reach;r++){const add=[];for(let i=0;i<n;i++){if(f[i]||!later[map[i]])continue;const x=i%w;if(x&&f[i-1]||x<w-1&&f[i+1]||i>=w&&f[i-w]||i<n-w&&f[i+w])add.push(i)}for(const i of add)f[i]=1}return f
 }
+// Everything that can't be reached from the outside belongs to the shape.
+function filled(f,w,h){
+ const n=f.length,out=new Uint8Array(n),stack=[];const see=i=>{if(!f[i]&&!out[i]){out[i]=1;stack.push(i)}};for(let x=0;x<w;x++){see(x);see(n-1-x)}for(let y=0;y<h;y++){see(y*w);see(y*w+w-1)}while(stack.length){const i=stack.pop(),x=i%w;if(x)see(i-1);if(x<w-1)see(i+1);if(i>=w)see(i-w);if(i<n-w)see(i+w)}return Float32Array.from(out,v=>v?0:1)
+}
 // One path for each color.
-export function outlines(d,w,h,{colors=6,speck=12,smooth=.5,sharp=.9,palette=null,skip=[],stack=true}={}){
- const {map,colors:list}=flatten(d,w,h,{colors,speck,palette}),share=new Float64Array(list.length+1);for(const v of map)share[v]++
- const order=list.map((color,i)=>({color,i:i+1,n:share[i+1]})).filter(c=>c.n&&!skip.includes(c.color)).sort((a,b)=>b.n-a.n),out=[],soft=Math.max(1,Math.round(1+smooth*1.5)),near=.35+smooth*1.1
+export function outlines(d,w,h,{colors=6,speck=12,smooth=.5,sharp=.9,palette=null,skip=[],stack=true,merge=0,near=.35+smooth*1.1,holes=true}={}){
+ const {map,colors:list}=flatten(d,w,h,{colors,speck,palette,merge}),share=new Float64Array(list.length+1);for(const v of map)share[v]++
+ const order=list.map((color,i)=>({color,i:i+1,n:share[i+1]})).filter(c=>c.n&&!skip.includes(c.color)).sort((a,b)=>b.n-a.n),out=[],soft=Math.max(1,Math.round(1+smooth*1.5))
  order.forEach((c,k)=>{
   const later=new Uint8Array(list.length+1);if(stack)for(const v of order.slice(k+1))later[v.i]=1
-  let f=under(map,w,h,c.i,later);for(let r=0;r<soft;r++)f=calm(f,w,h)
+  let f=under(map,w,h,c.i,later);if(!holes)f=filled(f,w,h);for(let r=0;r<soft;r++)f=calm(f,w,h)
   const path=rings(f,w,h).filter(r=>area(r)>Math.max(2,speck*.6)).map(r=>curves(r,{near,sharp}));if(path.length)out.push({color:c.color,share:c.n/map.length,path})
  });return {layers:out,colors:list.map((color,i)=>({color,share:share[i+1]/map.length}))}
 }

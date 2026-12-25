@@ -197,6 +197,7 @@ Once called Mockup Studio. Designers draw artwork on artboards and see it on a 3
 - design/ and design-core.mjs: the drawing table with its layers, brushes, commands and panels, and the rules of an artboard. dist/design-studio.css is its look.
 - design-fx.mjs: the effects a layer can wear and their limits. The sums are in design/fx.js.
 - design/lazy/: readers and writers for PSD, TIFF, PDF and .stak, and the model that finds a subject. They are built as files of their own and load when somebody needs them. dist/subject-engine.js, .wasm and dist/subject-model.tflite are copied by hand from @mediapipe/tasks-vision 0.10.21. Read THIRD_PARTY_NOTICES.md before updating that package.
+- design/queue.js, away.js and lazy/export.js: files that are made in the background, from the project as it was when they were asked for. dist/design-export.js is the worker that draws them.
 - reviews.mjs, review/page.js and dist/review.css: private review links for clients at /review/{key}. The pictures are in data/reviews and erase.mjs removes them with the account.
 - mockup/: the garment side of the editor and what both sides share (three.js). npm run build:mockup turns it into dist/mockup.js (the editor), dist/mockup-view.js (the live preview on the introduction) and dist/mockup-store.js (saved projects). Run it after every change in mockup/ or design/ and commit the result. No other page loads these files.
 - mockup-core.mjs: what a project may hold, with every limit. The editor and the server clean each project with the same function.
@@ -228,9 +229,11 @@ Never rename an id that is already in use, because saved projects contain it.
 
 The T-shirt and hoodie were generated with Runway for STAK and then rebuilt by the script above. The other products are built by code. The sample artwork is made for pictures of about 150 DPI, not for printing. Without WebGL the editor opens in 2D, where exports are not available.
 
-node design-qa.mjs (npm run test:design) checks the drawing side. Its parts are whole, stack, tools, files, sizes, areas, masks, paths, letters, reuse, effects, colors, print, wear, formats, vault, retouch, cutouts, review, library, essentials, backdrops, contours, prepare, firststeps, dots, lettering, onshirt, purposes, deliveries and pocket. Parts of both scripts can run at the same time when each gets its own port, such as QA_PORT=3201.
+node design-qa.mjs (npm run test:design) checks the drawing side. Its parts are whole, stack, tools, files, sizes, areas, masks, paths, letters, reuse, effects, colors, print, wear, formats, vault, retouch, cutouts, review, library, essentials, backdrops, contours, prepare, firststeps, dots, lettering, onshirt, purposes, deliveries, pocket, prep, contrast, placing, tracing, hands, queue, workspace and variants. Parts of both scripts can run at the same time when each gets its own port, such as QA_PORT=3201.
 
-node design-flows-qa.mjs (npm run test:flows) does six whole jobs of a designer only with clicks and keys. DESIGN_STUDIO_UX_AUDIT.md says what the redesign changed and what its limits are.
+node design-flows-qa.mjs (npm run test:flows) does six whole jobs of a designer only with clicks and keys. DESIGN_STUDIO_UX_AUDIT.md says what the redesign changed and what its limits are. npm run test:accept does six more jobs with files that are hard to handle, npm run test:cutout checks background removal on pictures with a known answer, and design-perf.mjs measures speed next to an older version. DESIGN_STUDIO_REFINEMENT_REPORT.md has the results.
+
+Every suite ends through qa-kit.mjs: it closes the browser and the server and removes only the test folder it made itself. A cleanup that fails makes the suite fail.
 
 node mockup-qa.mjs (npm run test:mockup) checks the rules, the storage and the whole way from an upload to a published design, at ten screen widths. It also puts a design on every model and checks where it lands. Name a part to run only that one: whole, sizes, rest, people, live (the 3D person), shown (the models on the home page and in the introduction) or goods (every other product, QA_GARMENTS=cap,tote for only some). npm run test:delete checks that a deleted account leaves no mockups.
 

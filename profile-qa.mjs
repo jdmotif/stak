@@ -2,11 +2,12 @@
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
-import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs'
+import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import './dist/catalog.js'
 import './dist/address.js'
 import './dist/networks.js'
+import {finish} from './qa-kit.mjs'
 
 const {readSocial}=globalThis.networks
 const {addressProblem,cleanAddress,plainAddress}=globalThis.addresses
@@ -44,7 +45,7 @@ assert.equal(cleanAddress('https://stak.example/Riot-Supply/'),'riot-supply')
 for(const bad of ['a','admin','for-designers','briefs','designers','api','-riot','riot--supply','riot supply','r'.repeat(31)])assert(addressProblem(bad),bad)
 
 mkdirSync('data',{recursive:true})
-const temp=mkdtempSync('data/profile-test-')
+const temp=mkdtempSync('data/test-')
 for(const f of [...readdirSync('.').filter(f=>f.endsWith('.mjs')&&!f.includes('qa')),'dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const start=()=>spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3194'},stdio:'inherit'})
 let server=start()
@@ -130,7 +131,5 @@ try{
  assert.deepEqual(errors,[])
  console.log('Profile addresses, social links and Stories picture: all checks passed')
 }finally{
- await b.close()
- server.kill()
- rmSync(temp,{recursive:true,force:true})
+ if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1
 }

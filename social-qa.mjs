@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync} from 'node:fs'
 import {spawn,execFileSync} from 'node:child_process'
+import {finish} from './qa-kit.mjs'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','moderate.mjs','mockups.mjs','reviews.mjs','mockup-core.mjs','design-core.mjs','design-fx.mjs','print-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
@@ -381,6 +382,5 @@ try{
  assert.deepEqual(errors,[])
  console.log('Seven screen sizes passed')
 }finally{
- await b.close()
- server.kill()
+ if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1
 }

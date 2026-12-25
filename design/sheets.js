@@ -1,6 +1,7 @@
 // The link between artboards and the 3D garment. The garment prints an ordinary picture, and this keeps one per artboard that is
 // always up to date. It redraws only the part that changed, and at a size the garment can show.
 import {canvasOf} from '../mockup/noise.js'
+import {drawAway} from './away.js'
 import {reaches} from '../design-core.mjs'
 import {join} from './matrix.js'
 
@@ -29,6 +30,11 @@ export class Sheets{
   const c=s.canvas,x=c.getContext('2d'),view=[c.width/s.design.w,0,0,c.height/s.design.h,0,0],d=s.dirty,clip=s.full?null:{x:Math.floor(d.x*view[0])-1,y:Math.floor(d.y*view[3])-1,w:Math.ceil(d.w*view[0])+3,h:Math.ceil(d.h*view[3])+3}
   x.setTransform(1,0,0,1,0,0);clip?x.clearRect(clip.x,clip.y,clip.w,clip.h):x.clearRect(0,0,c.width,c.height)
   this.app.painter.draw(x,s.design,view,{clip});s.full=false;s.dirty=null;return c
+ }
+ // For a file: a large artboard is drawn by a worker, with the same code. Where that can't be, `get` draws it here.
+ async ahead(d){
+  const s=this.entry(d.id);if(!s||!s.full)return;const {width:w,height:h}=s.canvas,pic=await drawAway(this.app,d,{scale:w/d.w,size:[w,h]});if(!pic)return
+  if(s.full&&s.design===d&&s.canvas.width===w&&s.canvas.height===h){const x=s.canvas.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.drawImage(pic,0,0);s.full=false;s.dirty=null}pic.close()
  }
  forget(){const ids=new Set((this.app.state.project.designs||[]).map(d=>d.id));for(const id of this.map.keys())if(!ids.has(id))this.map.delete(id)}
 }

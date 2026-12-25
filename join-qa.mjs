@@ -2,6 +2,7 @@ import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,cpSync,readdirSync} from 'node:fs'
 import {spawn} from 'node:child_process'
+import {finish} from './qa-kit.mjs'
 // Runs on a copy, so nothing in data changes.
 const temp=mkdtempSync('data/test-')
 for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')))cpSync(f,temp+'/'+f,{recursive:true})
@@ -79,4 +80,4 @@ try{
  assert.equal(await page.locator('.join a[href^="/"]').count(),0)
  assert.deepEqual(errors,[])
  console.log('For designers page, menu, home line, eight widths and prototype passed.')
-}finally{await b.close();server.kill()}
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}

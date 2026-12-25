@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {newProject} from './mockup-core.mjs'
+import {finish} from './qa-kit.mjs'
 
 assert(process.env.DATABASE_URL,'Run npm run setup first.')
 const db=new pg.Client({connectionString:process.env.DATABASE_URL})
@@ -236,8 +237,7 @@ try{
  assert.deepEqual(errors,[])
  console.log('Account deletion checks passed')
 }finally{
- await browser.close()
- server.kill()
+ if(!await finish({browser:browser,servers:[server],folders:[temp]}))process.exitCode=1
  await db.query('delete from accounts where email like $1',['%-'+stamp+'@delete.example'])
  await db.end()
 }

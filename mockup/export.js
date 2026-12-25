@@ -15,7 +15,8 @@ export async function renderShot(engine,project,{colorway,view,width,height,clea
  const out=canvasOf(width,height),ctx=out.getContext('2d');if(!clear)paintBackdrop(ctx,width,height,scene.background,backdrop);ctx.drawImage(picture,0,0);picture.width=1
  return out
 }
-export const toBlob=(canvas,kind,quality=.92)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b&&b.type===kinds[kind][1]?resolve(b):b?reject(Error('This browser can’t save '+kinds[kind][0]+' files. Choose another format.')):reject(Error('The picture is too large for this browser. Choose a smaller size.')),kinds[kind][1],quality))
+const packed=async(canvas,done,type,quality)=>canvas.toBlob?canvas.toBlob(done,type,quality):done(await canvas.convertToBlob({type,quality}).catch(()=>null))
+export const toBlob=(canvas,kind,quality=.92)=>new Promise((resolve,reject)=>packed(canvas,b=>b&&b.type===kinds[kind][1]?resolve(b):b?reject(Error('This browser can’t save '+kinds[kind][0]+' files. Choose another format.')):reject(Error('The picture is too large for this browser. Choose a smaller size.')),kinds[kind][1],quality))
 export const viewsOf=(ids,current,project)=>ids.map(id=>id==='current'?{id,name:'Current view',view:{...current}}:id==='pair'?{id,name:'Front and back',view:{yaw:0,pitch:0,zoom:1,x:0,y:0},mode:'pair'}:(([,name,view])=>({id,name,view,mode:'single'}))(camerasOf(project).find(c=>c[0]===id)))
 // Makes every wanted picture, one after another, and packs them together when there is more than one.
 export async function exportAll({engine,project,colorways,views,width,height,kind,shadow,quality,backdrop,signal,progress,after}){

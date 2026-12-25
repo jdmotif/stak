@@ -18,7 +18,7 @@ import {menu} from './menu.js'
 const tell=app=>t=>app.tell(t,true)
 // Opens the color picker for one part of the selected layer, next to the button that was pressed.
 export function pickColor(app,at,label,get,set){
- document.querySelector('.loose')?.remove();const f=h('input.loose',{type:'color','aria-label':label});f.value=get();f.more={saved:palette(app),presets:inkColors};f.oninput=()=>set(f.value);(at?.isConnected?at.parentNode:document.body).append(f);const a=at?.isConnected?at:document.querySelector('#table');openPicker(f,{at:a})
+ document.querySelector('.loose')?.remove();const f=h('input.loose',{type:'color','aria-label':label});f.value=get();f.more={saved:palette(app),presets:inkColors,alpha:label==='Stroke color'?null:{name:'Layer opacity',get:()=>app.state.picked[0]?.opacity??1,set:v=>E.change(app,'Opacity',x=>{x.opacity=v},'opacity')}};f.oninput=()=>set(f.value);(at?.isConnected?at.parentNode:document.body).append(f);const a=at?.isConnected?at.closest('.floating')||at:document.querySelector('#table');openPicker(f,{at:a})
 }
 export function colorMenu(app,at,part){
  const l=()=>app.state.picked[0],ch=(n,fn)=>E.change(app,n,fn,'quick'+part)
@@ -29,8 +29,6 @@ export function colorMenu(app,at,part){
 }
 export const curveMenu=(app,at)=>menu([['none','Straight'],['arc','Arched'],['valley','Curved down'],['circle','Circle'],['vertical','Vertical']].map(([k,n])=>({name:n,on:app.state.picked[0].text.shape===k,run:()=>E.change(app,'Text path',l=>E.retype(l,{shape:k}))})),{at,label:'Curve text',tell:tell(app)})
 export function cornersMenu(app,at){const l=app.state.picked[0],m=Math.min(l.w,l.h)/2;menu([['Sharp',0],['A little round',.12],['Round',.3],['Very round',.55],['Fully round',1]].map(([n,k])=>({name:n,on:Math.abs((l.radius||0)-m*k)<m*.04,run:()=>E.change(app,'Corners',x=>{x.radius=m*k})})),{at,label:'Rounded corners'})}
-export const alignMenu=(app,at)=>{const many=app.state.pick.length>1,of=many?'':' of the artboard';menu([['left','Left edges','left'],['center','Centers','center'],['right','Right edges','right'],['top','Top edges','top'],['middle','Middles','middle'],['bottom','Bottom edges','bottom']].map(([k,n,i])=>({name:many?n:{left:'Left',center:'Center',right:'Right',top:'Top',middle:'Middle',bottom:'Bottom'}[k]+of,icon:i,run:()=>E.align(app,k)})),{at,label:'Align'})}
-export const spaceMenu=(app,at)=>menu([{name:'Across',icon:'spacex',run:()=>E.spread(app,'x')},{name:'Down',icon:'spacey',run:()=>E.spread(app,'y')}],{at,label:'Space evenly'})
 export function refineMenu(app,at){
  const n=Math.max(2,Math.round(Math.max(app.state.design.w,app.state.design.h)/700)),go=(name,fn)=>()=>C.reshape(app,name+' selection',fn)
  menu([{name:'Smooth the edge',icon:'curve',run:go('Smooth',(d,a)=>A.smooth(d,a,n))},{name:'Soften the edge',icon:'round',run:go('Soften',(d,a)=>A.feather(d,a,n))},{name:'Grow by '+n+' px',icon:'plus',run:go('Grow',(d,a)=>A.grow(d,a,n))},{name:'Shrink by '+n+' px',icon:'minus',run:go('Shrink',(d,a)=>A.grow(d,a,-n))},{name:'Only the edge',icon:'area',run:go('Edge',(d,a)=>A.border(d,a,n))}],{at,label:'Refine the selection'})

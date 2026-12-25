@@ -151,7 +151,7 @@ export function cleanDesignLayer(input,art={}){
  if(type==='adjust'){out.adjust=pick(v.adjust,Object.keys(adjustKinds),'light');out.set=cleanAdjust(out.adjust,v.set);return out}
  out.m=matrix(v.m)
  const warp=type!=='fill'&&cleanWarp(v.warp);if(warp)out.warp=warp
- if(type==='image')out.art=v.art
+ if(type==='image'){out.art=v.art;if(v.crisp===true)out.crisp=true}
  if(type==='linked')out.design=v.design
  // A paint layer without a picture is still empty.
  if(type==='paint')Object.assign(out,{art:Object.hasOwn(art,v.art)&&art[v.art].paint?v.art:null,alphaLock:!!v.alphaLock})

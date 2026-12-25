@@ -1,5 +1,5 @@
 // The sums behind Recolor: finding the colors of a picture, and giving them other ones while light, shadow and soft edges stay.
-import {rgbOf} from './adjust.js'
+import {fromHsl,rgbOf,toHsl} from './adjust.js'
 import {calmParts,contrastOf,gap,hexOf,lab,mainColors,unlab} from './palette.js'
 
 const clamp=v=>v<0?0:v>1?1:v,smooth=t=>{t=clamp(t);return t*t*(3-2*t)},of=c=>lab(...rgbOf(c)),chroma=c=>Math.hypot(c[1],c[2]),hueGap=(a,b)=>{const d=Math.abs(Math.atan2(a[2],a[1])-Math.atan2(b[2],b[1]))*180/Math.PI;return d>180?360-d:d}
@@ -52,3 +52,11 @@ export function madeFor(pairs,shares,cloth){
 }
 // Puts the colors of a palette on the picture: the darkest on the darkest, the lightest on the lightest.
 export function dressed(pairs,colors){const order=list=>list.map((c,i)=>[of(c)[0],i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),from=order(pairs.map(p=>p[0])),to=order(colors),out=pairs.map(p=>[...p]);from.forEach((i,n)=>{out[i][1]=colors[to[from.length===1?0:Math.round(n*(to.length-1)/(from.length-1))]]});return out}
+
+// Shades of one ink, from dark to light, for artwork in a single color.
+export function inkSteps(ink){const v=of(ink),dark=Math.min(v[0],.34),up=.93;return [0,.28,.55,.78,1].map(t=>hexOf(...unlab(dark+(up-dark)*t,v[1]*(1-t*.75),v[2]*(1-t*.75))))}
+// Other colors by chance. What is dark stays dark, what is light stays light and grey stays nearly grey, so the drawing can still be read.
+export function chance(pairs,roll=Math.random){
+ const turn=roll(),kinds=[[0,.5],[0,.08,.92],[0,.33,.67],[0,.42,.58]],kind=kinds[Math.floor(roll()*kinds.length)];let n=0
+ return pairs.map(([p])=>{const [,q,l]=toHsl(...rgbOf(p)),grey=chroma(of(p))<.04;if(grey&&(l>.9||l<.14)&&pairs.length>1)return [p,p];const hue=(turn+kind[n++%kind.length]+(roll()-.5)*.05+1)%1;return [p,hexOf(...fromHsl(hue*360,grey?.12+roll()*.2:Math.min(.95,Math.max(.45,q)*(.85+roll()*.3)),Math.min(.94,Math.max(.08,l+(roll()-.5)*.14))))]})
+}

@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {mkdirSync,mkdtempSync,cpSync,readdirSync,readFileSync,rmSync,writeFileSync,openSync,writeSync,closeSync,openAsBlob} from 'node:fs'
+import {mkdirSync,mkdtempSync,cpSync,readdirSync,readFileSync,writeFileSync,openSync,writeSync,closeSync,openAsBlob} from 'node:fs'
 import http from 'node:http'
 import {setTimeout as wait} from 'node:timers/promises'
 import sharp from 'sharp'
+import {finish} from './qa-kit.mjs'
 
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
@@ -109,6 +110,5 @@ try{
  assert.equal((await fetch(origin+'/api/market',{headers})).status,200,'the server is still running')
  console.log('Large uploads pass.')
 }finally{
- if(server.exitCode===null){server.kill();await new Promise(done=>server.once('exit',done))}
- rmSync(temp,{recursive:true,force:true})
+ if(!await finish({servers:[server],folders:[temp]}))process.exitCode=1
 }
