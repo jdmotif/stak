@@ -63,7 +63,7 @@ export function brushSide(app){
 }
 // A brush in hand is its name plus what was changed about it, so everything else starts from the brush itself.
 export const fresh=b=>({kind:b.id,...Object.fromEntries(['hardness','opacity','flow','smooth','spacing','scatter','angle','round','follow','vary','twist','texture','bite','scale','thin','tip','pressure'].map(k=>[k,b[k]])),...(b.size&&{size:b.size})})
-const chooseFile=(accept,fn)=>{const i=h('input',{type:'file',accept});i.onchange=()=>i.files[0]&&fn(i.files[0]);i.click()}
+const chooseFile=(accept,fn)=>{const i=chooseFile.field=h('input',{type:'file',accept});i.onchange=()=>i.files[0]&&fn(i.files[0]);i.click()}
 // Dark parts of the picture paint, light parts do not. A picture with a clear background paints where it is not clear.
 export async function tipOfPicture(file){
  const m=await createImageBitmap(file),k=Math.min(1,254/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.width*k));c.height=Math.max(1,Math.round(m.height*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(m,0,0,c.width,c.height);const i=x.getImageData(0,0,c.width,c.height),p=i.data;let clear=0;for(let j=3;j<p.length;j+=4)if(p[j]<250)clear++

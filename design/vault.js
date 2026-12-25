@@ -39,7 +39,7 @@ export async function openPack(app,file){
   let left=false;const d=dialog('Opened with a few losses',h('div',{},note('The file on your computer is not changed.'),noteList(notes)),{cls:'wide slim',onclose:()=>{if(!left)local.drop('projects',mine.id)},actions:[button('Cancel',()=>d.close(),{cls:'outline'}),button('Open the project',()=>{left=true;go()},{cls:'primary'})]})
  }catch(e){console.warn(e);app.tell(e instanceof PackError?e.message:'This is not a STAK project file, or it is damaged.',true,{time:9000})}
 }
-export function openFile(app){const i=h('input',{type:'file',accept:'.stak,.stakmockup,.zip'});i.onchange=()=>i.files[0]&&openPack(app,i.files[0]);i.click()}
+export function openFile(app){const i=openFile.field=h('input',{type:'file',accept:'.stak,.stakmockup,.zip'});i.onchange=()=>i.files[0]&&openPack(app,i.files[0]);i.click()}
 const when=t=>new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})
 // Earlier states that were saved. Going back to one is a step in the history, so it can be undone.
 export function versionsOf(app){

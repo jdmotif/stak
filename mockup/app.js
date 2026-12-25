@@ -171,7 +171,8 @@ class App{
  fill(){if(this.room()&&this.stage.model)L.add(this.state,'color fill',{type:'fill',color:'#007aff',opacity:.6,...this.whole(),name:'Color fill'})}
  texture(id){if(this.room()&&this.stage.model)L.add(this.state,'texture',{type:'texture',texture:id,color:'#1d1d1f',opacity:.7,...this.whole(),name:'Texture'})}
  cover(){const w=this.whole();L.change(this.state,'Cover piece',l=>{if(l.panel===w.panel)Object.assign(l,{x:w.x,y:w.y,w:w.w,h:w.h,r:0,ratio:false})})}
- chooseFiles(use='add'){const i=h('input',{type:'file',accept:use==='background'?'image/png,image/jpeg,image/webp':use==='replace'||use==='swap'?accept:acceptMore,multiple:use==='add'||use==='design'});i.onchange=()=>this.files([...i.files],use);i.click()}
+ // The field is held on to: without that a browser may clear it away while the window for choosing is still open.
+ chooseFiles(use='add'){const i=this.picker=h('input',{type:'file',accept:use==='background'?'image/png,image/jpeg,image/webp':use==='replace'||use==='swap'?accept:acceptMore,multiple:use==='add'||use==='design'});i.onchange=()=>this.files([...i.files],use);i.click()}
  // A solid picture prints with its background, and a photo of a T-shirt would end up on the T-shirt. So the designer sees it first.
  async graphicOnly({info,blob},published){
   const src=URL.createObjectURL(blob);let answer='',d;const pick=v=>()=>{answer=v;d.close()}
