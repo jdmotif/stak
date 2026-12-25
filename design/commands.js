@@ -5,6 +5,10 @@ import {keysOf,palette,history,compare,exportArt,newBoard,start,resize} from './
 import {fxKinds} from '../design-fx.mjs'
 import {addFx,copyFx,dropFx,gallery,pasteFx,surfaces} from './fxside.js'
 import {colorLab} from './lab.js'
+import {printCheck} from './check.js'
+import {produce} from './produce.js'
+import {separation} from './separate.js'
+import {makeWays} from './ways.js'
 import {addTone} from './panels.js'
 import * as E from './edit.js'
 
@@ -16,6 +20,7 @@ export function commandsOf(app){
  const list=[
   c('select','Select and move','v',()=>space.use('select')),c('brush','Brush','b',()=>space.use('brush')),c('eraser','Eraser','e',()=>space.use('eraser')),c('text','Text','t',()=>space.use('text')),c('shape','Shape','u',()=>space.use('shape')),c('pick','Pick a color','i',()=>space.use('pick')),c('hand','Move the view','h',()=>space.use('hand')),c('zoom','Zoom','z',()=>space.use('zoom')),c('pen','Pen','p',()=>space.use('pen')),c('bucket','Fill an area','g',()=>space.use('bucket')),c('bend','Bend','w',()=>space.use('bend')),
   c('rectArea','Select a rectangle','m',()=>space.tool==='area'&&space.set.area.kind==='rect'?zone('ellipse')():zone('rect')()),c('lasso','Lasso','l',()=>space.tool==='area'&&space.set.area.kind==='lasso'?zone('polygon')():zone('lasso')()),c('wand','Select by color','y',zone('wand')),c('ellipseArea','Select an ellipse','',zone('ellipse')),c('polygon','Select a polygon','',zone('polygon')),c('areaBrush','Paint a selection','',zone('brush')),
+  c('measure','Measure','r',()=>space.use('measure')),c('check','STAK Print Check','mod+alt+p',()=>printCheck(app),()=>true,both),c('separate','Separate the inks','',()=>separation(app)),c('produce','Make print files','',()=>produce(app),()=>true,both),c('ways','Make colorways','',()=>makeWays(app),()=>true,both),c('map','Garment map','',()=>space.present('map'),()=>true,both),c('range','See all garments together','',()=>app.range(),()=>!!s.project.others,both),
   c('invertArea','Invert the selection','mod+shift+i',()=>C.selectInverse(app),()=>open()&&(area()||space.tool==='area')),c('import','Import a picture',['mod+shift+i'],()=>app.chooseFiles('design'),open),
   c('paint','New paint layer','mod+shift+n',()=>E.insert(app,'New paint layer',[{type:'paint',name:'Paint'}])),
   c('fill','New color fill','',()=>E.insert(app,'New color fill',[{type:'fill',name:'Color fill',color:space.ink}])),

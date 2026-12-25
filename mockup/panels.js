@@ -1,5 +1,5 @@
 // The panels on the left. Each one is built once and then kept up to date from the project.
-import {activeColorway,blends,defaultScene,defaultText,garmentParts,limits,uid} from '../mockup-core.mjs'
+import {activeColorway,blends,defaultScene,defaultText,garmentParts,limits,uid,wearsOf} from '../mockup-core.mjs'
 import {backdropLooks} from './backdrop.js'
 import {garmentColors,inkColors,nameOf} from './colors.js'
 import {effectControls,effectLooks} from './effects.js'
@@ -23,11 +23,13 @@ const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB'
 const inks=inkColors
 export const unitSize=p=>p.units==='in'?2.54:p.units==='px'?2.54/300:1
 
-export const tools=[['garments','Garments'],['models','Models'],['artwork','Artwork'],['layers','Layers'],['colors','Colors'],['materials','Materials'],['effects','Effects'],['backgrounds','Backdrop'],['lighting','Lighting'],['templates','Templates'],['settings','Settings']]
+export const tools=[['garments','Garments'],['map','Garment map'],['models','Models'],['artwork','Artwork'],['layers','Layers'],['colors','Colors'],['materials','Materials'],['effects','Effects'],['backgrounds','Backdrop'],['lighting','Lighting'],['templates','Templates'],['settings','Settings']]
 // The people who can wear the design. Those in the project's own garment come first.
 export const modelCards=(app,pick,on)=>h('div.cards.models',{},[...models].sort((a,b)=>(b.garment===app.state.project.garment)-(a.garment===app.state.project.garment)).map(m=>h('button.card',{type:'button','data-model':m.id,'aria-pressed':on===undefined?undefined:String(on===m.id),onclick:()=>pick(m)},h('img',{src:modelPhoto(m.id,true),alt:m.look+' in a blank '+m.name.toLowerCase(),width:'480',height:'600',loading:'lazy'}),h('b',{},m.name))))
+import {mapPanel} from './map.js'
 let garmentSearch='',garmentKind=''
 export const left={
+ map:mapPanel,
  garments:{title:'Garments',key:()=>'',build(app){
   const {state}=app,list=h('div.cards'),all=Object.values(garments),kinds=['',...new Set(all.map(g=>g.type))]
   const paint=()=>{const found=all.filter(g=>(!garmentKind||g.type===garmentKind)&&(g.name+' '+g.type+' '+g.fit+' '+g.gender).toLowerCase().includes(garmentSearch.toLowerCase()))
@@ -45,9 +47,9 @@ export const left={
    section('Add something else',h('div.pair',{},button('Text',()=>app.text(),{name:'text',cls:'outline'}),button('Color fill',()=>app.fill(),{name:'colors',cls:'outline'}))),
    section('Shapes',h('div.shapes',{},Object.entries(shapeLooks).map(([id,[name]])=>h('button',{type:'button',title:name,'aria-label':'Add '+name.toLowerCase(),onclick:()=>app.shape(id)},shapeIcon(id))))),
    section('Textures',h('div.chips',{},Object.entries(textureLooks).map(([id,name])=>button(name,()=>app.texture(id))))),
-   section('In this project',items.length?h('div.arts',{},items.map(([id,a])=>{const uses=[...p.layers,...(p.designs||[]).flatMap(d=>d.layers)].filter(l=>l.art===id).length;return h('div.art',{},h('button.thumb',{type:'button',title:'Add to the garment','aria-label':'Add '+a.name,onclick:()=>L.addArt(state,id,a)},picture(app,id)),
+   section('In this project',items.length?h('div.arts',{},items.map(([id,a])=>{const uses=[...wearsOf(p).flatMap(w=>w.layers),...(p.designs||[]).flatMap(d=>d.layers)].filter(l=>l.art===id).length;return h('div.art',{},h('button.thumb',{type:'button',title:'Add to the garment','aria-label':'Add '+a.name,onclick:()=>L.addArt(state,id,a)},picture(app,id)),
      h('div',{},h('b',{title:a.name},a.name),h('small',{},a.w+' × '+a.h+' px'),h('small',{},a.type.split('/')[1].replace('+xml','').replace('jpeg','jpg').toUpperCase()+(a.size?', '+kb(a.size):'')+(a.alpha?', transparent':''))),
-     tool('trash','Remove '+a.name,async()=>{if(uses&&!await ask('Remove this artwork?',a.name+' is used on '+uses+(uses===1?' layer. That layer':' layers. Those layers')+' will be removed too. You can undo this.',{yes:'Remove'}))return;state.edit('Remove artwork',q=>{delete q.art[id];q.layers=q.layers.filter(l=>l.art!==id);for(const d of q.designs||[])d.layers=d.layers.filter(l=>l.art!==id)})}))})):note('Artwork you add shows up here. Click it to place it again.')),
+     tool('trash','Remove '+a.name,async()=>{if(uses&&!await ask('Remove this artwork?',a.name+' is used on '+uses+(uses===1?' layer. That layer':' layers. Those layers')+' will be removed too. You can undo this.',{yes:'Remove'}))return;state.edit('Remove artwork',q=>{delete q.art[id];for(const w of wearsOf(q))w.layers=w.layers.filter(l=>l.art!==id);for(const d of q.designs||[])d.layers=d.layers.filter(l=>l.art!==id)})}))})):note('Artwork you add shows up here. Click it to place it again.')),
    note('Your files stay private. Only the mockup pictures you publish can be seen by others.'))
  }},
  layers:{title:'Layers',key:(p,ui,sel)=>JSON.stringify([p.layers.map(l=>[l.id,l.name,l.visible,l.locked,l.group,l.panel,l.type,l.design&&p.designs?.find(d=>d.id===l.design)?.layers.length]),p.groups,sel,ui.face,ui.allLayers]),build(app){
@@ -188,5 +190,5 @@ function inColorway(app,first){
 export function colorways(app){
  const {state}=app,p=state.project
  return section('Colorways',h('div.ways',{},p.colorways.map(c=>h('div.way',{'data-on':c.id===p.active||null},h('button',{type:'button','aria-pressed':String(c.id===p.active),onclick:()=>state.edit('Colorway',q=>{q.active=c.id},{quiet:true})},h('i',{style:{'--c':Object.values(c.colors)[0],'--d':c.colors.collar||c.colors.waistband||c.colors.brim||c.colors.handles||Object.values(c.colors)[0]}}),h('span',{},c.name)),c.id===p.active&&[tool('edit','Rename '+c.name,e=>{const row=e.currentTarget.closest('.way'),f=h('input',{type:'text',value:c.name,maxlength:'40','aria-label':'Colorway name'}),end=()=>{f.onblur=null;const v=f.value.trim();if(v&&v!==c.name)state.edit('Rename colorway',q=>{current(q).name=v});else app.panels(true)};row.replaceChildren(f);f.focus();f.select();f.onblur=end;f.onkeydown=x=>{if(x.key==='Enter')end()}}),p.colorways.length>1&&tool('trash','Delete '+c.name,()=>state.edit('Delete colorway',q=>{q.colorways=q.colorways.filter(x=>x.id!==c.id);q.active=q.colorways[0].id}))]))),
-  h('div.pair',{},button('New colorway',()=>{if(p.colorways.length>=limits.colorways)return;state.edit('New colorway',q=>{const c=structuredClone(current(q)),used=q.colorways.map(x=>x.colors.front),n=garmentColors.find(x=>!used.includes(x[1]))||garmentColors[0];c.id=uid();c.name=n[0];if(c.linked)for(const k in c.colors)c.colors[k]=n[1];else c.name='Colorway '+(q.colorways.length+1);q.colorways.push(c);q.active=c.id});app.open('colors')},{name:'plus',cls:'outline'}),button('Compare',()=>app.compare(),{name:'compare',cls:'outline',disabled:p.colorways.length<2})))
+  p.layers.some(l=>l.design)&&button('Make colorways for me',()=>app.space.dialogs.makeWays(app),{name:'colors',cls:'outline wide'}),h('div.pair',{},button('New colorway',()=>{if(p.colorways.length>=limits.colorways)return;state.edit('New colorway',q=>{const c=structuredClone(current(q)),used=q.colorways.map(x=>x.colors.front),n=garmentColors.find(x=>!used.includes(x[1]))||garmentColors[0];c.id=uid();c.name=n[0];if(c.linked)for(const k in c.colors)c.colors[k]=n[1];else c.name='Colorway '+(q.colorways.length+1);q.colorways.push(c);q.active=c.id});app.open('colors')},{name:'plus',cls:'outline'}),button('Compare',()=>app.compare(),{name:'compare',cls:'outline',disabled:p.colorways.length<2})))
 }

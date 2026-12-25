@@ -115,7 +115,7 @@ export class Space{
  // Turns the garment to the side where the open artboard is, unless it already shows one.
  turn(){const {app}=this,{project,ui}=app.state,on=project.layers.filter(l=>l.design===ui.design&&l.visible);if(this.on==='split'&&on.length&&!on.some(l=>l.panel===ui.face))app.show(on[0].panel)}
  footer(){
-  const s=(id,title,rest={})=>this[id]=h('span',{title,...rest});$('foot').append(s('fSize','Size of the artboard'),s('fQuality','Print quality on the garment'),s('fPoint','Pointer',{cls:'point'}),s('fPick','Selected layer'),h('i.gap'),s('fColor','Files are saved in sRGB, the color space of screens'),
+  const s=(id,title,rest={})=>this[id]=h('span',{title,...rest});$('foot').append(s('fSize','Size of the artboard'),this.fQuality=h('button',{type:'button',title:'STAK Print Check',onclick:()=>dialogs.printCheck(app)}),s('fPoint','Pointer',{cls:'point'}),s('fPick','Selected layer'),h('i.gap'),s('fColor','Files are saved in sRGB, the color space of screens'),
    this.fSnap=button('Snap',()=>{this.keep({snap:!this.snap})},{title:'Snap to the middle, the edges and other layers'}),button('History',()=>dialogs.history(this.app),{title:'Go back to an earlier step'}),h('span.zoomer',{},tool('minus','Zoom out',()=>this.desk.zoom(1/1.4)),this.fZoom=button('100%',()=>this.desk.reset(),{title:'Fit the artboard on the screen (Shift+1)'}),tool('plus','Zoom in',()=>this.desk.zoom(1.4))));this.fColor.textContent='sRGB'
  }
  foot(){
@@ -194,6 +194,20 @@ export class Space{
  get brushKit(){return {Stroke,brushes}}
  files(){return Promise.resolve(dialogs)}
  get fxKit(){return {fxKinds,fxStart,cleanFx}}
+ // An artboard with the size of a place on the garment, already in that place.
+ areaBoard(place){
+  const {app}=this,dots=v=>Math.max(designLimits.smallest,Math.min(designLimits.side,Math.round(v/2.54*300)));if(!app.room())return
+  const d=E.newDesign(app,{name:place.name,w:dots(place.w),h:dots(place.h),ppi:300,place:place.id});if(d){if(this.on==='mockup')this.go('split');this.desk.reset();this.side('desk')}return d
+ }
+ // One artboard for every piece that has none yet, all in one step.
+ areaBoards(){
+  const {app}=this,{state}=app,p=state.project,g=garments[p.garment],free=Object.keys(g.panels).filter(id=>!p.layers.some(l=>l.panel===id&&l.design)),room=Math.min(limits.layers-p.layers.length,designLimits.designs-(p.designs?.length||0))
+  if(!free.length)return app.tell('Every piece already has an artboard.');const step=state.past.length
+  for(const id of free.slice(0,room)){const a=g.panels[id].area,x=g.places.filter(v=>v.panel===id).sort((m,n)=>n.w*n.h-m.w*m.h)[0]||{...a,id,name:g.panels[id].name},k=300/2.54;E.newDesign(app,{name:g.panels[id].name,w:Math.round(x.w*k),h:Math.round(x.h*k),ppi:300,place:x.id})}
+  // Undo takes all of them away at once.
+  const first=state.past[step];if(first){first.name='Artboards for every piece';state.past.length=step+1}
+  app.tell(Math.min(free.length,room)+' artboards were made, each with the size of its place.');if(this.on==='mockup')this.go('split')
+ }
  // Puts the open artboard on the garment, or selects it when it is there already.
  toGarment(place){
   const {app}=this,{state}=app,d=state.design;if(!d||!app.room())return;let made

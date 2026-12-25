@@ -9,7 +9,7 @@ import sharp from 'sharp'
 
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','mockup-core.mjs','design-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','mockup-core.mjs','design-core.mjs','design-fx.mjs','print-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 // STAK Assets is hidden for now. This copy turns it on, so the hidden code stays tested.
 writeFileSync(temp+'/dist/market.js',readFileSync(temp+'/dist/market.js','utf8').replace('assetsOpen=false','assetsOpen=true'))
 const origin='http://127.0.0.1:3190'

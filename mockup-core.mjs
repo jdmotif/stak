@@ -1,13 +1,15 @@
 // The rules of a mockup project: its shape, limits and checks. The server and the editor both use this file.
 // A project never holds pictures. It names them by id, and the files are kept separately.
-import {cleanDesigns,isModern} from './design-core.mjs'
+import {cleanDesigns,isModern,renameArt} from './design-core.mjs'
+import {cleanPrint} from './print-core.mjs'
 // Version 2 can hold artboards. A project without any is still written as version 1, so nothing changes for older mockups.
 export const VERSION=3
 export const limits={
- projects:100,layers:60,colorways:24,arts:400,paintBytes:90_000_000,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:2_000_000,
+ projects:100,layers:60,others:11,inks:16,colorways:24,arts:400,paintBytes:90_000_000,artBytes:25_000_000,artPixels:64_000_000,artSide:12_000,ownerBytes:1_000_000_000,projectBytes:2_000_000,
  name:80,text:400
 }
-export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic']
+export const effects=['standard','screen','dtf','dtg','embroidery','puff','vintage','reflective','metallic','chenille','patch','flock','applique','wornstitch']
+const newEffects=effects.slice(9)
 export const blends=['normal','multiply','screen','overlay','darken','lighten']
 export const fabrics=['cotton','heavy','terry','fleece','polyester','mesh','nylon','rib','denim','twill','canvas','shell']
 export const finishes=['standard','dyed','vintage','acid','stone','faded','distressed','heather','washed','worn']
@@ -81,6 +83,8 @@ function cleanColorway(input,garment,layerIds){
   if(typeof object(o).visible==='boolean')x.visible=o.visible
   if(isHex(object(o).color))x.color=o.color.toLowerCase()
   if(typeof object(o).opacity==='number')x.opacity=num(o.opacity,0,1,1)
+  // The colors of the artwork and what each one becomes in this colorway.
+  const inks=list(object(o).inks,limits.inks).filter(p=>Array.isArray(p)&&isHex(p[0])&&isHex(p[1])).map(p=>[p[0].toLowerCase(),p[1].toLowerCase()]);if(inks.some(p=>p[0]!==p[1]))x.inks=inks
   if(Object.keys(x).length)over[id]=x
  }
  return {id:isId(v.id)?v.id:uid(),name:text(v.name,40)||'Colorway',colors,linked:v.linked!==false,fabric:pick(v.fabric,fabrics,garmentParts[garment].fabric||'heavy'),finish:pick(v.finish,finishes,garmentParts[garment].finish||'standard'),finishAmount:num(v.finishAmount,0,1,.6),over}
@@ -103,16 +107,9 @@ function cleanScene(input){
  }
 }
 export const defaultGuides={snap:true,smart:true,grid:false,rulers:true,safe:true,area:true}
-// Rebuilds a project from anything, keeping only what is known and within limits. Returns null for something that is no project.
-export function cleanProject(input){
- const v=object(input)
- if(!isId(v.id)||typeof v.v!=='number'||v.v>VERSION||!Object.hasOwn(garmentParts,v.garment))return null
- const garment=v.garment,art={}
- for(const [id,a] of Object.entries(object(v.art)).slice(0,limits.arts)){
-  const x=object(a)
-  if(isId(id))art[id]={name:text(x.name,120)||'Artwork',type:pick(x.type,['image/png','image/jpeg','image/webp','image/svg+xml'],'image/png'),w:num(x.w,1,limits.artSide,1),h:num(x.h,1,limits.artSide,1),size:num(x.size,0,limits.artBytes*4,0),alpha:!!x.alpha,...(x.paint&&{paint:true,ox:Math.round(num(x.ox,-limits.artSide,limits.artSide,0)),oy:Math.round(num(x.oy,-limits.artSide,limits.artSide,0))}),...(/^\/mockup-art-[\w-]+\.(webp|svg)$/.test(x.src)&&{src:x.src})}
- }
- const designs=cleanDesigns(v.designs,art),layers=[],seen=new Set()
+// What is on one garment, and the colors it comes in.
+function cleanWear(v,garment,art,designs){
+ const layers=[],seen=new Set()
  for(const l of list(v.layers,limits.layers)){
   const c=cleanLayer(l,garment)
   if(c&&!seen.has(c.id)&&(c.type!=='art'||art[c.art])&&(c.type!=='design'||designs.some(d=>d.id===c.design))){seen.add(c.id);layers.push(c)}
@@ -122,12 +119,33 @@ export function cleanProject(input){
  for(const l of layers)if(l.group&&!groups[l.group])l.group=null
  const colorways=list(v.colorways,limits.colorways).map(c=>cleanColorway(c,garment,seen))
  if(!colorways.length)colorways.push(cleanColorway({name:'Jet Black'},garment,seen))
+ return {layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id}
+}
+// Every layer on every garment of a project.
+export const wearsOf=p=>[p,...(p.others||[])]
+// Gives every picture of a project another name.
+export function renamePictures(p,name){
+ p.art=Object.fromEntries(Object.entries(p.art).map(([k,v])=>[name(k),v]));for(const w of wearsOf(p))for(const l of w.layers)if(l.art)l.art=name(l.art)
+ for(const d of p.designs||[])renameArt(d,name);if(p.scene.background.image)p.scene.background.image=name(p.scene.background.image)
+}
+// Rebuilds a project from anything, keeping only what is known and within limits. Returns null for something that is no project.
+export function cleanProject(input){
+ const v=object(input)
+ if(!isId(v.id)||typeof v.v!=='number'||v.v>VERSION||!Object.hasOwn(garmentParts,v.garment))return null
+ const garment=v.garment,art={}
+ for(const [id,a] of Object.entries(object(v.art)).slice(0,limits.arts)){
+  const x=object(a)
+  if(isId(id))art[id]={name:text(x.name,120)||'Artwork',type:pick(x.type,['image/png','image/jpeg','image/webp','image/svg+xml'],'image/png'),w:num(x.w,1,limits.artSide,1),h:num(x.h,1,limits.artSide,1),size:num(x.size,0,limits.artBytes*4,0),alpha:!!x.alpha,...(x.paint&&{paint:true,ox:Math.round(num(x.ox,-limits.artSide,limits.artSide,0)),oy:Math.round(num(x.oy,-limits.artSide,limits.artSide,0))}),...(/^\/mockup-art-[\w-]+\.(webp|svg)$/.test(x.src)&&{src:x.src})}
+ }
+ const designs=cleanDesigns(v.designs,art),{layers,groups,colorways,active}=cleanWear(v,garment,art,designs)
+ // The same artboards on more garments. Each keeps its own placement and colorways, and one garment is open at a time.
+ const ids=new Set([v.id]),others=list(v.others,limits.others).map(object).filter(o=>isId(o.id)&&!ids.has(o.id)&&Object.hasOwn(garmentParts,o.garment)&&ids.add(o.id)).map(o=>({id:o.id,garment:o.garment,garmentVersion:num(o.garmentVersion,1,1000,1),...cleanWear(o,o.garment,art,designs)}))
  const scene=cleanScene(v.scene)
  if(scene.background.image&&!art[scene.background.image])scene.background={...scene.background,image:null,type:scene.background.type==='image'?'studio':scene.background.type}
  const g=object(v.guides),guides={}
  for(const key in defaultGuides)guides[key]=typeof g[key]==='boolean'?g[key]:defaultGuides[key]
- return {v:designs.length?isModern(designs)?3:2:1,id:v.id,name:text(v.name,limits.name).trim()||'Untitled project',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
-  template:text(v.template,40),art,...(designs.length&&{designs}),layers,groups,colorways,active:colorways.some(c=>c.id===v.active)?v.active:colorways[0].id,scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
+ return {v:isModern(designs)||others.length||v.print||layers.concat(others.flatMap(o=>o.layers)).some(l=>newEffects.includes(l.effect.type))||colorways.some(c=>Object.values(c.over).some(o=>o.inks))?3:designs.length?2:1,id:v.id,name:text(v.name,limits.name).trim()||'Untitled project',garment,garmentVersion:num(v.garmentVersion,1,1000,1),created:num(v.created,0,1e15,Date.now()),updated:num(v.updated,0,1e15,Date.now()),
+  template:text(v.template,40),art,...(designs.length&&{designs}),layers,groups,colorways,active,...(others.length&&{others}),...(v.print&&{print:cleanPrint(v.print)}),scene,units:pick(v.units,['cm','in','px'],'cm'),guides,
   palette:list(v.palette,40).filter(isHex).map(c=>c.toLowerCase()),published:list(v.published,50).filter(isId)}
 }
 export function newProject({garment='tee',name='Untitled project',color,colorName,...rest}={}){
@@ -143,6 +161,7 @@ export function layersIn(project,colorway){
   const out={...l}
   if('visible' in o)out.visible=o.visible
   if('opacity' in o)out.opacity=o.opacity
+  if(o.inks&&(l.type==='art'||l.type==='design'))out.inks=o.inks
   if(o.color){
    if(l.type==='text')out.text={...l.text,color:o.color}
    else if(l.type==='art'||l.type==='design')out.tint=o.color

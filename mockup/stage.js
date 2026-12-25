@@ -71,7 +71,7 @@ export class Stage{
  flatScale(a){const b=this.model.surfaces[this.state.ui.face].box;return Math.max(.5,Math.min((a.w-70)/(b.x1-b.x0),(a.h-90)/(b.y1-b.y0)))*this.sheet.zoom}
  flatPage(a){const b=this.model.surfaces[this.state.ui.face].box,s=this.flatScale(a),cx=a.x+a.w/2+this.sheet.x,cy=a.y+a.h/2+this.sheet.y;return (x,y)=>[cx+(x-(b.x0+b.x1)/2)*s,cy-(y-(b.y0+b.y1)/2)*s]}
  frame(t){
-  const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.fits||!this.w||this.away||this.engine?.busy)return
+  const dt=Math.min(.05,(t-this.last)/1000||0);this.last=t;if(!this.fits||!this.w||this.away||this.hold||this.engine?.busy)return
   const turnOn=this.state.project.scene.turn,kind=this.can3D?this.state.ui.view:'flat'
   if(this.kind!==kind){const old=this.kind;this.kind=kind;if(old&&this.engine&&!calm())this.cross(old,kind,t)}
   if(this.swap){const s=this.swap,k=clamp((t-s.at)/s.time,0,1),e=k*k*(3-2*k);s.now=s.flat?e:1-e;if(k===1)this.swap=null;this.draw('scene','over')}
@@ -269,6 +269,8 @@ export class Stage{
    if(g.area&&busy){ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(120,185,255,.75)';this.frameOf(ui.face,box(area.x,area.y,area.w,area.h),sheet);ctx.stroke()}
    if(g.safe&&busy){ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(255,190,90,.6)';this.frameOf(ui.face,box(area.x,area.y,area.w-3,area.h-3),sheet);ctx.stroke()}
    ctx.setLineDash([])
+   // The area that is pointed at in the garment map.
+   const lit=ui.lit;if(lit){const pts=box(lit.x,lit.y,lit.w,lit.h);ctx.fillStyle='rgba(0,122,255,.22)';ctx.strokeStyle=BLUE;ctx.lineWidth=2;this.frameOf(lit.panel,pts,sheet);ctx.fill();ctx.stroke()}
    const hot=this.over3&&!sel.includes(this.over3)&&this.state.layer(this.over3);if(hot){ctx.strokeStyle=BLUE;ctx.lineWidth=1;this.frameOf(hot.panel,HANDLES.filter(([i,j])=>i&&j).map(([i,j])=>turn(hot,i*hot.w/2,j*hot.h/2)),sheet);ctx.stroke()}
    for(const l of this.state.layers){
     const pts=HANDLES.filter(([i,j])=>i&&j).map(([i,j])=>turn(l,i*l.w/2,j*l.h/2));for(const [c,w] of [['rgba(0,0,0,.5)',3.5],[l.locked?'#a5a9b2':BLUE,1.5]]){ctx.strokeStyle=c;ctx.lineWidth=w;this.frameOf(l.panel,pts,sheet);ctx.stroke()}

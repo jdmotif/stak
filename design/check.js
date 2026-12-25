@@ -1,0 +1,104 @@
+// STAK Print Check: measures the open artwork against what a way of printing needs, and shows where to look.
+import {cmOf} from '../design-core.mjs'
+import {cleanPrint,methods} from '../print-core.mjs'
+import {check as onGarment} from '../mockup/quality.js'
+import {garments} from '../mockup/garments.js'
+import {canvasOf} from '../mockup/noise.js'
+import {save,slug} from '../mockup/export.js'
+import {fonts,fontsIn} from '../mockup/type.js'
+import {button,dialog,h,icon,note,section,select,toggle,tool} from '../mockup/ui.js'
+import * as E from './edit.js'
+import {readsOn} from './lab.js'
+import {fontsOf} from './painter.js'
+import {survey,tooBright} from './preflight.js'
+import {produce} from './produce.js'
+import {separation} from './separate.js'
+import {askText} from './sides.js'
+
+export const lengthText=(cm,units)=>units==='in'?(cm/2.54).toFixed(2)+' in':cm.toFixed(1)+' cm'
+// How large an artboard is printed: as it lies on the garment, or else at its own size.
+export function printOf(app,d){
+ const p=app.state.project,l=p.layers.filter(x=>x.design===d.id&&x.visible)[0],w=l?l.w:cmOf(d.w,d.ppi),h1=l?l.h:cmOf(d.h,d.ppi);return {layer:l||null,w,h:h1,ppi:Math.min(d.w/(w/2.54),d.h/(h1/2.54))}
+}
+// Every picture inside an artboard with how much it is enlarged there.
+function pictures(app,d,k=1,out=[],seen=new Set()){
+ for(const l of d.layers){if(!E.isShown(d,l))continue
+  if(l.type==='image'){const a=app.state.project.art[l.art];if(a&&a.type!=='image/svg+xml')out.push({l,scale:k*E.sizeOf(l.m)})}
+  if(l.type==='paint'&&E.sizeOf(l.m)*k>1.05)out.push({l,scale:k*E.sizeOf(l.m)})
+  if(l.type==='linked'&&!seen.has(l.design)){const q=app.state.project.designs.find(x=>x.id===l.design);if(q)pictures(app,q,k*E.sizeOf(l.m),out,new Set([...seen,l.design]))}}
+ return out
+}
+const share=v=>v<.01?'Less than 1%':Math.round(v*100)+'%'
+// Everything there is to say about one artboard. Each entry: level, title, text, and where to look.
+export async function inspect(app,d,print){
+ await Promise.all([app.sources.all([d]),fontsOf([d])]);const {spec}=print,{state}=app,p=state.project,units=p.units==='in'?'in':'cm',size=printOf(app,d),out=[],say=(level,id,title,text,more)=>out.push({level,id,title,text,...more}),mm=v=>v+' mm',name=methods[print.method].name
+ // Detail that has to be seen decides how closely the artwork is looked at.
+ const perMm0=size.ppi/25.4,want=3.2/Math.max(.05,Math.min(spec.line||9,spec.gap||9)),k=Math.min(1,want/perMm0<.2?.2:want/perMm0,2400/Math.max(d.w,d.h)),pic=app.painter.picture(d,Math.max(d.w,d.h)*k,{background:false}),missing=app.painter.missing,w=pic.width,t=pic.height
+ await new Promise(r=>setTimeout(r));const data=pic.getContext('2d').getImageData(0,0,w,t).data,s=survey(data,w,t,{perMm:perMm0*w/d.w,line:spec.line,gap:spec.gap}),marks=canvasOf(w,t)
+ if(s.empty){say('info','empty','Nothing to check yet','This artboard is empty.');return {list:out,size,marks,pic,s}}
+ if(missing)say('low','missing','A picture is missing',missing+(missing===1?' picture':' pictures')+' could not be loaded. Replace or delete those layers before you make a file.')
+ const lostFonts=[...new Set(d.layers.filter(l=>l.text).flatMap(l=>fontsIn(l.text)))].filter(f=>!fonts.some(x=>x.name===f));if(lostFonts.length)say('low','fonts','A font is missing',lostFonts.join(', ')+(lostFonts.length===1?' is':' are')+' not in this browser, so another font takes its place. Add it under Your fonts.')
+ // Resolution
+ const ppi=Math.round(size.ppi),need=spec.ppi;say(ppi>=need*.98?'good':ppi>=need*.6?'fair':'low','ppi',ppi+' PPI at '+lengthText(size.w,units)+' wide',ppi>=need*.98?'Enough for '+name+' at '+need+' PPI.':'Your target is '+need+' PPI. Print it at '+lengthText(size.w*ppi/need,units)+' or smaller, or make the artboard larger and rebuild the artwork at that size.')
+ for(const {l,scale} of pictures(app,d).sort((a,b)=>b.scale-a.scale).slice(0,6)){const real=Math.round(size.ppi/scale);if(real<need*.98)say(real>=need*.6?'fair':'low','picture','“'+l.name+'” prints at '+real+' PPI','Its own pixels are stretched. Use a larger original or make the layer smaller.',{layer:l.id})}
+ // Size and place
+ if(size.w>spec.w+.05||size.h>spec.h+.05)say('low','large','Larger than the print area',lengthText(size.w,units)+' × '+lengthText(size.h,units)+' does not fit the '+lengthText(spec.w,units)+' × '+lengthText(spec.h,units)+' of your printer.')
+ for(const x of size.layer?onGarment(p).filter(x=>x.layer===size.layer.id&&['Outside the print area','Close to the edge'].includes(x.title)):[])say(x.level,'place',x.title,x.text)
+ if(!size.layer)say('info','unplaced','Not on the garment','The size comes from the artboard. Put it on the garment to check its place too.')
+ if(s.cut.length&&!s.frame)say('fair','cut','Artwork runs into the edge','It touches the '+s.cut.join(' and ')+' of the artboard, so something may be cut off. Make the artboard larger if that is not on purpose.',{spots:s.cut.map(c=>({x:c==='right'?w-w*.02:0,y:c==='bottom'?t-t*.02:0,w:c==='left'||c==='right'?w*.02:w,h:c==='top'||c==='bottom'?t*.02:t}))})
+ const beyond=d.layers.filter(l=>E.isShown(d,l)&&l.m&&l.type!=='fill').filter(l=>{const b=E.boundsOf(app,d,[l.id]);return b&&(b.x<-1||b.y<-1||b.x+b.w>d.w+1||b.y+b.h>d.h+1)});if(beyond.length&&!s.cut.length)say('info','beyond','Layers reach past the artboard',beyond.slice(0,3).map(l=>'“'+l.name+'”').join(', ')+': only what lies on the artboard is printed.',{layer:beyond[0].id})
+ // See-through parts
+ if(spec.clear){
+  if(d.background)say('fair','ground','The artboard has a background','A '+name+' print would include the whole rectangle in '+d.background.toUpperCase()+'.',{fix:['Make it transparent',()=>E.edit(app,'Transparent background',q=>{q.background=null})]})
+  else if(s.opaque>.985)say('fair','full','No transparent parts','The artwork fills the whole artboard, so it prints as a rectangle.')
+  else say('good','clear','Transparent background','Only your artwork is printed.')
+ }
+ if(s.stray>.0004)say('fair','stray','Almost invisible pixels',share(s.stray)+' of the artboard holds faint leftovers, often from a removed background. They can print as a haze.',{mask:s.strayMask})
+ if(!spec.soft&&s.soft>.004)say(s.soft>.05?'fair':'info','soft','See-through parts',share(s.soft)+' of the artwork is partly transparent, such as glows, soft shadows or soft brushes. With '+name+' these come out hard, speckled or white underneath. Halftone dots keep the look.',{mask:s.softMask})
+ // Fine detail
+ if(spec.line)s.thinSpots.length?say(s.thinSpots.length>40?'low':'fair','thin',s.thinSpots.length+(s.thinSpots.length===1?' thin part':' thin parts'),'Thinner than '+mm(spec.line)+', the limit you set. They may break up or not stick.',{spots:s.thinSpots,mask:s.thin}):say('good','thin','Lines are thick enough','Nothing is thinner than '+mm(spec.line)+'.')
+ if(spec.gap&&s.gapSpots.length)say(s.gapSpots.length>40?'low':'fair','gap',s.gapSpots.length+(s.gapSpots.length===1?' narrow gap':' narrow gaps'),'Openings under '+mm(spec.gap)+' can fill up with ink.',{spots:s.gapSpots,mask:s.closed})
+ // Colors
+ const n=s.inks.length;if(spec.colors)say(n<=spec.colors?'good':'fair','inks','About '+n+(n===1?' ink':' inks'),n<=spec.colors?'Within the '+spec.colors+' of your printer.':'Your printer takes '+spec.colors+'. The effect Reduce colors, or the separation, brings it down.')
+ if(!spec.blends&&s.blends>.03)say('fair','blends','Smooth color changes',share(s.blends)+' of the artwork blends from one color into another. '+name+' needs solid colors, or halftone dots.')
+ for(const c of p.colorways){const cloth=Object.values(c.colors)[0],[level,text]=readsOn(s.inks,cloth);if(level!=='good')say(level,'contrast',text+' on '+c.name,'Some of the artwork has nearly the color of the garment.')}
+ const neon=s.inks.filter(i=>tooBright(i.color));if(neon.length)say('info','bright','Very bright colors',neon.slice(0,4).map(i=>i.color.toUpperCase()).join(', ')+' may look calmer in ink than on a screen. This is a rough guess; ask for a test print.',{colors:neon.map(i=>i.color)})
+ if(print.method==='sublimation')say('info','light','Light polyester only','This dye is see-through and has no white. Clear and white parts show the fabric.')
+ for(const x of onGarment(p).filter(x=>p.layers.find(l=>l.id===x.layer)?.type!=='design'&&['low','fair'].includes(x.level)))say(x.level,'other','“'+x.name+'” on the garment: '+x.title.toLowerCase(),x.text)
+ const mixed=p.layers.filter(l=>l.design===d.id&&(l.blend!=='normal'||l.opacity<1));if(mixed.length)say('info','mix','The mockup mixes with the fabric','On the garment this print has a blend mode or is see-through. The file for the printer holds the artwork without that.')
+ return {list:out,size,marks,pic,s}
+}
+const order={low:0,fair:1,info:2,good:3},icons={good:'check',fair:'warn',low:'warn',info:'info'}
+export const verdict=list=>list.some(x=>x.level==='low')?['low','Fix these before printing']:list.some(x=>x.level==='fair')?['fair','Worth a second look']:['good','No problems found']
+export function reportText(app,d,print,{list,size}){
+ const u=app.state.project.units==='in'?'in':'cm',l=size.layer,g=garments[app.state.project.garment]
+ return ['STAK Print Check','',app.state.project.name+', '+d.name,'Method: '+methods[print.method].name+(print.name?' ('+print.name+')':''),'Artwork: '+d.w+' x '+d.h+' px','Print size: '+lengthText(size.w,u)+' x '+lengthText(size.h,u)+', '+Math.round(size.ppi)+' PPI',l?'Place: '+g.name+', '+g.panels[l.panel].name+', '+placeText(app,l,u):'Place: not on the garment','',...list.map(x=>({good:'OK     ',fair:'CHECK  ',low:'FIX    ',info:'NOTE   '})[x.level]+x.title+'. '+x.text),'','These checks are advice. Your printer has the final word.'].join('\r\n')
+}
+// Where a print sits, measured the way a print shop does: from the top edge and the middle of the piece.
+export function placeText(app,l,u){
+ const box=app.stage?.model?.surfaces?.[l.panel]?.box,top=box?box.y1-(l.y+l.h/2):null,side=l.x,out=[];if(top!==null)out.push((top>=0?lengthText(top,u)+' below':lengthText(-top,u)+' above')+' the top edge of the piece');out.push(Math.abs(side)<.05?'centered':lengthText(Math.abs(side),u)+' to the '+(side>0?'right':'left')+' of the middle, as you look at it');if(l.r)out.push('turned '+Math.round(l.r)+'°');return out.join(', ')
+}
+export function printCheck(app,focus){
+ const {state,space}=app;if(!state.project.designs?.length)return app.check(true)
+ const s=state,view=h('canvas.proof'),info=h('div.verdict',{role:'status'}),rows=h('ul.findings'),setup=h('div');let found=null,on='',run=0
+ const print=()=>cleanPrint(s.project.print),keep=v=>s.edit('Print settings',p=>{p.print=cleanPrint(v)},{merge:'print'}),mine=()=>space.set.printers||[]
+ const paint=()=>{if(!found)return;const {pic,list}=found,d=s.design,k=Math.min(1,1100/Math.max(pic.width,pic.height));view.width=pic.width*k;view.height=pic.height*k;const x=view.getContext('2d');x.fillStyle=d.background||Object.values(s.colorway.colors)[0];x.fillRect(0,0,view.width,view.height);x.imageSmoothingQuality='high';const f=list.find(l=>l.id+l.title===on),shade=f&&(f.mask||f.spots);if(shade)x.globalAlpha=.4;x.drawImage(pic,0,0,view.width,view.height);x.globalAlpha=1
+  if(f?.mask){const c=found.marks,m=c.getContext('2d'),i=m.createImageData(c.width,c.height);for(let n=0;n<f.mask.length;n++)if(f.mask[n]){i.data[n*4]=255;i.data[n*4+1]=59;i.data[n*4+2]=48;i.data[n*4+3]=255}m.putImageData(i,0,0);x.drawImage(c,0,0,view.width,view.height)}
+  if(f?.spots){x.strokeStyle='#ff3b30';x.lineWidth=2;for(const b of f.spots.slice(0,300)){const g=b.w*k>40||b.h*k>40?3:9;x.strokeRect(b.x*k-g,b.y*k-g,b.w*k+g*2,b.h*k+g*2)}}}
+ const go=async()=>{
+  const n=++run,d=s.design;info.replaceChildren(h('span',{},'Checking “'+d.name+'”'));const r=await inspect(app,d,print()).catch(e=>{console.error(e);return null});if(n!==run||!view.isConnected)return;if(!r)return info.replaceChildren(h('span',{},'The artwork could not be checked. Try again.'))
+  found=r;r.list.sort((a,b)=>order[a.level]-order[b.level]);if(!r.list.some(l=>l.id+l.title===on))on='';const [level,text]=verdict(r.list);info.dataset.level=level;info.replaceChildren(icon(icons[level]),h('b',{},text),h('small',{},lengthText(r.size.w,s.project.units)+' × '+lengthText(r.size.h,s.project.units)+', '+d.w+' × '+d.h+' px, '+Math.round(r.size.ppi)+' PPI, ratio '+(d.w/d.h).toFixed(2)))
+  rows.replaceChildren(...r.list.map(x=>h('li',{'data-level':x.level,'data-check':x.id},icon(icons[x.level]),h('div',{},h('b',{},x.title),h('span',{},x.text),(x.mask||x.spots||x.layer||x.fix)&&h('div.chips',{},(x.mask||x.spots)&&button('Show where',()=>{on=on===x.id+x.title?'':x.id+x.title;for(const b of rows.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',String(b.dataset.show===on));paint();view.scrollIntoView({block:'nearest'})},{'data-show':x.id+x.title,'aria-pressed':String(on===x.id+x.title)}),x.layer&&button('Go to the layer',()=>{dlg.close();s.choose([x.layer]);if(space.on==='mockup')space.go('design')}),x.fix&&button(x.fix[0],()=>{x.fix[1]();go()}))))));paint()
+ }
+ const field=(label,key,unit,k=1)=>{const i=h('input',{type:'text',inputmode:'decimal',value:String(+(print().spec[key]*k).toFixed(2)),'aria-label':label});i.onchange=()=>{const v=parseFloat(i.value.replace(',','.')),p=print();if(Number.isFinite(v))keep({...p,spec:{...p.spec,[key]:v/k}});forms();go()};return h('label.number',{},h('span',{},label),i,h('i',{},unit))}
+ const flag=(label,key)=>toggle(label,{get:()=>print().spec[key],set:v=>{const p=print();keep({...p,spec:{...p.spec,[key]:v}});go()}})
+ const forms=()=>{
+  const p=print(),inch=s.project.units==='in',u=inch?1/2.54:1,un=inch?'in':'cm',boards=h('select',{'aria-label':'Artboard'},s.project.designs.map(d=>h('option',{value:d.id},d.name)));boards.value=s.ui.design;boards.onchange=()=>{space.openBoard(boards.value);on='';go()}
+  setup.replaceChildren(...[s.project.designs.length>1&&h('label.field',{},h('span',{},'Artboard'),boards),select('Print method',Object.entries(methods).map(([k,v])=>[k,v.name]),{get:()=>print().method,set:v=>{keep({method:v});forms();go()}}),note(methods[p.method].about+'.'),
+   mine().length>0&&section('Your printers',h('div.chips',{},mine().map(x=>button(x.name,()=>{keep(x);forms();go()},{'aria-pressed':String(p.name===x.name)})))),
+   h('details.spec',{open:setup.querySelector('.spec')?.open||focus==='spec'||null},h('summary',{},'What your printer needs'),h('div.numbers',{},field('Resolution','ppi','PPI'),field('Most inks','colors','0 = any'),field('Thinnest line','line','mm'),field('Smallest gap','gap','mm'),field('Largest width','w',un,u),field('Largest height','h',un,u)),flag('Needs a transparent background','clear'),flag('See-through parts are fine','soft'),flag('Smooth color changes are fine','blends'),note('These are common starting values. Every printer has numbers of its own, so ask and put them in here.'),
+    h('div.pair',{},button('Save as my printer',async()=>{const n=await askText('Save these numbers','Name of the printer',p.name||'My printer');if(!n)return;const v={...print(),name:n};space.keep({printers:[...mine().filter(x=>x.name!==v.name),v].slice(-30)});keep(v);forms()},{cls:'outline'}),p.name&&mine().some(x=>x.name===p.name)&&button('Forget “'+p.name+'”',()=>{space.keep({printers:mine().filter(x=>x.name!==p.name)});keep({...p,name:''});forms()},{cls:'link'})))].filter(Boolean))
+ }
+ const dlg=dialog('STAK Print Check',h('div.checker',{},h('figure',{},view),h('div',{},info,setup,rows,note('These checks are advice, made in your browser. Your printer has the final word.'))),{cls:'wide',onclose:()=>{run++},actions:[button('Save report',()=>found&&save({name:slug(s.project.name+' '+s.design.name)+'-print-check.txt',blob:new Blob([reportText(app,s.design,print(),found)],{type:'text/plain'})}),{cls:'link'}),button('Separate the inks',()=>{dlg.close();separation(app)},{cls:'outline'}),button('Make print files',()=>{dlg.close();produce(app)},{cls:'primary'})]})
+ forms();go()
+}

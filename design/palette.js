@@ -25,6 +25,12 @@ export function mainColors(data,most=8,{near=0,least=0}={}){
  if(near)for(let i=0;i<out.length;i++)for(let j=out.length-1;j>i;j--)if(far(out[i].m,out[j].m)<near*near){const a=out[i],b=out[j],n=a.share+b.share;a.m=a.m.map((v,c)=>(v*a.share+b.m[c]*b.share)/n);a.share=n;out.splice(j,1)}
  return out.filter(x=>x.share>=least).sort((a,b)=>b.share-a.share).map(x=>({color:hexOf(...unlab(...x.m)),share:x.share}))
 }
+// Leaves out the soft edges between colors, so they do not count as colors of their own.
+export function calmParts(data,w){
+ const out=new Uint8ClampedArray(data),h=data.length/4/w,near=(i,j)=>Math.abs(data[i]-data[j])+Math.abs(data[i+1]-data[j+1])+Math.abs(data[i+2]-data[j+2])+Math.abs(data[i+3]-data[j+3])<60;let kept=0
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){if(!data[i+3])continue;if((!x||near(i,i-4))&&(x===w-1||near(i,i+4))&&(!y||near(i,i-w*4))&&(y===h-1||near(i,i+w*4)))kept++;else out[i+3]=0}
+ return kept>w*h*.001?out:data
+}
 // About how many inks a screen printer would need. Colors that hardly differ or only show up on soft edges do not count.
 export const inksOf=data=>mainColors(data,16,{near:.075,least:.012})
 // ----- Colors that go together, by their place on the wheel.

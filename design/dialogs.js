@@ -9,8 +9,14 @@ import {templates} from '../mockup/templates.js'
 import {allProjects} from '../mockup/storage.js'
 import {ask,button,choice,dialog,h,icon,note,section,select,slider,toggle,tool} from '../mockup/ui.js'
 import {keyName,pressed,rekey} from './commands.js'
+import {printCheck} from './check.js'
+import {produce} from './produce.js'
+import {separation} from './separate.js'
+import {makeWays} from './ways.js'
 import * as E from './edit.js'
 import {fontsOf} from './painter.js'
+import {rgbOf} from './adjust.js'
+import {inkSwapper} from '../mockup/inks.js'
 import {writePNG} from './png.js'
 import {askText} from './sides.js'
 
@@ -76,7 +82,7 @@ export function history(app){
 }
 // The artboard as it was and as it is, with a line to pull across.
 export async function compare(app,id=''){
- const s=app.state,now=s.design;if(!now)return;const from=id||s.snaps[0]?.id,box=h('div.compare'),old=h('canvas'),fresh=h('canvas'),line=h('input',{type:'range',min:'0',max:'100',value:'50','aria-label':'Before and after'}),info=h('p.note',{role:'status'}),pick=h('select',{'aria-label':'Compare with'},[...s.snaps.map(x=>[x.id,x.name]),['last','Before the last step']].map(([v,t])=>h('option',{value:v},t)))
+ const s=app.state,now=s.design;if(!now)return;const from=id||s.snaps[0]?.id,box=h('div.beforeAfter'),old=h('canvas'),fresh=h('canvas'),line=h('input',{type:'range',min:'0',max:'100',value:'50','aria-label':'Before and after'}),info=h('p.note',{role:'status'}),pick=h('select',{'aria-label':'Compare with'},[...s.snaps.map(x=>[x.id,x.name]),['last','Before the last step']].map(([v,t])=>h('option',{value:v},t)))
  pick.value=from||'last';box.append(fresh,old,line,h('b',{},'Before'),h('b',{},'After'));line.oninput=()=>box.style.setProperty('--at',line.value+'%')
  const project=()=>pick.value==='last'?s.past.at(-1)?.project:s.snaps.find(x=>x.id===pick.value)?.project
  const paint=async()=>{const k=Math.min(1,900/now.w,900/now.h);for(const [c,p] of [[fresh,s.project],[old,project()]]){const d=p?.designs?.find(x=>x.id===now.id);c.width=Math.round(now.w*k);c.height=Math.round(now.h*k);if(!d)continue;await app.sources.all([d]);const keep=s.project;s.project={...keep,designs:p.designs,art:{...keep.art,...p.art}};try{app.painter.draw(c.getContext('2d'),d,[k,0,0,k,0,0])}finally{s.project=keep}}info.textContent=project()?.designs?.some(x=>x.id===now.id)?'':'This artboard did not exist then.'}
@@ -97,23 +103,25 @@ export function palette(app){
 }
 // ----- Artwork files
 export const artKinds={png:['Transparent PNG','png'],solid:['PNG with background','png'],jpg:['JPG','jpg'],webp:['WebP','webp']}
-export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality=.92,signal,step=()=>{}}={}){
+export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality=.92,inks,tint:one,signal,step=()=>{}}={}){
+ const flat=one&&rgbOf(one).map(v=>v*255),dye=flat?()=>flat:inks&&inkSwapper(inks),tint=data=>{if(dye)for(let i=0;i<data.length;i+=4)if(data[i+3]){const m=dye(data[i],data[i+1],data[i+2]);if(flat){data[i]=m[0];data[i+1]=m[1];data[i+2]=m[2]}else{data[i]+=m[0];data[i+1]+=m[1];data[i+2]+=m[2]}}return data}
  await Promise.all([app.sources.all([d]),fontsOf([d])]);const w=Math.max(1,Math.round(d.w*scale)),t=Math.max(1,Math.round(d.h*scale)),view=y=>[w/d.w,0,0,t/d.h,0,-y],art=kind==='png'||kind==='webp'?d:{...d,background:d.background||ground}
  const probe=()=>{if(app.painter.missing)throw Error('A picture in “'+d.name+'” is missing. Replace or delete that layer first.')},pause=async p=>{step(p);await new Promise(r=>setTimeout(r));if(signal?.aborted)throw new Stopped()}
  if(kind==='png'||kind==='solid'){
-  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y),{exact:true});probe();return x.getImageData(0,0,w,n).data}
+  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y),{exact:true});probe();return tint(x.getImageData(0,0,w,n).data)}
   let blob;try{blob=await writePNG({width:w,height:t,ppi:d.ppi*scale,strip:draw,step:pause})}finally{app.painter.release()}line.width=1;return {name:slug(d.name)+'.png',blob}
  }
  const c=canvasOf(w,t),x=c.getContext('2d');for(let y=0;y<t;y+=1024){app.painter.draw(x,art,view(0),{clip:{x:0,y,w,h:Math.min(1024,t-y)},exact:true});probe();await pause(Math.min(.9,(y+1024)/t))}
- app.painter.release();const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
+ app.painter.release();if(dye){const i=x.getImageData(0,0,w,t);tint(i.data);x.putImageData(i,0,0)}const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
 }
+export {makeWays,printCheck,produce,separation}
 export function exportArt(app){
  const s=app.state,all=s.project.designs||[];if(!all.length)return app.exportMockup()
  const o=app.artSet||={kind:'png',scale:1,ground:'#ffffff',quality:.92},chosen=new Set([s.design.id]),info=h('p.note',{role:'status'}),bar=h('progress',{max:'1',value:'0',hidden:true}),stop=new AbortController(),go=button('Export',()=>run(),{cls:'primary'})
  const row=(label,list,k,after)=>{const c=choice(label,list,{get:()=>o[k],set:v=>{o[k]=v;[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(list[i][0]===v)));paint()}});return c}
  const quality=slider('Quality',{get:()=>o.quality,set:v=>{o.quality=v},min:.5}),ground=h('label.field.flat',{},h('span',{},'Background color'),h('input',{type:'color',value:o.ground,oninput:e=>{o.ground=e.target.value}}))
  const paint=()=>{const list=all.filter(d=>chosen.has(d.id));go.disabled=!list.length;quality.hidden=!['jpg','webp'].includes(o.kind);ground.hidden=!['solid','jpg'].includes(o.kind)||list.every(d=>d.background);info.textContent=!list.length?'Choose at least one artboard.':list.map(d=>Math.round(d.w*o.scale)+' × '+Math.round(d.h*o.scale)+' px'+(['png','solid'].includes(o.kind)?', '+Math.round(d.ppi*o.scale)+' PPI':'')).filter((v,i,a)=>a.indexOf(v)===i).join('; ')+(list.length>1?', in one ZIP file':'')+'. No watermark.'+(o.kind==='png'&&list.some(d=>d.background)?' An artboard here has a background color, so that is not transparent.':'')}
- const d=dialog('Export artwork',h('div.exporter',{},all.length>1&&section('Artboards',h('div.picks',{},all.map(x=>h('label.pick',{},h('input',{type:'checkbox',checked:chosen.has(x.id),onchange:e=>{e.target.checked?chosen.add(x.id):chosen.delete(x.id);paint()}}),h('span',{},x.name))))),section('Format',row('Format',Object.entries(artKinds).map(([k,[n]])=>[k,n]),'kind'),ground,quality),section('Size',row('Size',[[.25,'25%'],[.5,'50%'],[1,'Full size']],'scale')),note('Only the artwork is saved, without the garment. Colors are sRGB. If your printer asks for CMYK, they convert the file.'),bar),{cls:'wide slim',onclose:()=>stop.abort(),actions:[info,button('Mockup pictures instead',()=>{d.close();app.exportMockup()},{cls:'link'}),go]});paint()
+ const d=dialog('Export artwork',h('div.exporter',{},all.length>1&&section('Artboards',h('div.picks',{},all.map(x=>h('label.pick',{},h('input',{type:'checkbox',checked:chosen.has(x.id),onchange:e=>{e.target.checked?chosen.add(x.id):chosen.delete(x.id);paint()}}),h('span',{},x.name))))),section('Format',row('Format',Object.entries(artKinds).map(([k,[n]])=>[k,n]),'kind'),ground,quality),section('Size',row('Size',[[.25,'25%'],[.5,'50%'],[1,'Full size']],'scale')),note('Only the artwork is saved, without the garment. Colors are sRGB. If your printer asks for CMYK, they convert the file.'),bar),{cls:'wide slim',onclose:()=>stop.abort(),actions:[info,button('Files for a printer',()=>{d.close();produce(app)},{cls:'link'}),button('Mockup pictures instead',()=>{d.close();app.exportMockup()},{cls:'link'}),go]});paint()
  const run=async()=>{
   go.disabled=true;bar.hidden=false;const list=all.filter(x=>chosen.has(x.id)),files=[],used=new Set()
   try{

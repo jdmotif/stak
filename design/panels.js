@@ -13,6 +13,9 @@ import {brushes,brushOf,strip} from './brush.js'
 import * as C from './craft.js'
 import * as dialogs from './dialogs.js'
 import {colorLab} from './lab.js'
+import {printCheck} from './check.js'
+import {produce} from './produce.js'
+import {separation} from './separate.js'
 import * as E from './edit.js'
 import {frameOf} from './painter.js'
 import {drawShape,inkCss,plainInk,shapeNames} from './shapes.js'
@@ -21,10 +24,10 @@ import {areaSide,askText,brushSide,fold,fontList,fresh,howRow,letterSide,lineSid
 import {inkField,toneSide} from './tones.js'
 import {around,at,invert,move,mul,read,rotate,scale,sizeOf} from './matrix.js'
 
-const hands=[['create','Create',[['brush','Brush','B'],['eraser','Eraser','E'],['text','Text','T'],['shape','Shape','U'],['pen','Pen','P'],['bucket','Fill','G']]],['modify','Modify',[['select','Move','V'],['area','Select','M'],['bend','Bend','W'],['pick','Pick color','I'],['hand','Hand','H'],['zoom','Zoom','Z']]]]
+const hands=[['create','Create',[['brush','Brush','B'],['eraser','Eraser','E'],['text','Text','T'],['shape','Shape','U'],['pen','Pen','P'],['bucket','Fill','G']]],['modify','Modify',[['select','Move','V'],['area','Select','M'],['bend','Bend','W'],['pick','Pick color','I'],['hand','Hand','H'],['zoom','Zoom','Z'],['measure','Measure','R']]]]
 const presents=[['garments','Garment'],['colors','Color'],['backgrounds','Backdrop'],['models','Models']]
 const names=Object.fromEntries(hands.flatMap(g=>g[2].map(([id,n])=>[id,n])))
-const glyphs={brush:'brush',eraser:'eraser',text:'text',shape:'shape',select:'select',pick:'dropper',hand:'pan',zoom:'zoom',pen:'pen',bucket:'bucket',area:'area',bend:'bend'}
+const glyphs={brush:'brush',eraser:'eraser',text:'text',shape:'shape',select:'select',pick:'dropper',hand:'pan',zoom:'zoom',pen:'pen',bucket:'bucket',area:'area',bend:'bend',measure:'ruler'}
 const units=[['px','px'],['in','in'],['cm','cm'],['mm','mm']]
 export function railOf(app){
  const {space}=app,hand=([id,n,key])=>h('button',{type:'button','data-hand':id,'aria-pressed':'false','aria-label':n,title:n+' ('+key+')',onclick:()=>space.use(id)},icon(glyphs[id]),h('span',{},n))
@@ -33,7 +36,7 @@ export function railOf(app){
   h('div.phone',{},[['create','Create','plus'],['modify','Modify','settings'],['layers','Layers','layers']].map(([id,n,i])=>h('button',{type:'button','data-sheet':id,'aria-pressed':'false',onclick:()=>space.open(id)},icon(i),h('span',{},n))),h('button',{type:'button',onclick:()=>space.present('garments')},icon('garments'),h('span',{},'Garment')))]
 }
 // On a phone the tools to make something with open from below.
-export const sheetOf={key:app=>[app.space.tool],build:app=>h('div.makers',{},[...hands[0][2],...hands[1][2]].map(([id,n])=>h('button',{type:'button','data-make':id,'aria-pressed':String(app.space.tool===id),onclick:()=>{app.space.use(id);app.space.open('')}},icon(glyphs[id]),h('span',{},n))),h('button',{type:'button',onclick:()=>{app.space.open('');app.chooseFiles('design')}},icon('upload'),h('span',{},'Import')),h('button',{type:'button',onclick:()=>{app.space.open('');E.insert(app,'New color fill',[{type:'fill',name:'Color fill',color:app.space.ink}])}},icon('colors'),h('span',{},'Color fill')),h('button',{type:'button',onclick:()=>{app.space.open('');addTone(app)}},icon('tone'),h('span',{},'Adjust')),h('button',{type:'button',onclick:()=>{app.space.open('');gallery(app)}},icon('effects'),h('span',{},'Effects')),h('button',{type:'button',onclick:()=>{app.space.open('');surfaces(app)}},icon('materials'),h('span',{},'Pattern')),h('button',{type:'button',onclick:()=>{app.space.open('');colorLab(app)}},icon('colors'),h('span',{},'Color Lab')))}
+export const sheetOf={key:app=>[app.space.tool],build:app=>h('div.makers',{},[...hands[0][2],...hands[1][2]].map(([id,n])=>h('button',{type:'button','data-make':id,'aria-pressed':String(app.space.tool===id),onclick:()=>{app.space.use(id);app.space.open('')}},icon(glyphs[id]),h('span',{},n))),h('button',{type:'button',onclick:()=>{app.space.open('');app.chooseFiles('design')}},icon('upload'),h('span',{},'Import')),h('button',{type:'button',onclick:()=>{app.space.open('');E.insert(app,'New color fill',[{type:'fill',name:'Color fill',color:app.space.ink}])}},icon('colors'),h('span',{},'Color fill')),h('button',{type:'button',onclick:()=>{app.space.open('');addTone(app)}},icon('tone'),h('span',{},'Adjust')),h('button',{type:'button',onclick:()=>{app.space.open('');gallery(app)}},icon('effects'),h('span',{},'Effects')),h('button',{type:'button',onclick:()=>{app.space.open('');surfaces(app)}},icon('materials'),h('span',{},'Pattern')),h('button',{type:'button',onclick:()=>{app.space.open('');colorLab(app)}},icon('colors'),h('span',{},'Color Lab')),...[['ruler','Print Check',printCheck],['plates','Inks',separation],['download','Print files',produce]].map(([i,n,run])=>h('button',{type:'button',onclick:()=>{app.space.open('');run(app)}},icon(i),h('span',{},n))))}
 // Which point stays where it is when numbers change the size or the turn.
 const originPick=space=>{const g=h('div.origin',{role:'group','aria-label':'Fixed point'},[0,.5,1].flatMap(y=>[0,.5,1].map(x=>h('button',{type:'button',title:'Fixed point: '+['top','middle','bottom'][y*2]+' '+['left','center','right'][x*2],'aria-label':['Top','Middle','Bottom'][y*2]+' '+['left','center','right'][x*2],onclick:()=>{space.origin=[x,y];paint();space.desk.draw('marks')}})))),paint=()=>[...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(space.origin[0]===(i%3)/2&&space.origin[1]===Math.floor(i/3)/2)));paint();return h('div.originRow',{},h('span',{},'Fixed point'),g)}
 // The settings of an adjustment can be kept under a name.
@@ -49,7 +52,7 @@ const shapeRow=(get,set)=>{const row=h('div.shapeRow',{role:'group','aria-label'
 const ink=(app,label,get,set)=>{const c=h('input',{type:'color','aria-label':label}),w=h('label.well.ink',{title:label},c);c.oninput=()=>set(c.value);c.onchange=()=>remember(c.value);follow(()=>{c.value=get()||'#000000';w.style.setProperty('--c',c.value)});return w}
 // ----- The bar under the top: only what belongs to the tool in hand.
 export const bar={
- key:app=>{const {tool}=app.space,{pick}=app.state;return [tool,!!app.state.design,tool==='select'?[pick.length,app.state.picked[0]?.type,app.state.picked[0]?.id]:0,app.space.brush.kind,app.space.set.shapes.fill===null,tool==='area'?app.space.set.area.kind:0,tool==='pen'?[app.space.set.pen,app.state.picked[0]?.type]:0,tool==='bend'?app.state.picked[0]?.warp?.kind:0,app.state.ui.mask]},
+ key:app=>{const {tool}=app.space,{pick}=app.state;return [tool,!!app.state.design,tool==='select'?[pick.length,app.state.picked[0]?.type,app.state.picked[0]?.id]:0,app.space.brush.kind,app.space.set.shapes.fill===null,tool==='area'?app.space.set.area.kind:0,tool==='pen'?[app.space.set.pen,app.state.picked[0]?.type]:0,tool==='bend'?app.state.picked[0]?.warp?.kind:0,app.state.ui.mask,tool==='measure'&&app.space.desk.tape?.to.join()]},
  build(app){
   const {space}=app,{tool:t}=space,s=app.state;if(!s.design)return h('div.kit',{},note('Make an artboard to start drawing.'))
   const title=h('b.what',{},icon(glyphs[t]),h('span',{},names[t]))
@@ -69,6 +72,7 @@ export const bar={
   if(t==='shape')return h('div.kit',{},title,shapeRow(()=>space.shape,v=>space.keep({shape:v})),ink(app,'Fill color',()=>space.ink,c=>space.setInk(c)),toggle('Filled',{get:()=>space.set.shapes.fill!==null,set:v=>space.keep({shapes:{...space.set.shapes,fill:v?undefined:null,...(!v&&!space.set.shapes.stroke&&{stroke:space.ink})}})}),toggle('Outline',{get:()=>!!space.set.shapes.stroke,set:v=>space.keep({shapes:{...space.set.shapes,stroke:v?space.ink:null,...(!v&&{fill:undefined})}})}),note('Drag on the artboard. Hold Shift for equal sides.'))
   if(t==='text')return h('div.kit',{},title,ink(app,'Text color',()=>space.ink,c=>space.setInk(c)),select('Font',fontList(),{get:()=>space.type.font||'STAK Display',set:v=>space.keep({type:{...space.type,font:v,weight:fonts.find(f=>f.name===v).weights.includes(700)?700:fonts.find(f=>f.name===v).weights[0]}})}),note('Click on the artboard and type. Click existing text to change it.'))
   if(t==='pick')return h('div.kit',{},title,ink(app,'Color',()=>space.ink,c=>space.setInk(c)),(()=>{const o=h('output.mono');follow(()=>{o.textContent=space.ink.toUpperCase()});return o})(),note('Click a color on the artboard to use it.'))
+  if(t==='measure'){const m=space.desk.measured();return h('div.kit',{},title,m?h('p.measured',{},h('b',{},m.long),h('span',{},'across '+m.dx+', down '+m.dy+', '+m.angle+'°, '+Math.round(m.px)+' px')):note('Drag from one point to another. Shift keeps the line straight.'),note('In centimeters or inches as it is printed'))}
   if(t==='hand'||t==='zoom')return h('div.kit',{},title,button('Fit artboard',()=>space.desk.reset(),{cls:'outline'}),button('100%',()=>space.desk.real(),{cls:'outline'}),note(t==='hand'?'Drag to move around. Hold Space to do this with any tool.':'Click to zoom in, with Alt to zoom out. Drag sideways to zoom smoothly.'))
   if(!s.pick.length)return h('div.kit',{},title,button('Import',()=>app.chooseFiles('design'),{name:'upload',cls:'outline'}),button('Text',()=>space.use('text'),{name:'text',cls:'outline'}),button('Brush',()=>space.use('brush'),{name:'brush',cls:'outline'}),note('Click a layer to select it.'))
   const many=s.pick.length>1,first=s.picked[0]
@@ -88,6 +92,7 @@ function boardSide(app){
  const s=app.state,d=()=>s.design,g=garments[s.project.garment],on=s.project.layers.filter(l=>l.design===s.design.id),free=d().background===null,places=g.places
  return h('div',{},fold('Artboard',input('Name',{get:()=>d()?.name,set:v=>{if(v.trim())E.edit(app,'Rename artboard',q=>{q.name=v.slice(0,60)},{merge:'boardname'})},max:60}),
    h('div.facts',{},h('span',{},d().w+' × '+d().h+' px'),h('span',{},(d().w/d().ppi).toFixed(2)+' × '+(d().h/d().ppi).toFixed(2)+' in'),h('span',{},cmOf(d().w,d().ppi).toFixed(1)+' × '+cmOf(d().h,d().ppi).toFixed(1)+' cm'),h('span',{},d().ppi+' PPI')),button('Change size',()=>dialogs.resize(app),{cls:'outline wide'}),unitPick(app)),
+  fold('For print',h('div.pair',{},button('Print Check',()=>printCheck(app),{name:'ruler',cls:'outline'}),button('Separate inks',()=>separation(app),{name:'plates',cls:'outline'}),button('Print files',()=>produce(app),{name:'download',cls:'outline'}),button('Garment map',()=>app.space.present('map'),{name:'map',cls:'outline'}))),
   fold('Background',toggle('Transparent',{get:()=>d()?.background===null,set:v=>E.edit(app,'Background',q=>{q.background=v?null:'#ffffff'})}),!free&&color('Color',{get:()=>d()?.background||'#ffffff',set:v=>E.edit(app,'Background',q=>{q.background=v},{merge:'ground'}),saved:palette(app),presets:inkColors}),!free&&note('This color is printed too.')),
   reusableList(app),
   fold('On the '+g.name.toLowerCase(),on.length?h('ul.where',{},on.map(l=>h('li',{},h('button',{type:'button',onclick:()=>{if(app.space.on==='design')app.space.go('split');s.select([l.id]);app.show(l.panel)}},h('b',{},g.panels[l.panel].name),h('small',{},l.w.toFixed(1)+' × '+l.h.toFixed(1)+' cm')),tool('trash','Take off the '+g.panels[l.panel].name.toLowerCase(),()=>s.edit('Take off garment',p=>{p.layers=p.layers.filter(x=>x.id!==l.id)}))))):note('This artwork is not on the garment yet.'),

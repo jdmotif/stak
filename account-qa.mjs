@@ -12,7 +12,7 @@ await db.connect()
 const social=(body,headers={})=>fetch(url+'api/social',{method:'POST',headers:{'Content-Type':'application/json',Origin:url.slice(0,-1),...headers},body:JSON.stringify(body)})
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','mockup-core.mjs','design-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
+for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','mockup-core.mjs','design-core.mjs','design-fx.mjs','print-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
 const url='http://127.0.0.1:3191/'
 const start=()=>spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,SITE_URL:'',PORT:'3191'},stdio:'inherit'})
 const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})

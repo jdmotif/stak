@@ -5,6 +5,7 @@ import {fxKinds} from '../design-fx.mjs'
 import {canvasOf,field} from '../mockup/noise.js'
 import {colorAt,fromHsl,lumaOf,rgbOf} from './adjust.js'
 import {blur} from './blur.js'
+import {sweep} from './far.js'
 import {lab,unlab} from './palette.js'
 import {inkStyle} from './shapes.js'
 
@@ -24,14 +25,6 @@ export class Pic{
  around(sigma){if(sigma<.4){const d=this.data;return d.slice()}return this.soft(sigma).getContext('2d').getImageData(0,0,this.w,this.h).data}
  // How far every pixel is from the edge: below zero inside, above zero outside. Only right up to `reach`.
  edge(reach){const f=2**Math.max(0,Math.floor(Math.log2(reach/14)));if(!this.far||this.far.f>f){const {w,h}=this,W=Math.ceil(w/f),H=Math.ceil(h/f);let d;if(f>1){const c=canvasOf(W,H),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(this.canvas,0,0,w/f,h/f);d=x.getImageData(0,0,W,H).data}else d=this.data;const s=distance(d,W,H);this.far={f,d:f>1?larger(s,W,H,w,h,f):s}}return this.far.d}
-}
-// The exact distance to the nearest edge, line by line and then column by column (Felzenszwalb and Huttenlocher's way).
-function sweep(f,w,h){
- const most=Math.max(w,h),v=new Int32Array(most),z=new Float32Array(most+1),line=new Float32Array(most)
- const run=(at,step,n)=>{let any=false;for(let i=0;i<n;i++){line[i]=f[at+i*step];if(line[i]<1e19)any=true}if(!any)return;let k=0;v[0]=0;z[0]=-1e20;z[1]=1e20
-  for(let q=1;q<n;q++){let s;do{const r=v[k];s=(line[q]-line[r]+q*q-r*r)/(q-r)/2}while(s<=z[k]&&--k>-1);k++;v[k]=q;z[k]=s;z[k+1]=1e20}
-  k=0;for(let q=0;q<n;q++){while(z[k+1]<q)k++;const r=v[k];f[at+q*step]=line[r]+(q-r)*(q-r)}}
- for(let x=0;x<w;x++)run(x,w,h);for(let y=0;y<h;y++)run(y*w,1,w)
 }
 function distance(d,w,h){
  const n=w*h,out=new Float32Array(n),inn=new Float32Array(n)

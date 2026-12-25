@@ -1,6 +1,7 @@
 // The rules of an artboard: a graphic made of layers. The server and the editor both clean artboards with this file.
 // A place in an artboard is a number of its own pixels, from the top left. Pictures are named by id, like everywhere in a project.
 import {cleanText,hex,isHex,isId,list,num,object,pick,text} from './mockup-core.mjs'
+import {cleanSep} from './print-core.mjs'
 import {fxKinds,fxLimit} from './design-fx.mjs'
 
 export const designLimits={designs:40,layers:200,smallest:16,side:12_000,pixels:64_000_000,points:6000,saved:12}
@@ -172,7 +173,8 @@ export function cleanDesign(input,art={}){
  }
  // Selections that were kept for later. Each is a painted sheet.
  const saved=list(v.saved,designLimits.saved).map(object).filter(x=>isId(x.id)&&Object.hasOwn(art,x.art)&&art[x.art].paint).map(x=>({id:x.id,name:text(x.name,60)||'Selection',art:x.art}))
- return {id:v.id,name:text(v.name,60).trim()||'Artboard',w,h,ppi:num(v.ppi,30,1200,300),background:hex(v.background,null),layers,...(saved.length&&{saved}),...(v.part&&{part:true})}
+ const sep=v.sep&&cleanSep(v.sep)
+ return {id:v.id,name:text(v.name,60).trim()||'Artboard',w,h,ppi:num(v.ppi,30,1200,300),background:hex(v.background,null),layers,...(sep&&{sep}),...(saved.length&&{saved}),...(v.part&&{part:true})}
 }
 export function cleanDesigns(input,art){
  const out=[],seen=new Set()
@@ -188,7 +190,7 @@ export function reaches(designs,from,to,seen=new Set()){
  return !!designs.find(d=>d.id===from)?.layers.some(l=>l.type==='linked'&&reaches(designs,l.design,to,seen))
 }
 // Whether an older copy of the studio would lose something of these artboards.
-export const isModern=designs=>designs.some(d=>d.saved||d.part||d.layers.some(l=>['path','adjust','linked'].includes(l.type)||l.clip||l.mask||l.warp||l.fx||l.solid<1||l.side||l.cap||l.join||l.dash||typeof l.fill==='object'&&l.fill||typeof l.color==='object'||l.text&&Object.keys(l.text).length>Object.keys(designText).length))
+export const isModern=designs=>designs.some(d=>d.saved||d.sep||d.part||d.layers.some(l=>['path','adjust','linked'].includes(l.type)||l.clip||l.mask||l.warp||l.fx||l.solid<1||l.side||l.cap||l.join||l.dash||typeof l.fill==='object'&&l.fill||typeof l.color==='object'||l.text&&Object.keys(l.text).length>Object.keys(designText).length))
 // The printed size in centimeters.
 export const inchesOf=(px,ppi)=>px/ppi
 export const cmOf=(px,ppi)=>px/ppi*2.54

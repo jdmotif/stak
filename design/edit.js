@@ -1,5 +1,5 @@
 // What can be done with artboards and their layers. Every change goes through State.edit with a name, so it can be undone and listed.
-import {uid} from '../mockup-core.mjs'
+import {uid,wearsOf} from '../mockup-core.mjs'
 import {artOf,cleanDesign,cleanDesignLayer,cmOf,designLimits,designText,masksOf,reaches} from '../design-core.mjs'
 import {fxKinds} from '../design-fx.mjs'
 import {garments} from '../mockup/garments.js'
@@ -70,7 +70,7 @@ export function remove(app){
 }
 // Pictures that nothing in the project shows anymore are let go. Undo brings them back.
 export function sweep(p){
- const used=new Set([p.scene.background.image,...p.layers.map(l=>l.art),...(p.designs||[]).flatMap(artOf)])
+ const used=new Set([p.scene.background.image,...wearsOf(p).flatMap(w=>w.layers.map(l=>l.art)),...(p.designs||[]).flatMap(artOf)])
  for(const id of Object.keys(p.art))if(!used.has(id)&&p.art[id].paint)delete p.art[id]
 }
 export const clean=l=>cleanDesignLayer(l,artNow())
@@ -182,14 +182,14 @@ export function copyDesign(app){
  const {state}=app,d=state.design,list=cloned(d,d.layers.map(l=>l.id));return newDesign(app,{...d,name:d.name.replace(/ copy( \d+)?$/,'')+' copy',layers:list})
 }
 export function dropDesign(app,id){
- app.state.edit('Delete artboard',p=>{p.designs=p.designs.filter(d=>d.id!==id);for(const d of p.designs)d.layers=d.layers.filter(l=>l.design!==id);p.layers=p.layers.filter(l=>l.design!==id);if(!p.designs.length)delete p.designs;sweep(p)})
+ app.state.edit('Delete artboard',p=>{p.designs=p.designs.filter(d=>d.id!==id);for(const d of p.designs)d.layers=d.layers.filter(l=>l.design!==id);for(const w of wearsOf(p))w.layers=w.layers.filter(l=>l.design!==id);if(!p.designs.length)delete p.designs;sweep(p)})
 }
 // Changes the size of the artboard. The layers stay the same size, or grow with it.
 export function resizeDesign(app,{w,h,ppi,stretch}){
  edit(app,stretch?'Resize artwork':'Resize artboard',(d,p)=>{
   const k=stretch?Math.min(w/d.w,h/d.h):1,moved=mul(move(w/2,h/2),mul(scale(k),move(-d.w/2,-d.h/2)));for(const l of d.layers){if(l.m){l.m=mul(moved,l.m);settle(l)}for(const m of masksOf(l)){m.m=mul(moved,m.m);m.feather*=k}if(k!==1)growFx(l,k)}
   // On the garment the print keeps its scale, so a wider artboard is a wider print.
-  for(const l of p.layers)if(l.design===d.id){const cm=l.w/cmOf(d.w,d.ppi);if(stretch){const s=Math.sqrt(l.w*l.h/(w*h));l.w=w*s;l.h=h*s}else{l.w=cmOf(w,ppi)*cm;l.h=cmOf(h,ppi)*cm}}
+  for(const l of wearsOf(p).flatMap(w=>w.layers))if(l.design===d.id){const cm=l.w/cmOf(d.w,d.ppi);if(stretch){const s=Math.sqrt(l.w*l.h/(w*h));l.w=w*s;l.h=h*s}else{l.w=cmOf(w,ppi)*cm;l.h=cmOf(h,ppi)*cm}}
   Object.assign(d,{w,h,ppi})
  })
 }

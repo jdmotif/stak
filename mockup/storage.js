@@ -1,7 +1,6 @@
 // Where projects live. Everything is kept in this browser first; with an account it is saved to STAK as well.
 // This file is also used by the main site, so it must stay free of 3D code.
-import {limits} from '../mockup-core.mjs'
-import {renameArt} from '../design-core.mjs'
+import {limits,renamePictures} from '../mockup-core.mjs'
 const NAME='stak-mockups'
 let opening=null
 function open(){
@@ -87,10 +86,7 @@ export async function copyProject(id){
  // Its pictures get their own place, so deleting one project never affects the other.
  const names=new Map()
  for(const [key,a] of Object.entries(copy.art)){const next=crypto.randomUUID();names.set(key,next);if(!a.src)await local.put('art',next,await artBlob(key))}
- copy.art=Object.fromEntries(Object.entries(copy.art).map(([k,v])=>[names.get(k),v]))
- for(const l of copy.layers)if(l.art)l.art=names.get(l.art)
- for(const d of copy.designs||[])renameArt(d,id=>names.get(id))
- if(copy.scene.background.image)copy.scene.background.image=names.get(copy.scene.background.image)
+ renamePictures(copy,id=>names.get(id))
  let thumb=old?.thumb||'';if(!thumb)thumb=(await server.list().catch(()=>({items:[]}))).items.find(p=>p.id===id)?.thumb||''
  await local.put('projects',copy.id,{project:copy,thumb,rev:0,dirty:true})
  return copy.id

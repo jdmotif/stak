@@ -1,6 +1,5 @@
 // The editor page: opens a project, connects the panels to the stage and saves.
-import {activeColorway,cleanLayer,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,uid} from '../mockup-core.mjs'
-import {renameArt} from '../design-core.mjs'
+import {activeColorway,cleanLayer,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,renamePictures,uid} from '../mockup-core.mjs'
 import {accept,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
@@ -12,6 +11,7 @@ import {models,wear,worn} from './models.js'
 import {camerasOf,fitView,people,personOf} from './people.js'
 import {colorways,left,modelCards,palette,right,tools} from './panels.js'
 import {check,worst} from './quality.js'
+import {openGarment,renderRange} from './range.js'
 import {clearPictures} from './raster.js'
 import {Stage} from './stage.js'
 import {State} from './state.js'
@@ -21,7 +21,7 @@ import {loadFont} from './type.js'
 import {ownFonts} from './ownfonts.js'
 import {Space,spaces} from '../design/space.js'
 import {keyName,pressed} from '../design/commands.js'
-import {exportArt,start as startDialog} from '../design/dialogs.js'
+import {exportArt,printCheck,start as startDialog} from '../design/dialogs.js'
 import {fontsOf} from '../design/painter.js'
 import {addText,copyOf,newDesign,paste,remove as removeLayers} from '../design/edit.js'
 import {clear as clearPart,lift as liftOut,pastePart} from '../design/craft.js'
@@ -217,6 +217,12 @@ class App{
  async leave(e,to){e?.preventDefault?.();this.space.desk.stop();clearTimeout(this.saver.timer);if(!this.fresh&&this.saver.dirty){await this.shot();await this.saver.save()}if(this.saver.now==='failed'&&!await ask('Leave without saving?','This browser could not keep your work. Download the project file first if you want to keep it.',{yes:'Leave',danger:true}))return;if(this.saver.now==='conflict')return;this.safe=true;location.href=to}
  // Everything that has to be loaded before a picture is made.
  async ready(){const p=this.state.project,boards=(p.designs||[]).filter(d=>p.layers.some(l=>l.design===d.id));await Promise.all([this.sources.all(boards),fontsOf(boards)]);if(boards.length){this.sheets.sharp(!this.low)}await this.pictures.all([...new Set([...p.layers.map(l=>l.art),p.scene.background.image].filter(Boolean))]);this.backdrop(p.scene.background);await this.sceneReady;this.clear=clearPictures}
+ // Shows every garment of the project next to each other, as they are now.
+ async range(){
+  if(this.lacks3D())return
+  const p=this.state.project,grid=h('div.compare'),stop=new AbortController(),d=dialog('All garments',h('div',{},grid,note('Every garment shows the same artboards. Click one to open it.')),{cls:'wide',onclose:()=>stop.abort()})
+  await renderRange(this,{width:560,height:560,signal:stop.signal},(o,name,pic)=>grid.append(h('button',{type:'button',onclick:()=>{d.close();openGarment(this.state,o)}},pic,h('b',{},name)))).catch(e=>{if(!stop.signal.aborted){console.warn(e);toast('The garments could not be drawn.',{bad:true})}})
+ }
  // After pictures were made, artboards go back to the size the screen needs.
  relax(){this.busy=false;this.sheets.sharp(false);this.stage.sync()}
  lacks3D(){if(this.stage.engine&&this.stage.model)return false;toast(this.stage.engine?'The garment is still loading. Try again in a moment.':'Pictures are made with 3D graphics, which this browser doesn’t support. Download the project file and open it in another browser.',{bad:true,time:9000});return true}
@@ -227,7 +233,8 @@ class App{
   try{for(const c of p.colorways){const pic=await renderShot(this.stage.engine,p,{colorway:c,view:look,width:560,height:560,backdrop:this.backdrop(p.scene.background),signal:stop.signal});grid.append(h('button',{type:'button',onclick:e=>{this.state.edit('Colorway',q=>{q.active=c.id},{quiet:true});e.currentTarget.closest('dialog').close()}},pic,h('span',{},c.name)))}}catch(e){if(!(e instanceof Stopped))throw e}
   finally{this.relax()}
  }
- check(){
+ check(simple){
+  if(!simple&&this.state.project.designs?.length)return printCheck(this)
   const list=check(this.state.project),names={good:['check','Good'],fair:['warn','Check'],low:['warn','Problem'],info:['info','Note']}
   const d=dialog('Print check',h('div',{},!list.length?note('There is nothing to check yet. Add some artwork first.'):h('p.lead',{'data-level':worst(list)},{good:'Everything looks good for print.',fair:'Mostly fine, with a few things to check.',low:'Something here is likely to print badly.'}[worst(list)]),h('ul.checks',{},list.map(x=>h('li',{'data-level':x.level},icon(names[x.level][0]),h('div',{},h('b',{},x.title),h('small',{},x.name),h('p',{},x.text)),button('Show',()=>{d.close();const l=this.state.layer(x.layer);if(l){this.state.select([l.id]);this.show(l.panel)}},{cls:'link'})))),note('These are general rules of thumb. 300 DPI or more is sharp, 150 to 299 is usable and less than 150 often looks soft. Your printer has the final say on sizes and file types.')))
  }
@@ -316,7 +323,7 @@ class App{
   if(f.size>400e6)throw 0
   const {unzipSync}=await import('fflate'),all=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>x.originalSize<=limits.paintBytes}),p=cleanProject(JSON.parse(new TextDecoder().decode(all['project.json'])));if(!p)throw 0
   const names=new Map();for(const [id,a] of Object.entries(p.art)){if(a.src){names.set(id,id);continue}const entry=Object.keys(all).find(k=>k.startsWith('art/'+id+'.')),{blob}=await readArt(new File([all[entry]],a.name+'.'+entry.split('.').pop()),{painted:!!a.paint});names.set(id,await this.pictures.keep(blob))}
-  p.art=Object.fromEntries(Object.entries(p.art).map(([k,v])=>[names.get(k),v]));for(const l of p.layers)if(l.art)l.art=names.get(l.art);for(const d of p.designs||[])renameArt(d,id=>names.get(id));if(p.scene.background.image)p.scene.background.image=names.get(p.scene.background.image)
+  renamePictures(p,id=>names.get(id))
   const now=Date.now(),mine={...p,id:uid(),created:now,updated:now,published:[]};if(!this.fresh)await this.saver.save();await local.put('projects',mine.id,{project:mine,thumb:'',rev:0,dirty:true});this.safe=true;location.href=HOME+'/project/'+mine.id
  }catch(e){console.warn(e);toast('This is not a STAK mockup file, or it is damaged.',{bad:true})}};i.click()}
  shortcuts(){if(this.space.drawing){const list=this.space.commands.filter(c=>c.keys.length).map(c=>[c.keys.map(keyName).join(', '),c.name]);return dialog('Shortcuts',h('dl.keys',{},[...list,['Space + drag','Move the view'],['Arrow keys','Move by 1 px, with Shift by 10, with Alt by 0.1'],['Shift or Alt + drag','Add to a selection, or take off'],['Enter','End a path or a polygon'],[', and .','Brush smaller or larger'],['Alt + click','Pick a color with the brush'],['Shift + click','Straight line with the brush, or select more layers'],['Ctrl + click','Select a layer inside a group'],['Alt + drag','Duplicate while moving, or resize from the middle'],['Esc','Stop, deselect']].map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide',actions:[button('Change shortcuts',()=>{document.querySelector('dialog[open]')?.close();this.space.dialogs.keysOf(this)},{cls:'outline'})]})}const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4 5','Front, back, left, right, perspective'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}

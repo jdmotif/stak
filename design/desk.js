@@ -9,12 +9,13 @@ import {frameOf} from './painter.js'
 import * as A from './area.js'
 import * as C from './craft.js'
 import * as E from './edit.js'
+import {printOf} from './check.js'
 import {Pen,Bender} from './points.js'
 import {around,at,boxOf,corners,grow,invert,join,meet,move,mul,read,rotate,scale,still} from './matrix.js'
 
 const BLUE='#2f93ff',HANDLES=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]],clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const turns=['ew-resize','nwse-resize','ns-resize','nesw-resize']
-const cursors={select:'default',brush:'none',eraser:'none',text:'text',shape:'crosshair',pick:'crosshair',hand:'grab',zoom:'zoom-in',area:'crosshair',pen:'crosshair',bend:'default',bucket:'crosshair'}
+const cursors={select:'default',brush:'none',eraser:'none',text:'text',shape:'crosshair',pick:'crosshair',hand:'grab',zoom:'zoom-in',area:'crosshair',pen:'crosshair',bend:'default',bucket:'crosshair',measure:'crosshair'}
 export class Desk{
  constructor(app,root){
   Object.assign(this,{app,root,views:new Map(),pointers:new Map(),guides:[],need:{},spot:null,held:'',d:1,w:0,h:0})
@@ -105,10 +106,19 @@ export class Desk{
   const a=this.act;if(a?.kind==='zone'||this.poly)this.sketch(x)
   if(a?.kind==='area'||a?.kind==='shape'){const b=boxOf(corners(m,a.box||{x:0,y:0,w:0,h:0}));x.setLineDash(a.kind==='area'?[4*px,3*px]:[]);x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([])}
   if(a?.label){const [lx,ly]=a.to,t=a.label;x.font=12*px+'px "JetBrains Mono",monospace';const w=x.measureText(t).width+14*px,bx=clamp(lx+16*px,0,this.w-w),by=clamp(ly+18*px,0,this.h-24*px);x.fillStyle='#101113e6';x.fillRect(bx,by,w,23*px);x.fillStyle='#f5f5f7';x.fillText(t,bx+7*px,by+15.5*px)}
+  const tape=this.tool==='measure'&&this.tape?.design===d.id&&this.tape;if(tape){
+   const p=at(m,...tape.from),q=at(m,...tape.to),n=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=(q[1]-p[1])/n*7*px,v=-(q[0]-p[0])/n*7*px;for(const [c,w] of [['#000000b0',4],[BLUE,2]]){x.strokeStyle=c;x.lineWidth=w*px;x.beginPath();x.moveTo(...p);x.lineTo(...q);for(const e of [p,q]){x.moveTo(e[0]-u,e[1]-v);x.lineTo(e[0]+u,e[1]+v)}x.stroke()}
+   const t=this.measured().text;x.font=12*px+'px "JetBrains Mono",monospace';const w=x.measureText(t).width+14*px,bx=clamp((p[0]+q[0])/2+10*px,0,this.w-w),by=clamp((p[1]+q[1])/2+10*px,0,this.h-24*px);x.fillStyle='#101113e6';x.fillRect(bx,by,w,23*px);x.fillStyle='#f5f5f7';x.fillText(t,bx+7*px,by+15.5*px)
+  }
   if(['brush','eraser'].includes(this.tool)&&this.spot&&!this.touch&&!this.pinch){
    // The ring shows the real size of the brush. A tiny brush gets a cross instead.
    const [cx,cy]=at(m,...this.spot),r=app.space.brush.size*this.view.k/2;x.lineWidth=px*2.6;x.strokeStyle='#000000a0';const ring=()=>{x.beginPath();if(r>2.5*px)x.arc(cx,cy,r,0,7);if(r<=2.5*px||this.exact){x.moveTo(cx-6*px,cy);x.lineTo(cx+6*px,cy);x.moveTo(cx,cy-6*px);x.lineTo(cx,cy+6*px)}x.stroke()};ring();x.lineWidth=px;x.strokeStyle='#fff';ring()
   }
+ }
+ // The measured line in pixels, in centimeters on the print, and as an angle.
+ measured(){
+  const {tape,design:d}=this;if(!tape||tape.design!==d?.id)return null;const dx=tape.to[0]-tape.from[0],dy=tape.to[1]-tape.from[1],px=Math.hypot(dx,dy),{ppi,w:wide}=printOf(this.app,d),inch=px/ppi,unit=this.app.state.project.units==='in'?'in':'cm',say=v=>unit==='in'?(v/ppi).toFixed(2)+' in':(v/ppi*2.54).toFixed(2)+' cm'
+  return {px,inch,dx:say(Math.abs(dx)),dy:say(Math.abs(dy)),long:say(px),angle:Math.round(Math.atan2(-dy,dx)*180/Math.PI),text:say(px)+', '+Math.round(px)+' px',wide}
  }
  // The edge of the selection: a line of dashes that walks along it.
  ants(x){
@@ -164,6 +174,7 @@ export class Desk{
   const {app}=this,to=this.at(e),p=at(invert(this.matrix),...to),base={from:to,to,p,moved:false,merge:uid()},tool=e.button===1?'hand':this.tool
   if(e.button===2)return
   if(tool==='hand')return this.start({...base,kind:'pan'})
+  if(tool==='measure'){this.tape=null;return this.start({...base,kind:'measure'})}
   if(tool==='zoom')return this.start({...base,kind:'zoom',out:e.altKey})
   if(tool==='pick'||e.altKey&&tool==='brush'){this.start({...base,kind:'pick'});return this.sample(p)}
   if(tool==='brush'||tool==='eraser')return this.paint(e,base,tool)
@@ -209,6 +220,8 @@ export class Desk{
  // One step of moving, turning or resizing. It always starts from where the layers were, so nothing adds up wrongly.
  drag(a){
   const back=invert(this.matrix),p=at(back,...a.to),{app}=this,{unit}=app.space,d=this.design,say=v=>app.space.show(v)
+  // How far it is from one point to another, on the screen and in print.
+  if(a.kind==='measure'){let [x,y]=p;if(a.keys.shift){const n=Math.hypot(x-a.p[0],y-a.p[1]),r=Math.round(Math.atan2(y-a.p[1],x-a.p[0])/(Math.PI/4))*Math.PI/4;x=a.p[0]+Math.cos(r)*n;y=a.p[1]+Math.sin(r)*n}this.tape={design:d.id,from:a.p,to:[x,y]};app.space.refresh();return this.draw('marks')}
   if(a.kind==='area'){a.box=boxOf([a.p,p]);const {box}=a;app.state.pick=[...new Set([...a.keep,...E.kids(d,null).filter(l=>l.type!=='fill'&&E.isShown(d,l)&&!E.isLocked(d,l)).filter(l=>{const b=E.boundsOf(app,d,[l.id]);return b&&meet(b,{...box,w:box.w||.01,h:box.h||.01})}).map(l=>l.id)])];return this.draw('marks')}
   if(a.kind==='shape'){let w=p[0]-a.p[0],h=p[1]-a.p[1];if(app.space.shape==='line'){a.end=p;if(a.keys.shift){const n=Math.hypot(w,h),r=Math.round(Math.atan2(h,w)/(Math.PI/12))*Math.PI/12;a.end=[a.p[0]+Math.cos(r)*n,a.p[1]+Math.sin(r)*n]}a.box=boxOf([a.p,a.end])}else{if(a.keys.shift){const s=Math.max(Math.abs(w),Math.abs(h));w=s*(Math.sign(w)||1);h=s*(Math.sign(h)||1)}a.box=a.keys.alt?{x:a.p[0]-Math.abs(w),y:a.p[1]-Math.abs(h),w:Math.abs(w)*2,h:Math.abs(h)*2}:boxOf([a.p,[a.p[0]+w,a.p[1]+h]])}a.label=say(a.box.w)+' × '+say(a.box.h)+' '+unit;return this.draw('marks')}
   if(a.kind==='zone'){

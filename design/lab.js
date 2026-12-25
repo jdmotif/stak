@@ -8,11 +8,11 @@ import {ask,button,choice,dialog,h,note,recent,remember,section,select,slider,sw
 import {rgbOf,toHsl,fromHsl} from './adjust.js'
 import * as E from './edit.js'
 import {addFx} from './fxside.js'
-import {contrastOf,fromHsv,gap,harmonies,harmony,hexOf,inksOf,mainColors,paletteKinds,readPalette,toHsv,writePalette} from './palette.js'
+import {calmParts,contrastOf,fromHsv,gap,harmonies,harmony,hexOf,inksOf,mainColors,paletteKinds,readPalette,toHsv,writePalette} from './palette.js'
 import {askText} from './sides.js'
 
 const ui={tab:'mix',way:'hsv',kind:'complement',turn:30,near:.06},most=48
-const pixels=(app,d,size=420)=>{const c=app.painter.picture(d,size,{background:false});return c.getContext('2d').getImageData(0,0,c.width,c.height).data}
+const pixels=(app,d,size=700)=>{const c=app.painter.picture(d,size,{background:false});return calmParts(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width)}
 // Every place where a layer names a color.
 function eachColor(l,fn){
  const go=(o,k)=>{const v=o?.[k];if(typeof v==='string'&&/^#[\da-f]{6}$/.test(v))o[k]=fn(v);else if(v?.stops)for(const s of v.stops)s[1]=fn(s[1])}
