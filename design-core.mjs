@@ -110,7 +110,7 @@ export function cleanWarp(input){
 export function cleanFxSet(kind,input){
  const v=object(input),out={}
  for(const [k,r] of Object.entries(fxKinds[kind].set)){
-  const x=v[k];out[k]=r.t==='flag'?typeof x==='boolean'?x:r.start:r.t==='color'?hex(x,r.start):r.t==='ink'?inkOf(x,r.start):r.t==='stops'?cleanStops(x)||r.start:r.t==='colors'?(c=>c.length?c:r.start)([...new Set(list(x,16).filter(isHex).map(c=>c.toLowerCase()))]):r.t==='pick'?pick(x,Object.keys(r.options),r.start):r.whole?Math.round(num(x,r.min,r.max,r.start)):num(x,r.min,r.max,r.start)
+  const x=v[k];out[k]=r.t==='flag'?typeof x==='boolean'?x:r.start:r.t==='color'?hex(x,r.start):r.t==='ink'?inkOf(x,r.start):r.t==='stops'?cleanStops(x)||r.start:r.t==='colors'?(c=>c.length?c:r.start)([...new Set(list(x,16).filter(isHex).map(c=>c.toLowerCase()))]):r.t==='pairs'?list(x,16).filter(q=>Array.isArray(q)&&isHex(q[0])&&isHex(q[1])).map(q=>[q[0].toLowerCase(),q[1].toLowerCase()]):r.t==='pick'?pick(x,Object.keys(r.options),r.start):r.whole?Math.round(num(x,r.min,r.max,r.start)):num(x,r.min,r.max,r.start)
  }return out
 }
 export function cleanFx(input,art={}){

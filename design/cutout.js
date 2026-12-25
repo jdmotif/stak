@@ -20,7 +20,7 @@ import {Surface,Tile,TILE} from './surface.js'
 const ctx=c=>c.getContext('2d',{willReadFrequently:true}),hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''),bytes=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),rest=()=>new Promise(r=>setTimeout(r,20))
 export const canCut=l=>!!l&&!['adjust','fill','group'].includes(l.type)
 const modes=[['auto','Automatic'],['white','Remove white'],['black','Remove black'],['pick','Remove a color'],['subject','Keep the subject'],['outer','Only the outer background'],['hand','By hand']],named={white:'white',black:'black',color:'plain'}
-export async function cutout(app,{way='auto'}={}){
+export async function cutout(app,{way='auto',as='mask'}={}){
  const s=app.state,l=s.picked[0],d=s.design;if(s.pick.length!==1||!canCut(l))return app.tell('Select one picture or layer first.',true);if(E.isLocked(d,l))return app.tell('This layer is locked. Unlock it first.',true)
  await app.sources.all([d]);const bare={...d,background:null,layers:[{...l,opacity:1,blend:'normal',visible:true,parent:null,mask:undefined,clip:undefined,fx:undefined,solid:undefined}]},box=meet(grow(E.boundsOf(app,bare,[l.id])||{x:0,y:0,w:1,h:1},1),{x:0,y:0,w:d.w,h:d.h});if(!box)return app.tell('This layer lies outside the artboard.',true)
  const X=Math.floor(box.x),Y=Math.floor(box.y),W=Math.min(d.w,Math.ceil(box.x+box.w))-X,H=Math.min(d.h,Math.ceil(box.y+box.h))-Y,SIDE=innerWidth<800?800:1200,k=Math.min(1,SIDE/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),t=Math.max(1,Math.round(H*k)),grain=l.type==='image'?Math.max(1,sizeOf(l.m)):1
@@ -50,7 +50,7 @@ export async function cutout(app,{way='auto'}={}){
  // ----- The window
  const view=canvasOf(10,10),stage=h('div.cutStage',{'data-back':'check',tabindex:'0','aria-label':'Preview'},view),info=h('p.cutSays',{role:'status'}),others=h('div.others',{role:'group','aria-label':'Other results'}),side=h('div.cutSide'),bar=h('div.cutBar'),say=(text,kind='')=>{info.textContent=text;info.dataset.kind=kind}
  let out=null,cam=null,ring=null
- const go=button('Apply as mask',()=>done('mask'),{cls:'primary',title:'Hides the background. The original stays whole, and the mask can be painted on at any time.'}),more=button('Other ways',e=>menu([{name:'New transparent layer',icon:'layers',about:'The original stays below it, hidden',run:()=>done('layer')},{name:'Selection',icon:'area',about:'Selects what stays and changes nothing',run:()=>done('area')},{name:'Export transparent PNG',icon:'download',about:'Saves the cutout as a file',run:()=>done('png')}],{at:e.currentTarget,label:'Other ways to use the result',tell:x=>say(x)}),{name:'more',cls:'outline'})
+ const go=button(as==='area'?'Select it':'Apply as mask',()=>done(as),{cls:'primary',title:'Hides the background. The original stays whole, and the mask can be painted on at any time.'}),more=button('Other ways',e=>menu([as!=='mask'&&{name:'Mask',icon:'mask',about:'Hides everything else',run:()=>done('mask')},{name:'New transparent layer',icon:'layers',about:'The original stays below it, hidden',run:()=>done('layer')},as!=='area'&&{name:'Selection',icon:'area',about:'Selects what stays and changes nothing',run:()=>done('area')},{name:'Export transparent PNG',icon:'download',about:'Saves the cutout as a file',run:()=>done('png')}].filter(Boolean),{at:e.currentTarget,label:'Other ways to use the result',tell:x=>say(x)}),{name:'more',cls:'outline'})
  let queued=0;const paint=(all=true)=>{if(all)queued=2;else queued||=1;if(paint.on)return;paint.on=true;requestAnimationFrame(()=>{paint.on=false;const all=queued===2;queued=0;if(stopped)return;if(all||!made)made=cut(data,w,t,k);compose();draw()})}
  const compose=()=>{
   const cover=withHand(made,w,t);out=colored(made,cover,w,t,data);const a=ctx(cover).getImageData(0,0,w,t).data,m=new Uint8Array(w*t);for(let i=0;i<m.length;i++)m[i]=a[i*4+3];const share=kept(m,Uint8ClampedArray.from(data,(v,i)=>i%4===3&&v?255:0)),how=method();go.disabled=more.disabled=busy||share<=0
@@ -126,7 +126,7 @@ export async function cutout(app,{way='auto'}={}){
   side.replaceChildren(...parts.node)
   bar.replaceChildren(choice('View',[['result','After'],['before','Before'],['split','Compare']],{get:()=>o.view,set:v=>{o.view=v;build();draw()}}),h('i.gap'),tool('minus','Zoom out',()=>zoom(1/1.4)),zoomed,tool('plus','Zoom in',()=>zoom(1.4)),tool('full','Fit',()=>{cam=home();draw()}))
  }
- const win=dialog('Remove background',h('div.cutout.cutDesk',{},h('div.cutMain',{},bar,stage,info,others),side),{cls:'wide cutDialog',onclose:()=>{stopped=true;eye.disconnect()},actions:[button('Cancel',()=>win.close(),{cls:'outline'}),more,go]})
+ const win=dialog(as==='area'?'Select the subject':'Remove background',h('div.cutout.cutDesk',{},h('div.cutMain',{},bar,stage,info,others),side),{cls:'wide cutDialog',onclose:()=>{stopped=true;eye.disconnect()},actions:[button('Cancel',()=>win.close(),{cls:'outline'}),more,go]})
  win.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/^(text|number|search)$/.test(e.target.type||'')){e.preventDefault();e.stopPropagation();undo()}})
  const eye=new ResizeObserver(()=>{const was=cam&&view.width;fit();if(!was||Math.abs(was-view.width)>2)cam=home();draw()});build();eye.observe(stage);paint();if(method()==='subject')search();else setTimeout(()=>!stopped&&alternatives(),60)
  // ----- The same at the size of the artboard.

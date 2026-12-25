@@ -17,7 +17,7 @@ const pixels=(app,d,size=700)=>{const c=app.painter.picture(d,size,{background:f
 function eachColor(l,fn){
  const go=(o,k)=>{const v=o?.[k];if(typeof v==='string'&&/^#[\da-f]{6}$/.test(v))o[k]=fn(v);else if(v?.stops)for(const s of v.stops)s[1]=fn(s[1])}
  for(const k of ['fill','stroke','color'])go(l,k);if(l.text){for(const k of ['color','strokeColor','shadowColor','ground'])go(l.text,k);for(const p of l.text.parts||[])go(p,'color')}
- for(const f of l.fx||[])if(!['recolor','reduce'].includes(f.kind))for(const k in f.set)go(f.set,k)
+ for(const f of l.fx||[])if(!['recolor','reduce','swap','drop'].includes(f.kind))for(const k in f.set)go(f.set,k)
 }
 // Gives one color of the artwork another one: exactly where a layer names it, and with an effect where it is in a picture or in paint.
 export function replaceColor(app,from,to,reach=.06){

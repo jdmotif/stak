@@ -53,6 +53,7 @@ export const fxKinds={
  stencil:{name:'Stencil',group:'drawn',set:{level:part('Threshold',.5),smooth:px('Smoothing',16,120),bridge:px('Bridge width',0,200),every:px('Bridge distance',700,3000,40),angle:deg('Bridge angle',90,-90,90),invert:flag('Swap light and dark'),...toInk}},
  poster:{name:'Poster art',group:'drawn',set:{stops:stops('Inks',[[0,'#1d1d1f',1],[.35,'#0d3b8c',1],[.65,'#007aff',1],[1,'#f3e2c7',1]]),smooth:px('Smoothing',12,150),grain:part('Grain between inks',.15)}},
  trace:{name:'Edge detection',group:'drawn',set:{width:px('Line width',8,60,1),gain:part('Strength',.5),own:flag('Keep the colors'),...toInk}},
+ sewn:{name:'Stitched or molded',group:'drawn',set:{way:one('Made of',{sewn:'Embroidery',woven:'Woven label',rubber:'Soft rubber'}),colors:count('Thread colors',6,1,12),size:px('Thread width',16,80,3),depth:part('Relief',.6),angle:deg('Direction',18,-90,90),smooth:px('Smoothing',10,80)}},
  // ----- Blur, sharpen and light
  soften:{name:'Soft blur',group:'focus',grow:s=>s.size*1.6,set:{size:px('Blur',60,900)}},
  motion:{name:'Motion blur',group:'focus',grow:s=>s.by*(s.side==='both'?.5:1),set:{by:px('Length',300,2400,1),angle:deg('Direction',0),side:one('Goes to',{both:'Both sides',one:'One side'}),keep:flag('Sharp artwork on top')}},
@@ -61,12 +62,16 @@ export const fxKinds={
  lensblur:{name:'Lens blur',group:'focus',grow:'size',set:{size:px('Size of the spots',50,300,1),light:part('Bright spots',.5),turn:deg('Turn',0,-60,60)}},
  sharpen:{name:'Sharpen',group:'focus',set:{amount:part('Strength',.8,0,3),size:px('Size',6,60,1),least:part('Leave soft parts alone',.05)}},
  pure:{name:'Clean edges',group:'focus',set:{way:one('Soft edges get',{near:'The colors next to them',mix:'Their color without the old background'}),from:color('Old background','#ffffff'),size:px('Reach',10,80,1)}},
+ tidy:{name:'Tidy edges',group:'focus',set:{specks:px('Remove specks up to',0,120),gaps:px('Close gaps up to',0,120),smooth:px('Smooth steps',0,40),crisp:part('Edge hardness',0),haze:part('Remove faint haze',0),white:flag('Remove white rim'),black:flag('Remove black rim'),pure:flag('Clean the edge colors',true),reach:px('Width of the rim',10,60,1)}},
  clarity:{name:'Clarity',group:'focus',set:{amount:part('Strength',.5,-1),size:px('Size',130,600,10)}},
  calm:{name:'Reduce noise',group:'focus',set:{size:px('Size',14,80,1),amount:part('Strength',.5),color:part('Color spots',.7)}},
  bloom:{name:'Glow in light parts',group:'focus',set:{amount:part('Strength',.6,0,2),level:part('Starts at',.6),size:px('Size',120,900,1),tint:color('Color','#ffffff')}},
  vignette:{name:'Vignette',group:'focus',set:{amount:part('Strength',.6,-1),size:part('Size',.7,.1,1.5),soft:part('Softness',.6,.02),color:color('Color','#000000')}},
  relief:{name:'Relief',group:'focus',set:{size:px('Height',16,120,1),angle:deg('Light from',-135),amount:part('Strength',.6,0,2),own:flag('Keep the colors')}},
  // ----- Color
+ swap:{name:'Recolor',group:'color',set:{pairs:{name:'Colors',t:'pairs',start:[]},near:part('Tolerance',.6,.02),shade:part('Keep light and shadow',1),grain:flag('Keep texture',true)}},
+ drop:{name:'Remove colors',group:'color',set:{colors:{name:'Colors',t:'colors',start:['#ffffff']},near:count('Tolerance',8,0,60),inside:flag('Keep closed-in areas',true)}},
+ contrast:{name:'Contrast',group:'color',set:{amount:part('Contrast',.35,-1),light:part('Lightness',0,-1),color:part('Color strength',1,0,2)}},
  recolor:{name:'Replace color',group:'color',set:{from:color('This color','#d8352a'),to:color('Becomes','#007aff'),reach:part('Tolerance',.2,.01),soft:part('Soft edge',.35),shade:flag('Keep light and shadow',true)}},
  reduce:{name:'Reduce colors',group:'color',set:{colors:{name:'Colors',t:'colors',start:['#1d1d1f','#f5f5f7','#007aff','#d8352a']},smooth:px('Smoothing',6,100),mix:part('Dots between colors',0)}},
  // ----- Distortion

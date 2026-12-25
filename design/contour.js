@@ -36,14 +36,14 @@ function corners(p){
 }
 export function pathOf(list){const q=new Path2D();for(const r of list){r.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath()}return q}
 // ----- Shapes as plain numbers, 0 to 1 per pixel
-function edgeOf(a,w,h,reach){
+export function edgeOf(a,w,h,reach){
  // Large borders are measured on a coarser grid. The distance changes slowly, so nothing of it shows.
  const f=2**Math.max(0,Math.floor(Math.log2(Math.max(1,reach)/18))),W=Math.ceil(w/f),H=Math.ceil(h/f);let s=a;if(f>1){s=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let t=0;for(let j=0;j<f;j++){const Y=y*f+j;if(Y>=h)break;for(let i=0;i<f;i++){const X=x*f+i;if(X<w)t+=a[Y*w+X]}}s[y*W+x]=t/(f*f)}}
  const n=W*H,out=new Float32Array(n),inn=new Float32Array(n);for(let i=0;i<n;i++){const v=s[i];if(v<=.004){out[i]=1e20}else if(v>=.996){inn[i]=1e20}else{const e=.5-v;out[i]=e>0?e*e:0;inn[i]=e<0?e*e:0}}
  sweep(out,W,H);sweep(inn,W,H);for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const rim=Math.min(x,y,W-1-x,H-1-y)+.5;out[i]=Math.sqrt(out[i])-Math.min(Math.sqrt(inn[i]),rim)}if(f===1)return out
  const big=new Float32Array(w*h);for(let y=0,i=0;y<h;y++){const v=Math.min(H-1,Math.max(0,(y+.5)/f-.5)),y0=v|0,y1=Math.min(H-1,y0+1),fy=v-y0;for(let x=0;x<w;x++,i++){const u=Math.min(W-1,Math.max(0,(x+.5)/f-.5)),x0=u|0,x1=Math.min(W-1,x0+1),fx=u-x0,p=out[y0*W+x0],q=out[y0*W+x1],r=out[y1*W+x0],t=out[y1*W+x1];big[i]=(p+(q-p)*fx+(r-p)*fy+(p-q-r+t)*fx*fy)*f}}return big
 }
-const at=(f,by,n=f.length)=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=clamp(by-f[i]+.5);return a}
+export const at=(f,by,n=f.length)=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=clamp(by-f[i]+.5);return a}
 // Every clear part that can't be reached from the outside is a hole.
 export function filled(a,w,h){
  const out=a.slice(),open=new Uint8Array(w*h),stack=[];const go=i=>{if(!open[i]&&a[i]<.5){open[i]=1;stack.push(i)}};for(let x=0;x<w;x++){go(x);go((h-1)*w+x)}for(let y=0;y<h;y++){go(y*w);go(y*w+w-1)}

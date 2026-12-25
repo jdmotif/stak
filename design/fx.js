@@ -8,8 +8,11 @@ import {blur} from './blur.js'
 import {calmEdge} from './cut.js'
 import {contour} from './contour.js'
 import {sweep} from './far.js'
+import {swapper} from './swap.js'
+import {look,takeOut} from './backdrop.js'
+import {tidy} from './tidy.js'
 import {along,opening,smear,spun,zoomed} from './gpu.js'
-import {lab,unlab} from './palette.js'
+import {lab,mainColors,unlab} from './palette.js'
 import {inkStyle} from './shapes.js'
 
 const clamp=v=>v<0?0:v>1?1:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)},frac=v=>v-Math.floor(v),rad=d=>d*Math.PI/180,bytes=c=>rgbOf(c).map(v=>v*255)
@@ -246,6 +249,28 @@ const runs={
  stencil(p,s,e){const r=Math.max(.5,s.smooth*e.k),q=p.around(r),put=inker(s),g=Math.max(3,r*2),z=s.every*e.k,c=Math.cos(rad(s.angle-90))/z,n=Math.sin(rad(s.angle-90))/z,b=s.bridge*e.k/2;each(p,(d,i,x,y)=>{const l=lumaOf(q[i],q[i+1],q[i+2])/255;let v=clamp((s.level-l)*g*1.4+.5);if(s.invert)v=1-v;if(b)v*=clamp(Math.abs(frac((x+e.x)*c+(y+e.y)*n)-.5)*z-b+.5);put(d,i,v)});p.far=null},
  poster(p,s,e){const q=calmColors(p,s.smooth*e.k),n=s.stops.length,c=s.stops.map(x=>bytes(x[1])),g=read(even('grain'),e.k*900,2,e);each(p,(d,i,x,y)=>{const l=lumaOf(q[i],q[i+1],q[i+2])/255+(g(x,y)-.5)*s.grain*.35,j=Math.min(n-1,Math.max(0,Math.floor(l*n)));d[i]=c[j][0];d[i+1]=c[j][1];d[i+2]=c[j][2]})},
  trace(p,s,e){const {w,h}=p,r=Math.max(.6,s.width*e.k),q=p.around(r),put=inker(s),at=(x,y)=>{const i=(Math.min(h-1,Math.max(0,y))*w+Math.min(w-1,Math.max(0,x)))*4;return (lumaOf(q[i],q[i+1],q[i+2])/255+1)*q[i+3]/510},o=Math.max(1,Math.round(r));each(p,(d,i,x,y)=>{const a=at(x+o,y)-at(x-o,y),b=at(x,y+o)-at(x,y-o),c=at(x+o,y+o)-at(x-o,y-o),t=at(x+o,y-o)-at(x-o,y+o);put(d,i,smooth((Math.sqrt(a*a+b*b+(c*c+t*t)/2)*(1.5+s.gain*9)-.18)*1.5))});p.far=null},
+ swap(p,s,e){
+  if(!s.pairs.some(([a,b])=>a!==b))return;const to=swapper(s.pairs,s),q=s.grain&&s.shade<.98?p.around(Math.max(1,10*e.k)):null;each(p,(d,i)=>{const g=q?(lumaOf(d[i],d[i+1],d[i+2])-lumaOf(q[i],q[i+1],q[i+2]))*(1-s.shade):0,c=to(d[i],d[i+1],d[i+2]);d[i]=c[0]+g;d[i+1]=c[1]+g;d[i+2]=c[2]+g})
+ },
+ drop(p,s,e){const {data:d,w,h}=p,one=!s.inside&&s.colors.length===1?look(d,w,h):null,near=one?.ink&&Math.max(...one.color.map((v,i)=>Math.abs(v-bytes(s.colors[0])[i])))<14,m=takeOut(d,w,h,{refs:s.colors.map(bytes),tolerance:s.near,holes:!s.inside,ink:near?one.ink:null,wide:Math.min(10,Math.max(1.5,2*e.k))});for(let i=0;i<m.length;i++)d[i*4+3]=m[i];p.far=null},
+ tidy(p,s,e){tidy(p.data,p.w,p.h,s,e.k);p.far=null},
+ contrast(p,s){each(p,(d,i)=>{const l=lumaOf(d[i],d[i+1],d[i+2]),v=clamp(pull(l/255+s.light*.5,s.amount))*255;for(let c=0;c<3;c++)d[i+c]=v+(d[i+c]-l)*s.color*(s.amount>0?1+s.amount*.5:1+s.amount*.6)})},
+ sewn(p,s,e){
+  // Thread has only a few colors. Every field of one color gets stitches in its own direction, like a machine would lay them.
+  const {w,h}=p,q=calmColors(p,Math.max(.6,s.smooth*e.k)),list=mainColors(q,s.colors,{near:.05}).map(x=>[bytes(x.color),lab(...rgbOf(x.color))]);if(!list.length)return
+  const known=new Int16Array(32768).fill(-1),at=new Uint8Array(w*h),find=n=>{const v=lab(((n>>10)+.5)/32,((n>>5&31)+.5)/32,((n&31)+.5)/32);let a=1e9,A=0;list.forEach(([,c],j)=>{const r=(c[0]-v[0])**2+(c[1]-v[1])**2+(c[2]-v[2])**2;if(r<a){a=r;A=j}});return known[n]=A};for(let i=0;i<at.length;i++){const o=i*4,n=(q[o]>>3)<<10|(q[o+1]>>3)<<5|q[o+2]>>3;at[i]=known[n]<0?find(n):known[n]}
+  const z=s.size*e.k,fine=clamp((z-1.2)/1.6)
+  if(s.way==='rubber'){
+   // Molded in steps: every color lies at a height of its own, and light comes from the upper left.
+   const f=p.edge(30*e.k+2),up=new Float32Array(w*h);for(let i=0;i<up.length;i++)up[i]=f[i]>0?0:(1+(at[i]%4)*.55)*22*e.k;const H=calm(up,w,h,Math.max(1,6*e.k));each(p,(d,i,x,y)=>{lean(H,w,h,x,y,i/4);const l=clamp(.5-(SX*.7+SY*.7)*s.depth*.55),c=list[at[i/4]][0],b=l>.5?(l-.5)*1.1:(l-.5)*.95;for(let j=0;j<3;j++)d[i+j]=b>0?mix(c[j],255,b):c[j]*(1+b)});return
+  }
+  const turn=list.map((_,j)=>rad(s.angle+(s.way==='woven'?0:[0,68,-52,34,-24,86][j%6]))),C=turn.map(Math.cos),S=turn.map(Math.sin),long=s.way==='woven'?4:9
+  each(p,(d,i,x,y)=>{
+   const j=at[i/4],c=list[j][0],X=(x+e.x)/z,Y=(y+e.y)/z,u=X*C[j]+Y*S[j],v=Y*C[j]-X*S[j],row=Math.floor(v),a=v-row,t=u/long+(s.way==='woven'?row*.25:frac(row*.382+hash(row,j,3)*.12)),b=frac(t)
+   // Round across the thread, and a little dark where a stitch goes into the cloth.
+   const over=1-(2*a-1)**2,end=smooth(Math.min(b,1-b)*long*.55),g=hash(Math.floor(t),row,j)-.5,l=mix(1,(.62+over*.5)*(.72+end*.32)+g*.09,s.depth*fine*1.15),k=l>1?(l-1)*1.6:0;for(let n=0;n<3;n++)d[i+n]=l>1?mix(c[n],255,k):c[n]*l
+  })
+ },
  recolor(p,s){
   const a=lab(...rgbOf(s.from)),b=lab(...rgbOf(s.to)),r=s.reach*.6,f=Math.max(.004,r*s.soft);let last=-1,out=null
   each(p,(d,i)=>{const c=d[i]<<16|d[i+1]<<8|d[i+2];if(c!==last){last=c;const v=lab(d[i]/255,d[i+1]/255,d[i+2]/255),dist=Math.hypot((v[0]-a[0])*(s.shade?.45:1),v[1]-a[1],v[2]-a[2]),k=1-smooth((dist-r+f)/f/1.0001),t=unlab(s.shade?v[0]+b[0]-a[0]:b[0],b[1]+(v[1]-a[1])*.35,b[2]+(v[2]-a[2])*.35);out=k>0?[mix(d[i],t[0]*255,k),mix(d[i+1],t[1]*255,k),mix(d[i+2],t[2]*255,k)]:null}if(out){d[i]=out[0];d[i+1]=out[1];d[i+2]=out[2]}})
