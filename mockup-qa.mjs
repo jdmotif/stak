@@ -109,11 +109,11 @@ try{
   await (await choose).setFiles({name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="window.bad=1"><script>window.bad=1</script><rect width="10" height="10"/></svg>')})
   await q.waitForFunction(()=>mockupApp.state.project.layers.length===2);assert.equal(await q.evaluate(()=>window.bad),undefined)
   // An ink swatch gives a real color.
-  await q.evaluate(()=>mockupApp.text());await q.waitForTimeout(300);await q.locator('#right button[title="RGB, saved and recent colors"]').first().click();await q.locator('#right button[aria-label="STAK Blue"],#right button[title="STAK Blue"]').first().click()
+  await q.evaluate(()=>mockupApp.text());await q.waitForTimeout(300);await q.locator('#right input[type=color]').first().click();await q.locator('.picker button[aria-label="STAK Blue"]').first().click();await q.keyboard.press('Escape')
   assert.equal(await q.evaluate(()=>mockupApp.state.layer().text.color),'#007aff')
   for(let i=0;i<60;i++)await q.evaluate(i=>mockupApp.state.edit('Step',p=>{p.name='Step '+i}),i)
   for(let i=0;i<55;i++)await q.evaluate(()=>mockupApp.state.undo());assert.equal(await q.evaluate(()=>mockupApp.state.project.name),'Step 4')
-  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Red tee'}));await q.click('#top button:has-text("Save")');await q.waitForSelector('#status[data-state=saved]')
+  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Red tee'}));await q.click('#top button:has-text("Save")');await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])')
   const layers=()=>q.evaluate(()=>JSON.stringify(mockupApp.state.project.layers)),before=await layers();await q.reload();await ready(q);assert.equal(await layers(),before,'a saved project opens the same')
   const get=async set=>{await q.click('#top button:has-text("Export")');await set?.();const wait=q.waitForEvent('download');await q.click('dialog[open] .primary');const d=await wait;return {name:d.suggestedFilename(),data:readFileSync(await d.path())}}
   const size=async(w,h)=>{for(const [i,v] of [w,h].entries()){const f=q.locator('dialog[open] input[inputmode=numeric]').nth(i);await f.fill(String(v));await f.press('Tab')}}
@@ -154,9 +154,9 @@ try{
  const rest=async()=>{ // every template, two tabs, and a browser without 3D
   const q=await open()
   for(const id of ['racing','gothic','tokyo','athletics','chrome','desert','club','minimal']){await q.goto(studio+'/project/new?template='+id);await ready(q);assert(await q.evaluate(()=>mockupApp.state.project.layers.length>1),id)}
-  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='First'}));await q.waitForSelector('#status[data-state=saved]')
-  const two=await q.context().newPage();await two.goto(q.url());await ready(two);await two.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Second'}));await two.waitForSelector('#status[data-state=saved]')
-  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Late'}));await q.click('dialog[open] button:has-text("Keep both")');await q.waitForSelector('#status[data-state=saved]')
+  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='First'}));await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])')
+  const two=await q.context().newPage();await two.goto(q.url());await ready(two);await two.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Second'}));await two.waitForSelector('#status:is([data-state=saved],[data-state=browser])')
+  await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Late'}));await q.click('dialog[open] button:has-text("Keep both")');await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])')
   const names=(await q.evaluate(async()=>(await (await fetch('/api/mockups')).json()).items.map(i=>i.name))).sort();assert.deepEqual(names,['Late copy','Second'])
   const none=await open();await none.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
   await none.goto(studio+'/project/new?template=racing');await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat');await none.goto(studio);assert(await none.locator('.mockupView img').isVisible())
@@ -214,7 +214,7 @@ try{
   for(const name of ['Full body','Face','Back'])await q.click('#views button:has-text("'+name+'")');await q.waitForTimeout(1200);assert.notDeepEqual(await seen(),was)
   // Skin comes from the photo, so the face is neither black nor flat.
   await q.click('#views button:has-text("Face")');await q.waitForTimeout(1200);const box=await q.locator('#gl').boundingBox(),face=await sharp(await q.screenshot({clip:{x:box.x+box.width/2-60,y:box.y+box.height/2-60,width:120,height:120}})).stats();assert(face.channels[0].mean>face.channels[2].mean+15&&face.channels[0].stdev>8,'the face shows '+JSON.stringify(face.channels.map(c=>[c.mean,c.stdev])))
-  await q.waitForSelector('#status[data-state=saved]');await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Worn'}));await q.waitForSelector('#status[data-state=saved]');await q.reload();await ready(q);await there();assert.equal(await q.evaluate(()=>mockupApp.state.project.scene.person),'inked','the person is saved with the project')
+  await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])');await q.evaluate(()=>mockupApp.state.edit('Name',p=>{p.name='Worn'}));await q.waitForSelector('#status:is([data-state=saved],[data-state=browser])');await q.reload();await ready(q);await there();assert.equal(await q.evaluate(()=>mockupApp.state.project.scene.person),'inked','the person is saved with the project')
   await q.click('#top button:has-text("Export")');const wait=q.waitForEvent('download',{timeout:60000});await q.click('dialog[open] footer .primary');assert.match((await wait).suggestedFilename(),/\.(png|jpg|webp|zip)$/)
   await q.keyboard.press('Escape');if(!await q.locator('#left [data-person]').first().isVisible())await q.click('#rail [data-tool=models]');await q.click('#left [data-person=""]');await q.waitForFunction(()=>mockupApp.stage.model&&!mockupApp.stage.model.person&&!mockupApp.stage.loading)
   const bad=cleanProject(newProject({scene:{person:'../x',pose:'../x'}}));assert.equal(bad.scene.person,'');assert.equal(bad.scene.pose,'pocket')

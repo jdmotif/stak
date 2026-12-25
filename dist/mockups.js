@@ -228,7 +228,7 @@ const mockupSite=(()=>{
   document.addEventListener('click',shut);document.addEventListener('keydown',shut)
   try{
    s=await load();const r=await refresh();if(!r)return
-   $('mockupPlace').innerHTML=r.account?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
+   $('mockupPlace').innerHTML=r.login?'Projects are saved to your account. Only you can see them.':items.length?'These projects are stored in this browser only. <button class="link" id="mockupLogin">Log in to keep them safe</button>':''
    if($('mockupLogin')){$('mockupLogin').hidden=!account.enabled;$('mockupLogin').onclick=()=>openAccount()}
   }catch(e){console.warn(e);$('mockupPlace').textContent='Your projects could not be opened. Reload the page to try again.'}
  }

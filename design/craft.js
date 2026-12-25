@@ -79,7 +79,7 @@ export function fill(app,area=app.state.area,name='Fill'){
  const base=paint?app.sources.surface(l.art):null,into=paint?invert(l.m):still,shape=paint&&!into.every((v,i)=>v===still[i])?moved(area,into):area,tiles=new Map(base?.tiles)
  for(const [k,t] of shape.tiles){const c=A.tint(t,ink),old=tiles.get(k);if(old){const y=A.copy(old),q=y.getContext('2d');q.globalCompositeOperation=l.alphaLock?'source-atop':'source-over';q.drawImage(c,0,0);tiles.set(k,A.tile(y))}else if(!l?.alphaLock||!paint)tiles.set(k,A.tile(c))}
  const s=new Surface(tiles);if(paint)return app.space.keepPaint(l.id,s,name)
- const id=uid();E.edit(app,name,(q,p)=>{const at=l?Math.max(...E.below(q,l.id).map(i=>q.layers.findIndex(x=>x.id===i))):q.layers.length-1;q.layers.splice(at+1,0,{id,type:'paint',name:'Paint',visible:true,locked:false,fixed:false,opacity:1,blend:'normal',parent:l?.parent||null,tag:'',m:still,art:record(app,p,s),alphaLock:false})});state.choose([id])
+ const id=uid();E.edit(app,name,(q,p)=>{const at=l?Math.max(...E.below(q,l.id).map(i=>q.layers.findIndex(x=>x.id===i))):q.layers.length-1;q.layers.splice(at+1,0,{id,type:'paint',name:E.nextLayer(q),visible:true,locked:false,fixed:false,opacity:1,blend:'normal',parent:l?.parent||null,tag:'',m:still,art:record(app,p,s),alphaLock:false})});state.choose([id])
 }
 // ----- Masks
 export function addMask(app,{hide=false}={}){

@@ -70,7 +70,7 @@ export async function allProjects(){
   if(!old&&r.rev&&account.account)continue
   if(!old||r.dirty&&p.updated>old.updated)found.set(p.id,{id:p.id,name:p.name,garment:p.garment,created:p.created,updated:p.updated,published:p.published,layers:p.layers.length,thumb:r.thumb||old?.thumb||'',shelf:old?.shelf||cleanShelf(r.shelf),rev:r.rev||0,place:old?'account':'browser'})
  }
- return {account:account.account,items:[...found.values()].sort((a,b)=>b.updated-a.updated)}
+ return {account:account.account,login:!!account.login,items:[...found.values()].sort((a,b)=>b.updated-a.updated)}
 }
 export async function loadProject(id){
  const mine=await local.get('projects',id).catch(()=>null)
@@ -135,6 +135,8 @@ export async function copyProject(id,name=''){
 // Saves one after another, and always the newest version.
 export class Saver{
  constructor({read,onState,before,after,rev=0,dirty=false}){Object.assign(this,{read,onState,before,after,rev,dirty,timer:0,working:null,again:false,account:null})}
+ // Whether somebody is logged in. Without accounts on this server, projects still go to it, but nobody is told that they are in an account.
+ async who(){let down=false;const r=await server.list().catch(e=>{down=!!e.offline;return null});this.account=r?r.account:null;this.login=!!r?.login;this.down=down;return this.login}
  state(name,detail=''){this.now=name;this.onState(name,detail)}
  touch(){this.dirty=true;if(this.now!=='conflict')this.state('unsaved');clearTimeout(this.timer);this.timer=setTimeout(()=>this.save(),1600)}
  async save(force=false){
@@ -150,11 +152,11 @@ export class Saver{
   this.state('saving')
   let kept=false;const before=await local.get('projects',project.id).catch(()=>null),shelf=before?.shelf
   try{await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:true,...(shelf&&{shelf})});kept=true}catch{}
-  if(this.account===null)this.account=await server.list().then(r=>r.account,()=>null)
+  if(this.account===null)await this.who()
   if(!this.account){
    if(kept&&before&&before.project.updated!==stamp&&Date.now()-(this.lastAuto??=(await versionsHere(project.id)).find(v=>v.auto)?.at||0)>versionLimits.gap){this.lastAuto=Date.now();await keepHere(before,{auto:true}).catch(()=>{})}
    this.dirty=!kept;if(kept)this.after?.()
-   return this.state(kept?'browser':'failed',kept?'':'This browser blocks storage. Download the project file to keep your work.')
+   return this.state(kept?this.down&&this.rev?'offline':'browser':'failed',kept?'':'This browser blocks storage. Download the project file to keep your work.')
   }
   try{
    for(let tries=0;tries<=limits.arts;tries++){
@@ -167,11 +169,11 @@ export class Saver{
    const same=this.read().project.updated===stamp
    await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:false,...(shelf&&{shelf})}).catch(()=>{})
    if(same)this.dirty=false
-   this.state(same?'saved':'unsaved');if(!same)this.touch();this.after?.()
+   this.state(same?this.login?'saved':'browser':'unsaved');if(!same)this.touch();this.after?.()
   }catch(e){
    if(e.conflict)return this.state('conflict',e)
    if(e.status===401)this.account=null
-   this.state(kept?'kept':'failed',e.message)
+   this.state(kept?e.offline?'offline':'kept':'failed',e.message)
   }
  }
 }
