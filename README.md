@@ -188,13 +188,16 @@ Before going public, add file scanning. Real payments would need authenticated p
 
 ## STAK Design Studio
 
-Once called Mockup Studio. Designers draw artwork on artboards and see it on a 3D garment at the same time. DESIGN_STUDIO_ARCHITECTURE.md explains how it works, DESIGN_STUDIO_ROADMAP.md what is next, and THIRD_PARTY_NOTICES.md and THIRD_PARTY_ASSETS.md where code and assets come from.
+Once called Mockup Studio. Designers draw artwork on artboards and see it on a 3D garment at the same time. DESIGN_STUDIO_ARCHITECTURE.md explains how it works, DESIGN_STUDIO_ROADMAP.md what is built and what its limits are, and THIRD_PARTY_NOTICES.md and THIRD_PARTY_ASSETS.md where code and assets come from.
 
 /tools/design-studio introduces the studio, /tools/design-studio/projects lists somebody's projects and /tools/design-studio/project/{id} is the editor. Old /tools/mockup-studio addresses lead there. The code keeps the names mockup and mockups, because saved data uses them. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap. /project/new?model={id} opens the studio with that model, also together with ?template=.
 
 - dist/mockups.js and mockups.css: the introduction, the project list, the My Studio section and the Tools menu. They are part of the normal site and small.
 - dist/worn.js and dist/worn-*.webp: the models on the home page (Your design. On a model.) and in the introduction. Each model has one photo and a small print per sample design that lies on top, so changing the design loads about 25 KB. mockup/prepare/worn.mjs makes them with the studio's own code. wornFirst in mockups.js picks the five on the home page and what they wear.
 - design/ and design-core.mjs: the drawing table with its layers, brushes, commands and panels, and the rules of an artboard. dist/design-studio.css is its look.
+- design-fx.mjs: the effects a layer can wear and their limits. The sums are in design/fx.js.
+- design/lazy/: readers and writers for PSD, TIFF, PDF and .stak, and the model that finds a subject. They are built as files of their own and load when somebody needs them. dist/subject-engine.js, .wasm and dist/subject-model.tflite are copied by hand from @mediapipe/tasks-vision 0.10.21. Read THIRD_PARTY_NOTICES.md before updating that package.
+- reviews.mjs, review/page.js and dist/review.css: private review links for clients at /review/{key}. The pictures are in data/reviews and erase.mjs removes them with the account.
 - mockup/: the garment side of the editor and what both sides share (three.js). npm run build:mockup turns it into dist/mockup.js (the editor), dist/mockup-view.js (the live preview on the introduction) and dist/mockup-store.js (saved projects). Run it after every change in mockup/ or design/ and commit the result. No other page loads these files.
 - mockup-core.mjs: what a project may hold, with every limit. The editor and the server clean each project with the same function.
 - mockups.mjs: /api/mockups and /api/mockup-art. Projects are in data/mockups. Every read and write checks the owner, and originals never get a public address. erase.mjs removes them with the account.
@@ -216,13 +219,16 @@ Adding things:
 - Template: mockup/templates.js. Then run node mockup/prepare/pictures.mjs to make its picture, which also renews the pictures of the introduction.
 - Export size or format: sizes and kinds in mockup/export.js. The largest side is limited in the same file.
 - Upload format: formats and accept in mockup/art.js, and the matching check in mockups.mjs.
+- Effect on a layer: its name, group and numbers in design-fx.mjs, its sums in design/fx.js. Write lengths for an artboard of 4500 pixels.
+- Look (several effects together): design/looks.js.
+- Design to start from: design/library.js, with its picture in dist/design-template-{id}.webp. Invent every brand name in it.
 - Font: a woff2 file in dist, its line in mockup/type.js and its license in dist/font-licenses.txt.
 
 Never rename an id that is already in use, because saved projects contain it.
 
 The T-shirt and hoodie were generated with Runway for STAK and then rebuilt by the script above. The other products are built by code. The sample artwork is made for pictures of about 150 DPI, not for printing. Without WebGL the editor opens in 2D, where exports are not available.
 
-node design-qa.mjs (npm run test:design) checks the drawing side. Its parts are whole, stack, tools, files and sizes. Parts of both scripts can run at the same time when each gets its own port, such as QA_PORT=3201.
+node design-qa.mjs (npm run test:design) checks the drawing side. Its parts are whole, stack, tools, files, sizes, areas, masks, paths, letters, reuse, effects, colors, print, wear, formats, vault, retouch, cutouts, review and library. Parts of both scripts can run at the same time when each gets its own port, such as QA_PORT=3201.
 
 node mockup-qa.mjs (npm run test:mockup) checks the rules, the storage and the whole way from an upload to a published design, at ten screen widths. It also puts a design on every model and checks where it lands. Name a part to run only that one: whole, sizes, rest, people, live (the 3D person), shown (the models on the home page and in the introduction) or goods (every other product, QA_GARMENTS=cap,tote for only some). npm run test:delete checks that a deleted account leaves no mockups.
 

@@ -1,50 +1,69 @@
 # STAK Design Studio: roadmap
 
-## Phase 1, done
+The six phases of the plan. All of them are built and have tests.
+
+## Phase 1, the editor
 
 - New name and addresses, old links redirected
 - Design, Split and Mockup, with a line between the halves that can be moved and is remembered
-- New artboards from starting sizes or an own size in px, in, cm or mm, transparent or with a color
-- Import of PNG, JPG, WebP and SVG, by button, drop or paste
-- Layers: pictures, paint, text, shapes, color fills and groups; order by dragging, opacity, 16 blend modes, locks, color tags
+- Artboards from starting sizes or an own size in px, in, cm or mm, transparent or with a color
+- Layers: pictures, paint, text, shapes, color fills and groups, with 16 blend modes, locks and color tags
 - Move, resize, turn, flip, align, snapping, exact numbers
-- Text that stays editable: 14 fonts, spacing, lines, arc, wave and circle, outline, shadow
-- Ten shapes, five brushes, eraser, eyedropper, color picker, pen pressure
-- Undo, redo and a history list
-- Private saving, project files, copies
-- Export of artwork (transparent PNG, PNG with background, JPG, WebP, ZIP) and of mockups
+- Undo, redo and a history list. Private saving, project files, copies
 - Artboards on every garment, live while drawing, front and back independent
-- Phones and tablets with touch
-- Search over all actions (Ctrl or Cmd + K) and shortcuts
+- Phones and tablets with touch. Search over all actions (Ctrl or Cmd + K) and shortcuts
 
-## Phase 2, recommended next
+## Phase 2, professional editing
 
-1. Clipping masks and layer masks, the biggest gap for streetwear artwork
-2. Lasso, rectangle and magic selection with cut, copy and fill, and cropping
-3. Effects that stay editable: halftone, grain, distress, outline, shadow, glow, gradient map
-4. Levels, hue and saturation as layers
-5. Artwork templates, made for STAK
+- Selections: rectangle, ellipse, lasso, by color, from a layer, soft edges
+- Layer masks, path masks and clipping to the layer below
+- Color changes as layers of their own
+- Pen, paths that stay editable, joining and cutting of shapes, corner and mesh bending
+- 21 brushes and own brushes, lettering with spacing, fills and paths, 13 more fonts
+- Reusable artwork, snapshots, own shortcuts
 
-## Later
+## Phase 3, STAK effects
 
-- Even spacing between layers (distribute)
-- Pen tool with editable curves
-- Warp and perspective
-- Gradients and patterns as fills
-- Brush import and own brushes
-- Rulers, guides and grids to place by hand
-- Reading simple PSD files. Only once it is tested with real files, with a list of what is lost
-- Print checks: thin lines, half transparent pixels, number of colors
-- Working together on one project
+- Effects that stay editable: worn and cracked ink, halftone, chrome, glitch, engraving, shadows, strokes, extrusion and more
+- 22 ready-made looks and own looks
+- Pattern and texture layers
+- Color Lab: mixing, harmonies, palettes, colors of the artwork, how it reads on every garment color
+
+## Phase 4, apparel production
+
+- Print Check for several ways of printing, with the places marked on the artwork
+- Ink separation with films, order, underbase and a view on the garment
+- Print files in one ZIP: artwork at its printed size, films, checks, garment pictures and a job sheet
+- Colorway maker, garment map, measuring, several garments in one project
+
+## Phase 5, files
+
+- Opening PSD, SVG, PDF and TIFF, with a list of what is different before anything is added
+- Saving PSD, SVG, PDF and .stak, the project file that holds everything
+- Earlier versions of a project
+- My projects with folders, favorites, templates, archive and bin
+
+## Phase 6, advanced tools
+
+- Retouch brushes: clone, repair, smudge, blur, sharpen, lighten, darken, color and pattern
+- Remove background, by color or by clicking the subject, on the designer's own computer
+- Picture to outlines
+- Eleven filters for blur, sharpness and light, on the graphics card where there is one
+- Private review links for clients: notes, approval, rounds side by side, presenting, PDF
+- Fifteen apparel designs to start from
 
 ## Not planned without a separate decision
 
-Payments or paid features, AI services that receive artwork, CMYK claims, STAK Assets (still hidden) and a gang sheet builder.
+Payments or paid features, services that receive artwork, CMYK claims, licensed color libraries, STAK Assets (still hidden) and a gang sheet builder. Several people drawing in one project at the same time would be a project of its own.
 
 ## Known limits
 
-- Colors are sRGB with 8 bits per channel. A printer that needs CMYK converts the file.
-- Placement on the garment is a visual preview, not a production proof. The starting sizes are not printing rules.
-- Text becomes pixels in the export. There is no SVG or PDF export.
-- An undo step from before the project was opened is gone. The history lives as long as the tab is open.
-- Safari and Firefox need a check on real devices. The automatic tests run in Chromium.
+- Colors are sRGB with 8 bits per channel. A printer that needs CMYK converts the file. Ink colors on the screen are an approximation.
+- Print Check and ink separation help to prepare a file. They are not a promise that it prints well. The printer decides, and a test print shows it.
+- Placement on the garment is a visual preview, not a production proof.
+- A PSD, SVG or PDF from another program can hold things STAK does not have. The window before opening lists them. Fonts that are not in the studio are replaced.
+- In a PDF, SVG or PSD made by STAK, effects and masks that the format can't hold become pictures.
+- An undo step from before the project was opened is gone. Saved versions stay.
+- Finding the subject needs a clear edge. Hair and see-through fabric need touching up on the mask.
+- A review link on a local installation only opens on that computer.
+- Safari, Firefox, phones and a computer with a real graphics card need a check on real devices. The automatic tests run in Chromium.

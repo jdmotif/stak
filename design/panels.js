@@ -27,7 +27,7 @@ import {areaSide,askText,brushSide,fold,fontList,fresh,howRow,letterSide,lineSid
 import {inkField,toneSide} from './tones.js'
 import {around,at,invert,move,mul,read,rotate,scale,sizeOf} from './matrix.js'
 
-const hands=[['create','Create',[['brush','Brush','B'],['eraser','Eraser','E'],['text','Text','T'],['shape','Shape','U'],['pen','Pen','P'],['bucket','Fill','G'],['retouch','Retouch','Y']]],['modify','Modify',[['select','Move','V'],['area','Select','M'],['bend','Bend','W'],['pick','Pick color','I'],['hand','Hand','H'],['zoom','Zoom','Z'],['measure','Measure','R']]]]
+const hands=[['create','Create',[['brush','Brush','B'],['eraser','Eraser','E'],['text','Text','T'],['shape','Shape','U'],['pen','Pen','P'],['bucket','Fill','G'],['retouch','Retouch','J']]],['modify','Modify',[['select','Move','V'],['area','Select','M'],['bend','Bend','W'],['pick','Pick color','I'],['hand','Hand','H'],['zoom','Zoom','Z'],['measure','Measure','R']]]]
 const presents=[['garments','Garment'],['colors','Color'],['backgrounds','Backdrop'],['models','Models']]
 const names=Object.fromEntries(hands.flatMap(g=>g[2].map(([id,n])=>[id,n])))
 const glyphs={brush:'brush',eraser:'eraser',text:'text',shape:'shape',select:'select',pick:'dropper',hand:'pan',zoom:'zoom',pen:'pen',bucket:'bucket',area:'area',bend:'bend',measure:'ruler',retouch:'repair'}
