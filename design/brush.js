@@ -160,8 +160,11 @@ export class Stroke{
 
 // A line drawn with a brush, for buttons and lists.
 const strips=new Map()
+// Samples are drawn one after the other when the page is free, so opening the brush panel never waits for all of them.
+const sketch=(brush,w,h,color)=>{const c=canvasOf(w,h),size=brush.tip==='dots'||brush.tip==='blots'?h*.7:h*.42,s=new Stroke({place:[1,0,0,1,0,0],brush:{...brush,kind:brush.id||brush.kind,size,smooth:0},color,page:{w,h},seed:7}),pts=[];for(let i=0;i<=40;i++){const t=i/40;pts.push({x:w*(.12+.76*t),y:h*(.5+.16*Math.sin(t*6.5)),p:.35+.65*Math.sin(Math.PI*t)})}s.add(pts,true);s.finish().lay(c.getContext('2d'),{x:0,y:0,w,h},0);return c}
+const wanted=new Map();let drawing=false
+function sketches(){drawing=false;const [key,job]=wanted.entries().next().value||[];if(!key)return;wanted.delete(key);if(job.to.some(o=>o.isConnected)){const c=sketch(...job.of);if(strips.size>150)strips.clear();strips.set(key,c);for(const o of job.to)o.getContext('2d').drawImage(c,0,0)}if(wanted.size){drawing=true;setTimeout(sketches,4)}}
 export function strip(brush,w=128,h=48,color='#f5f5f7'){
- const key=JSON.stringify([brush,w,h,color]);let c=strips.get(key);if(!c){
-  c=canvasOf(w,h);const size=brush.tip==='dots'||brush.tip==='blots'?h*.7:h*.42,s=new Stroke({place:[1,0,0,1,0,0],brush:{...brush,kind:brush.id||brush.kind,size,smooth:0},color,page:{w,h},seed:7}),pts=[];for(let i=0;i<=40;i++){const t=i/40;pts.push({x:w*(.12+.76*t),y:h*(.5+.16*Math.sin(t*6.5)),p:.35+.65*Math.sin(Math.PI*t)})}s.add(pts,true);s.finish().lay(c.getContext('2d'),{x:0,y:0,w,h},0);if(strips.size>150)strips.clear();strips.set(key,c)
- }const o=canvasOf(w,h);o.getContext('2d').drawImage(c,0,0);return o
+ const key=JSON.stringify([brush,w,h,color]),c=strips.get(key),o=canvasOf(w,h);if(c){o.getContext('2d').drawImage(c,0,0);return o}
+ const job=wanted.get(key);if(job)job.to.push(o);else wanted.set(key,{of:[brush,w,h,color],to:[o]});if(!drawing){drawing=true;setTimeout(sketches,30)}return o
 }
