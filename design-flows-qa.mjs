@@ -33,7 +33,7 @@ const reopen=async p=>{const all=()=>p.evaluate(()=>JSON.stringify(mockupApp.sta
 
 const flows={
  async logo(){
-  const p=await open({acceptDownloads:true});await start(p,'Oversized back print');await upload(p,'logo',logo);await rail(p,'cutout');await p.waitForFunction(()=>/found and removed/.test(document.querySelector('.cutSays, .cutDialog [role=status]')?.textContent||''));await apply(p);assert((await layers(p))[0].mask,'the background is a mask, nothing is deleted')
+  const p=await open({acceptDownloads:true});await start(p,'Oversized back print');await upload(p,'logo',logo);await rail(p,'cutout');await p.waitForFunction(()=>/found and removed/.test(document.querySelector('.cutSays')?.textContent||''));await apply(p);assert((await layers(p))[0].mask,'the background is a mask, nothing is deleted')
   await rail(p,'contour');await p.getByRole('button',{name:'Add another contour'}).click();assert.deepEqual((await layers(p))[0].fx.filter(k=>k==='contour').length,2);const inks=await p.evaluate(()=>mockupApp.state.design.layers[0].fx.filter(f=>f.kind==='contour').map(f=>f.set.ink));assert.deepEqual(inks,['#f5f5f7','#1d1d1f'],'white first, then black')
   await garment(p);const {bytes,name}=await saveAs(p,'dtf'),m=await sharp(bytes).metadata();assert.deepEqual([m.width,m.height,m.hasAlpha],[4500,5400,true]);assert.match(name,/dtf.*cm\.png$/);assert.equal(await alphaAt(bytes,20,20),0);const {info}=await sharp(bytes).trim().toBuffer({resolveWithObject:true});assert(info.width<1200,'only the logo and its contours are left')
   const [was,now]=await reopen(p);assert.equal(now,was,'everything is still editable');await p.context().close()

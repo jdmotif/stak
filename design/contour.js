@@ -69,7 +69,7 @@ const less=(c,by)=>{const x=ctx(c);x.globalCompositeOperation='destination-out';
 export function contour(shape,w,h,s,k){
  const wide=Math.max(.5,s.width*k),gap=s.gap*k,round=s.smooth*k,inside=s.side==='inside',center=s.side==='center',out=inside?-gap:center?wide/2+gap:wide+gap,inn=out-wide
  let base=shape
- if(!s.tiny){const {id,size}=islands(base,w,h),least=(Math.max(12,s.width*1.2)*k)**2,most=Math.max(...size);base=base.map((v,i)=>id[i]&&size[id[i]]<Math.min(least,most)?0:v)}
+ if(!s.tiny||s.least>0){const {id,size}=islands(base,w,h),least=((s.least>0?s.least:Math.max(12,s.width*1.2))*k)**2,most=Math.max(...size);base=base.map((v,i)=>id[i]&&size[id[i]]<Math.min(least,most)?0:v)}
  const kept=s.holes==='both'?base:filled(base,w,h);base=kept
  if(round>.5&&!inside){const f=edgeOf(base,w,h,round*1.3);base=at(edgeOf(at(f,round),w,h,round*1.3),-round);for(let i=0;i<base.length;i++)if(kept[i]>base[i])base[i]=kept[i];if(s.holes!=='both')base=filled(base,w,h)}
  const far=edgeOf(base,w,h,Math.max(Math.abs(out),Math.abs(inn))*1.3),lines=s.corner==='round'?null:pathOf(rings(base.map(v=>v-.5),w,h))
@@ -80,6 +80,8 @@ export function contour(shape,w,h,s,k){
  // Right against the artwork the ink goes a little under its edge, so no light shines through.
  if(!inside&&!center&&gap<.05){if(s.holes!=='fill')less(ink,canvas(at(edgeOf(kept,w,h,2),-1.5),w,h));else less(ink,canvas(at(edgeOf(shape,w,h,2),-1.5),w,h))}else less(ink,level(inn))
  if(!s.join){const line=apart(base,w,h);if(line){const half=Math.max(.6,wide*.09),cut=new Float32Array(line.length);for(let i=0;i<cut.length;i++)cut[i]=clamp(half-Math.sqrt(line[i])+.5);less(ink,canvas(cut,w,h))}}
+ // Pushed to one side: the whole shape moves, and the artwork stays in front of it.
+ if(s.push>0&&!inside){const a=s.turn*Math.PI/180,x=Math.cos(a)*s.push*k,y=Math.sin(a)*s.push*k,c=canvasOf(w,h);ctx(c).drawImage(outer,x,y);if(s.holes!=='fill')less(c,canvas(at(edgeOf(kept,w,h,2),-1.5),w,h));ink=c;const all=canvasOf(w,h);ctx(all).drawImage(outer,0,0);ctx(all).drawImage(outer,x,y);if(s.soft>0)blur(ink,w,h,s.soft*k/2);return {ink,body:all}}
  // On the inside it covers the edge itself, cut off where the artwork ends.
  if(tight){const x=ctx(ink);x.globalCompositeOperation='destination-in';x.drawImage(canvas(shape,w,h),0,0);x.globalCompositeOperation='source-over'}
  if(s.look!=='plain'){const mid=(out+inn)/2,v=new Float32Array(far.length);for(let i=0;i<v.length;i++)v[i]=mid-far[i];ink=stitches(ink,rings(v,w,h,0),w,h,wide,s.look)}

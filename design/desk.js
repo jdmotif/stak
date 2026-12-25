@@ -54,6 +54,7 @@ export class Desk{
  toward(ids){const b=E.boundsOf(this.app,this.design,ids);if(b&&b.w&&b.h)this.set({k:Math.min(this.w*.7/b.w,this.h*.7/b.h,8),x:b.x+b.w/2,y:b.y+b.h/2})}
  pan(dx,dy){const v=this.view;if(v)this.set({k:v.k,x:v.x-dx/v.k,y:v.y-dy/v.k})}
  wheel(e){e.preventDefault();if(this.act)return;const [x,y]=this.at(e);if(e.ctrlKey||e.metaKey||e.altKey||!e.deltaX&&Math.abs(e.deltaY)>=50&&!e.shiftKey)this.zoom(Math.exp(-clamp(e.deltaY,-120,120)*(e.ctrlKey&&Math.abs(e.deltaY)<50?.01:.0018)),x,y);else this.pan(-(e.shiftKey?e.deltaY:e.deltaX)*this.d,e.shiftKey?0:-e.deltaY*this.d)}
+ tryOn(ids,change){this.tried=ids&&{ids,change};this.draw('all')}
  // ----- Drawing. Everything waits for the next frame, and while painting only the painted part is redrawn.
  draw(what,box){
   if(what==='all')this.need={table:true,art:true,marks:true};else if(box){this.need.box=join(this.need.box,box)}else this.need[what]=true
@@ -61,7 +62,9 @@ export class Desk{
  }
  render(){
   if(!this.w||!this.root.clientWidth)return
-  const n=this.need;this.need={};const d=this.design
+  const n=this.need;this.need={};let d=this.design
+  // A look that is only tried on: it shows here and nowhere else, and no step is added.
+  if(this.tried&&d){const {ids,change}=this.tried;d={...d,layers:d.layers.map(l=>ids.includes(l.id)?change(l):l)}}
   if(n.table)this.paper()
   if(!d){this.art.getContext('2d').clearRect(0,0,this.w,this.h);this.marks.getContext('2d').clearRect(0,0,this.w,this.h);return}
   if(n.art||n.box){

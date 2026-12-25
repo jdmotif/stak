@@ -197,6 +197,18 @@ export function copyDesign(app){
 export function dropDesign(app,id){
  app.state.edit('Delete artboard',p=>{p.designs=p.designs.filter(d=>d.id!==id);for(const d of p.designs)d.layers=d.layers.filter(l=>l.design!==id);for(const w of wearsOf(p))w.layers=w.layers.filter(l=>l.design!==id);if(!p.designs.length)delete p.designs;sweep(p)})
 }
+// Adds room at the sides that need it. Everything keeps its place in the artwork, and the print keeps its size on the garment.
+export function growDesign(app,{left=0,top=0,right=0,bottom=0},name='Expand canvas'){
+ const up=v=>Math.max(0,Math.ceil(v)),a=up(left),b=up(top),c=up(right),e=up(bottom);if(!(a+b+c+e))return;const {w,h}=app.state.design;if(w+a+c>designLimits.side||h+b+e>designLimits.side)return app.tell('The artboard can’t get larger than '+designLimits.side+' pixels. Make the artwork smaller instead.',true)
+ frameDesign(app,{x:-a,y:-b,w:w+a+c,h:h+b+e},name)
+}
+// The artboard becomes this frame of itself, larger or smaller.
+export function frameDesign(app,{x,y,w,h},name){
+ edit(app,name,(d,p)=>{
+  const by=move(-x,-y);for(const l of d.layers){if(l.m){l.m=mul(by,l.m);settle(l)}for(const m of masksOf(l))m.m=mul(by,m.m)}
+  for(const l of wearsOf(p).flatMap(v=>v.layers))if(l.design===d.id){const k=l.w/d.w,q=l.r*Math.PI/180,u=(x+w/2-d.w/2)*k*(l.flipX?-1:1),v=(y+h/2-d.h/2)*k*(l.flipY?-1:1);l.x+=u*Math.cos(q)-v*Math.sin(q);l.y-=u*Math.sin(q)+v*Math.cos(q);l.w=w*k;l.h=h*k}Object.assign(d,{w,h})
+ })
+}
 // Changes the size of the artboard. The layers stay the same size, or grow with it.
 export function resizeDesign(app,{w,h,ppi,stretch}){
  edit(app,stretch?'Resize artwork':'Resize artboard',(d,p)=>{

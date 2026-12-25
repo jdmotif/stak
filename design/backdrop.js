@@ -7,8 +7,8 @@ const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,labOf=(r,g,b)=>lab(r/255,g/255,b/255)
 // How different two colors look, 0 to about 100. Around 2 is the smallest step an eye sees.
 export const unlike=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])*100
 // For every color how far it looks from the nearest of `refs`, in steps small enough that none can be seen.
-const N=64;function tableOf(refs){const list=refs.map(c=>labOf(...c)),t=new Float32Array(N*N*N);for(let r=0,i=0;r<N;r++)for(let g=0;g<N;g++)for(let b=0;b<N;b++,i++){const c=labOf(r*255/(N-1),g*255/(N-1),b*255/(N-1));let m=1e9;for(const q of list)m=Math.min(m,unlike(c,q));t[i]=m}return t}
-const place=(r,g,b)=>((r*63/255+.5|0)*N+(g*63/255+.5|0))*N+(b*63/255+.5|0)
+const N=64;export function tableOf(refs){const list=refs.map(c=>labOf(...c)),t=new Float32Array(N*N*N);for(let r=0,i=0;r<N;r++)for(let g=0;g<N;g++)for(let b=0;b<N;b++,i++){const c=labOf(r*255/(N-1),g*255/(N-1),b*255/(N-1));let m=1e9;for(const q of list)m=Math.min(m,unlike(c,q));t[i]=m}return t}
+export const place=(r,g,b)=>((r*63/255+.5|0)*N+(g*63/255+.5|0))*N+(b*63/255+.5|0)
 // ----- What is it? The rim says what the background is, the inside whether it is a photograph or a graphic.
 export function look(d,w,h){
  const n=w*h,rim=[],band=Math.max(1,Math.round(Math.min(w,h)*.012)),step=Math.max(1,Math.round((w+h)*band/6000));let clear=0,soft=0,all=0
@@ -40,16 +40,26 @@ export function plan(l){
 // ----- Taking a color out. Everything within `tolerance` of the color goes. The pixels between gone and kept are a mix of both, so it is
 // worked out how much of each they hold: that keeps thin lines and round edges smooth. `d` gets the pure color of the artwork there.
 // `holes` also takes the color where it is closed in, `wide` is how many pixels a soft edge covers, `seeds` where the background starts.
-export function takeOut(d,w,h,{refs,tolerance=8,holes=false,wide=2,seeds=null,ink=null}){
+// `keep` are places inside closed-in areas that stay although `holes` is on, `drop` places inside closed-in areas that go although it is off.
+// `crumbs` leaves the smallest pale specks alone, for artwork that lives from its grain.
+export function takeOut(d,w,h,{refs,tolerance=8,holes=false,wide=2,seeds=null,ink=null,keep=[],drop=[],crumbs=false}){
  const n=w*h,t=tableOf(refs),far=new Float32Array(n),seen=new Uint8Array(n),m=new Uint8Array(n);for(let i=0,o=0;i<n;i++,o+=4)far[i]=d[o+3]<8?0:t[place(d[o],d[o+1],d[o+2])]
  // One ink on one color: every pixel is a mix of the two, so nothing has to be guessed.
- if(ink&&holes&&refs.length===1){const [r,g,b]=refs[0],x=ink[0]-r,y=ink[1]-g,z=ink[2]-b,l=x*x+y*y+z*z||1,low=tolerance/100*.6;for(let i=0,o=0;i<n;i++,o+=4){const a=clamp(((d[o]-r)*x+(d[o+1]-g)*y+(d[o+2]-b)*z)/l);m[i]=clamp((a-low)/(.97-low))*d[o+3];if(m[i]){d[o]=ink[0];d[o+1]=ink[1];d[o+2]=ink[2]}}return m}
- if(holes&&!seeds){for(let i=0;i<n;i++)if(far[i]<=tolerance)seen[i]=1}else{
+ if(ink&&holes&&refs.length===1){const [r,g,b]=refs[0],x=ink[0]-r,y=ink[1]-g,z=ink[2]-b,l=x*x+y*y+z*z||1,low=tolerance/100*.6;const own=keep.length?guarded(far,w,h,tolerance,keep,Math.ceil(wide)+2):null;for(let i=0,o=0;i<n;i++,o+=4){if(own?.[i]===1){m[i]=d[o+3];continue}const a=clamp(((d[o]-r)*x+(d[o+1]-g)*y+(d[o+2]-b)*z)/l);m[i]=clamp((a-low)/(.97-low))*d[o+3];if(m[i]){d[o]=ink[0];d[o+1]=ink[1];d[o+2]=ink[2]}}return m}
+ if(holes&&!seeds){const own=keep.length?guarded(far,w,h,tolerance,keep,0):null;for(let i=0;i<n;i++)if(far[i]<=tolerance&&own?.[i]!==1)seen[i]=1}else{
   const stack=new Int32Array(n);let top=0;const go=i=>{if(!seen[i]&&far[i]<=tolerance){seen[i]=1;stack[top++]=i}}
-  if(seeds)for(const [x,y] of seeds)go(clamp(Math.floor(y*h),0,h-1)*w+clamp(Math.floor(x*w),0,w-1));else{for(let x=0;x<w;x++){go(x);go((h-1)*w+x)}for(let y=0;y<h;y++){go(y*w);go(y*w+w-1)}}
+  if(seeds)for(const [x,y] of seeds)go(clamp(Math.floor(y*h),0,h-1)*w+clamp(Math.floor(x*w),0,w-1));else{for(let x=0;x<w;x++){go(x);go((h-1)*w+x)}for(let y=0;y<h;y++){go(y*w);go(y*w+w-1)}}for(const [x,y] of drop)go(at(x,y,w,h))
   while(top){const i=stack[--top],x=i%w;if(x)go(i-1);if(x<w-1)go(i+1);if(i>=w)go(i-w);if(i<n-w)go(i+w)}
  }
- dust(seen,far,w,h);for(let i=0;i<n;i++)m[i]=seen[i]?0:d[i*4+3];return clearEdge(d,m,w,h,refs,wide,far)
+ if(!crumbs)dust(seen,far,w,h);for(let i=0;i<n;i++)m[i]=seen[i]?0:d[i*4+3];return clearEdge(d,m,w,h,refs,wide,far)
+}
+const at=(x,y,w,h)=>clamp(Math.floor(y*h),0,h-1)*w+clamp(Math.floor(x*w),0,w-1)
+// The closed-in areas at `keep` get 1, and with them the soft edge around them, up to the middle between a kept area and one that goes.
+function guarded(far,w,h,tolerance,keep,reach){
+ const n=w*h,own=new Uint8Array(n);let front=[];const go=(i,v)=>{if(!own[i]&&far[i]<=tolerance){own[i]=v;front.push(i)}};for(const [x,y] of keep)go(at(x,y,w,h),1)
+ for(let k=0;k<front.length;k++){const i=front[k],x=i%w;if(x)go(i-1,1);if(x<w-1)go(i+1,1);if(i>=w)go(i-w,1);if(i<n-w)go(i+w,1)}if(!reach)return own
+ const kept=front;front=[];for(let i=0;i<n;i++)if(!own[i]&&far[i]<=tolerance){own[i]=2;const x=i%w;if(x&&far[i-1]>tolerance||x<w-1&&far[i+1]>tolerance||i>=w&&far[i-w]>tolerance||i<n-w&&far[i+w]>tolerance)front.push(i)}front=[...kept,...front]
+ for(let k=0;k<reach;k++){const next=[];for(const i of front){const x=i%w,v=own[i];for(const j of [x?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<n-w?i+w:-1])if(j>=0&&!own[j]){own[j]=v;next.push(j)}}front=next}return own
 }
 // Small files leave pale crumbs around every edge. Crumbs that hardly differ from the background go with it, real specks stay.
 function dust(seen,far,w,h){
@@ -146,4 +156,13 @@ export function sweep(all,w,h,wanted=[],first=null){
  const solid=parts(i=>out[i]>.04),most=solid.reduce((m,p)=>Math.max(m,p.size),0);for(const p of solid)if(!p.want&&(p.top<.6||p.size<most*.004))for(let k=p.from;k<p.to;k++)out[list[k]]=0
  for(const p of parts(i=>out[i]<.96))if(!p.rim&&(p.size<n*.00002||first&&p.size<n*.002&&p.inside(first)>.93))for(let k=p.from;k<p.to;k++)out[list[k]]=1
  return out
+}
+
+// On a plain background the colors know better than the model where a thing ends: a handle or a strap that hangs together with the subject
+// and clearly has another color belongs to it. A darker shade of the background could be a shadow, so that never counts.
+export function rejoin(d,all,w,h,back,step=22){
+ const n=w*h,t=tableOf([back]),out=Float32Array.from(all),seen=new Uint8Array(n),list=[],own=i=>{const o=i*4;if(d[o+3]<200||t[place(d[o],d[o+1],d[o+2])]<step)return false;const r=[0,1,2].map(c=>d[o+c]/Math.max(20,back[c]));return Math.max(...r)-Math.min(...r)>.13||Math.min(...r)>1.12}
+ for(let i=0;i<n;i++)if(all[i]>.9&&own(i)){seen[i]=1;list.push(i)}const first=list.length;for(let k=0;k<list.length;k++){const i=list[k],x=i%w;for(const j of [x?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<n-w?i+w:-1])if(j>=0&&!seen[j]&&own(j)){seen[j]=1;list.push(j)}}
+ // More than the subject itself would be another thing that only touches it.
+ let more=0;for(let k=first;k<list.length;k++)if(all[list[k]]<.5)more++;if(more>first*.5)return out;for(let k=first;k<list.length;k++)out[list[k]]=1;return out
 }
