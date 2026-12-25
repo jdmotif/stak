@@ -5,14 +5,16 @@ export const fonts=[
  ['Playfair Display','Serif',[400,500,600,700,800,900],'playfair-display.woff2'],['Archivo','Sans-serif',[100,200,300,400,500,600,700,800,900],'archivo.woff2'],['Inter','Sans-serif',[100,200,300,400,500,600,700,800,900],'inter.woff2'],['Space Grotesk','Sans-serif',[300,400,500,600,700],'space-grotesk.woff2'],
  ['JetBrains Mono','Monospace',[100,200,300,400,500,600,700,800],'jetbrains-mono.woff2'],['Permanent Marker','Handwritten',[400],'permanent-marker.woff2']
 ].map(([name,group,weights,file])=>({name,group,weights,file}))
-const loading=new Map()
+const loading=new Map(),ready=new Set(),waiting=new Set()
+// Tells when a font has arrived, so that words drawn with a stand-in are drawn again.
+export const onFont=fn=>waiting.add(fn)
 export function loadFont(name){
  const font=fonts.find(f=>f.name===name)
  if(!font)return Promise.resolve()
  if(!loading.has(name)){
   const face=new FontFace('MK '+name,'url(/'+font.file+')',{weight:font.weights.length>1?font.weights[0]+' '+font.weights.at(-1):String(font.weights[0])})
   document.fonts.add(face)
-  loading.set(name,face.load().then(()=>undefined,()=>{loading.delete(name)}))
+  loading.set(name,face.load().then(()=>{ready.add(name);for(const fn of waiting)fn(name)},()=>{loading.delete(name)}))
  }
  return loading.get(name)
 }
@@ -22,8 +24,9 @@ const fontOf=t=>(fonts.find(f=>f.name===t.font)?.weights.includes(t.weight)?t.we
 const measured=new Map()
 // Where each letter goes, in em, with the box around all of them.
 export function layout(t){
- const key=[t.value,t.font,t.weight,t.align,t.spacing,t.line,t.caps,t.stroke,t.outline,t.shadow,t.shape,t.bend,document.fonts.check(EM+'px "MK '+t.font+'"')].join('|')
+ const key=[t.value,t.font,t.weight,t.align,t.spacing,t.line,t.caps,t.stroke,t.outline,t.shadow,t.shape,t.bend,ready.has(t.font)].join('|')
  if(measured.has(key))return measured.get(key)
+ if(!ready.has(t.font))loadFont(t.font)
  ruler.font=fontOf(t)
  const lines=(t.caps?t.value.toUpperCase():t.value).split('\n')
  const metrics=ruler.measureText('HÉgjy'),up=metrics.actualBoundingBoxAscent/EM,down=metrics.actualBoundingBoxDescent/EM,cap=ruler.measureText('H').actualBoundingBoxAscent/EM

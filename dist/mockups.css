@@ -37,6 +37,7 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
 .mockupSteps li{counter-increment:step;border-top:3px solid var(--blue);padding-top:18px}
 .mockupSteps li:before{content:counter(step);font:400 clamp(52px,5vw,84px)/1 var(--display)}
 .mockupSteps p{max-width:38ch}
+.studioLook{display:block;width:100%;height:auto;margin-top:clamp(28px,4vw,64px);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
 .mockupKinds>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.4vw,40px);margin-top:clamp(28px,3vw,48px)}
 .mockupKinds img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 .mockupKinds p{max-width:46ch}

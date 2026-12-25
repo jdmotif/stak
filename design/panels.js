@@ -114,6 +114,7 @@ function thumb(app,l){
  c=canvasOf(64);const k=58/Math.max(f.w,f.h),d={w:64,h:64,background:null,layers:[{...l,m:[k,0,0,k,32-(f.x+f.w/2)*k,32-(f.y+f.h/2)*k],opacity:1,blend:'normal',visible:true,parent:null}]};app.painter.draw(c.getContext('2d'),d,[1,0,0,1,0,0]);if(app.painter.missing)return icon('artwork')
  if(thumbs.size>400)thumbs.clear();thumbs.set(key,c);return copy(c)
 }
+export const forgetThumbs=()=>thumbs.clear()
 const copy=c=>{const o=canvasOf(64);o.getContext('2d').drawImage(c,0,0);return o}
 const frame=(app,l)=>frameOf(l,app.sources,app.state.project.art)
 export const stack={

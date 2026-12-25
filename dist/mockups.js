@@ -59,7 +59,7 @@ function mockupHTML(){
  <div class="mockupPicks" id="mockupPicks" hidden></div></div></section>
  <section id="mockupRecent" hidden></section>
  ${peopleHTML()}
- <section class="mockupSteps"><h2>How it works</h2><ol>${mockupSteps.map(([n,t])=>`<li><h3>${n}</h3><p>${t}</p></li>`).join('')}</ol></section>
+ <section class="mockupSteps"><h2>How it works</h2><ol>${mockupSteps.map(([n,t])=>`<li><h3>${n}</h3><p>${t}</p></li>`).join('')}</ol><img class="studioLook" loading="lazy" src="/design-studio.webp" alt="STAK Design Studio in Split view: a graphic with layers on the left and the same graphic on the back of a black T-shirt on the right" width="1760" height="1100"></section>
  <section class="mockupKinds"><h2>Pick your blank</h2><div>${mockupGarments.map(([id,n,t])=>`<a href="${newMockup}?garment=${id}"><img loading="lazy" src="/mockup-${id}.webp" alt="Blank ${n.toLowerCase()}" width="640" height="640"><h3>${n}</h3><p>${t}</p></a>`).join('')}</div></section>
  <section class="mockupStarts" id="mockupTemplates"><h2>Start from a template</h2><p>Made by STAK as examples. Every word, color and picture can be changed.</p><div>${mockupTemplates.map(([id,n])=>`<a href="${newMockup}?template=${id}"><img loading="lazy" src="/mockup-template-${id}.webp" alt="${n} mockup template" width="640" height="640"><h3>${n}</h3></a>`).join('')}</div></section>
  <section class="guide mockupAsk"><h2>Good to know</h2><div>${mockupAnswers.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>

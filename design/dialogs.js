@@ -73,7 +73,7 @@ export function history(app){
  };paint();dialog('History',h('div',{},note('Click a step to go back to it. Closing this tab clears the history, not your work.'),list),{cls:'small'})
 }
 export function palette(app){
- const {commands}=app.space,list=h('ul',{role:'listbox',id:'found','aria-label':'Actions'}),find=h('input',{type:'search',placeholder:'What do you want to do?','aria-label':'Search actions',role:'combobox','aria-expanded':'true','aria-controls':'found',autocomplete:'off'});let at=0,shown=[]
+ const {commands}=app.space,list=h('ul',{role:'listbox',id:'found','aria-label':'Actions'}),find=h('input',{type:'text',placeholder:'What do you want to do?','aria-label':'Search actions',role:'combobox','aria-expanded':'true','aria-controls':'found',autocomplete:'off'});let at=0,shown=[]
  const paint=()=>{const words=find.value.toLowerCase().trim().split(/\s+/);shown=commands.filter(c=>c.id!=='palette'&&c.when()&&words.every(w=>c.name.toLowerCase().includes(w)));at=Math.min(at,Math.max(0,shown.length-1));list.replaceChildren(...shown.map((c,i)=>h('li',{role:'option',id:'found-'+i,'aria-selected':String(i===at),onclick:()=>run(c)},h('span',{},c.name),c.keys[0]&&h('kbd',{},keyName(c.keys[0])))));if(!shown.length)list.append(h('li.none',{},'Nothing found. Try another word.'));find.setAttribute('aria-activedescendant','found-'+at);list.children[at]?.scrollIntoView({block:'nearest'})}
  const run=c=>{d.close();c.run()};find.oninput=()=>{at=0;paint()};find.onkeydown=e=>{const n={ArrowDown:1,ArrowUp:-1}[e.key];if(n&&shown.length){e.preventDefault();at=(at+n+shown.length)%shown.length;paint()}if(e.key==='Enter'&&shown[at]){e.preventDefault();run(shown[at])}}
  const d=dialog('Search actions',h('div',{},find,list),{cls:'palette'});paint();find.focus()

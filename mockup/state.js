@@ -14,7 +14,7 @@ export class State{
   next.updated=Math.max(Date.now(),this.project.updated+1)
   const last=this.past.at(-1)
   if(!quiet){
-   if(!(merge&&last?.merge===merge&&Date.now()-last.at<4000))this.past.push({project:this.project,name,merge,at:Date.now()})
+   if(!(merge&&last?.merge===merge&&Date.now()-last.at<4000))this.past.push({project:this.project,name,merge,at:Date.now(),pick:this.pick})
    else last.at=Date.now()
    if(this.past.length>DEPTH)this.past.shift()
    this.future=[]
@@ -36,7 +36,7 @@ export class State{
  step(from,to,quiet=false){
   const s=from.pop();if(!s)return ''
   // Looking around is not an edit, so the view stays where it is.
-  const camera=this.project.scene.camera;to.push({project:this.project,name:s.name,merge:'',at:0});this.project={...s.project,updated:Math.max(Date.now(),this.project.updated+1),scene:{...s.project.scene,camera}}
+  const camera=this.project.scene.camera;to.push({project:this.project,name:s.name,merge:'',at:0,pick:this.pick});const {design}=this.ui,back=s.project.designs?.find(d=>d.id===design)?.layers.filter(l=>s.pick?.includes(l.id));if(back?.length)this.pick=back.map(l=>l.id);this.project={...s.project,updated:Math.max(Date.now(),this.project.updated+1),scene:{...s.project.scene,camera}}
   if(!quiet){this.trim();this.emit('project')}return s.name
  }
  undo(){return this.step(this.past,this.future)}

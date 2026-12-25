@@ -5,13 +5,14 @@ import {artOf,designLimits,fromPixels} from '../design-core.mjs'
 import {garments} from '../mockup/garments.js'
 import {local} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
+import {onFont} from '../mockup/type.js'
 import {brushes,defaultBrush} from './brush.js'
 import {commandsOf} from './commands.js'
 import {Desk} from './desk.js'
 import * as dialogs from './dialogs.js'
 import * as E from './edit.js'
 import {Painter} from './painter.js'
-import {bar,inspector,railOf,sheetOf,stack} from './panels.js'
+import {bar,forgetThumbs,inspector,railOf,sheetOf,stack} from './panels.js'
 import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
 import {Surface,Tile} from './surface.js'
@@ -27,6 +28,7 @@ export class Space{
   this.tool='select';this.sheet='';this.parts={};this.gone=new Set();this.lag=0
   app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
   app.painter=new Painter(app.sources);app.sheets=new Sheets(app)
+  onFont(()=>{forgetThumbs();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
   app.tell=(text,bad,more)=>toast(text,{bad:!!bad,...more});app.settled=()=>this.settled();app.soon=()=>this.soon()
  }
  // ----- What the drawing table asks for
@@ -57,7 +59,7 @@ export class Space{
   line.onkeydown=e=>{const n={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(n){e.preventDefault();e.stopPropagation();cut(this.set.cut+n*.03);this.keep({})}}
   const grip=$('stackLine');grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=$('side').getBoundingClientRect();grip.onpointermove=m=>{this.set.stack=Math.min(.8,Math.max(.18,(r.bottom-m.clientY)/r.height));this.lay()}};grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null;this.keep({})}
   grip.onkeydown=e=>{const n={ArrowUp:1,ArrowDown:-1}[e.key];if(n){e.preventDefault();e.stopPropagation();this.set.stack=Math.min(.8,Math.max(.18,this.set.stack+n*.04));this.lay();this.keep({})}}
-  $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);$('side').addEventListener('pointerdown',()=>this.side('desk'),true)
+  $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
   $('ownRail').append(...railOf(app))
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
   this.footer();s.on(what=>{if(what==='project')this.changed();this.refresh()})
@@ -173,6 +175,9 @@ export class Space{
   state.edit('Edit as artwork',p=>{const x=p.layers.find(v=>v.id===id),{art,...rest}=x;p.layers[p.layers.indexOf(x)]=app.cleanLayer({...rest,type:'design',design:d.id},p.garment)},{quiet:true});state.past.at(-1).name='Edit as artwork';this.go(this.on==='mockup'?'split':this.on);toast('The picture is now a layer on its own artboard. Draw, add text or change it, and the garment follows.')
  }
  edit(design){this.go(this.on==='split'?'split':narrow.matches?'design':'split');this.openBoard(design);this.side('desk')}
+ // Adds layers, or changes the selected ones, in one step.
+ make(list){return E.insert(this.app,'Add layer',list).length}
+ alter(change){E.change(this.app,'Change layer',l=>{Object.assign(l,change)})}
  // Adds an artboard to the piece of the garment that is in view.
  board(id){const {state}=this.app,d=state.project.designs.find(x=>x.id===id);if(!d||!this.app.room())return;let made;state.edit('Place on garment',p=>{made=E.placeOnGarment(this.app,p,d,state.ui.face)});state.select([made.id])}
  get dialogs(){return dialogs}

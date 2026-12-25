@@ -21,7 +21,7 @@ import {Space,spaces} from '../design/space.js'
 import {keyName,pressed} from '../design/commands.js'
 import {exportArt,start as startDialog} from '../design/dialogs.js'
 import {fontsOf} from '../design/painter.js'
-import {addText,copyOf,newDesign,paste} from '../design/edit.js'
+import {addText,copyOf,newDesign,paste,remove as removeLayers} from '../design/edit.js'
 import {ask,button,choice,collect,dialog,h,icon,note,section,slider,toast,toggle,tool} from './ui.js'
 
 const $=id=>document.getElementById(id),HOME='/tools/design-studio',narrow=matchMedia('(max-width:900px)')
@@ -83,7 +83,8 @@ class App{
   else this.stage?.draw('over','scene')
   if(!this.queued){this.queued=true;requestAnimationFrame(()=>this.panels())}
  }
- touched(){clearTimeout(this.shotTimer);this.shotTimer=setTimeout(()=>this.shot(),1100)}
+ // The little picture for the project list waits until the hand is off the artboard, so it never holds up a stroke.
+ touched(){clearTimeout(this.shotTimer);this.shotTimer=setTimeout(()=>this.space.desk?.busy?this.touched():this.shot(),1100)}
  // The small picture in the project list.
  async shot(){
   if(!this.stage.engine||this.stage.drag||this.busy||this.stage.engine.lost||!this.stage.model)return
@@ -351,6 +352,7 @@ class App{
   })
   addEventListener('keyup',e=>{if(e.key===' '){this.space.desk.held='';this.space.desk.marks.style.cursor='';this.stage.space=false;$('over').style.cursor=''}})
   addEventListener('copy',e=>{if(e.target.matches?.('input,textarea')||document.querySelector('dialog[open]'))return;if(this.space.drawing){if(!s.pick.length)return;this.cut=copyOf(this);e.clipboardData.setData('text/plain','STAK artwork: '+s.picked.map(l=>l.name).join(', '));return e.preventDefault()}if(!s.sel.length||document.querySelector('dialog[open]'))return;this.clip=structuredClone(s.layers);e.clipboardData.setData('text/plain','STAK layers: '+this.clip.map(l=>l.name).join(', '));e.preventDefault()})
+  addEventListener('cut',e=>{if(e.target.matches?.('input,textarea')||document.querySelector('dialog[open]')||!this.space.drawing||!s.pick.length)return;this.cut=copyOf(this);e.clipboardData.setData('text/plain','STAK artwork: '+s.picked.map(l=>l.name).join(', '));e.preventDefault();removeLayers(this)})
   addEventListener('paste',e=>{if(e.target.matches?.('input,textarea')||document.querySelector('dialog[open]'))return;const files=[...e.clipboardData.files];if(files.length){e.preventDefault();return this.files(files,this.space.drawing?'design':'add')}
    if(this.space.drawing){const t=e.clipboardData.getData('text/plain');if(t.startsWith('STAK artwork')&&this.cut){e.preventDefault();paste(this,this.cut)}else if(t.trim()&&s.design){e.preventDefault();addText(this,{value:t.trim().slice(0,limits.text),color:this.space.ink,...this.space.type})}return}
    if(this.clip.length&&e.clipboardData.getData('text/plain').startsWith('STAK layers')&&this.room()){e.preventDefault();const made=[];s.edit('Paste',p=>{for(const l of this.clip){if(l.art&&!p.art[l.art])continue;const c={...structuredClone(l),id:uid(),group:null,x:l.x+(l.panel===s.ui.face?1.5:0),y:l.y-(l.panel===s.ui.face?1.5:0),panel:s.ui.face};made.push(c.id);p.layers.push(c)}});s.select(made)}})

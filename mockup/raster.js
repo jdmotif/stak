@@ -7,7 +7,7 @@ const star=(n,inner,turn=-Math.PI/2)=>c=>{for(let i=0;i<n*2;i++){const r=i%2?inn
 const poly=points=>c=>points.forEach(([x,y])=>c.lineTo(x,y))
 export const shapeLooks={
  rect:['Rectangle',c=>c.rect(0,0,1,1)],round:['Rounded',(c,w,h)=>{const r=Math.min(w,h)*.18;c.roundRect(0,0,1,1,[{x:r/w,y:r/h}])}],ellipse:['Ellipse',c=>c.ellipse(.5,.5,.5,.5,0,0,7)],triangle:['Triangle',poly([[.5,0],[1,1],[0,1]])],
- star:['Star',star(5,.42)],burst:['Burst',star(16,.72)],line:['Line',c=>c.rect(0,0,1,1)],ring:['Ring',c=>{c.ellipse(.5,.5,.5,.5,0,0,7);c.moveTo(.92,.5);c.ellipse(.5,.5,.42,.42,0,0,7,true)}],
+ star:['Star',star(5,.42)],burst:['Burst',star(16,.72)],line:['Line',c=>c.rect(0,0,1,1)],ring:['Ring',c=>{c.ellipse(.5,.5,.5,.5,0,0,Math.PI*2);c.moveTo(.92,.5);c.ellipse(.5,.5,.42,.42,0,0,Math.PI*2,true)}],
  bolt:['Bolt',poly([[.62,0],[.08,.58],[.44,.58],[.34,1],[.92,.38],[.54,.38]])],
  sigil:['Sigil',c=>{const p=[];for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,b=a+Math.PI/8,long=i%2?.6:1;p.push([a-.09,.34],[a,long],[a+.09,.34],[b,.16])}for(const [a,r] of p)c.lineTo(.5+Math.cos(a)*r/2,.5+Math.sin(a)*r/2)}]
 }

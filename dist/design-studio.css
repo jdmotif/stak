@@ -165,7 +165,7 @@ kbd{font:500 11.5px var(--mono);color:var(--soft)}
  body[data-preview=on] #space{display:none}
  body:is([data-space=design],[data-space=split]):not([data-preview=on]),body:is([data-space=design],[data-space=split])[data-open=left]:not([data-preview=on]){grid-template:52px 42px minmax(0,1fr) 54px 0 calc(58px + env(safe-area-inset-bottom))/minmax(0,1fr);grid-template-areas:"top" "space" "work" "bar" "sheet" "tools"}
  body:is([data-space=design],[data-space=split]):not([data-preview=on]):is([data-open=left],[data-sheet=modify],[data-sheet=layers]){grid-template-rows:52px 42px minmax(0,1fr) 0 min(44dvh,400px) calc(58px + env(safe-area-inset-bottom))}
- body:is([data-space=design],[data-space=split]):not([data-preview=on])[data-sheet=create]{grid-template-rows:52px 42px minmax(0,1fr) 0 auto calc(58px + env(safe-area-inset-bottom))}
+ body:is([data-space=design],[data-space=split]):not([data-preview=on])[data-sheet=create]{grid-template-rows:52px 42px minmax(0,1fr) 0 130px calc(58px + env(safe-area-inset-bottom))}
  body:is([data-space=design],[data-space=split]):not([data-preview=on]){
   #foot{display:none}
   #bar{border:0;border-top:1px solid var(--line)}
@@ -179,6 +179,9 @@ kbd{font:500 11.5px var(--mono);color:var(--soft)}
   &[data-sheet=create] #create{display:block;grid-area:sheet}
   &[data-side=booth] #right{display:none}
  }
+ /* With a panel open there is room for one half: the one the panel belongs to. */
+ body[data-space=split]:not([data-preview=on]):is([data-sheet=modify],[data-sheet=layers]):not([data-open=left]){#booth,#splitter{display:none}#work{grid-template:minmax(0,1fr)/minmax(0,1fr)}}
+ body[data-space=split]:not([data-preview=on])[data-open=left]{#desk,#splitter{display:none}#work{grid-template:minmax(0,1fr)/minmax(0,1fr)}}
  #boards .tool{height:34px}
  .makers{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}.makers button{flex-direction:column;gap:5px;min-height:64px;background:var(--panel);font-size:11.5px;color:var(--soft)}.makers [aria-pressed=true]{color:var(--ink);background:#1b3350}
  .kit .ink{height:40px;width:40px}.kit .outline{min-height:40px}.kit .slider input[type=range]{height:24px;width:140px}.kit .value input.num{height:24px;width:44px;font-size:14px}.row.tight .tool{width:40px}.shapeRow button{width:40px;height:40px}.brushes button{padding:8px 2px}

@@ -1,6 +1,6 @@
 // The brush. A stroke is a row of dabs along the path of the pointer. The dabs first add up on tiles of their own, and those go
 // over the layer once, so a stroke never gets darker than its opacity where it crosses itself.
-import {canvasOf,wearTile} from '../mockup/noise.js'
+import {canvasOf} from '../mockup/noise.js'
 import {copyTile,keyOf,Surface,Tile,TILE,tilesIn} from './surface.js'
 import {boxOf,corners,grow,invert,join,meet,mul} from './matrix.js'
 
@@ -10,7 +10,7 @@ export const brushes=[
  {id:'soft',name:'Airbrush',hardness:0,opacity:1,flow:.16,spacing:.08,scatter:0,smooth:.3,pressure:'flow',tip:'round'},
  {id:'ink',name:'Ink',hardness:1,opacity:1,flow:1,spacing:.05,scatter:0,smooth:.65,pressure:'size',tip:'round',thin:.55},
  {id:'spray',name:'Spray',hardness:.6,opacity:1,flow:.7,spacing:.12,scatter:1,smooth:.1,pressure:'flow',tip:'dots'},
- {id:'dry',name:'Dry ink',hardness:.95,opacity:1,flow:.85,spacing:.1,scatter:0,smooth:.3,pressure:'size',tip:'dry'}
+ {id:'dry',name:'Dry ink',hardness:.95,opacity:1,flow:.85,spacing:.05,scatter:0,smooth:.3,pressure:'size',tip:'dry'}
 ]
 export const defaultBrush={kind:'round',size:60,...Object.fromEntries(['hardness','opacity','flow','smooth'].map(k=>[k,brushes[0][k]]))}
 function dice(seed){return ()=>{seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
@@ -21,7 +21,8 @@ export function tipOf(kind,size,hardness,color){
  c=canvasOf(d);const x=c.getContext('2d'),r=d/2,edge=Math.max(0,Math.min(hardness,1-1.5/r)),g=x.createRadialGradient(r,r,0,r,r,r)
  for(let i=0;i<=8;i++){const t=i/8,a=1-t*t*(3-2*t);g.addColorStop(edge+(1-edge)*t,'rgba(0,0,0,'+a+')')}
  x.fillStyle=g;x.fillRect(0,0,d,d)
- if(kind==='dry'){const p=x.createPattern(wearTile('wear',.45),'repeat'),k=Math.max(.12,d/420);p.setTransform(new DOMMatrix([k,0,0,k,0,0]));x.globalCompositeOperation='destination-out';x.fillStyle=p;x.fillRect(0,0,d,d)}
+ // Dry ink is a row of bristles with room between them. They follow the direction of the hand, which leaves streaks.
+ if(kind==='dry'){const random=dice(11);x.clearRect(0,0,d,d);x.strokeStyle='#000';x.lineCap='round';for(let i=0;i<58;i++){const a=random()*Math.PI*2,q=Math.sqrt(random())*r*.95,s=d*(.004+.017*random()**1.6);x.lineWidth=Math.max(1.2,s*2);x.beginPath();x.moveTo(r+Math.cos(a)*q-d*.026,r+Math.sin(a)*q);x.lineTo(r+Math.cos(a)*q+d*.026,r+Math.sin(a)*q);x.stroke()}}
  x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,d,d)
  if(tips.size>60)tips.clear();tips.set(key,c);return c
 }
@@ -49,6 +50,7 @@ export class Stroke{
   const n=Math.max(2,Math.ceil(long/3));let from=a
   for(let i=1;i<=n;i++){
    const t=i/n,u=1-t,to={x:u*u*a.x+2*u*t*b.x+t*t*c.x,y:u*u*a.y+2*u*t*b.y+t*t*c.y,p:u*u*a.p+2*u*t*b.p+t*t*c.p},d=Math.hypot(to.x-from.x,to.y-from.y)
+   if(d>.3){const w=Math.atan2(to.y-from.y,to.x-from.x),turn=Math.atan2(Math.sin(w-(this.way??w)),Math.cos(w-(this.way??w)));this.way=(this.way??w)+turn*Math.min(1,d/(this.brush.size*.35+1))}
    // Ink runs thinner when the hand is fast.
    this.speed=(this.speed??0)*.92+long*.08
    let gone=this.left;const step=()=>Math.max(.6,this.sizeAt(from.p)*this.brush.spacing)
@@ -60,7 +62,7 @@ export class Stroke{
  dab(x,y,p){
   const b=this.brush,size=this.sizeAt(p),flow=b.pressure==='flow'?b.flow*p:b.flow
   if(b.tip==='dots'){for(let i=0;i<7;i++){const a=this.random()*Math.PI*2,r=Math.sqrt(this.random())*size/2;this.stamp(x+Math.cos(a)*r,y+Math.sin(a)*r,Math.max(1,size*(.015+.05*this.random()**2)),flow*(.4+.6*this.random()),0)}return}
-  this.stamp(x,y,size,flow,b.tip==='dry'?this.random()*Math.PI*2:0)
+  this.stamp(x,y,size,flow,b.tip==='dry'?this.way||0:0)
  }
  stamp(x,y,size,flow,turn){
   const r=size/2+1,box={x:x-r,y:y-r,w:r*2,h:r*2};if(!meet(box,{x:0,y:0,w:this.page.w,h:this.page.h}))return

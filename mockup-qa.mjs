@@ -1,4 +1,4 @@
-// Mockup Studio: the rules of a project, private storage, and the whole way from artwork to a published design in a browser.
+// The mockup side of STAK Design Studio: the rules of a project, private storage, and the whole way from artwork to a published design in a browser.
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync} from 'node:fs'
@@ -9,7 +9,7 @@ import {activeColorway,cleanProject,dpiGrade,dpiOf,garmentParts,layersIn,limits,
 
 // The editor's files expect a page, but its rules for models don't draw anything.
 globalThis.document={createElement:()=>({getContext:()=>null})}
-const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor}=await import('./mockup/garments.js'),products=Object.keys(garmentParts).filter(id=>!['tee','hoodie'].includes(id));delete globalThis.document
+const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor}=await import('./mockup/garments.js'),products=Object.keys(garmentParts).filter(id=>!['tee','hoodie'].includes(id)&&(!process.env.QA_GARMENTS||process.env.QA_GARMENTS.split(',').includes(id)));delete globalThis.document
 
 // Rules without a browser.
 {
@@ -44,7 +44,7 @@ const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')&&!f.includes('qa')))cpSync(f,temp+'/'+f,{recursive:true})
-const url='http://127.0.0.1:3199',studio=url+'/tools/mockup-studio',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:'3199'}
+const port=process.env.QA_PORT||'3199',url='http://127.0.0.1:'+port,studio=url+'/tools/design-studio',env={...process.env,DATABASE_URL:'',SITE_URL:'',PORT:port}
 const start=()=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const up=async()=>{for(let i=0;i<60;i++)try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))}throw Error('Server did not start')}
 let server=start()
@@ -80,9 +80,9 @@ try{
  assert.deepEqual([list.items.length,list.items[0].name],[1,'Newer'],'projects survive a restart')
  // Search engines see the introduction, not the projects.
  const map=await (await fetch(url+'/sitemap.xml')).text()
- assert(map.includes('/tools/mockup-studio</loc>')&&!map.includes('mockup-studio/project'))
+ assert(map.includes('/tools/design-studio</loc>')&&!map.includes('design-studio/project')&&!map.includes('mockup-studio'))
  const intro=await (await fetch(studio)).text()
- for(const part of ['<title>Free 3D apparel mockup generator | STAK Mockup Studio</title>','"SoftwareApplication"','"FAQPage"','rel="canonical" href="'+studio+'"','Is it really free?','mockup-share.webp'])assert(intro.includes(part),part)
+ for(const part of ['<title>STAK Design Studio | Free apparel design editor with 3D mockups</title>','"SoftwareApplication"','"FAQPage"','rel="canonical" href="'+studio+'"','Is it really free?','mockup-share.webp'])assert(intro.includes(part),part)
  for(const path of ['/projects','/project/new','/project/'+p.id])assert.match((await fetch(studio+path)).headers.get('x-robots-tag')||'',/noindex/,path)
  assert.equal((await fetch(studio+'/project/nothing')).status,404)
 
