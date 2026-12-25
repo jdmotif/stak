@@ -49,7 +49,7 @@ design/painter.js draws an artboard through a view matrix into a Canvas 2D conte
 
 design/surface.js holds painted pixels in tiles of 256 × 256. Tiles never change after a stroke ends: a new stroke copies only the tiles it touches and shares the rest with the older states. Tiles that only the history needs are packed (deflate) in short turns of about 10 ms. When all paint together passes 600 MB (160 MB on small devices) the oldest undo steps are dropped.
 
-design/brush.js turns pointer positions into evenly spaced dabs in a buffer per tile, then lays the buffer over the layer once with the stroke's opacity. That is why a stroke never gets darker where it crosses itself. Five brushes: Round, Soft, Ink, Spray and Dry. Their tips are calculated, there are no brush pictures.
+design/brush.js turns pointer positions into evenly spaced dabs in a buffer per tile, then lays the buffer over the layer once with the stroke's opacity. That is why a stroke never gets darker where it crosses itself. Five brushes: Round, Airbrush, Ink, Spray and Dry ink. Their tips are calculated, there are no brush pictures.
 
 ## Tools and commands
 
@@ -97,6 +97,8 @@ Measured on 2026-12-25 in headless Chromium at 1440 × 900 on a cloud machine wi
 | 2048 × 2048 | 93 | 8 | 1.4 | 16.5 | 24 | 14 | 1.8 | 667 |
 | 3600 × 4500 | 245 | 5 | 4.4 | 16.4 | see below | 22 | 1.4 | 2,721 |
 | 4500 × 5400 | 450 | 5 | 5.7 | 16.8 | 33 | 33 | 1.3 | 4,916 |
+
+The brush is Round. The Dry ink brush at 450 pixels took about 33 ms per step, measured while other tests kept the machine busy.
 
 The first run showed one pause of about 0.9 seconds on the two largest sizes: the small picture for the project list was made in the middle of a stroke. It now waits until the pointer is up. The largest size was measured again after that change. JavaScript memory was 21 to 48 MB, without the pictures the browser itself holds.
 

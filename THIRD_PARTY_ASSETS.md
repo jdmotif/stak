@@ -23,7 +23,7 @@ The OFL allows using these fonts in artwork that is sold. It does not allow sell
 | Asset | Where | Origin |
 | --- | --- | --- |
 | Icons of the editor | mockup/ui.js | Drawn as short paths for STAK |
-| Brush tips (Round, Soft, Ink, Spray, Dry) | design/brush.js | Calculated, no picture files |
+| Brush tips (Round, Airbrush, Ink, Spray, Dry ink) | design/brush.js | Calculated, no picture files |
 | Shapes, with Burst, Ring, Bolt and Sigil | design/shapes.js, mockup/raster.js | Drawn by code for STAK |
 | Checkered paper, guides, brush ring | design/desk.js | Drawn by code |
 | Fabric weave, grain and backdrops of the mockups | mockup/noise.js, fabric.js, backdrop.js | Calculated |
