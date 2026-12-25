@@ -1,7 +1,8 @@
 // Everything around the drawing table: which workspace is open, which tool is in hand, and how painted layers are kept.
 // The mockup part of the studio stays as it was. This class only opens and closes it, and keeps the garment up to date.
 import {limits,uid} from '../mockup-core.mjs'
-import {artOf,designLimits,fromPixels} from '../design-core.mjs'
+import {artOf,cleanFx,designLimits,fromPixels,fxStart} from '../design-core.mjs'
+import {fxKinds} from '../design-fx.mjs'
 import {garments} from '../mockup/garments.js'
 import {local} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
@@ -13,7 +14,7 @@ import * as A from './area.js'
 import * as C from './craft.js'
 import * as dialogs from './dialogs.js'
 import * as E from './edit.js'
-import {Painter} from './painter.js'
+import {Painter,dressed} from './painter.js'
 import {bar,forgetThumbs,inspector,railOf,sheetOf,stack} from './panels.js'
 import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
@@ -31,8 +32,8 @@ export class Space{
   s.mine=(Array.isArray(s.mine)?s.mine:[]).slice(0,60).map(cleanBrush);learn(s.mine).then(()=>this.panels?.(true));if(brushOf(s.brush.kind).id!==s.brush.kind)s.brush={...defaultBrush}
   this.tool='select';this.sheet='';this.parts={};this.gone=new Set();this.lag=0
   app.sources=new Sources(app.pictures,(id,bad)=>{if(bad&&!this.warned){this.warned=true;toast('A picture in your artwork could not be loaded.',{bad:true})}this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()},()=>app.state?.project.designs||[])
-  E.knowArt(()=>app.state?.project.art||{});app.painter=new Painter(app.sources);app.sheets=new Sheets(app)
-  onFont(()=>{forgetThumbs();app.painter.bent.clear();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
+  E.knowArt(()=>app.state?.project.art||{});app.painter=new Painter(app.sources);app.painter.settle=()=>{this.desk?.draw('all');app.sheets.stale();this.soon()};app.sheets=new Sheets(app)
+  onFont(()=>{forgetThumbs();app.painter.forget();this.panels?.(true);this.desk?.draw('all');app.sheets.stale();this.refresh();this.soon()})
   app.tell=(text,bad,more)=>toast(text,{bad:!!bad,...more});app.settled=()=>this.settled();app.soon=()=>this.soon()
  }
  // ----- What the drawing table asks for
@@ -152,9 +153,9 @@ export class Space{
  // Turns what is selected into one paint layer.
  async flatten(copy=false){
   const {app}=this,{state}=app,d=state.design,ids=state.pick.filter(id=>copy||!E.isLocked(d,d.layers.find(l=>l.id===id)));if(!ids.length)return
-  const one=ids.length===1&&d.layers.find(l=>l.id===ids[0]);if(!copy&&one?.type==='paint'&&!one.warp&&!one.mask)return
+  const one=ids.length===1&&d.layers.find(l=>l.id===ids[0]);if(!copy&&one?.type==='paint'&&!one.warp&&!one.mask&&!dressed(one))return
   await app.sources.all([{...d,layers:E.leaves(d,ids)}]);let surface,place=still
-  if(one?.type==='image'&&!one.mask&&!one.warp){const i=app.sources.image(one.art)?.source;if(!i)return app.tell('The picture could not be loaded.',true);surface=Surface.from(i,i.naturalWidth,i.naturalHeight);place=mul(one.m,move(-i.naturalWidth/2,-i.naturalHeight/2))}
+  if(one?.type==='image'&&!one.mask&&!one.warp&&!dressed(one)){const i=app.sources.image(one.art)?.source;if(!i)return app.tell('The picture could not be loaded.',true);surface=Surface.from(i,i.naturalWidth,i.naturalHeight);place=mul(one.m,move(-i.naturalWidth/2,-i.naturalHeight/2))}
   else{const plain=one&&one.type!=='group',at=plain?{...d,layers:d.layers.map(l=>l.id===one.id?{...l,opacity:1,blend:'normal',visible:true}:l)}:d,tiles=new Map(),open=state.project;if(plain)state.project={...open,designs:open.designs.map(x=>x.id===d.id?at:x)};try{for(const [x,y,c] of this.desk.tiles(ids)){const t=new Tile(c);if(!t.empty)tiles.set(x+','+y,t)}}finally{state.project=open}surface=new Surface(tiles)}
   const id=uid(),b=surface.box,all=new Set(ids.flatMap(i=>E.below(d,i))),top=d.layers.filter(l=>all.has(l.id)).at(-1),lowest=d.layers.find(l=>ids.includes(l.id)),art=surface.tiles.size?uid():null;if(art)app.sources.surfaces.set(art,surface)
   if(art&&Object.keys(state.project.art).length>=limits.arts){return this.full()}
@@ -191,6 +192,8 @@ export class Space{
  board(id){const {state}=this.app,d=state.project.designs.find(x=>x.id===id);if(!d||!this.app.room())return;let made;state.edit('Place on garment',p=>{made=E.placeOnGarment(this.app,p,d,state.ui.face)});state.select([made.id])}
  get dialogs(){return dialogs}
  get brushKit(){return {Stroke,brushes}}
+ files(){return Promise.resolve(dialogs)}
+ get fxKit(){return {fxKinds,fxStart,cleanFx}}
  // Puts the open artboard on the garment, or selects it when it is there already.
  toGarment(place){
   const {app}=this,{state}=app,d=state.design;if(!d||!app.room())return;let made

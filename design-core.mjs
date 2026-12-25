@@ -1,6 +1,7 @@
 // The rules of an artboard: a graphic made of layers. The server and the editor both clean artboards with this file.
 // A place in an artboard is a number of its own pixels, from the top left. Pictures are named by id, like everywhere in a project.
 import {cleanText,hex,isHex,isId,list,num,object,pick,text} from './mockup-core.mjs'
+import {fxKinds,fxLimit} from './design-fx.mjs'
 
 export const designLimits={designs:40,layers:200,smallest:16,side:12_000,pixels:64_000_000,points:6000,saved:12}
 export const designBlends=['normal','multiply','screen','overlay','darken','lighten','color-dodge','color-burn','hard-light','soft-light','difference','exclusion','hue','saturation','color','luminosity']
@@ -104,6 +105,22 @@ export function cleanWarp(input){
  const n={corners:2,mesh:4}[v.kind];if(n){const start=flatMesh(n),p=list(v.points,16);out.points=start.map((q,i)=>q.map((d,j)=>num(p[i]?.[j],-4,5,d)))}
  return out
 }
+// ----- Effects. A layer wears a list of them, and the first one works first.
+export function cleanFxSet(kind,input){
+ const v=object(input),out={}
+ for(const [k,r] of Object.entries(fxKinds[kind].set)){
+  const x=v[k];out[k]=r.t==='flag'?typeof x==='boolean'?x:r.start:r.t==='color'?hex(x,r.start):r.t==='ink'?inkOf(x,r.start):r.t==='stops'?cleanStops(x)||r.start:r.t==='colors'?(c=>c.length?c:r.start)([...new Set(list(x,16).filter(isHex).map(c=>c.toLowerCase()))]):r.t==='pick'?pick(x,Object.keys(r.options),r.start):r.whole?Math.round(num(x,r.min,r.max,r.start)):num(x,r.min,r.max,r.start)
+ }return out
+}
+export function cleanFx(input,art={}){
+ const seen=new Set();return list(input,fxLimit).map(object).filter(f=>Object.hasOwn(fxKinds,f.kind)&&isId(f.id)&&!seen.has(f.id)&&seen.add(f.id)).map(f=>{const mask=cleanMask(f.mask,art);return {id:f.id,kind:f.kind,on:f.on!==false,opacity:num(f.opacity,0,1,1),blend:pick(f.blend,designBlends,'normal'),set:cleanFxSet(f.kind,f.set),...(mask&&{mask})}})
+}
+// What an effect starts with on an artboard of this size.
+export function fxStart(kind,design,set={}){
+ const k=Math.max(design.w,design.h)/4500,out={};for(const [n,r] of Object.entries(fxKinds[kind].set)){const v=set[n]??r.start;out[n]=r.unit==='px'?Math.max(r.min,k<.2?Math.round(v*k*10)/10:Math.round(v*k)):v}return cleanFxSet(kind,out)
+}
+// Everything on a layer that has a mask.
+export const masksOf=l=>[l.mask,...(l.fx||[]).map(f=>f.mask)].filter(Boolean)
 // ----- Letters. The garment's own text uses only the first set of fields, artboards all of them. What is not set is left out.
 const partLook=v=>{const o={};if(typeof v.font==='string')o.font=text(v.font,40);if(typeof v.weight==='number')o.weight=num(v.weight,100,900,400);if(isHex(v.color))o.color=v.color.toLowerCase();if(typeof v.size==='number')o.size=num(v.size,.1,8,1);if(typeof v.lift==='number')o.lift=num(v.lift,-3,3,0);if(typeof v.spacing==='number')o.spacing=num(v.spacing,-1,3,0);for(const k of ['italic','under','strike'])if(typeof v[k]==='boolean')o[k]=v[k];return o}
 export function cleanDesignText(input){
@@ -128,6 +145,7 @@ export function cleanDesignLayer(input,art={}){
  // Only the layer right below shows where a clipped layer can be seen.
  if(v.clip)out.clip=true
  const mask=cleanMask(v.mask,art);if(mask)out.mask=mask
+ if(type!=='adjust'){const fx=cleanFx(v.fx,art);if(fx.length)out.fx=fx;const solid=num(v.solid,0,1,1);if(solid<1)out.solid=solid}
  if(type==='group')return {...out,closed:!!v.closed}
  if(type==='adjust'){out.adjust=pick(v.adjust,Object.keys(adjustKinds),'light');out.set=cleanAdjust(out.adjust,v.set);return out}
  out.m=matrix(v.m)
@@ -170,12 +188,12 @@ export function reaches(designs,from,to,seen=new Set()){
  return !!designs.find(d=>d.id===from)?.layers.some(l=>l.type==='linked'&&reaches(designs,l.design,to,seen))
 }
 // Whether an older copy of the studio would lose something of these artboards.
-export const isModern=designs=>designs.some(d=>d.saved||d.part||d.layers.some(l=>['path','adjust','linked'].includes(l.type)||l.clip||l.mask||l.warp||l.side||l.cap||l.join||l.dash||typeof l.fill==='object'&&l.fill||typeof l.color==='object'||l.text&&Object.keys(l.text).length>Object.keys(designText).length))
+export const isModern=designs=>designs.some(d=>d.saved||d.part||d.layers.some(l=>['path','adjust','linked'].includes(l.type)||l.clip||l.mask||l.warp||l.fx||l.solid<1||l.side||l.cap||l.join||l.dash||typeof l.fill==='object'&&l.fill||typeof l.color==='object'||l.text&&Object.keys(l.text).length>Object.keys(designText).length))
 // The printed size in centimeters.
 export const inchesOf=(px,ppi)=>px/ppi
 export const cmOf=(px,ppi)=>px/ppi*2.54
 export const toPixels=(v,unit,ppi)=>Math.round(unit==='in'?v*ppi:unit==='cm'?v/2.54*ppi:unit==='mm'?v/25.4*ppi:v)
 export const fromPixels=(px,unit,ppi)=>unit==='in'?px/ppi:unit==='cm'?px/ppi*2.54:unit==='mm'?px/ppi*25.4:px
 // Pictures that an artboard still uses.
-export const artOf=design=>[...design.layers.flatMap(l=>[l.art,l.mask?.art]),...(design.saved||[]).map(s=>s.art)].filter(Boolean)
-export const renameArt=(design,name)=>{for(const l of design.layers){if(l.art)l.art=name(l.art);if(l.mask?.art)l.mask.art=name(l.mask.art)}for(const s of design.saved||[])s.art=name(s.art)}
+export const artOf=design=>[...design.layers.flatMap(l=>[l.art,...masksOf(l).map(m=>m.art)]),...(design.saved||[]).map(s=>s.art)].filter(Boolean)
+export const renameArt=(design,name)=>{for(const l of design.layers){if(l.art)l.art=name(l.art);for(const m of masksOf(l))if(m.art)m.art=name(m.art)}for(const s of design.saved||[])s.art=name(s.art)}

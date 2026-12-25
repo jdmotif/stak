@@ -101,11 +101,11 @@ export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality
  await Promise.all([app.sources.all([d]),fontsOf([d])]);const w=Math.max(1,Math.round(d.w*scale)),t=Math.max(1,Math.round(d.h*scale)),view=y=>[w/d.w,0,0,t/d.h,0,-y],art=kind==='png'||kind==='webp'?d:{...d,background:d.background||ground}
  const probe=()=>{if(app.painter.missing)throw Error('A picture in “'+d.name+'” is missing. Replace or delete that layer first.')},pause=async p=>{step(p);await new Promise(r=>setTimeout(r));if(signal?.aborted)throw new Stopped()}
  if(kind==='png'||kind==='solid'){
-  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y));probe();return x.getImageData(0,0,w,n).data}
-  const blob=await writePNG({width:w,height:t,ppi:d.ppi*scale,strip:draw,step:pause});line.width=1;return {name:slug(d.name)+'.png',blob}
+  const line=canvasOf(w,256),x=line.getContext('2d',{willReadFrequently:true}),draw=(y,n)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,256);app.painter.draw(x,art,view(y),{exact:true});probe();return x.getImageData(0,0,w,n).data}
+  let blob;try{blob=await writePNG({width:w,height:t,ppi:d.ppi*scale,strip:draw,step:pause})}finally{app.painter.release()}line.width=1;return {name:slug(d.name)+'.png',blob}
  }
- const c=canvasOf(w,t),x=c.getContext('2d');for(let y=0;y<t;y+=1024){app.painter.draw(x,art,view(0),{clip:{x:0,y,w,h:Math.min(1024,t-y)}});probe();await pause(Math.min(.9,(y+1024)/t))}
- const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
+ const c=canvasOf(w,t),x=c.getContext('2d');for(let y=0;y<t;y+=1024){app.painter.draw(x,art,view(0),{clip:{x:0,y,w,h:Math.min(1024,t-y)},exact:true});probe();await pause(Math.min(.9,(y+1024)/t))}
+ app.painter.release();const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
 }
 export function exportArt(app){
  const s=app.state,all=s.project.designs||[];if(!all.length)return app.exportMockup()

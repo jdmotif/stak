@@ -307,13 +307,13 @@ export class Desk{
   const last=this.ended;if(e.shiftKey&&last&&last.layer===l?.id&&kind!=='area')a.points.unshift({...last.point})
   if(kind!=='area')app.painter.live={layer:l.id,surface:stroke.surface,mask:kind==='mask'};this.start(a);this.flow(a)
  }
- flow(a){if(!a.points.length)return;a.last=a.points.at(-1);a.stroke.add(a.points.splice(0));let b=a.stroke.changed();if(!b)return;if(a.on==='area'){this.app.state.zone={design:a.board,s:new Surface(new Map(a.stroke.surface.tiles))};return this.draw('marks')}if(b){if(a.on==='mask'){const f=this.app.state.picked[0]?.mask?.feather||0;if(f)b=grow(b,f*2)}this.draw('art',b);this.app.sheets.touch(a.board,b);this.app.soon()}}
+ flow(a){if(!a.points.length)return;a.last=a.points.at(-1);a.stroke.add(a.points.splice(0));let b=a.stroke.changed();if(!b)return;if(a.on==='area'){this.app.state.zone={design:a.board,s:new Surface(new Map(a.stroke.surface.tiles))};return this.draw('marks')}if(b){if(a.on==='mask'){const f=this.app.state.picked[0]?.mask?.feather||0;if(f)b=grow(b,f*2)}b=this.app.painter.reaching(this.design,a.layer,b);this.draw('art',b);this.app.sheets.touch(a.board,b);this.app.soon()}}
  dry(a){
   const {app}=this,s=a.stroke;if(a.points.length)a.last=a.points.at(-1)
   s.add(a.points.length?a.points.splice(0):[a.last],true);let b=s.changed();const {used}=s,surface=s.finish();this.act=null
   if(a.on==='area'){const {state}=app;state.zone=a.was&&{design:a.board,s:a.was};state.mark(a.erase?'Take off selection':'Paint selection',surface);return this.draw('marks')}
   if(!used){app.painter.live=null;return this.draw('all')}
-  this.ended={layer:a.layer,point:a.last};if(b)app.sheets.touch(a.board,b)
+  this.ended={layer:a.layer,point:a.last};if(b)b=app.painter.reaching(this.design,a.layer,b);if(b)app.sheets.touch(a.board,b)
   if(a.on==='mask'){const l=this.design.layers.find(x=>x.id===a.layer),f=l.mask.feather;if(f&&b)b=grow(b,f*2);C.changeMask(app,a.erase===l.mask.show?'Hide with mask':'Show with mask',(m,x,p)=>{m.art=C.record(app,p,surface,'Mask')})}else app.space.keepPaint(a.layer,surface,a.erase?'Erase':'Brush stroke',{quiet:a.made});app.painter.live=null;app.sheets.adopt(a.board);if(b)this.draw('art',b);this.draw('marks');app.settled()
  }
  // ----- Writing on the artboard

@@ -1,4 +1,5 @@
 // The pictures inside artboards. Original pixels are kept whole, and smaller copies are made for looking from further away.
+import {masksOf} from '../design-core.mjs'
 import {canvasOf} from '../mockup/noise.js'
 import {Surface,Surfaces} from './surface.js'
 import {writePNG} from './png.js'
@@ -15,7 +16,7 @@ export class Sources{
  // Another artboard that a reusable layer shows.
  design(id){return this.designs().find(d=>d.id===id)||null}
  // Everything that decides how a layer looks, apart from where it is.
- keyOf(l){const {name,visible,locked,fixed,parent,tag,m,opacity,blend,mask,warp,clip,...rest}=l;return JSON.stringify(rest)+(l.type==='linked'?this.boardKey(this.design(l.design)):'')}
+ keyOf(l){const {name,visible,locked,fixed,parent,tag,m,opacity,blend,mask,warp,clip,fx,solid,...rest}=l;return JSON.stringify(rest)+(l.type==='linked'?this.boardKey(this.design(l.design)):'')}
  boardKey(d,deep=0){return !d||deep>8?'':JSON.stringify([d.w,d.h,d.background,d.layers])+d.layers.filter(l=>l.type==='linked').map(l=>this.boardKey(this.design(l.design),deep+1)).join()}
  // An artboard with all the artboards that can be seen in it.
  inside(designs,seen=new Set()){for(const d of designs)if(d&&!seen.has(d)){seen.add(d);this.inside(d.layers.filter(l=>l.type==='linked').map(l=>this.design(l.design)),seen)}return [...seen]}
@@ -37,7 +38,7 @@ export class Sources{
   })()
   this.waiting.set(id,wait);return wait
  }
- all(designs){return Promise.all(this.inside(designs).flatMap(d=>d.layers.flatMap(l=>[l.type==='image'&&!this.images.has(l.art)?this.load(l.art):0,...[l.type==='paint'&&l.art,l.mask?.art].map(id=>id&&!this.surfaces.get(id)?this.load(id,true):0)])))}
+ all(designs){return Promise.all(this.inside(designs).flatMap(d=>d.layers.flatMap(l=>[l.type==='image'&&!this.images.has(l.art)?this.load(l.art):0,...[l.type==='paint'&&l.art,...masksOf(l).map(m=>m.art)].map(id=>id&&!this.surfaces.get(id)?this.load(id,true):0)])))}
  // Writes painted layers to files before the project that names them is saved. One surface is written once.
  async store(ids,keep){
   for(const id of ids){

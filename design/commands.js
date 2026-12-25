@@ -2,6 +2,9 @@
 import {adjustKinds,warpKinds} from '../design-core.mjs'
 import * as C from './craft.js'
 import {keysOf,palette,history,compare,exportArt,newBoard,start,resize} from './dialogs.js'
+import {fxKinds} from '../design-fx.mjs'
+import {addFx,copyFx,dropFx,gallery,pasteFx,surfaces} from './fxside.js'
+import {colorLab} from './lab.js'
 import {addTone} from './panels.js'
 import * as E from './edit.js'
 
@@ -31,6 +34,8 @@ export function commandsOf(app){
   c('reusable','Make reusable','',()=>C.toReusable(app),some),c('detach','Detach reusable artwork','',()=>C.unlink(app),()=>one()&&s.picked[0].type==='linked'),
   ...Object.entries(warpKinds).map(([k,n])=>c('bend-'+k,'Bend: '+n,'',()=>{C.setWarp(app,{kind:k,points:undefined});if(['corners','mesh'].includes(k))space.use('bend')},()=>s.picked.some(C.canBend))),
   c('adjust','Add adjustment','',()=>addTone(app)),...Object.entries(adjustKinds).map(([k,v])=>c('adjust-'+k,'Adjust: '+v.name,'',()=>C.adjustLayer(app,k,{},v.name))),
+  c('effects','Add effect','alt+f',()=>gallery(app)),...Object.entries(fxKinds).map(([k,v])=>c('fx-'+k,'Effect: '+v.name,'',()=>addFx(app,k),some)),c('looks','Ready-made looks','',()=>gallery(app,'looks'),some),c('copyFx','Copy effects','',()=>copyFx(app),()=>!!s.picked[0]?.fx),c('pasteFx','Paste effects','',()=>pasteFx(app),()=>some()&&!!app.fxHeld),c('dropFx','Remove effects','',()=>dropFx(app),()=>s.picked.some(l=>l.fx)),c('surface','New pattern or texture layer','',()=>surfaces(app)),
+  c('lab','Color Lab','alt+c',()=>colorLab(app)),
   c('solo','Show only these layers','alt+i',()=>space.isolate(),()=>some()||!!s.ui.solo),c('flat','Flat copy','',()=>space.flatten(true),some),
   c('compare','Before and after','',()=>compare(app),()=>s.past.length>0),c('ownKeys','Change shortcuts','',()=>keysOf(app),()=>true,both),
   c('merge','Merge into one paint layer','mod+shift+m',()=>space.flatten(),()=>some()&&!(s.pick.length===1&&s.picked[0]?.type==='paint')),

@@ -1,6 +1,7 @@
 // What can be done with artboards and their layers. Every change goes through State.edit with a name, so it can be undone and listed.
 import {uid} from '../mockup-core.mjs'
-import {artOf,cleanDesign,cleanDesignLayer,cmOf,designLimits,designText,reaches} from '../design-core.mjs'
+import {artOf,cleanDesign,cleanDesignLayer,cmOf,designLimits,designText,masksOf,reaches} from '../design-core.mjs'
+import {fxKinds} from '../design-fx.mjs'
 import {garments} from '../mockup/garments.js'
 import {layout,loadFont,textSize} from '../mockup/type.js'
 import {frameOf} from './painter.js'
@@ -10,8 +11,10 @@ import {around,at,boxOf,corners,join,move,mul,read,rotate,scale,sizeOf} from './
 
 export {sizeOf}
 export const kids=(d,id)=>d.layers.filter(l=>l.parent===(id||null))
+// Effects keep their looks when the whole artwork changes size.
+export function growFx(l,k){for(const f of l.fx||[])for(const [n,r] of Object.entries(fxKinds[f.kind].set))if(r.unit==='px')f.set[n]=Math.min(r.max,Math.max(r.min,f.set[n]*k))}
 // Moves a layer and, when they belong together, its mask.
-export function shift(l,t){if(l.m)l.m=mul(t,l.m);if(l.mask?.linked)l.mask.m=mul(t,l.mask.m)}
+export function shift(l,t){if(l.m)l.m=mul(t,l.m);for(const m of masksOf(l))if(m.linked)m.m=mul(t,m.m)}
 // A layer with everything inside it.
 export const below=(d,id)=>[id,...kids(d,id).flatMap(l=>below(d,l.id))]
 export const whole=(d,id)=>{const all=new Set(below(d,id));return d.layers.filter(l=>all.has(l.id))}
@@ -34,7 +37,7 @@ export function edit(app,name,fn,options={}){
  app.state.edit(name,p=>{const d=p.designs?.find(x=>x.id===id);return d?fn(d,p):false},options)
 }
 const each=(app,fn)=>d=>{const all=new Set(app.state.pick.flatMap(id=>below(d,id)));let n=0;for(const l of d.layers)if(all.has(l.id)&&!isLocked(d,l)&&(l.m||l.mask)){fn(l,d);n++}return n>0}
-export const change=(app,name,fn,merge)=>edit(app,name,d=>{let n=0;for(const l of d.layers)if(app.state.pick.includes(l.id)&&!isLocked(d,l)){fn(l,d);n++}return n>0},{merge:merge&&merge+app.state.pick.join()})
+export const change=(app,name,fn,merge)=>edit(app,name,(d,p)=>{let n=0;for(const l of d.layers)if(app.state.pick.includes(l.id)&&!isLocked(d,l)){fn(l,d);n++}if(n)sweep(p);return n>0},{merge:merge&&merge+app.state.pick.join()})
 // Shapes and letters keep their own size instead of being stretched, so corners and outlines stay as they were set.
 export function settle(l){
  if(l.type!=='shape'&&l.type!=='text'&&l.type!=='path')return l
@@ -184,7 +187,7 @@ export function dropDesign(app,id){
 // Changes the size of the artboard. The layers stay the same size, or grow with it.
 export function resizeDesign(app,{w,h,ppi,stretch}){
  edit(app,stretch?'Resize artwork':'Resize artboard',(d,p)=>{
-  const k=stretch?Math.min(w/d.w,h/d.h):1,moved=mul(move(w/2,h/2),mul(scale(k),move(-d.w/2,-d.h/2)));for(const l of d.layers){if(l.m){l.m=mul(moved,l.m);settle(l)}if(l.mask)l.mask.m=mul(moved,l.mask.m);if(l.mask&&k!==1)l.mask.feather*=k}
+  const k=stretch?Math.min(w/d.w,h/d.h):1,moved=mul(move(w/2,h/2),mul(scale(k),move(-d.w/2,-d.h/2)));for(const l of d.layers){if(l.m){l.m=mul(moved,l.m);settle(l)}for(const m of masksOf(l)){m.m=mul(moved,m.m);m.feather*=k}if(k!==1)growFx(l,k)}
   // On the garment the print keeps its scale, so a wider artboard is a wider print.
   for(const l of p.layers)if(l.design===d.id){const cm=l.w/cmOf(d.w,d.ppi);if(stretch){const s=Math.sqrt(l.w*l.h/(w*h));l.w=w*s;l.h=h*s}else{l.w=cmOf(w,ppi)*cm;l.h=cmOf(h,ppi)*cm}}
   Object.assign(d,{w,h,ppi})

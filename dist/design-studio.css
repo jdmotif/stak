@@ -217,3 +217,30 @@ kbd{font:500 11.5px var(--mono);color:var(--soft)}
  .palette li{min-height:44px}
 }
 @media(max-width:900px) and (max-height:520px){body:is([data-space=design],[data-space=split]):not([data-preview=on]):is([data-open=left],[data-sheet=modify],[data-sheet=layers]){grid-template-rows:46px 36px minmax(0,1fr) 0 46dvh 50px}}
+
+/* Effects */
+.fxList{display:grid;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.fxList li{background:var(--field);border:1px solid var(--line)}.fxList li[data-on]{border-color:var(--link)}.fxList li[data-off] .fxName{opacity:.5}
+.fxHead{display:flex;align-items:center}.fxHead .tool{width:28px;height:34px;flex:none}.fxName{display:flex;flex:1;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:34px;padding:0 4px;font-size:13px;font-weight:600;text-align:left}.fxName svg{width:15px;height:15px;flex:none}
+.fxBody{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:10px;border-top:1px solid var(--line)}
+.fxGallery{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.fxGallery [type=search]{height:36px;padding:0 10px;background:var(--field);border:1px solid var(--line);color:var(--ink)}
+.fxGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;min-height:300px;align-content:start}
+.fxCell{position:relative}.fxCell>button:first-child{display:grid;gap:1px;width:100%;padding:0 0 8px;background:var(--field);border:1px solid var(--line);text-align:left}
+.fxCell b,.fxCell small{padding:0 9px;font-size:12.5px;overflow-wrap:anywhere}.fxCell small{color:var(--soft);font-size:11.5px}
+.fxPic{display:block;aspect-ratio:1;margin-bottom:6px;background:#3a3f47}.fxPic[data-light]{background:#a7adb6}.fxPic canvas{display:block;width:100%;height:100%}
+.fxCell .tool{position:absolute;top:4px;right:4px;width:28px;height:28px;background:#17191ccc}
+@media(hover:hover){.fxCell>button:hover{border-color:var(--link)}}
+.stack .worn{display:grid;flex:none;margin-left:auto;color:var(--soft)}.stack .worn svg{width:14px;height:14px}
+.reduceTo{display:grid;gap:6px}.reduceTo .chipPair{align-items:center}.reduceTo .color{flex:1}
+
+/* Color Lab */
+.lab{display:grid;gap:18px;margin-top:14px;grid-template-columns:minmax(0,1fr)}.labMix{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:center}.labMix>div{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.wheel{width:100%;max-width:220px;aspect-ratio:1;justify-self:center;touch-action:none;cursor:crosshair}
+.labNow{display:flex;gap:10px}.nowThen{display:flex;flex:1;height:36px;border:1px solid var(--line)}.nowThen i{flex:1;background:var(--c)}.labNow .hex{width:104px;height:36px;padding:0 10px;background:var(--field);border:1px solid var(--line);color:var(--ink);font:500 13px var(--mono)}
+.lab .row.wide{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lab .row.wide .swatch{width:34px;height:34px}
+.palette{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.palette header{display:flex;align-items:center}.palette header b{flex:1;min-width:0;font-size:13.5px;overflow-wrap:anywhere}.palette [aria-pressed=true] svg{fill:var(--link);color:var(--link)}
+.shares{display:flex;flex-wrap:wrap;gap:6px}.shares button{display:grid;grid-template-columns:28px auto;gap:0 8px;align-items:center;padding:5px 10px 5px 5px;background:var(--field);border:1px solid var(--line);text-align:left}.shares button[aria-pressed=true]{border-color:var(--link)}.shares i{grid-row:span 2;width:28px;height:28px;background:var(--c)}.shares span{font:500 12px var(--mono)}.shares small{color:var(--soft)}
+.inkCount{display:flex;align-items:baseline;gap:8px;margin:0}.inkCount b{font:400 34px/1 "STAK Display",Impact,sans-serif}
+.replace .well{width:44px;height:36px}.replace{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cloths{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.cloths button{display:grid;padding:0 0 7px;background:var(--field);border:1px solid var(--line);text-align:left}.cloths button[aria-pressed=true]{border-color:var(--link)}.cloths canvas{width:100%;margin-bottom:6px}.cloths :is(b,small){padding:0 8px;font-size:12px}.cloths small{color:var(--soft)}.cloths [data-level=low]{color:#ff8f87}.cloths [data-level=fair]{color:#f1c65b}
+@media(max-width:560px){.labMix{grid-template-columns:minmax(0,1fr)}.fxGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

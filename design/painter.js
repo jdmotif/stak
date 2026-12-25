@@ -4,11 +4,12 @@ import {canvasOf} from '../mockup/noise.js'
 import {drawText,fontsIn,loadFont,textSize} from '../mockup/type.js'
 import {adjust} from './adjust.js'
 import {blur} from './blur.js'
+import {growOf,wear} from './fx.js'
 import {trace} from './paths.js'
 import {boxOfShape,drawShape,inkStyle} from './shapes.js'
 import {TILE} from './surface.js'
 import {drawGrid,gridOf,gridSize,warpBox} from './warp.js'
-import {boxOf,corners,grow,invert,meet,move,mul,scale,sizeOf,still} from './matrix.js'
+import {boxOf,corners,grow,invert,join,meet,move,mul,scale,sizeOf,still} from './matrix.js'
 
 const boxes=new WeakMap(),once=(l,k,make)=>{let o=boxes.get(l);if(!o)boxes.set(l,o={});return o[k]||=make()}
 // The layer's own frame before it is bent, around its own middle, in its own pixels.
@@ -24,15 +25,16 @@ export function frameOf(l,sources,art){const b=bodyBox(l,sources,art);return l.w
 const whole=b=>{if(!b)return {x:0,y:0,w:0,h:0};const x=Math.floor(b.x+.001),y=Math.floor(b.y+.001);return {x,y,w:Math.ceil(b.x+b.w-.001)-x,h:Math.ceil(b.y+b.h-.001)-y}}
 const room=(list,i,w,h,read)=>{let c=list[i];if(!c){c=list[i]=canvasOf(w,h);if(read)c.getContext('2d',{willReadFrequently:true})}if(c.width<w||c.height<h){c.width=Math.max(c.width,w);c.height=Math.max(c.height,h)}return c}
 const spares=[],veils=[],pads=[],spare=(depth,w,h)=>room(spares,depth,w,h)
-const bare=l=>({...l,opacity:1,blend:'normal',visible:true,mask:undefined,clip:undefined})
+const bare=l=>({...l,opacity:1,blend:'normal',visible:true,mask:undefined,clip:undefined,fx:undefined,solid:undefined})
+export const dressed=l=>l.solid<1||!!l.fx?.some(f=>f.on&&f.opacity>0)
 let sheet=null
 export class Painter{
  // `live` can stand in for the saved pixels of one layer while somebody is painting on it, or on its mask.
- constructor(sources){this.sources=sources;this.live=null;this.missing=0;this.bent=new Map()}
+ constructor(sources){this.sources=sources;this.live=null;this.missing=0;this.bent=new Map();this.worn=new Map();this.wornBytes=0;this.held=new Map();this.settle=null}
  // `view` leads from the artboard to the pixels of `ctx`. `clip` is a box of those pixels.
- draw(ctx,design,view,{w=ctx.canvas.width,h=ctx.canvas.height,clip=null,skip='',background=true,only=null}={}){
+ draw(ctx,design,view,{w=ctx.canvas.width,h=ctx.canvas.height,clip=null,skip='',background=true,only=null,exact=false}={}){
   const page=boxOf(corners(view,{x:0,y:0,w:design.w,h:design.h})),part=meet(whole(clip?meet(clip,page):page),{x:0,y:0,w,h})
-  this.missing=0;if(part)this.page(ctx,{design,view,w,h,part,skip,only,background,nest:0},0,page)
+  this.missing=0;if(part)this.page(ctx,{design,view,w,h,part,skip,only,background,nest:0,exact},0,page)
  }
  page(ctx,job,depth,page){
   const {design,view,part,w,h}=job,kids=job.kids=new Map();for(const l of design.layers){const k=l.parent||'';if(!kids.has(k))kids.set(k,[]);kids.get(k).push(l)}
@@ -59,15 +61,17 @@ export class Painter{
  }
  // Layers that are cut out by the one below them. They mix with its colors, and where it is clear they are clear too.
  clipped(ctx,job,l,up,depth,own){
-  const stencil=this.fresh(job,depth,x=>this.one(x,job,{...l,opacity:1,blend:'normal'},depth+2))
+  const fx=!this.naked&&dressed(l);if(own&&fx)this.under(ctx,job,l,depth)
+  const stencil=this.fresh(job,depth,x=>this.one(x,job,{...l,opacity:1,blend:'normal'},depth+2,fx))
   this.apart(ctx,job,depth+1,l.opacity,l.blend,x=>{
    // Drawn over itself, a soft edge fills up while its color stays. The stencil makes it soft again at the end.
    if(own){this.put(x,job,stencil);for(let i=0;i<7;i++)this.put(x,job,x.canvas)}
    for(const u of up)this.one(x,job,u,depth+2);this.put(x,job,stencil,1,'destination-in')
   })
  }
- one(ctx,job,l,depth){
+ one(ctx,job,l,depth,flat=false){
   if(l.type==='adjust')return this.tone(ctx,job,l,depth)
+  if(!this.naked&&dressed(l)){const s=this.stage(job,l);if(s){if(!flat)this.under(ctx,job,l,depth);this.hang(ctx,job,l,s,s.art,l.opacity,l.blend==='through'?'normal':l.blend)}return}
   const mask=l.mask?.on?l.mask:null
   if(l.type==='group'){
    if(!job.kids.has(l.id))return
@@ -81,6 +85,46 @@ export class Painter{
   if(mask)return this.apart(ctx,job,depth,l.opacity,l.blend,x=>{this.body(x,job,bare(l),depth+1,l);this.put(x,job,this.veil(job,l,mask),1,'destination-in')})
   this.body(ctx,job,l,depth,l)
  }
+ // ----- Effects. The layer is drawn alone on a stage, straight up and as large as it will be seen. There its effects change it.
+ hang(ctx,job,l,s,c,opacity,blend){const {view:v}=job,m=mul(v,mul(move(s.x,s.y),scale(1/s.k)));if(!v[1]&&!v[2]&&v[0]>0&&v[3]>0&&Math.abs(m[0]-1)<.002&&Math.abs(m[3]-1)<.002){m[0]=m[3]=1;m[4]=Math.round(m[4]);m[5]=Math.round(m[5])}ctx.save();ctx.setTransform(...m);ctx.globalAlpha=opacity;ctx.globalCompositeOperation=blend==='normal'?'source-over':blend;ctx.imageSmoothingQuality='high';ctx.drawImage(c,0,0);ctx.restore()}
+ under(ctx,job,l){const s=this.stage(job,l);if(s)for(const u of s.under)this.hang(ctx,job,l,s,u.c,u.opacity*l.opacity,u.blend)}
+ // The frame of what a layer paints, along the sides of the artboard.
+ reach(job,l){
+  const {w,h}=job.design;if(l.type==='fill')return {x:0,y:0,w,h}
+  if(l.type==='group'){let b=null;for(const k of job.kids.get(l.id)||[])if(k.visible&&k.type!=='adjust'){const r=this.reach(job,k);if(r)b=join(b,grow(r,dressed(k)?growOf(k.fx||[]):0))}return b}
+  const f=frameOf(l,this.sources,this.art?.());return f?.w>0&&f.h>0?boxOf(corners(l.m,f)):null
+ }
+ stage(job,l){
+  const {design:d,view}=job,list=(l.fx||[]).filter(f=>f.on&&f.opacity>0),b=this.reach(job,l);if(!b)return null
+  const pad=growOf(list)+3,far=meet(grow(b,pad),grow({x:0,y:0,w:d.w,h:d.h},pad));if(!far)return null
+  const big=l.type==='group'||b.w*b.h>d.w*d.h*1.5,[ox,oy]=l.type==='fill'?[d.w/2,d.h/2]:l.type==='group'?[b.x+b.w/2,b.y+b.h/2]:[l.m[4],l.m[5]],box=big?far:grow(b,pad),want=sizeOf(view),live=this.live?.layer===l.id
+  let k=job.exact?want:Math.min(1,2**(Math.ceil(Math.log2(want)*2-.02)/2));if(Math.abs(want-1)<1e-6)k=want
+  k=Math.min(k,Math.sqrt((job.exact?66e6:20e6)/(box.w*box.h)),15000/Math.max(box.w,box.h))
+  // Moving a layer changes nothing about its looks, so only the turn and size count.
+  const near=m=>m&&[m.m[4]-ox,m.m[5]-oy].map(v=>Math.round(v*50)/50),kids=[];if(l.type==='group'){const go=id=>{for(const x of job.kids.get(id)||[]){kids.push(x);go(x.id)}};go(l.id)}
+  const facts=()=>JSON.stringify([l.type==='group'?kids.map(x=>[this.sources.keyOf(x),x.m,x.opacity,x.blend,x.visible,x.warp,x.clip,x.mask,x.fx,x.solid,x.parent]):[this.sources.keyOf(l),l.m?.slice(0,4),l.warp],l.solid??1,list,l.mask,near(l.mask),list.map(f=>near(f.mask)),big&&[box.x,box.y,box.w,box.h],l.type==='fill'&&[d.w,d.h]].map(x=>x??0),(n,v)=>n==='m'&&Array.isArray(v)&&l.type!=='group'?v.slice(0,4):v)
+  let key=once(l,'key'+[job.nest,Math.round(d.w),Math.round(d.h),l.type==='group'?this.stampOf(kids):0],facts);if(l.type==='linked')key+=this.sources.boardKey(this.sources.design(l.design));if(live)key+='live'+(this.beat=(this.beat||0)+1)
+  const id=l.id+'/'+job.nest+'/'+(job.exact?k:Math.round(Math.log2(k)*2)),shelf=job.exact?this.held:this.worn,old=shelf.get(id);if(old?.key===key){shelf.delete(id);shelf.set(id,old);return {...old,x:old.dx+ox,y:old.dy+oy}}
+  // While something is being dragged or painted, a rough version keeps up. The fine one follows when the hand rests.
+  const now=performance.now(),hurry=!job.exact&&old&&(live||now-old.at<450)&&(old.full?old.cost:old.cost*4)>45,full=!hurry;if(hurry)k=Math.min(k,Math.sqrt(4e5/(box.w*box.h)))
+  const x0=Math.floor((box.x-ox)*k)-1,y0=Math.floor((box.y-oy)*k)-1,W=Math.max(1,Math.ceil((box.x+box.w-ox)*k)+1-x0),H=Math.max(1,Math.ceil((box.y+box.h-oy)*k)+1-y0),V=[k,0,0,k,-ox*k-x0,-oy*k-y0]
+  const c=canvasOf(W,H),x=c.getContext('2d',{willReadFrequently:true}),inner={design:d,view:V,w:W,h:H,part:{x:0,y:0,w:W,h:H},skip:'',only:null,background:false,kids:job.kids,nest:job.nest+1,exact:job.exact},lost=this.missing;this.missing=0
+  const deep=10+job.nest*4,mask=l.mask?.on?l.mask:null;if(l.type==='group')this.list(x,inner,l.id,deep);else this.body(x,inner,bare(l),deep,l);if(mask)this.put(x,inner,this.veil(inner,l,mask),1,'destination-in')
+  const gone=this.missing;this.missing=lost+gone
+  const frame={x:(b.x-ox)*k-x0,y:(b.y-oy)*k-y0,w:b.w*k,h:b.h*k},made=wear(c,list,{k,x:x0,y:y0,box:frame,veil:m=>{const v=canvasOf(W,H);v.getContext('2d').drawImage(this.veil(inner,l,m),0,0,W,H,0,0,W,H);return v}},l.solid??1)
+  if(spares.length>10)spares.length=10;for(const s of [veils,pads])for(let i=0;i<s.length;i++)if(s[i]&&s[i].width*s[i].height>12e6)s[i]=null
+  const out={...made,k,key,full,dx:x0/k,dy:y0/k,at:performance.now(),cost:performance.now()-now,bytes:W*H*4*(1+made.under.length)}
+  if(job.exact)this.held.set(id,out);else if(!gone){if(old)this.wornBytes-=old.bytes;this.worn.delete(id);this.worn.set(id,out);this.wornBytes+=out.bytes;for(const [q,o] of this.worn){if(this.wornBytes<=380e6||q===id)break;this.worn.delete(q);this.wornBytes-=o.bytes}}
+  if(hurry){clearTimeout(this.resting);this.resting=setTimeout(()=>{for(const o of this.worn.values())if(!o.full)o.key='';this.settle?.()},260)}
+  return {...out,x:out.dx+ox,y:out.dy+oy}
+ }
+ // Effects can reach further than the place that was painted, so then the whole artboard is drawn again.
+ reaching(design,id,b){for(let l=design.layers.find(x=>x.id===id);l;l=design.layers.find(x=>x.id===l.parent))if(dressed(l))return {x:0,y:0,w:design.w,h:design.h};return b}
+ forget(){this.worn.clear();this.held.clear();this.wornBytes=0;this.bent.clear()}
+ // Files are drawn in strips, and until the last one every finished layer is kept.
+ release(){this.held.clear()}
+ // Layers are never changed in place, so their identity says whether anything in a group is different.
+ stampOf(list){this.names||=new WeakMap();return list.map(l=>{if(!this.names.has(l))this.names.set(l,this.count=(this.count||0)+1);return this.names.get(l)}).join()}
  // The visible part of a layer as a sheet: full where it can be seen, clear where the mask hides it.
  veil(job,l,mask){
   const {part:p,view}=job,m=mul(view,mask.m),c=room(veils,0,job.w,job.h,true),x=c.getContext('2d'),soft=mask.feather*sizeOf(view)/2,live=this.live?.mask&&this.live.layer===l.id
