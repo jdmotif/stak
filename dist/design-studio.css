@@ -415,3 +415,39 @@ body[data-masking] #desk{box-shadow:inset 0 0 0 2px var(--link)}@media(max-width
 @media(max-width:1100px){.purpose{grid-template-columns:1fr 1fr}}@media(max-width:620px){.purpose{grid-template-columns:minmax(0,1fr)}.outs>div{grid-template-columns:1fr 1fr}}
 .cloths .swatch{background:var(--c)}.clothSays{min-width:92px}
 dialog.outsBox{width:min(1180px,calc(100vw - 32px));max-width:none}.toggle small{display:block}
+/* A phone: three heights for every panel, and a view with only the artwork */
+#grip,[data-zen].tool{display:none}
+@media(max-width:900px){
+ body{height:var(--app,100%)}
+ body:is([data-space=design],[data-space=split]):not([data-preview=on]):is([data-open=left],[data-sheet=modify],[data-sheet=layers]){grid-template-rows:52px 42px minmax(0,1fr) 0 var(--sheet,min(44dvh,400px)) calc(58px + env(safe-area-inset-bottom))}
+ body[data-space=mockup]:is([data-open=left],[data-open=edit]):not([data-preview=on]){grid-template-rows:52px 42px minmax(0,1fr) var(--sheet,min(46dvh,420px)) calc(62px + env(safe-area-inset-bottom))}
+ body:is([data-open=left],[data-open=edit],[data-sheet=modify],[data-sheet=layers]):not([data-preview=on]) #grip{display:grid;grid-area:sheet;align-self:start;z-index:7;place-items:center;height:22px;min-height:0;padding:0;margin-top:-1px;background:var(--panel);border:0;border-top:1px solid var(--line);touch-action:none;cursor:ns-resize}
+ #grip i{width:44px;height:4px;background:var(--soft)}#grip:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+ body:is([data-open=left],[data-open=edit]) :is(#left,#right),body:is([data-sheet=modify],[data-sheet=layers]) #side{padding-top:22px}
+ body:is([data-open=left],[data-open=edit],[data-sheet]:not([data-sheet=''])) .clothRow{display:none}body:is([data-open=left],[data-sheet]:not([data-sheet=''])) #desk{grid-template-rows:34px minmax(0,1fr) 0}
+ body:is([data-open=left],[data-sheet]:not([data-sheet=''])) .guide{display:none}
+ .guide{left:0;right:0;top:34px;width:auto;gap:5px;padding:10px 14px}.guide header{margin:0}.guide p{margin:0;font-size:12.5px}.guide .pair{margin:0}.guide .pair button{min-height:38px}
+ [data-zen].tool{display:grid;margin-left:auto}#boards [data-zen][aria-pressed=true]{color:var(--link)}
+ body[data-zen]:is([data-space=design],[data-space=split]):not([data-preview=on]){grid-template-rows:52px 0 minmax(0,1fr) 0 0 0;#space,#bar,#tools,.clothRow{visibility:hidden;overflow:hidden}#desk{grid-template-rows:34px minmax(0,1fr) 0}}
+ #tools .phone button{min-width:0}#tools .phone span{font-size:11px}
+ .toast{top:calc(56px + env(safe-area-inset-top));bottom:auto;width:max-content;font-size:13px}
+ .floating .tool,.kit .floating button{min-width:58px;min-height:48px}
+ .outs button{min-height:60px}
+}
+@media(max-width:900px) and (max-height:520px){
+ body:is([data-space=design],[data-space=split]):not([data-preview=on]):is([data-open=left],[data-sheet=modify],[data-sheet=layers]){grid-template-rows:46px 36px minmax(0,1fr) 0 var(--sheet,46dvh) 50px}
+}
+@media(max-width:900px){body:is([data-space=design],[data-space=split]):not([data-preview=on])[data-sheet=create]{grid-template-rows:52px 42px minmax(0,1fr) 0 min(44dvh,264px) calc(58px + env(safe-area-inset-bottom))}#create{overflow-y:auto;overscroll-behavior:contain;background:var(--panel)}.makers{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}}
+@media(max-width:900px) and (max-height:520px){body:is([data-space=design],[data-space=split]):not([data-preview=on])[data-sheet=create]{grid-template-rows:46px 36px minmax(0,1fr) 0 min(46dvh,264px) 50px}}
+.inks [data-share]{flex:none;color:var(--soft);font:500 11.5px var(--mono)}
+/* A phone on its side: the panels come from the right, so the artwork keeps its height */
+@media(max-width:900px) and (max-height:520px){
+ body:not([data-preview=on]){--pane:0px;grid-template:44px minmax(0,1fr) 0 48px/minmax(0,1fr) var(--pane)!important;grid-template-areas:"top top" "work sheet" "bar sheet" "rail sheet"!important}
+ body:is([data-space=design],[data-space=split]):not([data-preview=on]){grid-template-rows:44px minmax(0,1fr) 46px 48px!important;grid-template-areas:"top top" "work sheet" "bar sheet" "tools sheet"!important;#bar{visibility:visible!important}#tools{padding:0}#tools .phone button{min-height:47px}}
+ body:not([data-preview=on]):is([data-open=left],[data-open=edit],[data-sheet=create],[data-sheet=modify],[data-sheet=layers]){--pane:min(46vw,330px)}
+ body[data-zen]:is([data-space=design],[data-space=split]):not([data-preview=on]){grid-template-rows:44px minmax(0,1fr) 0 0!important;#bar{visibility:hidden!important}}
+ body:not([data-preview=on]) #space{grid-area:top;justify-self:end;align-self:center;z-index:2;height:34px;border:1px solid var(--line);margin:0 8px 0 0}#space button{min-height:0;padding:0 9px;font-size:14px}#space button i,#top #status{display:none}#top input{max-width:92px}#top{min-height:0;padding-right:196px}
+ body:is([data-open=left],[data-open=edit],[data-sheet=modify],[data-sheet=layers]):not([data-preview=on]) #grip{display:none}
+ body:is([data-open=left],[data-open=edit]) :is(#left,#right),body:is([data-sheet=modify],[data-sheet=layers]) #side{padding-top:0;border-left:1px solid var(--line)}
+ .clothRow{display:none}body:is([data-space=design],[data-space=split]):not([data-preview=on]) #desk{grid-template-rows:32px minmax(0,1fr) 0}
+}

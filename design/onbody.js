@@ -30,7 +30,7 @@ export function onGarment(app){
   // Wide artwork reads best across the chest. Everything else gets the full front when there is one.
   space.toGarment(wide?spot.id:garments[garment].places.find(x=>x.id==='full-front')?.id||spot.id);if(!printIn(s))return}
  else{if(!have.visible)s.edit('Show on garment',p=>{p.layers.find(l=>l.id===have.id).visible=true});s.select([have.id]);if(space.on!=='mockup')space.go('split');app.show(have.panel)}
- app.open('wear');space.sheet='';s.set({side:'booth'})
+ space.grip?.put('half',true);app.open('wear');space.sheet='';s.set({side:'booth'})
 }
 // Puts the print at one of the places. Its proportions stay as they are.
 export function putAtSpot(app,id){

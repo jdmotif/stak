@@ -10,6 +10,8 @@ export function menu(items,{x=0,y=0,at=null,label='Actions',tell}={}){
   if(it==='-')return h('hr');if(it.title)return h('small',{},it.title)
   const b=h('button',{type:'button',role:'menuitem',tabindex:'-1','aria-disabled':it.off?'true':null,'aria-checked':it.on===undefined?null:String(!!it.on),'data-danger':it.danger||null,onclick:()=>{if(it.off){tell?.(it.off);return}close();it.run()}},icon(it.icon||(it.on?'check':'none')),h('span',{},it.name,(it.off||it.about)&&h('em',{},it.off||it.about)),it.keys&&h('kbd',{},it.keys));if(it.pic)b.querySelector('svg').replaceWith(it.pic);rows.push(b);return b
  }))
+ // The finger that opened the menu by a long press may lift on top of an entry. Only a press that began in the menu counts.
+ let began=false;box.addEventListener('pointerdown',()=>{began=true},true);box.addEventListener('click',e=>{if(!began&&e.detail){e.preventDefault();e.stopPropagation()}},true)
  const away=e=>{if(!box.contains(e.target)){if(at?.contains(e.target))e.preventDefault();close()}},key=e=>{
   const i=rows.indexOf(document.activeElement);if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();e.stopPropagation();close();back?.focus?.({preventScroll:true})}
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();rows[(i+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus()}

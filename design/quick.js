@@ -7,6 +7,7 @@ import {menu} from './menu.js'
 import * as C from './craft.js'
 import * as E from './edit.js'
 import {aboutOf} from './words.js'
+import {phone} from './phone.js'
 
 export const icons={cutout:'cut',white:'cut',blackOut:'cut',contour:'contour',recolor:'drop',clean:'broom',patch:'patch',halftoner:'dots',distress:'worn',effects:'effects',adjust:'tone',retouch:'repair',crop:'crop',mask:'mask',clip:'clip',tracer:'pen',textPath:'pen',replace:'swap',double:'copy',delete:'trash',group:'group',ungroup:'ungroup',flat:'copy',merge:'layers',editText:'edit',fontPick:'text',colorPick:'drop',curveText:'curve',bend:'bend',addShadow:'shadow',fillPick:'bucket',strokePick:'one',corners:'corner',points:'pen',align:'center',spreadOut:'spacex',exportPart:'download',exportPng:'download',import:'upload',text:'text',shape:'shape',brush:'brush',library:'templates',openGroup:'layers',toMask:'mask',cutPart:'cut',copyPart:'copy',clearPart:'trash',fillPart:'bucket',invertArea:'invert',refine:'wand',noArea:'close',paint:'plus',onGarment:'garments',dtf:'ruler',check:'ruler',up:'up',down:'down',top:'top2',bottom:'bottom2',reusable:'reuse',fromLayer:'area',exportArt:'download',palette:'search',hub:'star',history:'history',typeSets:'text',typeLibrary:'text',select:'select',separate:'plates',produce:'download',garment:'garments'}
 export const iconOf=id=>icons[id]||(id.startsWith('fx-')?'effects':id.startsWith('adjust-')?'tone':id.startsWith('bend-')?'bend':id.startsWith('retouch')?'repair':'')
@@ -33,8 +34,8 @@ export function quickSide(app,fold){
 export const quickKey=app=>{const s=app.state,l=s.picked[0];return [kindOf(app),!!l?.mask,l?.shape,s.pick.length,!!app.space.set.float]}
 // The small bar that stays close to the artwork without covering it.
 export function floatBar(app,most=6){
- const kind=kindOf(app);if(kind==='none')return null;const list=actionsFor(app,kind),shown=list.slice(0,most)
- return h('div.floating',{role:'toolbar','aria-label':'Quick actions'},shown.map(c=>h('button',{type:'button','data-quick':c.id,title:c.name,'data-about':c.off?.()||aboutOf(c.id),onclick:e=>go(app,c,e.currentTarget)},icon(iconOf(c.id)),h('span',{},short[c.id]||c.name))),tool('more','More actions',e=>artMenu(app,{at:e.currentTarget})))
+ const kind=kindOf(app);if(kind==='none')return null;const all=actionsFor(app,kind),lead=phone.matches&&{image:['cutout','contour','mask','crop','recolor','effects','double'],text:['editText','fontPick','colorPick','contour','curveText','effects']}[kind]||[],list=[...lead.map(id=>all.find(c=>c.id===id)||id==='effects'&&app.space.find(id)).filter(Boolean),...all.filter(c=>!lead.includes(c.id))],shown=list.slice(0,most)
+ return h('div.floating',{role:'toolbar','aria-label':'Quick actions'},shown.map(c=>h('button',{type:'button','data-quick':c.id,title:c.name,'data-about':c.off?.()||aboutOf(c.id),onclick:e=>go(app,c,e.currentTarget)},icon(iconOf(c.id)),h('span',{},kind==='text'&&c.id==='contour'?'Outline':short[c.id]||c.name))),tool('more','More actions',e=>artMenu(app,{at:e.currentTarget})))
 }
 // ----- Menus
 const item=(app,id,more={})=>{if(id==='-')return id;const c=app.space.find(id);if(!c)return null;return {name:c.name,icon:iconOf(id),keys:c.keys[0]&&keyName(c.keys[0]),off:c.off?.()||(!c.when()&&(c.why||'Not possible with what is selected.'))||'',run:()=>go(app,c),...more}}

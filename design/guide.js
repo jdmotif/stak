@@ -18,12 +18,12 @@ export class Guide{
  // Offers the tour once, on a new artboard.
  frame(){
   const {app}=this,s=app.state,none=!!s.design&&!s.design.layers.length&&app.space.tool==='select'&&s.ui.space!=='mockup';if(this.empty.hidden===none){this.empty.hidden=!none;if(none)this.fill()}
-  if(this.at<0){const offer=!this.seen&&!!s.design&&s.ui.space==='design'&&!s.wide;if(offer!==!this.box.hidden||offer&&!this.box.children.length){this.box.hidden=!offer;if(offer)this.offer()}return}
+  if(this.at<0){const offer=!this.seen&&!!s.design&&s.ui.space==='design'&&!s.wide&&!phone.matches;if(offer!==!this.box.hidden||offer&&!this.box.children.length){this.box.hidden=!offer;if(offer)this.offer()}return}
   const step=steps[this.at];if(step.done(s,app)&&this.held!==this.at){this.held=this.at;setTimeout(()=>{if(this.at===this.held){this.at++;while(this.at<steps.length&&steps[this.at].done(app.state,app))this.at++;this.paint()}},500)}else this.point()
  }
  fill(){
   const {app}=this,way=(name,i,fn)=>h('button',{type:'button',onclick:fn},icon(i),h('span',{},name))
-  this.empty.replaceChildren(h('h2',{},'Start creating'),h('div',{},way('Upload artwork','upload',()=>app.chooseFiles('design')),way('Add text','text',()=>app.space.use('text')),way('Start drawing','brush',()=>app.space.use('brush')),way('Choose a template','templates',()=>openLibrary(app))),h('p',{},phone.matches?'Every layer you add stays editable.':'Or drop a file anywhere here.'))
+  this.empty.replaceChildren(h('h2',{},'Start creating'),h('div',{},way('Upload artwork','upload',()=>app.chooseFiles('design')),way('Add text','text',()=>app.space.use('text')),way('Start drawing','brush',()=>app.space.use('brush')),way('Choose a template','templates',()=>openLibrary(app))),phone.matches&&!this.seen?h('p',{},'New here? ',button('Show me step by step',()=>this.start(),{cls:'link'})):h('p',{},phone.matches?'Every layer you add stays editable.':'Or drop a file anywhere here.'))
  }
  offer(){this.box.replaceChildren(h('b',{},'New here?'),h('p',{},'Six short steps, from artwork to finished design. You work on your own design while you learn.'),h('div.pair',{},button('Not now',()=>this.end(),{cls:'outline'}),button('Show me',()=>this.start(),{cls:'primary'})))}
  start(){this.app.space.keep({guided:true});this.app.lastExport=null;this.at=steps.findIndex(x=>!x.done(this.app.state,this.app));if(this.at<0)this.at=0;this.held=-1;if(this.app.space.on==='mockup')this.app.space.go('design');this.paint()}

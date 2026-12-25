@@ -25,6 +25,7 @@ import {Sheets} from './sheets.js'
 import {Sources} from './sources.js'
 import {Surface,Tile} from './surface.js'
 import {Guide} from './guide.js'
+import {flatPhone,keyboardRoom,sheetGrip} from './phone.js'
 import {maskBar} from './masks.js'
 import {clothRow} from './cloth.js'
 import {closeMenu} from './menu.js'
@@ -69,7 +70,7 @@ export class Space{
  frame(){
   const {app}=this,s=app.state
   this.switcher=h('div',{id:'space',role:'group','aria-label':'Workspace'},spaces.map(([id,name],i)=>h('button',{type:'button','data-space':id,'aria-pressed':'false',title:name+' (Ctrl+'+(i+1)+')',onclick:()=>this.go(id)},h('i',{},'0'+(i+1)),h('span',{},name))))
-  const place=()=>{narrow.matches?document.body.insertBefore(this.switcher,$('tools')):$('top').insertBefore(this.switcher,app.undo);this.desk?.fit()};place();narrow.addEventListener('change',()=>{place();this.lay()})
+  const place=()=>{narrow.matches?document.body.insertBefore(this.switcher,$('tools')):$('top').insertBefore(this.switcher,app.undo);this.desk?.fit()};place();narrow.addEventListener('change',()=>{place();this.lay()});flatPhone.addEventListener('change',()=>{this.lay();requestAnimationFrame(()=>{this.desk?.fit();app.stage?.fit()})})
   this.desk=new Desk(app,$('table'))
   $('boards').addEventListener('keydown',e=>{const all=[...$('boards').querySelectorAll('[role=tab]')],i=all.indexOf(e.target),n={ArrowRight:1,ArrowLeft:-1}[e.key];if(i>=0&&n&&all[i+n]){e.preventDefault();e.stopPropagation();all[i+n].click();requestAnimationFrame(()=>$('boards').querySelector('[aria-selected=true]')?.focus())}})
   this.commands=commandsOf(app)
@@ -81,7 +82,7 @@ export class Space{
   const grip=$('stackLine');grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=$('side').getBoundingClientRect();grip.onpointermove=m=>{this.set.stack=Math.min(.8,Math.max(.18,(r.bottom-m.clientY)/r.height));this.lay()}};grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null;this.keep({})}
   grip.onkeydown=e=>{const n={ArrowUp:1,ArrowDown:-1}[e.key];if(n){e.preventDefault();e.stopPropagation();this.set.stack=Math.min(.8,Math.max(.18,this.set.stack+n*.04));this.lay();this.keep({})}}
   $('booth').addEventListener('pointerdown',()=>this.side('booth'),true);for(const id of ['side','boards'])$(id).addEventListener('pointerdown',()=>this.side('desk'),true)
-  this.widths();$('ownRail').append(...railOf(app))
+  this.widths();this.grip=sheetGrip(this);keyboardRoom(this);$('ownRail').append(...railOf(app))
   $('firstBoard').onclick=()=>dialogs.newBoard(app);$('firstFile').onclick=()=>app.chooseFiles('board')
   this.footer();s.on(what=>{if(what==='project')this.changed();if(what==='area')this.desk.draw('marks');this.refresh()})
   addEventListener('pagehide',()=>this.keeping&&this.write())
@@ -94,13 +95,13 @@ export class Space{
   e.onkeydown=k=>{const n={ArrowLeft:16,ArrowRight:-16}[k.key];if(n){k.preventDefault();k.stopPropagation();put(this.set.side+n);this.keep({})}}
  }
  get busy(){return !!this.desk?.busy}
- get upright(){return (this.set.way||(narrow.matches?'rows':'columns'))==='columns'}
+ get upright(){return (this.set.way||(narrow.matches&&!flatPhone.matches?'rows':'columns'))==='columns'}
  get on(){return this.app.state.ui.space}
  // Which half the keyboard and the panels on the right belong to.
  get drawing(){const {ui}=this.app.state;return !ui.preview&&(ui.space==='design'||ui.space==='split'&&ui.side==='desk')}
  side(v){const {ui}=this.app.state;if(ui.side!==v){this.app.state.set({side:v});if(v==='booth'&&narrow.matches)this.sheet=''}}
  go(space,{keep=true}={}){
-  const {state}=this.app;if(state.ui.space===space)return;if(this.desk&&!this.desk.words.hidden)this.desk.endText();this.desk?.stop()
+  const {state}=this.app;if(state.ui.space===space)return;if('zen' in document.body.dataset)this.zen(false);if(this.desk&&!this.desk.words.hidden)this.desk.endText();this.desk?.stop()
   this.sheet='';state.set({space,side:space==='mockup'?'booth':'desk',...(space!=='mockup'&&{open:false})});if(keep)this.keep({space});this.lay()
   if(space!=='design'){this.app.stage?.sync();this.turn()}
   requestAnimationFrame(()=>{this.desk?.fit();this.app.stage?.fit()})
@@ -111,9 +112,11 @@ export class Space{
  }
  use(name){this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();this.tool=name;this.desk.hover='';this.desk.marks.style.cursor='';if(this.on==='mockup')this.go('design');this.side('desk');this.desk.draw('marks');this.refresh()}
  // On a phone one panel at a time slides up from below.
- open(name){this.sheet=this.sheet===name?'':name;if(this.sheet)this.side('desk');this.refresh();requestAnimationFrame(()=>this.desk.fit())}
+ open(name){this.sheet=this.sheet===name?'':name;if(this.grip?.at!=='half')this.grip?.put('half',true);if(this.sheet)this.side('desk');this.refresh();requestAnimationFrame(()=>this.desk.fit())}
+ // On a phone: nothing but the artwork, with undo and the way back in reach.
+ zen(on=!('zen' in document.body.dataset)){this.sheet='';this.app.state.set({open:false});document.body.toggleAttribute('data-zen',on);this.zenKey?.setAttribute('aria-pressed',String(on));this.refresh();requestAnimationFrame(()=>this.desk.fit())}
  // Opens one of the mockup panels next to the garment.
- present(id){const {state}=this.app;if(this.on==='design')this.go('split');this.sheet='';this.app.open(id,true);state.set({side:'booth'})}
+ present(id){const {state}=this.app;if(this.on==='design')this.go('split');this.sheet='';this.grip?.put('half',true);this.app.open(id,true);state.set({side:'booth'})}
  refresh(){if(this.queued)return;this.queued=true;requestAnimationFrame(()=>{this.queued=false;this.panels()})}
  put(host,name,def,force){
   const key=JSON.stringify(def.key(this.app));if(!force&&this.parts[name]?.key===key)return this.parts[name].refresh()
@@ -129,7 +132,7 @@ export class Space{
  }
  boards(){
   const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
-  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'')
+  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'',this.zenKey=tool('full','Only the artwork',()=>this.zen(),{'data-zen':'','aria-pressed':String('zen' in document.body.dataset)}))
  }
  openBoard(id){const {state}=this.app;if(id===state.ui.design)return;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.ui.mask='';state.set({design:id});this.desk.draw('all');this.turn()}
  // Turns the garment to the side where the open artboard is, unless it already shows one.
