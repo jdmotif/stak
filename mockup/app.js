@@ -1,9 +1,9 @@
 // The editor page: opens a project, connects the panels to the stage and saves.
 import {activeColorway,cleanLayer,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,renamePictures,uid} from '../mockup-core.mjs'
-import {accept,Pictures,readArt} from './art.js'
+import {accept,acceptMore,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
-import {exportAll,kinds,packProject,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
+import {exportAll,kinds,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
 import {garments,sideOf} from './garments.js'
 import * as L from './layers.js'
 import {lightLooks} from './lights.js'
@@ -20,6 +20,8 @@ import {fromTemplate,templates} from './templates.js'
 import {loadFont} from './type.js'
 import {ownFonts} from './ownfonts.js'
 import {Space,spaces} from '../design/space.js'
+import {bring} from '../design/bring.js'
+import {download,openFile,openPack,saveAs,versionsOf} from '../design/vault.js'
 import {keyName,pressed} from '../design/commands.js'
 import {exportArt,printCheck,start as startDialog} from '../design/dialogs.js'
 import {fontsOf} from '../design/painter.js'
@@ -103,7 +105,7 @@ class App{
   return this.scenes.get(f)
  }
  status(name,detail){
-  const e=$('status');e.dataset.state=name;e.textContent=statusText[name];e.title=name==='browser'?'Log in to keep your projects in your account. This one is stored only in this browser.':typeof detail==='string'?detail:''
+  const e=$('status');e.dataset.state=name;e.textContent=statusText[name];if(['saved','browser','kept'].includes(name))this.savedAt=Date.now();e.title=(this.savedAt?'Last saved at '+new Date(this.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. ':'')+(name==='browser'?'Log in to keep your projects in your account. This one is stored only in this browser.':typeof detail==='string'?detail:'')
   if(name==='failed'||name==='kept'&&detail&&detail!==this.told){this.told=detail;toast(detail||'Could not save.',{bad:true,action:'Try again',run:()=>this.saver.save()})}
   if(name==='conflict'&&!this.asking)this.conflict()
  }
@@ -148,7 +150,7 @@ class App{
  fill(){if(this.room()&&this.stage.model)L.add(this.state,'color fill',{type:'fill',color:'#007aff',opacity:.6,...this.whole(),name:'Color fill'})}
  texture(id){if(this.room()&&this.stage.model)L.add(this.state,'texture',{type:'texture',texture:id,color:'#1d1d1f',opacity:.7,...this.whole(),name:'Texture'})}
  cover(){const w=this.whole();L.change(this.state,'Cover piece',l=>{if(l.panel===w.panel)Object.assign(l,{x:w.x,y:w.y,w:w.w,h:w.h,r:0,ratio:false})})}
- chooseFiles(use='add'){const i=h('input',{type:'file',accept:use==='background'?'image/png,image/jpeg,image/webp':accept,multiple:use==='add'||use==='design'});i.onchange=()=>this.files([...i.files],use);i.click()}
+ chooseFiles(use='add'){const i=h('input',{type:'file',accept:use==='background'?'image/png,image/jpeg,image/webp':use==='replace'||use==='swap'?accept:acceptMore,multiple:use==='add'||use==='design'});i.onchange=()=>this.files([...i.files],use);i.click()}
  // A solid picture prints with its background, and a photo of a T-shirt would end up on the T-shirt. So the designer sees it first.
  async graphicOnly({info,blob},published){
   const src=URL.createObjectURL(blob);let answer='',d;const pick=v=>()=>{answer=v;d.close()}
@@ -161,6 +163,7 @@ class App{
  async files(files,use='add',published=false,point){
   if(!files.length)return
   if(use==='design')return this.space.import(files,point)
+  if(use!=='background'&&!published){files=await bring(this,files,{svg:use==='board',board:use==='board'});if(!files.length)return}
   if(use==='swap'||use==='board')return this.pour(files[0],use)
   const bad=[],{state}=this;let n=0,again=false;$('busy').hidden=false
   for(const f of files){
@@ -318,14 +321,11 @@ class App{
   const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{turn++;this.wearing=null},actions:[info,add,this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
   this.in3D.hidden=!people[model.id];add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
  }
- async download(){try{await this.space.store();save(await packProject(this.state.project,this.pictures));toast('Project file saved. Keep it somewhere safe.')}catch(e){console.warn(e);toast('The project file could not be made because a picture is missing.',{bad:true})}}
- openFile(){const i=h('input',{type:'file',accept:'.stakmockup,.zip'});i.onchange=async()=>{const f=i.files[0];if(!f)return;try{
-  if(f.size>400e6)throw 0
-  const {unzipSync}=await import('fflate'),all=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>x.originalSize<=limits.paintBytes}),p=cleanProject(JSON.parse(new TextDecoder().decode(all['project.json'])));if(!p)throw 0
-  const names=new Map();for(const [id,a] of Object.entries(p.art)){if(a.src){names.set(id,id);continue}const entry=Object.keys(all).find(k=>k.startsWith('art/'+id+'.')),{blob}=await readArt(new File([all[entry]],a.name+'.'+entry.split('.').pop()),{painted:!!a.paint});names.set(id,await this.pictures.keep(blob))}
-  renamePictures(p,id=>names.get(id))
-  const now=Date.now(),mine={...p,id:uid(),created:now,updated:now,published:[]};if(!this.fresh)await this.saver.save();await local.put('projects',mine.id,{project:mine,thumb:'',rev:0,dirty:true});this.safe=true;location.href=HOME+'/project/'+mine.id
- }catch(e){console.warn(e);toast('This is not a STAK mockup file, or it is damaged.',{bad:true})}};i.click()}
+ download(){return download(this)}
+ openFile(){openFile(this)}
+ openPack(f){return openPack(this,f)}
+ versions(){return versionsOf(this)}
+ saveAs(){return saveAs(this)}
  shortcuts(){if(this.space.drawing){const list=this.space.commands.filter(c=>c.keys.length).map(c=>[c.keys.map(keyName).join(', '),c.name]);return dialog('Shortcuts',h('dl.keys',{},[...list,['Space + drag','Move the view'],['Arrow keys','Move by 1 px, with Shift by 10, with Alt by 0.1'],['Shift or Alt + drag','Add to a selection, or take off'],['Enter','End a path or a polygon'],[', and .','Brush smaller or larger'],['Alt + click','Pick a color with the brush'],['Shift + click','Straight line with the brush, or select more layers'],['Ctrl + click','Select a layer inside a group'],['Alt + drag','Duplicate while moving, or resize from the middle'],['Esc','Stop, deselect']].map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide',actions:[button('Change shortcuts',()=>{document.querySelector('dialog[open]')?.close();this.space.dialogs.keysOf(this)},{cls:'outline'})]})}const rows=[['V M R H Z','Select, move, turn, pan, zoom'],['Arrow keys','Move by 1 mm, with Shift by 1 cm'],['Ctrl + Z','Undo'],['Ctrl + Shift + Z','Redo'],['Ctrl + D','Duplicate'],['Ctrl + C, Ctrl + V','Copy and paste layers or images'],['Ctrl + G','Group, with Shift ungroup'],['Ctrl + A','Select everything on this piece'],['Ctrl + S','Save'],['Ctrl + E','Export'],['Delete','Delete the selected layer'],['[ and ]','Send backward, bring forward'],['1 2 3 4 5','Front, back, left, right, perspective'],['0','Reset the view'],['+ and −','Zoom'],['Space + drag','Pan'],['T','Add text'],['P','Preview'],['F','Full screen'],['Esc','Deselect or close'],['Shift while dragging','Move straight, turn in steps of 15°'],['Alt while resizing','Resize from the middle'],['Ctrl while dragging','Turn snapping off']];dialog('Shortcuts',h('dl.keys',{},rows.map(([k,t])=>h('div',{},h('dt',{},k),h('dd',{},t)))),{cls:'wide'})}
  help(){dialog('How the studio works',h('ol.steps',{},[['Draw your artwork','Design is a drawing table with layers. Import pictures, type, draw with the brush and add shapes. The artboard starts transparent, so only what you make is printed.'],['See it on the garment','Split shows your artboard and the 3D garment next to each other. Every change shows on the fabric right away. An artboard can be on the front, the back or a sleeve, and each side can have its own.'],['Or use finished artwork','In Mockup, upload a PNG with a transparent background for the best result. Add text, shapes and textures from the same panel.'],['Put it on the garment','Drag it on the 3D model, use the corners to resize and the round handle to turn it. Placement in the right panel jumps to common print spots.'],['Choose color, fabric and print method','Every colorway has its own garment color, fabric and finish. Print methods are simulations.'],['Set the scene','Pick a backdrop, light and layout.'],['See it on a model','Pick a person in the Models panel. Your design is placed on their shirt and you can download the picture.'],['Check, export or publish','Print check looks at sharpness and size. Export saves pictures without a watermark. Publish opens the STAK upload form.']].map(([t,x])=>h('li',{},h('b',{},t),h('p',{},x)))),{cls:'wide'})}
  keys(){

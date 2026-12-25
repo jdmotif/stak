@@ -170,6 +170,15 @@ export function layersIn(project,colorway){
   return out
  })
 }
+// Where a project stands on the dashboard. This is kept beside the project, so sorting never counts as a change to the work.
+export function cleanShelf(input){
+ const v=object(input),folder=text(v.folder,40).trim(),out={};if(v.fav===true)out.fav=true;if(folder)out.folder=folder;if(v.pattern===true)out.pattern=true
+ for(const k of ['archived','deleted'])if(num(v[k],1,1e15,0))out[k]=v[k];return out
+}
+// Earlier versions: the studio keeps one by itself now and then, and the designer can keep more by name.
+export const versionLimits={auto:12,named:20,gap:20*60_000}
+// Which of the kept versions have to go to make room, the oldest first.
+export const surplus=list=>[true,false].flatMap(auto=>list.filter(v=>!!v.auto===auto).sort((a,b)=>b.at-a.at).slice(versionLimits[auto?'auto':'named']))
 export const activeColorway=project=>project.colorways.find(c=>c.id===project.active)||project.colorways[0]
 // Printed dots per inch: the picture's own pixels over the printed size.
 export const dpiOf=(art,layer)=>Math.min(art.w/(layer.w/2.54),art.h/(layer.h/2.54))

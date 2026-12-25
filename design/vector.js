@@ -24,4 +24,6 @@ export function expand(path,width,{join='miter',cap='butt'}={}){
  const c=into(path);let all=null;for(const p of c.children){const o=PaperOffset.offsetStroke(p,width/2,{join,cap:cap==='square'?'butt':cap,insert:false});all=all?all.unite(o,{insert:false}):o}return back(all)
 }
 export function simplify(path,by){const c=into(path);for(const p of c.children)p.simplify(by);return back(c)}
+// The outline that a drawing file describes with letters and numbers.
+export function pathOf(text){scope.activate();const c=new paper.CompoundPath({insert:false,pathData:String(text).slice(0,2e6)});return back(c)}
 export const areaOf=path=>Math.abs(into(path).area)

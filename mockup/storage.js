@@ -1,6 +1,6 @@
 // Where projects live. Everything is kept in this browser first; with an account it is saved to STAK as well.
 // This file is also used by the main site, so it must stay free of 3D code.
-import {limits,renamePictures} from '../mockup-core.mjs'
+import {cleanShelf,limits,renamePictures,surplus,uid,versionLimits} from '../mockup-core.mjs'
 const NAME='stak-mockups'
 let opening=null
 function open(){
@@ -16,6 +16,29 @@ export const local={
  get:(store,key)=>run(store,'readonly',s=>s.get(key)),put:(store,key,value)=>run(store,'readwrite',s=>s.put(value,key)),drop:(store,key)=>run(store,'readwrite',s=>s.delete(key)),
  all:store=>run(store,'readonly',s=>s.getAll()),keys:store=>run(store,'readonly',s=>s.getAllKeys())
 }
+// Earlier versions and the files that a project was made from. They are in a place of their own, so older tabs of the studio keep working.
+let more=null
+const second=()=>more||=new Promise((resolve,reject)=>{const r=indexedDB.open('stak-mockups-more',1);r.onupgradeneeded=()=>{for(const s of ['versions','originals'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s)};r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();more=null};resolve(r.result)};r.onerror=()=>{more=null;reject(r.error)}})
+const run2=async(store,mode,act)=>{const db=await second();return new Promise((resolve,reject)=>{const t=db.transaction(store,mode),q=act(t.objectStore(store));t.oncomplete=()=>resolve(q?.result);t.onerror=t.onabort=()=>reject(t.error||Error('Storage failed'))})}
+export const attic={get:(store,key)=>run2(store,'readonly',s=>s.get(key)),put:(store,key,value)=>run2(store,'readwrite',s=>s.put(value,key)),drop:(store,key)=>run2(store,'readwrite',s=>s.delete(key)),all:store=>run2(store,'readonly',s=>s.getAll())}
+// Pictures that an earlier version on this device still needs.
+let needed=null
+export const versionArt=async()=>needed||=new Set((await attic.all('versions').catch(()=>[])).flatMap(v=>Object.keys(v.data.art)))
+const versionsHere=async id=>(await attic.all('versions').catch(()=>[])).filter(v=>v.project===id).sort((a,b)=>b.at-a.at)
+async function keepHere(record,{name='',auto=false}={}){
+ const v={id:uid(),project:record.project.id,name,auto,at:Date.now(),thumb:record.thumb||'',data:record.project};await attic.put('versions',v.id,v);needed=null;for(const x of surplus(await versionsHere(v.project)))await attic.drop('versions',x.id);return v
+}
+export const versions={
+ async list(id,rev){const here=(await versionsHere(id)).map(({data,...v})=>v),there=rev?(await server.versions(id)).items:[];return [...there.map(v=>({...v,account:true})),...here].sort((a,b)=>b.at-a.at)},
+ load:(id,v)=>v.account?server.version(id,v.id).then(r=>r.project):attic.get('versions',v.id).then(r=>r.data),
+ // The last saved state gets a name and stays.
+ async keep(id,name,rev){if(rev)return server.keep(id,name);const r=await local.get('projects',id);if(!r)throw new SaveError('Save the project first.');return keepHere(r,{name})},
+ drop:(id,v)=>v.account?server.dropVersion(id,v.id):attic.drop('versions',v.id).then(()=>{needed=null;return tidyArt()})
+}
+export const originals={
+ list:async id=>(await attic.all('originals').catch(()=>[])).filter(o=>o.project===id),
+ keep:(project,file)=>{const id=uid();return attic.put('originals',id,{id,project,name:file.name,at:Date.now(),blob:file})},drop:id=>attic.drop('originals',id)
+}
 export class SaveError extends Error{constructor(message,info={}){super(message);Object.assign(this,info)}}
 async function call(path,options={}){
  let r
@@ -27,7 +50,7 @@ async function call(path,options={}){
 }
 const send=(method,body)=>call('/api/mockups',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
 export const server={
- list:()=>call('/api/mockups'),load:id=>call('/api/mockups?id='+id),save:body=>send('POST',body),remove:id=>send('DELETE',{id}),
+ list:()=>call('/api/mockups'),load:id=>call('/api/mockups?id='+id),save:body=>send('POST',body),remove:id=>send('DELETE',{id}),shelve:(id,shelf)=>send('POST',{id,shelf}),keep:(id,name)=>send('POST',{id,keep:name}),versions:id=>call('/api/mockups?versions&id='+id),version:(id,v)=>call('/api/mockups?id='+id+'&version='+v),dropVersion:(id,version)=>send('DELETE',{id,version}),
  art:id=>call('/api/mockup-art?id='+id),
  addArt:(id,blob,paint)=>call('/api/mockup-art?id='+id+(paint?'&paint':''),{method:'POST',headers:{'Content-Type':blob.type},body:blob})
 }
@@ -39,7 +62,7 @@ export async function allProjects(){
   const p=r.project,old=found.get(p.id)
   // A copy of a project that was saved to another account, or deleted there, is not shown to whoever is here now.
   if(!old&&r.rev&&account.account)continue
-  if(!old||r.dirty&&p.updated>old.updated)found.set(p.id,{id:p.id,name:p.name,garment:p.garment,created:p.created,updated:p.updated,published:p.published,layers:p.layers.length,thumb:r.thumb||old?.thumb||'',rev:r.rev||0,place:old?'account':'browser'})
+  if(!old||r.dirty&&p.updated>old.updated)found.set(p.id,{id:p.id,name:p.name,garment:p.garment,created:p.created,updated:p.updated,published:p.published,layers:p.layers.length,thumb:r.thumb||old?.thumb||'',shelf:old?.shelf||cleanShelf(r.shelf),rev:r.rev||0,place:old?'account':'browser'})
  }
  return {account:account.account,items:[...found.values()].sort((a,b)=>b.updated-a.updated)}
 }
@@ -65,24 +88,36 @@ export async function artBlob(id){
 }
 export async function removeProject(id,rev){
  if(rev)await server.remove(id).catch(e=>{if(e.status!==404)throw e})
- await local.drop('projects',id)
+ await local.drop('projects',id);await dropMore(id)
  tidyArt()
+}
+async function dropMore(id){for(const s of ['versions','originals'])for(const x of await attic.all(s).catch(()=>[]))if(x.project===id)await attic.drop(s,x.id);needed=null}
+// Puts a project in a folder, among the favorites, away, or in the bin. The project itself does not change.
+export async function shelveProject(id,change,rev){
+ const mine=await local.get('projects',id).catch(()=>null);let now=mine?.shelf
+ if(rev){const p=(await server.list()).items.find(x=>x.id===id);now=p?.shelf}
+ const shelf=cleanShelf({...now,...change});if(rev)await server.shelve(id,shelf);if(mine)await local.put('projects',id,{...mine,shelf})
+}
+export async function renameProject(id,name){
+ const {project,rev,dirty,theirs}=await loadProject(id),old=await local.get('projects',id).catch(()=>null);if(theirs)throw new SaveError('This project was changed on another device too. Open it first and choose which one to keep.')
+ project.name=name.trim().slice(0,limits.name)||project.name;project.updated=Date.now();let next=rev,late=true;if(rev&&!dirty){next=(await server.save({project,rev})).rev;late=false}
+ await local.put('projects',id,{...old,project,thumb:old?.thumb||'',rev:next,dirty:late})
 }
 // Pictures that no project on this device uses anymore.
 export async function tidyArt(keep=[]){
  try{
-  const used=new Set([...keep,...(await local.all('projects')).flatMap(r=>Object.keys(r.project.art))])
+  const used=new Set([...keep,...await versionArt(),...(await local.all('projects')).flatMap(r=>Object.keys(r.project.art))])
   for(const id of await local.keys('art'))if(!used.has(id))await local.drop('art',id)
  }catch{}
 }
 // After logging out, this browser keeps only what never reached the account. After deleting the account it keeps nothing.
 export async function forget(everything){
- for(const r of await local.all('projects'))if(everything||r.rev&&!r.dirty)await local.drop('projects',r.project.id)
+ for(const r of await local.all('projects'))if(everything||r.rev&&!r.dirty){await local.drop('projects',r.project.id);await dropMore(r.project.id)}
  if(everything)for(const k of await local.keys('handoff'))await local.drop('handoff',k)
  await tidyArt()
 }
-export async function copyProject(id){
- const {project}=await loadProject(id),now=Date.now(),copy={...structuredClone(project),id:crypto.randomUUID(),name:(project.name+' copy').slice(0,80),created:now,updated:now,published:[]},old=await local.get('projects',id).catch(()=>null)
+export async function copyProject(id,name=''){
+ const {project}=await loadProject(id),now=Date.now(),copy={...structuredClone(project),id:crypto.randomUUID(),name:(name||project.name+' copy').slice(0,80),created:now,updated:now,published:[]},old=await local.get('projects',id).catch(()=>null)
  // Its pictures get their own place, so deleting one project never affects the other.
  const names=new Map()
  for(const [key,a] of Object.entries(copy.art)){const next=crypto.randomUUID();names.set(key,next);if(!a.src)await local.put('art',next,await artBlob(key))}
@@ -107,23 +142,24 @@ export class Saver{
   await this.before?.()
   const {project,thumb,blobs}=this.read(),stamp=project.updated
   this.state('saving')
-  let kept=false
-  try{await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:true});kept=true}catch{}
+  let kept=false;const before=await local.get('projects',project.id).catch(()=>null),shelf=before?.shelf
+  try{await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:true,...(shelf&&{shelf})});kept=true}catch{}
   if(this.account===null)this.account=await server.list().then(r=>r.account,()=>null)
   if(!this.account){
+   if(kept&&before&&before.project.updated!==stamp&&Date.now()-(this.lastAuto??=(await versionsHere(project.id)).find(v=>v.auto)?.at||0)>versionLimits.gap){this.lastAuto=Date.now();await keepHere(before,{auto:true}).catch(()=>{})}
    this.dirty=!kept;if(kept)this.after?.()
    return this.state(kept?'browser':'failed',kept?'':'This browser blocks storage. Download the project file to keep your work.')
   }
   try{
    for(let tries=0;tries<=limits.arts;tries++){
-    try{const r=await server.save({project,thumb,rev:this.rev,force});this.rev=r.rev;break}
+    try{const r=await server.save({project,thumb,rev:this.rev,force,...(shelf&&!this.rev&&{shelf})});this.rev=r.rev;break}
     catch(e){
      if(e.status!==422||!e.missing)throw e
      const blob=blobs.get(e.missing)||await artBlob(e.missing);await server.addArt(e.missing,blob,project.art[e.missing]?.paint)
     }
    }
    const same=this.read().project.updated===stamp
-   await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:false}).catch(()=>{})
+   await local.put('projects',project.id,{project,thumb,rev:this.rev,dirty:false,...(shelf&&{shelf})}).catch(()=>{})
    if(same)this.dirty=false
    this.state(same?'saved':'unsaved');if(!same)this.touch();this.after?.()
   }catch(e){

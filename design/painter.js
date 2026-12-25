@@ -26,6 +26,8 @@ const whole=b=>{if(!b)return {x:0,y:0,w:0,h:0};const x=Math.floor(b.x+.001),y=Ma
 const room=(list,i,w,h,read)=>{let c=list[i];if(!c){c=list[i]=canvasOf(w,h);if(read)c.getContext('2d',{willReadFrequently:true})}if(c.width<w||c.height<h){c.width=Math.max(c.width,w);c.height=Math.max(c.height,h)}return c}
 const spares=[],veils=[],pads=[],spare=(depth,w,h)=>room(spares,depth,w,h)
 const bare=l=>({...l,opacity:1,blend:'normal',visible:true,mask:undefined,clip:undefined,fx:undefined,solid:undefined})
+// How far the line around a shape reaches past its frame. Sharp corners reach further.
+export const edgeOf=l=>l.stroke&&l.strokeWidth>0&&l.side!=='inside'&&!l.warp?l.strokeWidth*(l.side?1:.5)*(l.join&&l.join!=='miter'||['ellipse','ring'].includes(l.shape)?1:l.shape==='rect'?1.5:6)*(l.m?sizeOf(l.m):1):0
 export const dressed=l=>l.solid<1||!!l.fx?.some(f=>f.on&&f.opacity>0)
 let sheet=null
 export class Painter{
@@ -91,12 +93,12 @@ export class Painter{
  // The frame of what a layer paints, along the sides of the artboard.
  reach(job,l){
   const {w,h}=job.design;if(l.type==='fill')return {x:0,y:0,w,h}
-  if(l.type==='group'){let b=null;for(const k of job.kids.get(l.id)||[])if(k.visible&&k.type!=='adjust'){const r=this.reach(job,k);if(r)b=join(b,grow(r,dressed(k)?growOf(k.fx||[]):0))}return b}
+  if(l.type==='group'){let b=null;for(const k of job.kids.get(l.id)||[])if(k.visible&&k.type!=='adjust'){const r=this.reach(job,k);if(r)b=join(b,grow(r,edgeOf(k)+(dressed(k)?growOf(k.fx||[]):0)))}return b}
   const f=frameOf(l,this.sources,this.art?.());return f?.w>0&&f.h>0?boxOf(corners(l.m,f)):null
  }
  stage(job,l){
   const {design:d,view}=job,list=(l.fx||[]).filter(f=>f.on&&f.opacity>0),b=this.reach(job,l);if(!b)return null
-  const pad=growOf(list)+3,far=meet(grow(b,pad),grow({x:0,y:0,w:d.w,h:d.h},pad));if(!far)return null
+  const pad=growOf(list)+3+edgeOf(l),far=meet(grow(b,pad),grow({x:0,y:0,w:d.w,h:d.h},pad));if(!far)return null
   const big=l.type==='group'||b.w*b.h>d.w*d.h*1.5,[ox,oy]=l.type==='fill'?[d.w/2,d.h/2]:l.type==='group'?[b.x+b.w/2,b.y+b.h/2]:[l.m[4],l.m[5]],box=big?far:grow(b,pad),want=sizeOf(view),live=this.live?.layer===l.id
   let k=job.exact?want:Math.min(1,2**(Math.ceil(Math.log2(want)*2-.02)/2));if(Math.abs(want-1)<1e-6)k=want
   k=Math.min(k,Math.sqrt((job.exact?66e6:20e6)/(box.w*box.h)),15000/Math.max(box.w,box.h))

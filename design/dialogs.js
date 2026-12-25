@@ -19,6 +19,9 @@ import {rgbOf} from './adjust.js'
 import {inkSwapper} from '../mockup/inks.js'
 import {writePNG} from './png.js'
 import {askText} from './sides.js'
+import {noteList} from './bring.js'
+import {psdNotes,toPsd} from './psd.js'
+import {toPDF,toSVG,vectorNotes} from './vector-out.js'
 
 const HOME='/tools/design-studio',units=[['px','Pixels'],['in','Inches'],['cm','Centimeters'],['mm','Millimeters']]
 const megabytes=(w,t)=>Math.round(w*t*4/1e6)
@@ -58,7 +61,7 @@ export function start(app,{files}={}){
  const recents=h('div.recents',{hidden:true}),d=dialog(files?'Where should it go?':'Start something new',h('div',{},!files&&h('div.ways4',{},
    card('Upload artwork','A picture on its own artboard, at its own size','upload',()=>{d.close();app.chooseFiles('board')}),card('Garment mockup','Place finished artwork on a 3D garment','garments',()=>{d.close();app.space.go('mockup');if(used())app.leave(null,HOME+'/project/new')}),card('Open a file','A STAK project file from your computer','download',()=>{app.openFile()}),card('My projects','Everything you saved','templates',()=>app.leave(null,HOME+'/projects'))),
   h('h3.big',{},files?'Make an artboard for it':'Blank artboard'),form.node,!files&&recents,!files&&section('Mockup templates',h('div.cards.many',{},templates.map(t=>h('button.card',{type:'button',onclick:()=>{d.close();app.space.go('mockup');app.template(t.id)}},h('img',{src:'/mockup-template-'+t.id+'.webp',alt:'',loading:'lazy',width:'320',height:'320'}),h('b',{},t.name)))))),{cls:'wide start',actions:[note('Your work is private. Nothing is shared until you publish it.'),button('Cancel',()=>d.close(),{cls:'outline'}),go]})
- if(!files)allProjects().then(({items})=>{if(!items.length)return;recents.hidden=false;recents.append(section('Recent projects',h('div.cards.many',{},items.slice(0,6).map(p=>h('button.card',{type:'button',onclick:()=>app.leave(null,HOME+'/project/'+p.id)},h('img',{src:p.thumb||'/mockup-'+p.garment+'.webp',alt:'',width:'320',height:'320'}),h('b',{},p.name))))))}).catch(()=>{})
+ if(!files)allProjects().then(({items:all})=>{const items=all.filter(p=>!p.shelf?.deleted&&!p.shelf?.archived);if(!items.length)return;recents.hidden=false;recents.append(section('Recent projects',h('div.cards.many',{},items.slice(0,6).map(p=>h('button.card',{type:'button',onclick:()=>app.leave(null,HOME+'/project/'+p.id)},h('img',{src:p.thumb||'/mockup-'+p.garment+'.webp',alt:'',width:'320',height:'320'}),h('b',{},p.name))))))}).catch(()=>{})
 }
 export function boardMenu(app){
  const s=app.state,b=s.design,all=s.project.designs,i=all.indexOf(b),run=fn=>()=>{d.close();fn()}
@@ -102,7 +105,8 @@ export function palette(app){
  const d=dialog('Search actions',h('div',{},find,list),{cls:'palette'});paint();find.focus()
 }
 // ----- Artwork files
-export const artKinds={png:['Transparent PNG','png'],solid:['PNG with background','png'],jpg:['JPG','jpg'],webp:['WebP','webp']}
+export const artKinds={png:['Transparent PNG','png'],solid:['PNG with background','png'],jpg:['JPG','jpg'],webp:['WebP','webp'],svg:['SVG','svg'],pdf:['PDF','pdf'],psd:['PSD with layers','psd']}
+const whole=['svg','pdf','psd']
 export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality=.92,inks,tint:one,signal,step=()=>{}}={}){
  const flat=one&&rgbOf(one).map(v=>v*255),dye=flat?()=>flat:inks&&inkSwapper(inks),tint=data=>{if(dye)for(let i=0;i<data.length;i+=4)if(data[i+3]){const m=dye(data[i],data[i+1],data[i+2]);if(flat){data[i]=m[0];data[i+1]=m[1];data[i+2]=m[2]}else{data[i]+=m[0];data[i+1]+=m[1];data[i+2]+=m[2]}}return data}
  await Promise.all([app.sources.all([d]),fontsOf([d])]);const w=Math.max(1,Math.round(d.w*scale)),t=Math.max(1,Math.round(d.h*scale)),view=y=>[w/d.w,0,0,t/d.h,0,-y],art=kind==='png'||kind==='webp'?d:{...d,background:d.background||ground}
@@ -114,20 +118,25 @@ export async function artFile(app,d,{kind='png',scale=1,ground='#ffffff',quality
  const c=canvasOf(w,t),x=c.getContext('2d');for(let y=0;y<t;y+=1024){app.painter.draw(x,art,view(0),{clip:{x:0,y,w,h:Math.min(1024,t-y)},exact:true});probe();await pause(Math.min(.9,(y+1024)/t))}
  app.painter.release();if(dye){const i=x.getImageData(0,0,w,t);tint(i.data);x.putImageData(i,0,0)}const blob=await toBlob(c,kind,quality);c.width=1;return {name:slug(d.name)+'.'+kinds[kind][2],blob}
 }
+async function layered(app,x,{kind,signal,step}){
+ const more={step,stopped:()=>signal.aborted};if(kind==='svg')return {name:slug(x.name)+'.svg',blob:await toSVG(app,x,more)}
+ await Promise.all([app.sources.all([x]),fontsOf([x])]);const {writePsdUint8Array}=await import('/design-formats.js');return {name:slug(x.name)+'.psd',blob:new Blob([writePsdUint8Array(await toPsd(app,x,more),{noBackground:true})],{type:'image/vnd.adobe.photoshop'})}
+}
 export {makeWays,printCheck,produce,separation}
 export function exportArt(app){
  const s=app.state,all=s.project.designs||[];if(!all.length)return app.exportMockup()
  const o=app.artSet||={kind:'png',scale:1,ground:'#ffffff',quality:.92},chosen=new Set([s.design.id]),info=h('p.note',{role:'status'}),bar=h('progress',{max:'1',value:'0',hidden:true}),stop=new AbortController(),go=button('Export',()=>run(),{cls:'primary'})
  const row=(label,list,k,after)=>{const c=choice(label,list,{get:()=>o[k],set:v=>{o[k]=v;[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(list[i][0]===v)));paint()}});return c}
- const quality=slider('Quality',{get:()=>o.quality,set:v=>{o.quality=v},min:.5}),ground=h('label.field.flat',{},h('span',{},'Background color'),h('input',{type:'color',value:o.ground,oninput:e=>{o.ground=e.target.value}}))
- const paint=()=>{const list=all.filter(d=>chosen.has(d.id));go.disabled=!list.length;quality.hidden=!['jpg','webp'].includes(o.kind);ground.hidden=!['solid','jpg'].includes(o.kind)||list.every(d=>d.background);info.textContent=!list.length?'Choose at least one artboard.':list.map(d=>Math.round(d.w*o.scale)+' × '+Math.round(d.h*o.scale)+' px'+(['png','solid'].includes(o.kind)?', '+Math.round(d.ppi*o.scale)+' PPI':'')).filter((v,i,a)=>a.indexOf(v)===i).join('; ')+(list.length>1?', in one ZIP file':'')+'. No watermark.'+(o.kind==='png'&&list.some(d=>d.background)?' An artboard here has a background color, so that is not transparent.':'')}
- const d=dialog('Export artwork',h('div.exporter',{},all.length>1&&section('Artboards',h('div.picks',{},all.map(x=>h('label.pick',{},h('input',{type:'checkbox',checked:chosen.has(x.id),onchange:e=>{e.target.checked?chosen.add(x.id):chosen.delete(x.id);paint()}}),h('span',{},x.name))))),section('Format',row('Format',Object.entries(artKinds).map(([k,[n]])=>[k,n]),'kind'),ground,quality),section('Size',row('Size',[[.25,'25%'],[.5,'50%'],[1,'Full size']],'scale')),note('Only the artwork is saved, without the garment. Colors are sRGB. If your printer asks for CMYK, they convert the file.'),bar),{cls:'wide slim',onclose:()=>stop.abort(),actions:[info,button('Files for a printer',()=>{d.close();produce(app)},{cls:'link'}),button('Mockup pictures instead',()=>{d.close();app.exportMockup()},{cls:'link'}),go]});paint()
+ const told=h('div'),row2=section('Size',row('Size',[[.25,'25%'],[.5,'50%'],[1,'Full size']],'scale')),quality=slider('Quality',{get:()=>o.quality,set:v=>{o.quality=v},min:.5}),ground=h('label.field.flat',{},h('span',{},'Background color'),h('input',{type:'color',value:o.ground,oninput:e=>{o.ground=e.target.value}}))
+ const paint=()=>{const list=all.filter(d=>chosen.has(d.id));go.disabled=!list.length;quality.hidden=!['jpg','webp'].includes(o.kind);row2.hidden=whole.includes(o.kind);const notes=o.kind==='psd'?list.flatMap(psdNotes):whole.includes(o.kind)?list.flatMap(x=>vectorNotes(x,o.kind==='pdf')):[];told.replaceChildren(...(notes.length?[noteList(notes.filter((n,i)=>notes.findIndex(m=>m.title===n.title&&m.text===n.text)===i).slice(0,8))]:[]));ground.hidden=!['solid','jpg'].includes(o.kind)||list.every(d=>d.background);info.textContent=!list.length?'Choose at least one artboard.':list.map(d=>o.kind==='pdf'||o.kind==='svg'?cmOf(d.w,d.ppi).toFixed(1)+' × '+cmOf(d.h,d.ppi).toFixed(1)+' cm':Math.round(d.w*(o.kind==='psd'?1:o.scale))+' × '+Math.round(d.h*(o.kind==='psd'?1:o.scale))+' px'+(['png','solid'].includes(o.kind)?', '+Math.round(d.ppi*o.scale)+' PPI':'')).filter((v,i,a)=>a.indexOf(v)===i).join('; ')+(list.length>1?o.kind==='pdf'?', one page each':', in one ZIP file':'')+'. No watermark.'+(o.kind==='png'&&list.some(d=>d.background)?' An artboard here has a background color, so that is not transparent.':'')}
+ const d=dialog('Export artwork',h('div.exporter',{},all.length>1&&section('Artboards',h('div.picks',{},all.map(x=>h('label.pick',{},h('input',{type:'checkbox',checked:chosen.has(x.id),onchange:e=>{e.target.checked?chosen.add(x.id):chosen.delete(x.id);paint()}}),h('span',{},x.name))))),section('Format',row('Format',Object.entries(artKinds).map(([k,[n]])=>[k,n]),'kind'),ground,quality),told,row2,note('Only the artwork is saved, without the garment. Colors are sRGB. If your printer asks for CMYK, they convert the file.'),bar),{cls:'wide slim',onclose:()=>stop.abort(),actions:[info,button('Files for a printer',()=>{d.close();produce(app)},{cls:'link'}),button('Mockup pictures instead',()=>{d.close();app.exportMockup()},{cls:'link'}),go]});paint()
  const run=async()=>{
   go.disabled=true;bar.hidden=false;const list=all.filter(x=>chosen.has(x.id)),files=[],used=new Set()
   try{
-   for(const [i,x] of list.entries()){info.textContent='Making “'+x.name+'”';const f=await artFile(app,x,{...o,signal:stop.signal,step:p=>{bar.value=(i+p)/list.length}});let [base,end]=f.name.split(/\.(?=\w+$)/),n=base,k=2;while(used.has(n))n=base+'-'+k++;used.add(n);files.push({name:n+'.'+end,blob:f.blob})}
+   if(o.kind==='pdf'){info.textContent='Making the PDF';files.push({name:slug(list.length>1?s.project.name:list[0].name)+'.pdf',blob:await toPDF(app,list,{title:list.length>1?s.project.name:list[0].name,step:p=>{bar.value=p},stopped:()=>stop.signal.aborted})})}
+   else for(const [i,x] of list.entries()){info.textContent='Making “'+x.name+'”';const f=await (whole.includes(o.kind)?layered:artFile)(app,x,{...o,signal:stop.signal,step:p=>{bar.value=(i+p)/list.length}});let [base,end]=f.name.split(/\.(?=\w+$)/),n=base,k=2;while(used.has(n))n=base+'-'+k++;used.add(n);files.push({name:n+'.'+end,blob:f.blob})}
    let out=files[0];if(files.length>1){const pack={};for(const f of files)pack[f.name]=new Uint8Array(await f.blob.arrayBuffer());out={name:slug(s.project.name)+'-artwork.zip',blob:new Blob([zipSync(pack,{level:0})],{type:'application/zip'}),count:files.length}}
    save(out);app.lastExport=out;d.close();app.tell('Saved as '+out.name)
-  }catch(e){if(e instanceof Stopped)return app.tell('Export stopped. Nothing was saved.');console.error(e);info.textContent=e.message;bar.hidden=true;go.disabled=false}
+  }catch(e){if(e instanceof Stopped||e.stop)return app.tell('Export stopped. Nothing was saved.');console.error(e);info.textContent=e.message;bar.hidden=true;go.disabled=false}
  }
 }

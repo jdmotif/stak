@@ -2,7 +2,7 @@
 // which the browser's own PNG export leaves out: without it, a 300 PPI graphic opens at the wrong size in print software.
 import {Zlib} from 'fflate'
 const table=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0})
-const crc=(...parts)=>{let c=0xffffffff;for(const p of parts)for(let i=0;i<p.length;i++)c=table[(c^p[i])&255]^c>>>8;return (c^0xffffffff)>>>0}
+export const crc=(...parts)=>{let c=0xffffffff;for(const p of parts)for(let i=0;i<p.length;i++)c=table[(c^p[i])&255]^c>>>8;return (c^0xffffffff)>>>0}
 const four=n=>new Uint8Array([n>>>24,n>>>16,n>>>8,n])
 const chunk=(name,data)=>{const type=new TextEncoder().encode(name);return [four(data.length),type,data,four(crc(type,data))]}
 // Each row is stored as the difference with its neighbors, which packs far better. The better of two ways is picked per row.

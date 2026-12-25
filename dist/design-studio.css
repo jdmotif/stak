@@ -261,3 +261,6 @@ kbd{font:500 11.5px var(--mono);color:var(--soft)}
 .also .name{display:flex;align-items:center;gap:10px;text-align:left}.also img{width:44px;height:44px;object-fit:contain;background:var(--field)}.also .name span{display:grid}
 .pair.join{align-items:stretch}.pair.join select{min-width:0;height:38px;padding:0 8px;background:var(--field);border:1px solid var(--line);color:var(--ink)}
 @media(max-width:760px){.checker{grid-template-columns:minmax(0,1fr)}.checker figure{position:static}.proof{max-height:44vh}}
+.bring{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}.bring>div{display:grid;gap:14px;min-width:0}.sheet{display:grid;place-items:center;min-height:200px;padding:14px;background:repeating-conic-gradient(#3a3d43 0 25%,#4a4e55 0 50%) 0 0/16px 16px}.sheet canvas{display:block;max-width:100%;max-height:56dvh;height:auto}.findings.short li{padding:9px 0}.findings.short p{margin:0;color:var(--soft);font-size:13px;line-height:1.45}
+.versions img{width:44px;height:44px;object-fit:cover}.versions li>button:first-child,.where li>button:has(>span){justify-content:flex-start;gap:12px;padding:8px 10px;text-align:left}.where li>button>span{display:grid;gap:2px}
+@media(max-width:760px){.bring{grid-template-columns:minmax(0,1fr)}.bring .beforeAfter canvas,.sheet canvas{max-height:38dvh}}

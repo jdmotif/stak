@@ -4,10 +4,11 @@ import {limits,uid} from '../mockup-core.mjs'
 import {artOf,cleanFx,designLimits,fromPixels,fxStart} from '../design-core.mjs'
 import {fxKinds} from '../design-fx.mjs'
 import {garments} from '../mockup/garments.js'
-import {local} from '../mockup/storage.js'
+import {local,versionArt} from '../mockup/storage.js'
 import {button,collect,h,icon,remember,toast,tool} from '../mockup/ui.js'
 import {onFont} from '../mockup/type.js'
 import {Stroke,brushOf,brushes,cleanBrush,defaultBrush,learn} from './brush.js'
+import {bring,foreign} from './bring.js'
 import {commandsOf} from './commands.js'
 import {Desk} from './desk.js'
 import * as A from './area.js'
@@ -143,7 +144,7 @@ export class Space{
  // Every painted layer gets its file before the project that names it is saved.
  async store(){const {app}=this;for(let n=0;n<20&&this.unsaved;n++)await app.sources.store([...this.shown],async(id,blob)=>{app.pictures.blobs.set(id,blob);await local.put('art',id,blob).catch(()=>{})})}
  // Files of strokes that nobody can come back to are removed once the project has been saved without them.
- async sweep(){const {app}=this,used=new Set(Object.keys(app.state.project.art));for(const id of [...this.gone]){if(used.has(id))continue;this.gone.delete(id);app.pictures.blobs.delete(id);await local.drop('art',id).catch(()=>{})}}
+ async sweep(){const {app}=this;if(!this.gone.size)return;const used=new Set([...Object.keys(app.state.project.art),...await versionArt()]);for(const id of [...this.gone]){if(used.has(id))continue;this.gone.delete(id);app.pictures.blobs.delete(id);await local.drop('art',id).catch(()=>{})}}
  tidy(){
   const {app}=this,{state}=app;if(this.desk?.act){this.tidying=setTimeout(()=>this.tidy(),900);return}
   const kept=()=>new Set([...state.past,...state.future,...state.snaps].flatMap(s=>(s.project.designs||[]).flatMap(artOf))),most=app.low?160e6:600e6
@@ -171,7 +172,8 @@ export class Space{
  // ----- Bringing pictures in
  async import(files,point){
   const {app}=this,bad=[];if(!files.length)return
-  if(!app.state.design)return dialogs.start(app,{files})
+  if(!app.state.design&&!(await Promise.all(files.map(f=>foreign(f).catch(()=>'x')))).some(Boolean))return dialogs.start(app,{files})
+  files=await bring(app,files,{point});if(!files.length)return;if(!app.state.design)return dialogs.start(app,{files})
   $('busy').hidden=false
   for(const f of files){$('busy').textContent='Reading '+f.name;if(Object.keys(app.state.project.art).length>=limits.arts){this.full();break}
    try{const {readArt}=await import('../mockup/art.js'),{info,blob}=await readArt(f),id=await app.pictures.keep(blob);app.pictures.info={...app.pictures.info,[id]:info};await app.sources.load(id);E.addImage(app,id,info,point)}catch(e){console.warn(e);bad.push('“'+f.name+'” '+e.message)}}
