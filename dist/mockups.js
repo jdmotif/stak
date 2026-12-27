@@ -327,5 +327,13 @@ const mockupSite=(()=>{
  }
  // Clears this browser's copies when somebody logs out or deletes the account.
  const forget=everything=>prototypeMode?Promise.resolve():load().then(s=>s.forget(everything)).catch(()=>{})
- return {forget,home,intro,projects,leave,create,studioHTML,studio}
+ // For the campaign form: own projects to choose from, and the photos that came back from one.
+ const recentProjects=async()=>(await (await load()).allProjects()).items.filter(p=>!away(p)).slice(0,12)
+ async function taken(name){
+  const {local}=await load(),wait=await local.get('handoff',name)
+  if(!wait||Date.now()-wait.at>864e5)return []
+  await local.drop('handoff',name)
+  return wait.files
+ }
+ return {forget,home,intro,projects,leave,create,studioHTML,studio,recentProjects,taken}
 })()

@@ -1,11 +1,11 @@
-// Rules for likes, reposts, comments, moodboards, collaboration requests and notifications. Briefs are in brief-store.js.
+// Rules for likes, reposts, comments, moodboards, collaboration requests and notifications. Briefs are in brief-store.js, campaigns in campaign-store.js.
 // social.mjs runs them on the server and keeps the rows in SQLite. The prototype runs them in memory.
 // A request asks for one of the services designers offer in the directory, or for something wider.
 const collabKinds=[...globalThis.talent.services,'Brand collaboration','Freelance opportunity','Other']
 const reportReasons=['Spam or advertising','Harassment or hate','Stolen artwork','Something else']
-const socialLimits={react:[80,60000],comment:[6,60000],board:[80,60000],report:[10,3600000],collab:[5,3600000],brief:[5,3600000],briefReply:[20,3600000],briefDraft:[900,3600000],briefTalk:[30,3600000],briefInvite:[10,3600000]}
+const socialLimits={react:[80,60000],comment:[6,60000],board:[80,60000],report:[10,3600000],collab:[5,3600000],brief:[5,3600000],briefReply:[20,3600000],briefDraft:[900,3600000],briefTalk:[30,3600000],briefInvite:[10,3600000],campaign:[5,3600000]}
 const limitText={collab:'You sent several requests this hour. Try again later.',brief:'You posted several briefs this hour. Try again later.',briefReply:'You sent many applications this hour. Try again later.',
- briefTalk:'You sent many messages this hour. Try again later.',briefInvite:'You sent several invitations this hour. Try again later.'}
+ briefTalk:'You sent many messages this hour. Try again later.',briefInvite:'You sent several invitations this hour. Try again later.',campaign:'You published several campaigns this hour. Try again later.'}
 
 function refuse(status,message){throw Object.assign(Error(message),{status})}
 // Keeps plain text only: no control characters, and none that reorder or hide text.
@@ -38,7 +38,7 @@ function contactEmail(value){
 }
 
 // Rows live in tables of groups, for example like → design → owner. Each key exists once, so nobody can like twice.
-function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withheldBrief=()=>false}){
+function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withheldBrief=()=>false,withheldCampaign=()=>false}){
  let tables={}
  let pending=[]
  const spent=new Map()
@@ -121,15 +121,17 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
   return first
  }
 
- const briefs=globalThis.briefStore({all,put,drop,tables:()=>tables,refuse,cleanText,wholeDollars,contactEmail,spend,face,notify,unnotify,now,blocked,withheldBrief})
+ const briefs=globalThis.briefStore({all,put,drop,tables:()=>tables,refuse,cleanText,wholeDollars,contactEmail,spend,face,notify,unnotify,now,blocked,withheldBrief,campaigns:()=>campaigns})
+ const campaigns=globalThis.campaignStore({all,put,drop,tables:()=>tables,refuse,spend,face,notify,unnotify,now,blocked,withheldCampaign,briefs})
 
  const views={
   ...briefs.views,
-  me({actor,signedIn,directory}){
+  ...campaigns.views,
+  me({actor,admin,signedIn,directory}){
    if(!signedIn)return {signedIn:false,name:null,boards:[],lists:[],following:[],briefs:[],unread:0}
    return {signedIn:true,name:directory.person(actor)?.name||all('name').get(actor)?.name||null,
     boards:boardsOf(actor).sort((a,b)=>Number(!!b.quick)-Number(!!a.quick)||b.at-a.at).map(b=>boardShape(b,directory)),
-    lists:listsOf(actor).sort((a,b)=>Number(!!b.quick)-Number(!!a.quick)||b.at-a.at).map(l=>listShape(l,directory)),following:followedBy(actor,directory),briefs:briefs.forMe({actor}),
+    lists:listsOf(actor).sort((a,b)=>Number(!!b.quick)-Number(!!a.quick)||b.at-a.at).map(l=>listShape(l,directory)),following:followedBy(actor,directory),briefs:briefs.forMe({actor}),...(admin&&{toCheck:campaigns.toCheck()}),
     unread:[...all('notice',actor).values()].filter(n=>!n.read).length}
   },
   design({actor,directory},{id}){
@@ -168,7 +170,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
     const d=n.design&&context.directory.design(n.design)
     const c=n.comment&&all('comment',n.design).get(n.comment)
     return {id:key,kind:n.kind,at:n.at,read:n.read,by:n.by?face(n.by,context):null,design:n.design||null,title:n.title||d?.title||'',comment:n.comment||null,brief:n.brief||null,
-     excerpt:c&&!gone(c)?[...c.body].slice(0,90).join(''):'',accepted:n.accepted,...(n.kind.startsWith('brief')&&briefs.noticeMore(n,context))}
+     excerpt:c&&!gone(c)?[...c.body].slice(0,90).join(''):'',accepted:n.accepted,...(n.kind.startsWith('brief')&&briefs.noticeMore(n,context)),...(n.kind.startsWith('campaign')&&campaigns.noticeMore(n,context))}
    })
   },
   collabs(context){
@@ -278,6 +280,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
 
  const actions={
   ...briefs.actions,
+  ...campaigns.actions,
   like:(context,input)=>react('like',context,input),
   repost:(context,input)=>react('repost',context,input),
   name({actor,directory},input){
@@ -466,7 +469,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
    return ()=>({unread:views.me(context).unread})
   }
  }
- const personal=['notices','collabs','analytics','briefApplicants','briefStudio','briefPrefs']
+ const personal=['notices','collabs','analytics','briefApplicants','briefStudio','briefPrefs','campaignSources']
  // Takes the text away and leaves a placeholder, so replies keep their place.
  function strike(design,c){
   dropComment(design,c)
@@ -505,6 +508,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
    for(const table of ['like','repost'])for(const who of all(table,design).keys())drop(table,design,who)
    for(const [board,items] of tables.item||[])if(items.has(design))drop('item',board,design)
    for(const [to,box] of tables.notice||[])for(const [key,n] of box)if(n.design===design)drop('notice',to,key)
+   campaigns.forget(design)
    commit()
   },
   // Someone who deletes their account takes everything they did along. Their designs are removed first, with forget.
@@ -534,6 +538,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
     if(open)notify(r.from,'','left:'+r.id,{kind:'left',title:r.title})
    }
    briefs.leave(owner)
+   campaigns.leave(owner)
   }),
   // Every comment with its author, for the admin area.
   comments(){
@@ -551,6 +556,9 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
   // Briefs and applications for the admin area, the sitemap and uploads.
   briefs:briefs.list,
   openBriefs:briefs.open,
+  campaigns:campaigns.list,
+  liveCampaigns:campaigns.live,
+  removeCampaign:id=>change(()=>campaigns.list().some(c=>c.id===id)?campaigns.dropCampaign(id):refuse(404,'This campaign is no longer available.')),
   briefApplications:briefs.applications,
   removeBrief:id=>change(()=>briefs.row(id)?briefs.dropBrief(id):refuse(404,'This brief is no longer available.')),
   removeApplication:id=>change(()=>briefs.dropApplication(id)),

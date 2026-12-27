@@ -234,17 +234,6 @@ const maker=(()=>{
   zone.ondragleave=()=>zone.classList.remove('over')
   zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');addImages([...e.dataTransfer.files],'refs')}
  }
- // Pictures get smaller here first, so a photo from a phone doesn't take a minute to send.
- async function shrink(file){
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>30e6)throw Error('Choose a JPG, PNG or WebP picture under 30 MB.')
-  let img
-  try{img=await createImageBitmap(file)}catch{throw Error('“'+file.name+'” could not be read. Choose another picture.')}
-  const scale=Math.min(1,1800/Math.max(img.width,img.height)),canvas=document.createElement('canvas')
-  canvas.width=Math.max(1,Math.round(img.width*scale))
-  canvas.height=Math.max(1,Math.round(img.height*scale))
-  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
-  return canvas.toDataURL(file.type==='image/jpeg'?'image/jpeg':'image/webp',.9)
- }
  async function addImages(files,name){
   const mine=turn,room=name==='refs'?R.limits.refs-v.refs.length:1
   if(!files.length)return
@@ -252,13 +241,7 @@ const maker=(()=>{
   for(const [i,file] of files.slice(0,room).entries()){
    say(files.length>1?'Adding picture '+(i+1)+' of '+Math.min(room,files.length)+'…':'Adding picture…')
    try{
-    const photo=await shrink(file)
-    let image=photo
-    if(!prototypeMode){
-     const res=await fetch('/api/brief-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo})})
-     if(!res.ok)throw Error(await res.text())
-     ;({image}=await res.json())
-    }
+    const image=await sendPicture(file)
     if(mine!==turn)return
     if(name==='refs')v.refs.push({image,kind:R.refKinds[0],note:''})
     else v[name]=image

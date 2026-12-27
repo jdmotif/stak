@@ -15,9 +15,10 @@ const publicPath=key=>{
  if(section==='explore')return '/'
  if(section==='mockup-studio')return '/tools/design-studio'
  if(section==='mockups')return '/tools/design-studio/projects'
- if(['designers','for-designers','briefs','contact','about','faq','assets'].includes(section))return '/'+section
+ if(['designers','for-designers','briefs','campaigns','contact','about','faq','assets'].includes(section))return '/'+section
  if(section==='board')return '/boards/'+id
  if(section==='brief')return '/briefs/'+id
+ if(section==='campaign')return '/campaigns/'+id
  if(section==='category')return '/apparel/'+id
  if(section==='design')return '/designs/'+id
  if(section==='artist')return '/'+(addressBook.current.get(id)||'designers/'+id)
@@ -31,6 +32,7 @@ function pageKey(path){
  if(part==='designs')return 'design/'+id
  if(part==='boards')return 'board/'+id
  if(part==='briefs'&&id)return 'brief/'+id
+ if(part==='campaigns'&&id)return 'campaign/'+id
  if(part==='apparel')return 'category/'+id
  const owner=part&&!id&&globalThis.addresses.addressBook.find(part)
  if(owner)return 'artist/'+owner
@@ -83,8 +85,24 @@ function metadata(key,items,people,origin,preview=false,asset){
   list=[]
   picture='/brief-share.webp'
   if(asset?.length)subject={'@type':'ItemList',itemListElement:asset.map((b,i)=>({'@type':'ListItem',position:i+1,name:b.title,url:origin+'/briefs/'+b.slug}))}
- }else if(['applicants','post-brief','edit-brief'].includes(type)){
-  heading={applicants:'Applicants','post-brief':'Post a brief','edit-brief':'Edit brief'}[type]
+ }else if(type==='campaign'&&asset){
+  heading=asset.title
+  title=heading+' — Campaign by '+asset.brand+' | STAK'
+  const names=[...new Set(asset.prints.map(p=>p.name).filter(Boolean))]
+  description=(names.length?'Drawn by '+globalThis.campaignRules.listed(names)+' for '+asset.brand+'. ':'')+asset.about.replace(/\s+/g,' ')
+  list=[]
+  index=asset.state==='live'&&!asset.hidden&&!asset.example&&!asset.out
+  picture=asset.photos[0]?.image
+  subject={'@type':'CreativeWork',name:heading,creator:{'@type':'Organization',name:asset.brand},datePublished:new Date(asset.at).toISOString().slice(0,10),
+   ...(asset.prints.some(p=>p.status==='yes')&&{contributor:[...new Set(asset.prints.filter(p=>p.status==='yes').map(p=>p.name))].map(name=>({'@type':'Organization',name}))})}
+ }else if(type==='campaigns'){
+  heading='Campaigns.'
+  title='Streetwear campaigns and the designers behind them | STAK'
+  description='See what clothing brands made, and who drew it. Every campaign names the designer of each print.'
+  list=[]
+  if(asset?.length)subject={'@type':'ItemList',itemListElement:asset.map((c,i)=>({'@type':'ListItem',position:i+1,name:c.title,url:origin+'/campaigns/'+c.slug}))}
+ }else if(['applicants','post-brief','edit-brief','post-campaign','edit-campaign'].includes(type)){
+  heading={applicants:'Applicants','post-brief':'Post a brief','edit-brief':'Edit brief','post-campaign':'Publish a campaign','edit-campaign':'Edit campaign'}[type]
   title=heading+' | STAK'
   index=false
  }else if(type==='assets'){
@@ -141,12 +159,12 @@ function metadata(key,items,people,origin,preview=false,asset){
   index=!person.demo&&list.length>0
   subject={...agent(person),sameAs:[person.link,person.social,person.social2,person.social3,person.social4,person.social5].filter(Boolean)}
  }else if(type!=='explore')index=false
- const path=publicPath(type==='brief'&&asset?.slug?'brief/'+asset.slug:key),url=origin+path
+ const path=publicPath(type==='brief'&&asset?.slug?'brief/'+asset.slug:type==='campaign'&&asset?.slug?'campaign/'+asset.slug:key),url=origin+path
  const cover=list.find(d=>d.id===d.cover)||list[0]||{image:'4.webp'}
  const image=picture?origin+picture:type==='asset'&&asset?origin+(asset.file?'/'+asset.file:'/api/market?id='+asset.id+'&preview=1'):type==='assets'?origin+'/assets-hero.webp':origin+'/'+cover.image.replace(/^\//,'')
  const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage','mockup-studio':'WebPage'}[type]||'CollectionPage'
  const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
- if(type==='brief'&&asset)schema.author={'@type':'Organization',name:asset.brand}
+ if(['brief','campaign'].includes(type)&&asset)schema.author={'@type':'Organization',name:asset.brand}
  if(subject)schema.mainEntity=subject['@type']==='ItemList'?subject:{...subject,image,url}
  else if(list.some(d=>!d.demo))schema.mainEntity={'@type':'ItemList',itemListElement:list.filter(d=>!d.demo).slice(0,40).map((d,i)=>({'@type':'ListItem',position:i+1,...(type==='designers'?{item:{...agent({...d,...people.find(p=>p.artist===d.artist)},origin),image:origin+'/'+d.image.replace(/^\//,'')}}:{url:origin+publicPath('design/'+d.id)})}))}
  const publisher={'@type':'Organization','@id':origin+'/#organization',name:'STAK',url:origin+'/',logo:origin+'/mark.svg'}
@@ -161,9 +179,10 @@ function metadata(key,items,people,origin,preview=false,asset){
   crumbs.push(['STAK','/'])
   if(type==='asset')crumbs.push(['STAK Assets','/assets'])
   if(type==='brief')crumbs.push(['Briefs','/briefs'])
+  if(type==='campaign')crumbs.push(['Campaigns','/campaigns'])
   if(type==='artist')crumbs.push(['Designers','/designers'])
   if(type==='design'&&design)crumbs.push([design.category,'/apparel/'+design.category.toLowerCase()])
-  crumbs.push([{faq:'FAQ',contact:'Contact',designers:'Designers',briefs:'Briefs'}[type]||heading,path])
+  crumbs.push([{faq:'FAQ',contact:'Contact',designers:'Designers',briefs:'Briefs',campaigns:'Campaigns'}[type]||heading,path])
   schema.breadcrumb={'@type':'BreadcrumbList',itemListElement:crumbs.map(([name,link],i)=>({'@type':'ListItem',position:i+1,name,item:origin+link}))}
  }
  return {title,heading,description:description.slice(0,170),image,url,schema,list,index:index&&!preview,category,crumbs}

@@ -51,6 +51,7 @@ function toast(text,act){
 }
 function setSocial(next){
  mySocial={...mySocial,...next}
+ paintAdminLink()
  saved.clear()
  const local=mySocial.signedIn&&!prototypeMode?[]:JSON.parse(preferences.stakSaved||'[]')
  for(const id of [...local,...mySocial.boards.flatMap(b=>b.designs)])saved.add(id)
@@ -215,12 +216,14 @@ const noticeText={
  briefBack:n=>n.count>1?'and '+(n.count-1)+' more withdrew from your brief:':'withdrew from your brief:',briefShort:()=>'put you on the shortlist:',briefYes:()=>'accepted your application:',briefNo:()=>'declined your application:',
  briefOver:()=>'stopped taking applications:',briefTalk:n=>n.count>1?'sent you '+n.count+' messages about':'wrote to you about',briefAnswered:n=>n.count>1?'sent '+n.count+' messages about your brief:':'answered about your brief:',
  briefInvite:()=>'invited you to apply:',briefPass:n=>n.count>1?'and '+(n.count-1)+' more declined your invitation:':'declined your invitation:',briefChange:n=>'changed the '+(n.detail||'details')+' of',
- briefSoon:()=>'closes a brief you saved soon:',briefPast:()=>'Applications have closed for your brief:',briefEnds:()=>'Applications close soon for your brief:',briefMatch:n=>n.count>1?n.count+' new briefs fit your profile. The first one:':'A new brief fits your profile:'
+ briefSoon:()=>'closes a brief you saved soon:',briefPast:()=>'Applications have closed for your brief:',briefEnds:()=>'Applications close soon for your brief:',briefMatch:n=>n.count>1?n.count+' new briefs fit your profile. The first one:':'A new brief fits your profile:',
+ campaignAsk:()=>'says you drew a print in',campaignYes:()=>'confirmed the credit in',campaignNo:()=>'said they did not draw the print in',campaignLive:()=>'Your campaign is live:',campaignBack:()=>'STAK asked for a change to your campaign:'
 }
-const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',left:'close',briefLeft:'close',briefQuit:'close',briefReply:'go',briefSent:'check',briefBack:'close',briefShort:'board',briefYes:'check',briefNo:'close',briefOver:'lock',briefTalk:'comment',briefAnswered:'comment',briefInvite:'go',briefPass:'close',briefChange:'repost',briefSoon:'board',briefPast:'lock',briefEnds:'board',briefMatch:'go'}
+const noticeGlyph={like:'heart',repost:'repost',comment:'comment',reply:'comment',collab:'go',answer:'check',left:'close',briefLeft:'close',briefQuit:'close',briefReply:'go',briefSent:'check',briefBack:'close',briefShort:'board',briefYes:'check',briefNo:'close',briefOver:'lock',briefTalk:'comment',briefAnswered:'comment',briefInvite:'go',briefPass:'close',briefChange:'repost',briefSoon:'board',briefPast:'lock',briefEnds:'board',briefMatch:'go',campaignAsk:'go',campaignYes:'check',campaignNo:'close',campaignLive:'check',campaignBack:'repost'}
 // Where a notification leads. News about an application opens that application.
 function noticeLink(n){
  if(['collab','answer','left'].includes(n.kind))return '#studio/requests'
+ if(n.kind.startsWith('campaign'))return n.campaign?'#campaign/'+n.campaign:'#campaigns'
  if(!n.kind.startsWith('brief'))return '#design/'+n.design
  if(!n.brief)return n.kind==='briefMatch'?'#briefs?tab=foryou':'#briefs?tab=applied'
  if(['briefReply','briefBack','briefQuit','briefAnswered','briefPass'].includes(n.kind))return '#applicants/'+n.brief
@@ -237,7 +240,7 @@ function paintNotices(state){
  <span>${n.by?`<strong>${esc(n.by.name)}</strong> `:''}${noticeText[n.kind](n)} <em>${esc(n.title)}</em>${n.excerpt?`<q>${esc(n.excerpt)}</q>`:''}${noticeInvite(n)}${when(n.at)}${n.read?'':'<span class="srOnly">Unread</span>'}</span></a>
  ${n.invite?.waiting?`<div class="noticeActs"><a class="mini" data-notice="${i}" href="${noticeLink(n)}">View Brief</a><button class="mini" data-dismiss="${i}">Dismiss</button></div>`:''}
  ${n.read?'':`<button class="iconOnly" data-read="${i}" aria-label="Mark as read" title="Mark as read">${glyph('check')}</button>`}</li>`).join('')}</ul>
- ${state?`<p role="status">${state}</p>`:noticeRows.length?'':'<p class="quiet">Nothing yet. Likes, reposts, comments, collaboration requests and news about briefs show up here.</p>'}`
+ ${state?`<p role="status">${state}</p>`:noticeRows.length?'':'<p class="quiet">Nothing yet. Likes, reposts, comments, collaboration requests and news about briefs and campaigns show up here.</p>'}`
 }
 async function markRead(i){
  const rows=i===undefined?noticeRows.filter(n=>!n.read):[noticeRows[i]].filter(n=>!n.read)

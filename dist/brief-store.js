@@ -1,6 +1,6 @@
 // What people can do with briefs: post them, apply, answer applicants, save, invite and get told about it.
 // social-core.js hands over its tables, so the server and the prototype follow the same rules.
-globalThis.briefStore=({all,put,drop,tables,refuse,cleanText,wholeDollars,contactEmail,spend,face,notify,unnotify,now,blocked,withheldBrief})=>{
+globalThis.briefStore=({all,put,drop,tables,refuse,cleanText,wholeDollars,contactEmail,spend,face,notify,unnotify,now,blocked,withheldBrief,campaigns})=>{
  const R=globalThis.briefRules,T=globalThis.talent
  const pageSize=12,most={open:20,drafts:20,invites:30,talk:100,saves:500}
  const defaults={match:true,saved:true,invite:true,brand:true,least:null,kinds:[]}
@@ -449,15 +449,19 @@ globalThis.briefStore=({all,put,drop,tables,refuse,cleanText,wholeDollars,contac
    if(on&&!(shown(b)&&R.isOpen(b,now())&&(b.cover||b.refs.length)))refuse(409,'Only an open brief with a picture can be featured.')
    put('brief','',id,{...b,featured:on})
   },
-  // Pictures: who uploaded each one, who may see it, and which ones no brief uses.
+  // For campaigns: the designers a brand accepted, and how many applied.
+  shown,
+  chosen:id=>applications(id).filter(r=>r.status==='accepted').map(r=>r.owner),
+  countOf:id=>applications(id).filter(live).length,
+  // Pictures: who uploaded each one, who may see it, and which ones no brief and no campaign uses.
   addFile:(owner,name)=>put('briefFile','',name,{owner,at:now()}),
   filesOf:owner=>[...all('briefFile').values()].filter(f=>f.owner===owner).length,
   fileOpen(name,{owner,admin}){
    const f=all('briefFile').get(name)
-   return !!f&&(admin||f.owner===owner||every().some(b=>shown(b)&&usesOf(b).includes(name)))
+   return !!f&&(admin||f.owner===owner||every().some(b=>shown(b)&&usesOf(b).includes(name))||campaigns().usesPicture(name))
   },
   dropUnused(age){
-   const used=new Set(every().flatMap(usesOf)),old=[...all('briefFile')].filter(([name,f])=>!used.has(name)&&now()-f.at>age).map(([name])=>name)
+   const used=new Set([...every().flatMap(usesOf),...campaigns().pictures()]),old=[...all('briefFile')].filter(([name,f])=>!used.has(name)&&now()-f.at>age).map(([name])=>name)
    for(const name of old)drop('briefFile','',name)
    return old
   }}

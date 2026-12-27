@@ -462,8 +462,9 @@ footer{margin-top:clamp(64px,8vw,140px);padding-block:56px 26px}
  #upload{margin-left:8px}
  .menuOnly{display:none!important}
 }
-/* Seven links share the bar with the search field, so it tightens in steps. */
-@media(min-width:961px) and (max-width:1520px){
+/* Eight links share the bar with the search field, so it tightens in steps. For Designers is in the footer too, so it leaves the bar first. */
+@media(min-width:961px) and (max-width:1320px){#primary a[href="/for-designers"]{display:none}}
+@media(min-width:961px) and (max-width:1760px){
  #primary{gap:14px}
  #primary a{font-size:17px}
 }

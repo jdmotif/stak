@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync,readFileSync} from 'node:fs'
 import {spawn,spawnSync} from 'node:child_process'
 import pg from 'pg'
-import {finish} from './qa-kit.mjs'
+import {finish,launchOptions} from './qa-kit.mjs'
 
 assert(process.env.DATABASE_URL,'Run npm run setup first.')
 const db=new pg.Client({connectionString:process.env.DATABASE_URL})
@@ -15,7 +15,7 @@ for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mj
 const url='http://127.0.0.1:3192/',env={...process.env,SITE_URL:'',PORT:'3192'}
 const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const makeAdmin=email=>spawnSync(process.execPath,['make-admin.mjs',email],{cwd:temp,env,encoding:'utf8'})
-const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})
+const browser=await chromium.launch(launchOptions())
 const stamp=Date.now(),boss='boss-'+stamp+'@stak.example',artist='artist-'+stamp+'@stak.example',label='Label '+stamp,password='correct horse '+stamp
 const errors=[]
 const post=(path,body,cookie='')=>fetch(url+'api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:url.slice(0,-1),Cookie:cookie},body:JSON.stringify(body)})
@@ -192,6 +192,29 @@ try{
  await a.waitForSelector('.adminList:has-text("Nothing here yet.")')
  assert.equal(await open(hers),404)
  const kept=await (await post('social',{action:'briefPost',...terms},hers)).json()
+
+ // The first campaign of a brand waits for a yes, and only then others see it. The next one is live at once.
+ const {image:shoot}=await (await post('brief-image',{photo:'data:image/webp;base64,'+readFileSync('dist/4.webp').toString('base64')},hers)).json()
+ const campaign=title=>({action:'campaignPost',brand:label,title,about:'A campaign about one print on one long road.',photos:[{image:shoot}],prints:[{id:'p1',design:'',name:'Zed',photo:shoot}],rights:true,consent:true})
+ const first=await (await post('social',campaign('First campaign'),hers)).json(),reach=async(cookie='')=>(await fetch(url+'campaigns/'+first.slug,{headers:{Cookie:cookie}})).status
+ assert.deepEqual([first.state,await reach(),await reach(hers),await reach(boss_)],['review',404,200,200])
+ await a.goto(url+'#admin')
+ await a.reload()
+ await a.waitForSelector('#adminLink:has-text("(1)")',{state:'attached'})
+ await a.goto(url+'#admin/content/campaign')
+ await a.click('.adminList a:text-is("Check")')
+ await a.waitForSelector('#checkNote')
+ await shot(a,'campaign-check')
+ await a.click('[data-check=no]')
+ assert.equal(await a.locator('#checkNote').count(),1)
+ await a.click('[data-check=yes]')
+ await a.waitForSelector('#checkNote',{state:'detached'})
+ assert.equal(await reach(),200)
+ assert.equal((await (await post('social',campaign('Second campaign'),hers)).json()).state,'live')
+ await a.goto(url+'#admin/content/campaign')
+ await a.click('.adminRow:has-text("First campaign") [data-act=hide]')
+ await a.waitForSelector('.state')
+ assert.deepEqual([await reach(),await reach(hers)],[404,200])
 
  // Suspending logs the designer out and takes everything out of sight. Reactivating brings it back.
  await a.goto(url+'#admin/users')

@@ -97,7 +97,7 @@ function relatedHTML(b){
 function ownTools(b){
  if(!b.mine)return ''
  const s=b.stats,open=b.status==='expired'?false:b.open
- return `<section class="ownBrief" aria-labelledby="ownTitle"><div class="split row"><h2 id="ownTitle">Your brief</h2><div class="row"><a class="primary" href="#applicants/${b.id}">Applicants${b.fresh?' · '+b.fresh+' new':''}</a><a class="outline" href="#edit-brief/${b.id}">Edit</a><button class="outline" id="deleteBrief">Delete</button></div></div>
+ return `<section class="ownBrief" aria-labelledby="ownTitle"><div class="split row"><h2 id="ownTitle">Your brief</h2><div class="row"><a class="primary" href="#applicants/${b.id}">Applicants${b.fresh?' · '+b.fresh+' new':''}</a>${b.state==='selected'?`<a class="outline" href="#post-campaign?brief=${b.id}">Publish the campaign</a>`:''}<a class="outline" href="#edit-brief/${b.id}">Edit</a><button class="outline" id="deleteBrief">Delete</button></div></div>
  <div class="ownState"><label>Status<select id="ownState">${[['open','Open for applications'],['review','In review, no new applications'],['selected','Designer selected'],['closed','Closed']].map(([key,name])=>`<option value="${key}" ${b.state===key?'selected':''}>${name}</option>`).join('')}</select></label>${b.status==='expired'?'<p>The application deadline has passed. Edit the brief and choose a later one to take applications again.</p>':''}</div>
  ${briefStats(s)}
  ${open?`<div class="split row matchTop"><h3>Designers who fit this brief</h3><button class="outline" data-brief-invite="${b.id}">Invite designers</button></div>`:''}</section>`

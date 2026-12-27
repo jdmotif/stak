@@ -12,7 +12,7 @@ import './dist/protect.js'
 import './dist/pages.js'
 import './dist/availability.js'
 import {directoryStats} from './directory.mjs'
-import {openBriefs} from './social.mjs'
+import {liveCampaigns,openBriefs} from './social.mjs'
 import {readFileSync,appendFileSync,readdirSync,statSync} from 'node:fs'
 import {randomUUID,createHash} from 'node:crypto'
 const {metadata,tags,publicPath,pageKey,categoryCopy}=globalThis.sitePages
@@ -68,7 +68,17 @@ function briefHTML(b){
   part('Required deliverables',[b.count&&b.count+(b.count===1?' final design':' final designs'),...b.outputs].filter(Boolean).join(', '),b.deliver)+part('Technical specifications',b.formats.join(', '),b.methods.join(', '),b.dimensions)+part('Preferred design styles',b.styles.join(', '))+part('Usage and licensing',b.usage.join(', '),b.terms)+
   (b.related.length?'<section><h2>Related opportunities</h2><ul>'+b.related.map(o=>'<li><a href="/briefs/'+o.slug+'">'+escape(o.title)+'</a></li>').join('')+'</ul></section>':'')
 }
-export function webPage(req,res,path,send,designs,profiles,actor,shared,briefList){
+// Campaigns without JavaScript: the photos, the story and who drew what.
+function campaignsHTML({items}){
+ const R=globalThis.campaignRules
+ return items.map((c,i)=>'<article><a class="cover" href="/campaigns/'+c.slug+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="'+escape(c.cover)+'" alt="'+escape(c.title)+' by '+escape(c.brand)+'"></a><h2><a href="/campaigns/'+c.slug+'">'+escape(c.title)+'</a></h2><p>'+escape(c.brand+' with '+R.listed(c.designers))+'</p></article>').join('')||'<p>No campaigns yet.</p>'
+}
+function campaignHTML(c){
+ const names=p=>p.status==='yes'?'<a href="'+publicPath('artist/'+p.artist)+'">'+escape(p.name)+'</a>':escape(p.name)
+ return '<h1>'+escape(c.title)+'</h1><p>A campaign by '+escape([c.brand,globalThis.campaignRules.place(c)].filter(Boolean).join(', '))+'</p>'+c.photos.map((p,i)=>'<img '+(i?'loading="lazy" ':'')+'src="'+escape(p.image)+'" alt="'+escape(c.title)+' by '+escape(c.brand)+', photo '+(i+1)+(p.ai?', made with AI':'')+'">').join('')+
+  '<p>'+escape(c.about)+'</p><h2>Credits</h2><ul>'+c.prints.filter(p=>p.name).map(p=>'<li>Drawn by '+names(p)+'</li>').join('')+(c.photographer?'<li>Photos: '+escape(c.photographer)+'</li>':'')+(c.models?'<li>Models: '+escape(c.models)+'</li>':'')+'</ul>'
+}
+export function webPage(req,res,path,send,designs,profiles,actor,shared,briefList,campaignList){
  const preview=new URL(req.url,origin).searchParams.has('prototype')
  if(path==='/index.html'||(path.length>1&&path.endsWith('/'))){
   res.writeHead(301,{Location:path==='/index.html'?'/':'/'+path.slice(1,-1).replace(/^\/+/, '')});res.end();return true
@@ -80,16 +90,18 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  const {assetsOpen}=globalThis.marketTools
  // Temporary, so search engines keep the addresses for when STAK Assets returns.
  if(!assetsOpen&&/^\/assets(\/|$)/.test(path)){res.writeHead(302,{Location:preview?'/?prototype':'/'});res.end();return true}
- const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs','/tools/design-studio',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
+ const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs','/campaigns','/tools/design-studio',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
- // A brief has one address. Its earlier titles, and links from before briefs had readable ones, lead there.
- if(shared?.slug&&path!=='/briefs/'+shared.slug){res.writeHead(301,{Location:'/briefs/'+shared.slug+new URL(req.url,origin).search});res.end();return true}
+ // A brief or campaign has one address. Its earlier titles, and links from before briefs had readable ones, lead there.
+ const home=shared?.slug&&(path.startsWith('/campaigns/')?'/campaigns/':'/briefs/')+shared.slug
+ if(home&&path!==home){res.writeHead(301,{Location:home+new URL(req.url,origin).search});res.end();return true}
  const assets=assetsOpen?[...globalThis.assetLibrary.resources,...catalogFor(actor,[...profiles,...designs])]:[]
  const asset=assets.find(x=>path==='/assets/'+assetKey(x))
  publicPaths.push(...assets.filter(x=>x.active!==false).map(x=>'/assets/'+assetKey(x)))
  if(path==='/sitemap.xml'){
   const {indexable,slugOf}=globalThis.briefRules
   publicPaths.push(...openBriefs().filter(b=>indexable(b)).map(b=>'/briefs/'+slugOf(b)))
+  publicPaths.push(...liveCampaigns().map(c=>'/campaigns/'+globalThis.campaignRules.slugOf(c)))
   const images=new Map(designs.map(d=>['/designs/'+d.id,(d.images||[d.image]).map(image=>origin+'/'+image)]))
   const urls=[...new Set(publicPaths)].map(p=>'<url><loc>'+escape(origin+p)+'</loc>'+(images.get(p)||[]).map(image=>'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>').join('')+'</url>')
   send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+urls.join('')+'</urlset>','application/xml');return true
@@ -103,13 +115,13 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  const person=artist&&[...items,...profiles].some(p=>p.artist===artist)
  if(!asset&&!shared&&!person&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id))return false
  const key=person?'artist/'+artist:pageKey(path)
- const m=metadata(key,items,profiles,origin,preview,shared||asset||briefList?.items)
+ const m=metadata(key,items,profiles,origin,preview,shared||asset||briefList?.items||campaignList?.items)
  // Filtered and personal lists are the same briefs again, or private.
  if(briefList&&globalThis.briefRules.write(globalThis.briefRules.read(new URL(req.url,origin).search)))m.index=false
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
- const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):briefList?briefsHTML(briefList):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
+ const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):briefList?briefsHTML(briefList):campaignList?campaignsHTML(campaignList):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
- let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():key==='mockup-studio'?globalThis.mockupPage.mockupHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
+ let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key.startsWith('campaign/')&&shared?campaignHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():key==='mockup-studio'?globalThis.mockupPage.mockupHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')
  if(key==='faq'&&globalThis.guideData.answerKeys.includes(answer)){
   body=body.replace('<details data-key="'+answer+'"','<details open data-key="'+answer+'"')

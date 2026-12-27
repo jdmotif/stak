@@ -2,13 +2,15 @@
 import './dist/talent.js'
 import './dist/brief-core.js'
 import './dist/brief-store.js'
+import './dist/campaign-core.js'
+import './dist/campaign-store.js'
 import './dist/social-core.js'
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync} from 'node:fs'
 import {spawn,execFileSync} from 'node:child_process'
-import {finish} from './qa-kit.mjs'
+import {finish,launchOptions} from './qa-kit.mjs'
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
 for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','moderate.mjs','mockups.mjs','reviews.mjs','mockup-core.mjs','design-core.mjs','design-fx.mjs','print-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
@@ -16,7 +18,7 @@ const url='http://127.0.0.1:3193/',env={...process.env,DATABASE_URL:'',SITE_URL:
 const start=()=>spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:temp,env,stdio:'inherit'})
 const ready=async()=>{for(let i=0;i<50;i++)try{await fetch(url);return}catch{await new Promise(r=>setTimeout(r,100))};throw Error('Server did not start')}
 let server=start()
-const b=await chromium.launch({channel:process.env.BROWSER||'msedge'})
+const b=await chromium.launch(launchOptions())
 // One person on the API, known by their cookie.
 class Person{
  async call(path,body,method='POST'){
