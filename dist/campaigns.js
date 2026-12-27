@@ -19,27 +19,31 @@ let campaignTurn=0
 async function showCampaigns(){
  const root=$('heading'),turn=++campaignTurn,live=()=>turn===campaignTurn&&routeKey()==='campaigns'
  const publish=`<a class="primary" href="#post-campaign">Publish a campaign ${glyph('go')}</a>`
- const head=`<div class="findHead campaignsHead"><div class="split row"><div><h1>Campaigns.</h1><p>See what brands made, and who drew it.</p></div>${publish}</div>`
+ const tab=new URLSearchParams(location.hash.split('?')[1]||location.search).get('feed')
+ const feed=['following','saved'].includes(tab)?tab:'all'
+ const tabs=`<div class="campaignTabs" role="group" aria-label="Campaign feed">${[['all','Latest'],['following','Following'],['saved','Saved']].map(([key,title])=>`<a href="#campaigns${key==='all'?'':'?feed='+key}" ${feed===key?'aria-current="page"':''}>${title}</a>`).join('')}</div>`
+ const head=`<div class="findHead campaignsHead"><div class="split row"><div><h1>Campaigns.</h1><p>See what brands made, and who drew it.</p></div>${publish}</div>${tabs}`
  root.innerHTML=`<section class="campaigns">${head}</div><p role="status" class="quiet">Loading campaigns…</p></section>`
  let data
- try{data=await socialRead('campaigns')}
+ try{data=await socialRead('campaigns',{feed})}
  catch{if(live())root.querySelector('[role=status]').textContent='Campaigns did not load. Please refresh.';return}
  if(!live())return
  const [first,...rest]=data.items
  const lead=first?`<a class="campaignLead" href="${campaignLink(first)}"><span class="campaignCover"><img src="${esc(briefPicture(first.cover,false))}" alt="${esc(first.title)} by ${esc(first.brand)}">${first.ai?aiMark:''}</span>
   <span class="leadText"><strong class="${[...first.title].length>14?'long':''}">${esc(first.title)}</strong><span><b>${esc(first.brand)}</b>${first.designers.length?' with '+bold(first.designers):''}</span></span></a>`:''
- const own=data.mine.length?`<section aria-labelledby="ownCampaigns"><h2 id="ownCampaigns">Your campaigns</h2><ul class="ownCampaigns">${data.mine.map(ownCampaignRow).join('')}</ul></section>`:''
+ const own=feed==='all'&&data.mine.length?`<section aria-labelledby="ownCampaigns"><h2 id="ownCampaigns">Your campaigns</h2><ul class="ownCampaigns">${data.mine.map(ownCampaignRow).join('')}</ul></section>`:''
  root.innerHTML=`<section class="campaigns">${head}${lead}</div>
  ${prototypeMode?'<p class="hubDemo"><span class="sampleMark">Example campaigns</span> The brands, designers and campaigns are fictional. Everything you do here stays in this preview.</p>':''}
  ${own}
  ${first?rest.length?`<section aria-labelledby="latestCampaigns"><h2 id="latestCampaigns">Latest</h2><div class="campaignGrid">${rest.map(campaignCard).join('')}</div>${data.more?'<div class="findMore"><button class="outline" id="moreCampaigns">Show more</button></div>':''}</section>`:'':
-  `<section class="campaignStart"><h2>No campaigns yet.</h2><ol><li><b>Add your photos</b><p>From your own shoot, or on a model from the Design Studio.</p></li><li><b>Name the designer</b><p>Every print shows who drew it. The designer confirms it.</p></li><li><b>Publish</b><p>Your campaign gets its own page, with a link to your shop. It is free.</p></li></ol>${publish}</section>`}
+  feed!=='all'?`<section class="campaignStart"><h2>${feed==='following'?'Follow a brand':'Save a campaign'}</h2><p>${feed==='following'?'Follow a brand on its profile or campaign to see its work here.':'Use Save campaign on a campaign page to keep it here.'}</p><a class="outline" href="#campaigns">Explore campaigns</a></section>`:
+  `<section class="campaignStart">${featureHTML(exampleFeature)}<h2>Publish your first campaign.</h2><ol><li><b>Add your photos</b><p>From your own shoot, or on a model from the Design Studio.</p></li><li><b>Name the designer</b><p>Every print shows who drew it. The designer confirms it.</p></li><li><b>Publish</b><p>Your campaign gets its own page, with a link to your shop. It is free.</p></li></ol>${publish}</section>`}
  ${bandHTML('No photoshoot?<br>Use our models.','Put a design on a model in the Design Studio and publish the photos as a campaign.',`<a class="outline" href="/tools/design-studio">Open the Design Studio ${glyph('go')}</a>`)}</section>`
  if($('moreCampaigns'))$('moreCampaigns').onclick=async e=>{
   const button=e.currentTarget
   button.disabled=true
   try{
-   const next=await socialRead('campaigns',{skip:data.items.length})
+   const next=await socialRead('campaigns',{feed,skip:data.items.length})
    if(!live())return
    data.items.push(...next.items)
    root.querySelector('.campaignGrid').insertAdjacentHTML('beforeend',next.items.map(campaignCard).join(''))
@@ -65,16 +69,17 @@ const workWith=(p,cls='primary')=>p.mine?'':`<button class="${cls}" data-work-wi
 function campaignHTML(c,{preview=false}={}){
  const cover=c.photos[0],credits=creditsOf(c),sure=credits.filter(p=>p.status==='yes'),size=[...c.title].length
  const all=sure.length&&sure.length===credits.length
- return `<article class="campaignPage ${preview?'preview':''}"><header class="campaignHero"><div class="heroWords"><p class="heroBrand">A campaign by ${esc([c.brand,campaignRules.place(c)].filter(Boolean).join(', '))}</p>
+ const brand=!preview&&c.state==='live'&&!c.hidden&&!c.out?`<a href="#brand/${esc(c.slug)}">${esc(c.brand)} ↗</a>`:esc(c.brand)
+ return `<article class="campaignPage ${preview?'preview':''}"><header class="campaignHero"><div class="heroWords"><p class="heroBrand">A campaign by ${brand} ${esc(campaignRules.place(c))}</p>
  <h1 class="${size>26?'long':size>11?'mid':''}">${esc(c.title)}</h1>
  <div><p class="drawnBy">${credits.length?'Drawn by '+listed(credits.map(p=>'<b>'+designerName(p)+'</b>'))+(all?confirmedMark():''):''}</p>
- <div class="row heroActs">${preview?'':sure[0]?workWith(sure[0]):''}${c.shop?`<a class="outline" href="${esc(c.shop)}" target="_blank" rel="noopener noreferrer nofollow ugc">Shop at ${esc(c.brand)} ↗</a>`:''}${preview?'':`<button class="outline" id="shareCampaign">${shareGlyph()} Share</button>`}</div></div></div>
+ <div class="row heroActs">${preview?'':sure[0]?workWith(sure[0]):''}${c.shop?`<a class="outline" href="${esc(c.shop)}" target="_blank" rel="noopener noreferrer nofollow ugc">Shop at ${esc(c.brand)} ↗</a>`:''}${!preview&&!c.mine&&c.state==='live'&&!c.hidden&&!c.out?campaignToggle('brandFollow',c.following)+campaignToggle('campaignSave',c.saved):''}${preview?'':`<button class="outline" id="shareCampaign">${shareGlyph()} Share</button>`}</div></div></div>
  <div class="heroPhoto">${cover?`<img src="${esc(briefPicture(cover.image,false))}" alt="${esc(c.title)} by ${esc(c.brand)}">${cover.ai?aiMark:''}`:''}</div></header>
  <section class="tapPrint" aria-labelledby="tapTitle"><h2 id="tapTitle">Tap a print.<br>See who drew it.</h2><div class="tapBody"><div class="tapPhoto"></div><div class="tapArt" aria-live="polite"></div></div><div class="tapThumbs" role="group" aria-label="Photos of this campaign"></div></section>
  <section class="campaignStory"><h2>The story</h2><p class="said">${esc(c.about)}</p></section>
  ${c.story?storyHTML(c):''}
  ${sure.length&&!preview?bandHTML('Like the art?<br>Work with '+(sure.length===1?esc(sure[0].name):'them')+'.','Tell them about your brand and what you need. A request is free.',sure.map(p=>workWith(p,'outline')).join('')):''}
- <section class="campaignCredits"><h2>Credits</h2><dl>${[['Brand',c.artist&&!c.example?`<a href="#artist/${esc(c.artist)}">${esc(c.brand)}</a>`:esc(c.brand)],['Design',credits.map(p=>designerName(p)+(p.status==='yes'?' <span class="confirmed">'+glyph('check')+'<span class="srOnly">Confirmed</span></span>':'')).join('<br>')],['Photos',esc(c.photographer)],['Models',[esc(c.models),c.photos.some(p=>p.ai)?c.photos.every(p=>p.ai)?'Made with AI':'Some photos are made with AI':''].filter(Boolean).join('. ')],['Place',esc(c.place)],['Released',c.released&&calendarDay(c.released)]].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section></article>`
+ <section class="campaignCredits"><h2>Credits</h2><dl>${[['Brand',brand],['Design',credits.map(p=>designerName(p)+(p.status==='yes'?' <span class="confirmed">'+glyph('check')+'<span class="srOnly">Confirmed</span></span>':'')).join('<br>')],['Photos',esc(c.photographer)],['Models',[esc(c.models),c.photos.some(p=>p.ai)?c.photos.every(p=>p.ai)?'Made with AI':'Some photos are made with AI':''].filter(Boolean).join('. ')],['Place',esc(c.place)],['Released',c.released&&calendarDay(c.released)]].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section></article>`
 }
 // The way from the brief to the campaign, only for campaigns that began with a brief on STAK.
 function storyHTML(c){
@@ -102,7 +107,7 @@ function bindPrints(root,c){
    ${print.status==='yes'?`<div class="row">${d&&!print.art?`<a class="outline" href="#design/${esc(d.id)}">See the design</a>`:`<a class="outline" href="#artist/${esc(print.artist)}">See their portfolio</a>`}</div>`:''}</div>`
   thumbs.innerHTML=c.photos.length<2?'':c.photos.map((p,i)=>`<button data-photo="${i}" aria-pressed="${p.image===shot}" aria-label="Photo ${i+1}"><img loading="lazy" src="${esc(briefPicture(p.image))}" alt=""></button>`).join('')
  }
- photo.onclick=e=>{const b=e.target.closest('[data-print]');if(b){print=c.prints[b.dataset.print];draw();photo.querySelector('[data-print="'+b.dataset.print+'"]')?.focus({preventScroll:true})}}
+ photo.onclick=e=>{const b=e.target.closest('[data-print]');if(b){print=c.prints[b.dataset.print];draw();photo.querySelector('[data-print="'+b.dataset.print+'"]')?.focus({preventScroll:true});if(matchMedia('(max-width:760px)').matches&&!root.closest('.preview'))openPrintSheet(root,art)}}
  thumbs.onclick=e=>{const b=e.target.closest('[data-photo]');if(b){shot=c.photos[b.dataset.photo].image;print=markers()[0]?.[0];draw();thumbs.children[b.dataset.photo].focus({preventScroll:true})}}
  draw()
 }
@@ -125,9 +130,10 @@ async function showCampaign(key){
  // One address per campaign, also after its name changed.
  if(!prototypeMode&&location.pathname!=='/campaigns/'+c.slug)history.replaceState(history.state,'','/campaigns/'+c.slug+location.search)
  const draw=()=>{
-  root.innerHTML='<div class="campaignRoot">'+back+(c.example?'<p class="hubDemo"><span class="sampleMark">Example campaign</span> The brand and the designers are fictional.</p>':'')+ownBar(c)+checkBar(c)+askBar(c)+claimBar(c)+campaignHTML(c)+
+  root.innerHTML='<div class="campaignRoot">'+back+(c.example?'<p class="hubDemo"><span class="sampleMark">Example campaign</span> The brand and the designers are fictional.</p>':'')+ownBar(c)+campaignStats(c)+checkBar(c)+askBar(c)+claimBar(c)+campaignHTML(c)+
    (c.related.length?`<section class="moreCampaigns"><div class="split row"><h2>More campaigns</h2><a class="outline" href="#campaigns">All campaigns</a></div><div class="campaignGrid">${c.related.map(campaignCard).join('')}</div></section>`:'')+'</div>'
   bindPrints(root,c)
+  bindCampaignActivity(root,c)
   if(!c.mine)addReport(root.querySelector('.campaignCredits'),'campaign',c.id,c.title)
   $('shareCampaign').onclick=()=>shareCampaign(c)
   bindBars(root,c,credit,next=>{if(next.gone){toast('Your name is off this campaign.');location.hash='campaigns';return}c={related:c.related,...next};if(live())draw()})
@@ -250,4 +256,116 @@ function shareCampaign(c){
  $('copyCampaign').onclick=()=>copyLink(link)
  const canvas=modal.querySelector('canvas')
  offerStory(canvas,drawCampaignStory(canvas,c),'STAK-'+c.slug+'-story.png')
+}
+
+// The normal site shows a clearly marked example only until the first public campaign.
+const exampleFeature={example:true,title:'Red Moon',brand:'Tokyo Static',cover:'/campaign-petrol.webp',ai:true}
+function featureHTML(c){
+ const link=c.example?'/?prototype#campaign/red-moon-c0000001':campaignLink(c)
+ return `<a class="dropFeature" href="${esc(link)}">
+  <div class="dropImage"><img loading="lazy" src="${esc(briefPicture(c.cover))}" alt="${esc(c.title)} by ${esc(c.brand)}">${c.ai?aiMark:''}</div>
+  <div class="dropCopy"><small>${c.example?'Example campaign · Fictional brand':'Featured campaign'}</small>
+  <h2>${esc(c.title)}</h2><strong>${esc(c.brand)}</strong>
+  <p>Tap the prints to meet the artists behind the collection.</p>
+  <span class="primary">${c.example?'Explore example':'View campaign'} ${glyph('go')}</span></div></a>`
+}
+let spotlightVersion=0
+async function campaignSpotlight(show){
+ const box=$('campaignSpotlight')
+ if(!box||box.hidden===!show)return
+ const version=++spotlightVersion
+ box.hidden=!show
+ if(!show){box.replaceChildren();return}
+ try{
+  const {items}=await socialRead('campaigns')
+  if(version===spotlightVersion)box.innerHTML=featureHTML(items[0]||exampleFeature)
+ }catch{if(version===spotlightVersion)box.hidden=true}
+}
+
+async function showBrand(id){
+ const root=$('heading'),turn=++campaignTurn,back='<a class="boardBack row" href="#campaigns">← All campaigns</a>'
+ const live=()=>turn===campaignTurn&&routeKey()==='brand/'+id
+ root.innerHTML=back+'<p role="status">Loading brand…</p>'
+ try{
+  const brand=await socialRead('brandProfile',{id})
+  if(!live())return
+  const {name,items,people,jobs,shop}=brand,first=items[0]
+  root.innerHTML=`<article class="brandPage">${back}
+   <div class="brandMast">
+    <div><small>${brand.example?'Example brand · Fictional':'Brand'} · ${esc(campaignRules.place(brand))}</small>
+    <h1>${esc(name)}</h1>
+    ${brand.bio?'<p>'+esc(brand.bio)+'</p>':''}
+    <p><span data-brand-count>${plural(brand.followers,'follower')}</span> · ${plural(items.length,'campaign')} · ${plural(people.length,'confirmed designer')} · ${plural(jobs.length,'open brief')}</p>
+    <div class="row"><a class="primary" href="${campaignLink(first)}">Latest campaign ${glyph('go')}</a>
+    ${shop?`<a class="outline" href="${esc(shop)}" rel="noopener noreferrer nofollow ugc" target="_blank">Visit shop ↗</a>`:''}
+    ${brand.instagram?`<a class="outline" href="https://www.instagram.com/${encodeURIComponent(brand.instagram)}/" rel="noopener noreferrer nofollow ugc" target="_blank">Instagram ↗</a>`:''}
+    ${brand.mine?'':campaignToggle('brandFollow',brand.following)}<button class="outline" id="shareBrand">Copy link</button></div></div>
+    <a class="campaignCover" href="${campaignLink(first)}"><img src="${esc(briefPicture(first.cover))}" alt="${esc(first.title)}">${first.ai?aiMark:''}</a>
+   </div>
+   ${jobs.length?`<section><h2>Open briefs</h2>${jobs.map(b=>`<a class="labelBrief" href="#brief/${esc(b.slug)}">${esc(b.title)} ${glyph('go')}</a>`).join('')}</section>`:''}
+   ${people.length?`<section><h2>Designers behind the prints</h2><div class="labelPeople">${people.map(p=>{
+    const art=printArt(p)
+    return `<a href="#artist/${esc(p.artist)}">${art?`<img src="${esc(art)}" alt="">`:''}<div><strong>${esc(p.name)}</strong><small>View portfolio ↗</small></div></a>`
+   }).join('')}</div></section>`:''}
+   <section><h2>Campaigns</h2><div class="campaignGrid">${items.map(campaignCard).join('')}</div></section>
+  </article>`
+  bindCampaignToggle(root,'brandFollow',id)
+  $('shareBrand').onclick=()=>copyLink((prototypeMode?location.origin+'/?prototype':siteOrigin()+'/')+'#brand/'+encodeURIComponent(id))
+  updatePage(brand)
+ }catch(e){if(live())root.innerHTML=back+'<p role="status">'+(e.status===404?'This brand is no longer available.':'Could not load this brand. Please try again.')+'</p>'}
+}
+
+// Keep the selected artwork and its author in view when the two columns stack.
+function openPrintSheet(root,art){
+ const sheet=document.createElement('dialog')
+ sheet.className='printSheet'
+ sheet.setAttribute('aria-label','Print details')
+ sheet.innerHTML='<button class="outline" type="button">Close</button><div class="tapArt">'+art.innerHTML+'</div>'
+ root.append(sheet)
+ sheet.addEventListener('close',()=>sheet.remove(),{once:true})
+ sheet.onclick=e=>{if(e.target===sheet||e.target.closest('button,a'))sheet.close()}
+ sheet.showModal()
+}
+function campaignToggle(kind,on){
+ const words=kind==='brandFollow'?['Follow brand','Following']:['Save campaign','Saved']
+ return `<button class="outline campaignToggle" data-toggle="${kind}" aria-pressed="${!!on}">${words[Number(!!on)]}</button>`
+}
+function bindCampaignToggle(root,kind,id){
+ const b=root.querySelector('[data-toggle="'+kind+'"]')
+ if(!b)return
+ b.onclick=async()=>{
+  if(needsAccount(kind==='brandFollow'?'to follow this brand':'to save this campaign',()=>b.click()))return
+  b.disabled=true
+  try{
+   const on=b.getAttribute('aria-pressed')!=='true'
+   const result=await socialAct(kind,{id,on})
+   if(!b.isConnected)return
+   b.outerHTML=campaignToggle(kind,on)
+   bindCampaignToggle(root,kind,id)
+   root.querySelector('[data-toggle="'+kind+'"]').focus({preventScroll:true})
+   const n=root.querySelector('[data-brand-count]')
+   if(n)n.textContent=plural(result.followers,'follower')
+   toast(kind==='brandFollow'?(on?'New campaigns will appear in Following.':'Brand unfollowed.'):(on?'Saved to Campaigns.':'Removed from saved campaigns.'))
+  }catch(e){b.disabled=false;toast(e.message)}
+ }
+}
+function campaignStats(c){
+ if(!c.mine||!c.stats||c.state!=='live')return ''
+ const rows=[['Visitors',c.stats.view],['Print taps',c.stats.print],['Brand page clicks',c.stats.profile],['Contact clicks',c.stats.request],...(c.shop?[['Shop clicks',c.stats.shop]]:[]),['Current saves',c.stats.saved]]
+ return `<section class="campaignStats"><small>Only you can see this</small><h2>Campaign activity</h2>
+ <dl>${rows.map(([name,count])=>`<div><dt>${name}</dt><dd>${count}</dd></div>`).join('')}</dl>
+ <p>Lifetime counts. Each visitor counts once per action. Contact clicks count people who opened the request form. Your own visits are excluded.</p></section>`
+}
+function bindCampaignActivity(root,c){
+ if(c.mine||c.hidden||c.out||c.state!=='live')return
+ bindCampaignToggle(root,'campaignSave',c.id)
+ bindCampaignToggle(root,'brandFollow',c.id)
+ const signal=event=>socialAct('campaignSignal',{id:c.id,event}).catch(()=>{})
+ signal('view')
+ root.querySelector('.campaignPage').addEventListener('click',e=>{
+  if(e.target.closest('.printMark'))signal('print')
+  else if(e.target.closest('a[href^="#brand/"]'))signal('profile')
+  else if(e.target.closest('[data-work-with]'))signal('request')
+  else if(e.target.closest('.heroActs a[target="_blank"]'))signal('shop')
+ },true)
 }

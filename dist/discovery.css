@@ -267,3 +267,30 @@ body[data-page=studio] #heading{display:flex;flex-direction:column;min-width:0}
  #lookbook h2{bottom:92px}
  #lookbook .joinStudio{left:var(--edge);right:auto;bottom:22px}
 }
+
+/* Optional Explore setup */
+#feedIntro{display:flex;align-items:center;gap:12px;padding:20px var(--edge);background:var(--bg);color:var(--ink);border-block:1px solid var(--line);flex-wrap:wrap}
+#feedIntro>div{flex:1 1 270px;display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap}
+#feedIntro strong{font:400 30px/1 var(--display);text-transform:uppercase}
+#feedIntro span{font:500 15px/1.45 var(--text);color:var(--soft)}
+#feedIntro [data-skip]{font:24px/1 var(--text);width:44px;height:44px}
+#feedSetup{width:min(94vw,680px);background:var(--white);color:var(--coal);color-scheme:light}
+#feedSetup fieldset{margin:20px 0;padding:0;border:none;display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+#feedSetup legend{font:650 16px/1.4 var(--text);margin-bottom:10px}
+#feedSetup fieldset button{flex:auto;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:5px 11px;border:1px solid var(--steel);border-radius:4px;font:600 13px/1.2 var(--text);text-transform:none}
+#feedSetup fieldset button:hover{border-color:var(--blue)}
+#feedSetup button[aria-pressed=true]{color:var(--white);background:var(--coal);border-color:var(--coal)}
+#feedSetup button[aria-pressed=true]:after{content:'✓'}
+#feedSetup img{width:32px;height:36px;object-fit:cover;background:#ddd;border-radius:2px}
+#feedSetup p{font-size:14px;line-height:1.45}
+.feedActions{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin-top:18px}
+.feedActions button{min-height:44px}
+@media(max-width:600px){
+ #feedIntro{gap:8px}
+ #feedIntro>div{flex-basis:100%}
+ #feedIntro button,#feedIntro a{font-size:11px;padding-inline:10px}
+ #feedSetup fieldset button{padding-inline:6px;font-size:12px;gap:4px}
+ #feedSetup img{width:24px;height:30px}
+ #feedSetup fieldset{margin:12px 0}
+ .feedActions{position:sticky;bottom:-20px;background:var(--white);padding-block:10px}
+}

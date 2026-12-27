@@ -61,6 +61,7 @@ $('resetBrowse').onclick=()=>{
 }
 function render(){
  renderView()
+ curation.intro()
  discovery.refresh(routeKey()==='explore')
  updatePage()
 }
@@ -70,14 +71,14 @@ function renderView(){
  const q=$('query').value.trim().toLowerCase()
  document.body.dataset.page=page
  mockupSite.leave()
- document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs',applicants:'briefs','post-brief':'briefs','edit-brief':'briefs',campaign:'campaigns','post-campaign':'campaigns','edit-campaign':'campaigns'}[page]||page)))
+ document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',(a.hash.slice(1)||pageKey(a.pathname))===({asset:'assets',board:'saved',brief:'briefs',applicants:'briefs','post-brief':'briefs','edit-brief':'briefs',campaign:'campaigns',brand:'campaigns','post-campaign':'campaigns','edit-campaign':'campaigns'}[page]||page)))
  $('discoveryNote').hidden=true
  $('boards').hidden=true
  $('shortlists').hidden=true
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
- const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','campaigns','campaign','post-campaign','edit-campaign','contact','about','faq','for-designers','mockup-studio','mockups','designers','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','campaigns','campaign','brand','post-campaign','edit-campaign','contact','about','faq','for-designers','mockup-studio','mockups','designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -103,6 +104,7 @@ function renderView(){
  if(page==='brief'){observer.disconnect();return showBrief(id)}
  if(page==='applicants'){observer.disconnect();return showApplicants(id)}
  if(page==='post-brief'||page==='edit-brief')return maker.show(id,page==='edit-brief')
+ if(page==='brand'){observer.disconnect();return showBrand(id)}
  if(page==='campaigns'){observer.disconnect();return showCampaigns()}
  if(page==='campaign'){observer.disconnect();return showCampaign(id)}
  if(page==='post-campaign'||page==='edit-campaign')return campaignMaker.show(id,page==='edit-campaign')
@@ -110,6 +112,7 @@ function renderView(){
  if(studio)return showStudio(id)
  const title=page==='following'?'Following':page==='saved'?'All saved designs':page==='artist'?profile?.name||'Designer unavailable':q?'Search results':page==='explore'?(['New designs','Designs A–Z','Oldest designs','Trending','Underground','For you'][$('sort').selectedIndex]):'New designs'
  $('heading').innerHTML=page==='artist'&&profile?identity(profile,all):'<h2>'+esc(title)+'</h2>'
+ if(page==='following')$('heading').insertAdjacentHTML('beforeend','<a class="outline" href="#campaigns?feed=following">Campaigns from brands you follow</a>')
  if(page==='category')$('heading').innerHTML='<h1 class="pageHeading">'+esc(filter)+'</h1><p class="categoryIntro">'+esc(categoryCopy[filter]||'')+'</p>'
  if(page==='explore'){
   const modes=document.createElement('div')
@@ -170,7 +173,7 @@ function renderView(){
 let lastSection='',previous='#explore', listingOrigin=null, currentViewState=null
 function rememberBrowse(){
  const key=routeKey()
- if(!/^(explore|designers|artist|store|category|saved|following|assets|design|briefs|applicants|campaigns|campaign)(\/|$)/.test(key))return
+ if(!/^(explore|designers|artist|store|category|saved|following|assets|design|briefs|applicants|campaigns|campaign|brand)(\/|$)/.test(key))return
  currentViewState={key,y:scrollY,query:$('query').value,filter,options:{...options},
   sort:$('sort').selectedIndex,expanded:$('adjust').getAttribute('aria-expanded'),
   collection:document.querySelector('.storefront .collectionLine select')?.value,
@@ -189,7 +192,7 @@ function route(event){
  // Addresses from before the opportunities page had tabs.
  const older=/^#briefs\/(mine|replied)$/.exec(location.hash)
  if(older)history.replaceState(history.state,'','#briefs?tab='+{mine:'mine',replied:'applied'}[older[1]])
- const [section,target]=routeKey().split('/'),asked=location.hash.includes('?')&&['designers','briefs','brief','campaign'].includes(section)?location.hash.slice(location.hash.indexOf('?')):''
+ const [section,target]=routeKey().split('/'),asked=location.hash.includes('?')&&['designers','briefs','brief','campaign','campaigns'].includes(section)?location.hash.slice(location.hash.indexOf('?')):''
  if(/^(post|edit)-brief$/.test(lastSection))maker.leave()
  if(/^(post|edit)-campaign$/.test(lastSection))campaignMaker.leave()
  // A brief opened from the list goes back to it, with the same tab, filters and place.
@@ -200,6 +203,7 @@ function route(event){
  // Older links and former addresses show the current one.
  else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
+ curation.close()
  modal.close()
  profileTab='designs'
  const key=routeKey()
@@ -233,7 +237,7 @@ function route(event){
   if(section==='artist')track('visit',target)
   if(!restore){
    $('adjust').setAttribute('aria-expanded','false')
-   options={};$('sort').selectedIndex=0;filter='All';$('query').value=''
+   options={};$('sort').selectedIndex=section==='explore'&&curation.personalized()?5:0;filter='All';$('query').value=''
   }
   previous='#'+routeKey()+finder.query()+hub.query()
   if(section==='category')filter=categories.find(c=>c.toLowerCase()===target)||'All'

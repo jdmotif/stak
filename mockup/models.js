@@ -78,6 +78,23 @@ function flatten(q){
  return {to:(x,y)=>{const w=G*x+H*y+I;return [(A*x+B*y+C)/w,(D*x+E*y+F)/w]},from:(u,v)=>{const w=g*u+k*v+1;return [(a*u+b*v+c)/w,(e*u+f*v+i)/w]}}
 }
 const span=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+// Estimate the illuminant from bright, nearly neutral areas away from the ink.
+// A saturated garment or a colored backdrop must not dye a white logo.
+function sceneWhite(photo){
+ const c=canvasOf(80,100),ctx=c.getContext('2d')
+ ctx.drawImage(photo,0,0,80,100)
+ const pixels=ctx.getImageData(0,0,80,100).data,white=[0,0,0]
+ let total=0
+ for(let i=0;i<pixels.length;i+=4){
+  const r=pixels[i],g=pixels[i+1],b=pixels[i+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b)
+  if(lo<145||hi-lo>42||hi>=253)continue
+  const weight=((lo-145)/100)**2
+  total+=weight
+  for(let k=0;k<3;k++)white[k]+=weight*toLinear[pixels[i+k]]
+ }
+ const mean=(white[0]+white[1]+white[2])/3
+ return white.map(v=>clamp(1+.55*(v-mean)/(mean+10),.94,1.06))
+}
 const kept=new Map()
 // Reads the folds, the light and the weave of one photo. The answer is kept, so changing the design is quick.
 async function study(model){
@@ -92,10 +109,15 @@ async function study(model){
  // Folds: the slope of the softened light moves the print sideways and up or down.
  const f=blur(blur(log,w,h,14*fine),w,h,22*fine),gx=new Float32Array(n),gy=new Float32Array(n),steep=new Float32Array(n)
  for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){gx[i]=f[i+(k<w-1?1:0)]-f[i-(k?1:0)];gy[i]=f[i+(j<h-1?w:0)]-f[i-(j?w:0)];steep[i]=Math.hypot(gx[i],gy[i])}
+ // Narrow folds run through letters too. Use the local residual only, so a
+ // broad falloff across the torso doesn't shift the whole graphic twice.
+ const mid=blur(log,w,h,7*fine)
+ const delta=(a,b)=>clamp((mid[a]-mid[b]-f[a]+f[b])*fine*13,-1,1)*2.6*fine
  const m=rank(steep,.97)||1;for(let i=0;i<n;i++){const k=7*fine/m/Math.max(1,steep[i]/m);gx[i]*=k;gy[i]*=k}
  const mx=blur(gx,w,h,12*fine),my=blur(gy,w,h,12*fine),low=blur(log,w,h,3*fine),u=new Float32Array(n),v=new Float32Array(n),inside=[],sum=[0,0,0]
  for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
-  const X=x0+k+mx[i],Y=y0+j+my[i],side=clamp(place.to(X,Y)[0]*2-1,-1.2,1.2),[a,b]=place.to(X,Y-bow*(1-side*side)+bow*.5),e=a*2-1
+  const X=x0+k+mx[i]+delta(i+(k<w-1?1:0),i-(k?1:0))
+  const Y=y0+j+my[i]+delta(i+(j<h-1?w:0),i-(j?w:0)),side=clamp(place.to(X,Y)[0]*2-1,-1.2,1.2),[a,b]=place.to(X,Y-bow*(1-side*side)+bow*.5),e=a*2-1
   u[i]=((e-.05*e*(e*e-1))/2)*WIDE;v[i]=top-b*tall
   if(a>0&&a<1&&b>0&&b<1){inside.push(Math.exp(low[i]));for(let q=0;q<3;q++)sum[q]+=toLinear[d[i*4+q]]}
  }
@@ -104,11 +126,14 @@ async function study(model){
  // dark cotton without losing the narrow shadows under folds.
  const ref=rank(inside,.88),range=Math.log(ref/rank(inside,.12))
  const power=clamp((model.dark?.86:1.04)/Math.max(.7,range),model.dark?.54:.73,model.dark?.88:1.12)
- const mean=(sum[0]+sum[1]+sum[2])/3||1,tint=sum.map(t=>clamp((t/mean)**model.tint,.91,1.08))
- const light=new Float32Array(n),weave=new Float32Array(n),mask=new Float32Array(n)
+ const mean=(sum[0]+sum[1]+sum[2])/3||1,white=sceneWhite(photo)
+ const tint=sum.map((t,k)=>clamp((t/mean)**model.tint*white[k],.89,1.1))
+ const ridge=new Float32Array(n),light=new Float32Array(n),weave=new Float32Array(n),mask=new Float32Array(n)
  for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
   const broad=f[i]-Math.log(ref),crease=low[i]-f[i]
-  const exposure=broad*power+crease*(model.dark?.81:1.04)
+  const exposure=broad*power+crease*(model.dark?.89:1.09)
+  // Grazing light on raised fibers is visible even on black ink.
+  ridge[i]=clamp((mid[i]-f[i])*2.4,-.38,.8)
   // Roll off sunlit areas so light ink retains detail even at the brightest ridge.
   light[i]=(model.dark?.84:.88)*Math.exp(exposure<0?Math.max(-2.6,exposure):.21*Math.tanh(exposure/.21))
   weave[i]=clamp((log[i]-low[i])*(model.dark?.48:.93),-.21,.19)
@@ -116,24 +141,33 @@ async function study(model){
   if(model.hem){const X=(x0+k)/s,Y=(y0+j)/s,p=model.hem,z=Math.max(1,p.findIndex(q=>q[0]>=X)),[a,b]=[p[z-1],p[z]];cover*=clamp((a[1]+(b[1]-a[1])*(X-a[0])/(b[0]-a[0])-Y)/1.5,0,1)}
   mask[i]=cover
  }
- const out={photo,W,H,x0,y0,w,h,cloth,u,v,mask,light,weave,tint,area,ppcm:Math.round(span(quad[0],quad[1])/WIDE*1.6)}
+ const out={photo,W,H,x0,y0,w,h,cloth,u,v,mask,light,weave,ridge,tint,area,ppcm:Math.round(span(quad[0],quad[1])/WIDE*1.6)}
  kept.set(model.id,out);if(kept.size>3)kept.delete(kept.keys().next().value)
  return out
 }
 // The finished picture, as large as the photo.
 const finishes={
- screen:{grain:.88,absorb:.022,sheen:.012},
- dtg:{grain:1.3,absorb:.073,sheen:.005},
- dtf:{grain:.32,absorb:.007,sheen:.045},
- vintage:{grain:1.85,absorb:.16,sheen:.003}
+ screen:{grain:1,absorb:.019,sheen:.012,soft:.62},
+ dtg:{grain:1.4,absorb:.065,sheen:.008,soft:.85},
+ dtf:{grain:.42,absorb:.006,sheen:.028,soft:.5},
+ vintage:{grain:1.85,absorb:.16,sheen:.005,soft:.78}
 }
 export async function wear(project,model,pictures,face,settings={}){
- const {grain,absorb,sheen}=finishes[settings.finish]||finishes.screen
+ const {grain,absorb,sheen,soft}=finishes[settings.finish]||finishes.screen
  const amount=clamp(settings.realism??1,0,1)
  const t=await study(model),{layers,skipped}=worn(project,model,face),out=canvasOf(t.W,t.H),x=out.getContext('2d');x.drawImage(t.photo,0,0)
  if(!layers.length)return {canvas:out,skipped,empty:true}
  const {area,ppcm,w,h}=t,left=area.x-area.w/2,top=area.y+area.h/2,art=canvasOf(area.w*ppcm,area.h*ppcm),aw=art.width,ah=art.height
- const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},model.color,pictures),a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
+ const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},model.color,pictures)
+ // Match the focus of the photo before sampling. Blur color and alpha
+ // together to avoid a dark outline around transparent artwork.
+ if(amount>0){
+  const ctx=art.getContext('2d')
+  ctx.filter='blur('+(soft*amount*t.W/2400)+'px)'
+  ctx.globalCompositeOperation='copy'
+  ctx.drawImage(art,0,0)
+ }
+ const a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
  for(let i=0;i<w*h;i++){
   const px=(t.u[i]-left)*ppcm-.5,py=(top-t.v[i])*ppcm-.5;if(px<=-1||py<=-1||px>=aw||py>=ah)continue
   const ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;let A=0,R=0,G=0,B=0
@@ -147,7 +181,7 @@ export async function wear(project,model,pictures,face,settings={}){
   const keep=1-A*coverage,diffuse=L*(1+thread)
   // A small neutral reflection keeps black ink responsive to the same light.
   // RGB samples are already premultiplied. Only the reflection needs alpha.
-  const shine=sheen*Math.max(0,L-.48)**2
+  const shine=sheen*L*L*(.8+t.ridge[i])*(1+thread)**2
   const base=coverage*(1-amount),lit=amount*coverage*(diffuse-shine),glint=A*coverage*amount*shine
   d[o]=toScreen[Math.min(16384,(toLinear[d[o]]*keep+R*(base+lit*t.tint[0])+glint)*16384+.5|0)]
   d[o+1]=toScreen[Math.min(16384,(toLinear[d[o+1]]*keep+G*(base+lit*t.tint[1])+glint)*16384+.5|0)]

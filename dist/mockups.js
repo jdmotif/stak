@@ -108,8 +108,9 @@ const mockupSite=(()=>{
   const hero=$('heading').querySelector('.mockupHero')
   selectPurpose(hero,brand=>{
    hero.querySelector('p').textContent=brand?'Create campaign photos for your next drop, review them with your team or build a matching collection.':'Show your artwork on models, present it to clients and publish your best work.'
-   const names=brand?['Create a campaign','Get team feedback','Publish a design']:['Create portfolio shots','Present to a client','Publish a design']
+   const names=brand?['Create a campaign','Get team feedback','Publish a campaign']:['Create portfolio shots','Present to a client','Publish a design']
    hero.querySelectorAll('[data-intent]').forEach((b,i)=>b.firstChild.textContent=names[i])
+   hero.querySelector('.studioLaunch button:last-child').dataset.intent=brand?'publish':'post'
    hero.querySelector('.brandLinks').hidden=!brand
   })
   for(const action of $('heading').querySelectorAll('[data-intent]'))action.onclick=()=>{

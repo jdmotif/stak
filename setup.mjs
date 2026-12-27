@@ -12,7 +12,7 @@ if(!existsSync('.env'))copyFileSync('.env.example','.env')
 process.loadEnvFile('.env')
 if(!process.env.DATABASE_URL)stop('Add the DATABASE_URL line from .env.example to .env, then run npm run setup again.')
 // The test password is public, so it must never reach a shared database.
-if(!['127.0.0.1','localhost'].includes(new URL(process.env.DATABASE_URL).hostname)||process.env.SITE_URL?.startsWith('https:'))stop('Setup only creates the test account on a local database.')
+if(process.env.NODE_ENV==='production'||!['127.0.0.1','localhost'].includes(new URL(process.env.DATABASE_URL).hostname)||process.env.SITE_URL?.startsWith('https:'))stop('Setup only creates the test account on a local database.')
 if(spawnSync('docker',['compose','up','-d','--wait'],{stdio:'inherit'}).status!==0)stop('Docker could not start the database. Open Docker Desktop, wait until it is running, then run npm run setup again.')
 
 mkdirSync('data',{recursive:true})

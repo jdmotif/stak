@@ -22,8 +22,9 @@ export async function finish({browser,servers=[],folders=[]}){
  for(const s of servers)await go(()=>stopChild(s));for(const f of folders)await go(()=>removeTemp(f));for(const e of bad)console.error('CLEANUP FAILED',e.message);return !bad.length
 }
 // The site on a port of its own, with a copy of its files and an empty data folder.
-export async function serveCopy(port,env={}){
+export async function serveCopy(port,env={},prepare){
  mkdirSync('data',{recursive:true});const folder=mkdtempSync('data/test-'),url='http://127.0.0.1:'+port;for(const f of readdirSync('.').filter(f=>f==='dist'||f.endsWith('.mjs')&&!f.includes('qa')))cpSync(f,folder+'/'+f,{recursive:true})
- const server=spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:folder,env:{...process.env,DATABASE_URL:'',SITE_URL:'',PORT:String(port),...env},stdio:'inherit'});process.on('exit',()=>server.kill());for(let i=0;i<60;i++)try{await fetch(url);break}catch{await wait(100)}return {folder,url,server}
+ prepare?.(folder)
+ const server=spawn(process.execPath,['--disable-warning=ExperimentalWarning','server.mjs'],{cwd:folder,env:{...process.env,NODE_ENV:'test',DATABASE_URL:'',SITE_URL:'',PORT:String(port),...env},stdio:'inherit'});process.on('exit',()=>server.kill());for(let i=0;i<60;i++)try{await fetch(url);break}catch{await wait(100)}return {folder,url,server}
 }
 export const launchOptions=()=>process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER||'msedge'}

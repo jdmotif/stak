@@ -9,7 +9,7 @@ import {clientReview,stamp} from '../design/clients.js'
 const sets=[['towers','court','locs'],['store','braids','gold'],['inked','copper','bob']]
 export function campaign(app,intent='campaign'){
  const p=app.state.project,brand=app.purpose==='brand'
- const labels={campaign:'Download photos',review:brand?'Get team feedback':'Present to a client',post:'Publish a design',...(brand&&{publish:'Publish a campaign'})}
+ const labels={campaign:'Download photos',review:brand?'Get team feedback':'Present to a client',...(brand?{publish:'Publish a campaign'}:{post:'Publish a design'})}
  const face=worn(p,models[0],'front').layers.length?'front':'back'
  if(!worn(p,models[0],face).layers.length)return app.tell('Add a front or back graphic to see it on models.')
  const grid=h('div.shotGrid'),status=h('p.note',{role:'status'}),shots=[]

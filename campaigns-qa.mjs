@@ -24,10 +24,10 @@ import {finish,launchOptions,serveCopy} from './qa-kit.mjs'
  for(const image of ['/brief-images/1.webp','/brief-images/2.webp'])store.addBriefFile('brand',image)
  store.addBriefFile('other','/brief-images/3.webp')
  const print=(id,design,name='')=>({id,design,name,photo:'/brief-images/1.webp',x:.4,y:.3})
- const good={brand:'Brand',title:'Red <b>Moon</b>',about:'Three pieces from one festival night, all in ink.',shop:'brand.example/drop',photos:[{image:'/brief-images/1.webp'},{image:'/brief-images/2.webp',ai:true}],prints:[print('p1','w1'),print('p2','','Zed')],rights:true,consent:true}
+ const good={brand:'Brand',instagram:'@brand',brandBio:'Printed in house.',title:'Red <b>Moon</b>',about:'Three pieces from one festival night, all in ink.',shop:'brand.example/drop',photos:[{image:'/brief-images/1.webp'},{image:'/brief-images/2.webp',ai:true}],prints:[print('p1','w1'),print('p2','','Zed')],rights:true,consent:true}
  for(const action of ['campaignDraft','campaignPost','campaignDelete','campaignAnswer','campaignClaim','campaignCheck'])fails(401,()=>store.act(action,nobody,{}))
  // What a campaign needs, each on its own.
- for(const wrong of [{photos:[]},{title:''},{about:'Too short'},{shop:'nonsense'},{released:'soon'},{prints:[]},{prints:[print('p1','')]},{rights:false},{consent:false},{prints:[print('p1','s1')]},{prints:[print('p1','gone')]},{title:'x'.repeat(81)},{photos:[{image:'/brief-images/3.webp'}]}])fails(400,()=>act('brand','campaignPost',{...good,...wrong}))
+ for(const wrong of [{photos:[]},{title:''},{about:'Too short'},{shop:'nonsense'},{instagram:'not a handle'},{released:'soon'},{prints:[]},{prints:[print('p1','')]},{rights:false},{consent:false},{prints:[print('p1','s1')]},{prints:[print('p1','gone')]},{title:'x'.repeat(81)},{photos:[{image:'/brief-images/3.webp'}]}])fails(400,()=>act('brand','campaignPost',{...good,...wrong}))
  // The first one waits for an admin. Nobody else sees it, and nobody is asked yet.
  let c=act('brand','campaignPost',good)
  const {id}=c
@@ -55,10 +55,25 @@ import {finish,launchOptions,serveCopy} from './qa-kit.mjs'
  assert.equal(plain.rights,undefined)
  const {key}=read('brand','campaign',{id}).prints[1]
  assert.match(key,/^[\da-f-]{36}$/)
+ for(const action of ['brandFollow','campaignSave'])fails(401,()=>store.act(action,nobody,{id,on:true}))
+ act('x','brandFollow',{id,on:true})
+ act('x','campaignSave',{id,on:true})
+ assert.equal(read('x','campaigns',{feed:'following'}).total,1)
+ assert.equal(read('x','campaigns',{feed:'saved'}).total,1)
+ assert.equal(read('ada','campaigns',{feed:'saved'}).total,0)
+ assert.equal(read('x','brandProfile',{id}).followers,1)
+ for(const who of ['x','x','brand'])act(who,'campaignSignal',{id,event:'print'})
+ assert.equal(read('x','campaign',{id}).stats,undefined)
+ assert.deepEqual(read('brand','campaign',{id}).stats,{view:1,print:1,request:0,shop:0,profile:0,saved:1})
+ act('x','campaignSave',{id,on:false})
+ assert.equal(read('x','campaigns',{feed:'saved'}).total,0)
+ assert.equal(read('x','brandProfile',{id}).instagram,'brand')
+ assert.deepEqual(read('x','brandProfile',{id}).people,[])
  assert.equal(read('x','campaignsBy',{artist:'a'}).length,0)
  fails(404,()=>act('bo','campaignAnswer',{id,design:'w1',answer:'yes'}))
  act('ada','campaignAnswer',{id,design:'w1',answer:'yes'})
  assert.deepEqual(read('x','campaign',{id}).prints[0].artist,'a')
+ assert.deepEqual(read('x','brandProfile',{id}).people.map(p=>p.artist),['a'])
  assert.equal(read('x','campaignsBy',{artist:'a'}).length,1)
  assert(kinds('brand').includes('campaignYes'))
  // Someone who is invited puts an own design in place of the name, once.
@@ -79,6 +94,9 @@ import {finish,launchOptions,serveCopy} from './qa-kit.mjs'
  assert.equal(read('brand','campaign',{id}).out,true)
  // The next campaign of this brand is live at once. Own designs need no question.
  c=act('brand','campaignPost',{...good,title:'Second',prints:[print('p1','w3'),print('p2','w1')]})
+ assert.equal(read('x','campaigns',{feed:'following'}).items[0].id,c.id)
+ act('x','brandFollow',{id:c.id,on:false})
+ assert.equal(read('x','campaigns',{feed:'following'}).total,0)
  assert.deepEqual([c.state,c.prints[0].status],['live','yes'])
  fails(403,()=>act('other','campaignPost',{...good,id:c.id}))
  fails(403,()=>act('ada','campaignDelete',{id:c.id}))
@@ -204,6 +222,10 @@ try{
  await d.click('[data-credit=yes]')
  await d.waitForSelector('.tapArt .confirmed')
  assert.match(await d.innerText('.tapArt'),/Ink Wolf/i)
+ await d.click('.heroBrand a')
+ await d.waitForSelector('.brandMast')
+ assert.match(await d.innerText('.labelPeople'),/Ada Prints/i)
+ await fits(d)
  await d.goto(url+'/designers/'+design.artist)
  await d.waitForSelector('.seenIn .campaignCard')
  await fits(d)
@@ -226,6 +248,17 @@ try{
  await v.waitForSelector('.campaignPage')
  assert.equal(await v.locator('.campaignBar').count(),0)
  assert.equal(await v.locator('.campaignCredits .reportLink').count(),1)
+ for(const kind of ['brandFollow','campaignSave']){
+  await v.click('[data-toggle='+kind+']')
+  await v.waitForSelector('[data-toggle='+kind+'][aria-pressed=true]')
+ }
+ for(const feed of ['following','saved']){
+  await v.goto(url+'/campaigns')
+  await v.click('.campaignTabs a[href*="'+feed+'"]')
+  await v.waitForSelector('.campaignTabs [aria-current][href*="'+feed+'"]')
+  await v.click('.campaignLead')
+  await v.waitForSelector('[data-toggle=campaignSave][aria-pressed=true]')
+ }
  await v.click('.heroActs [data-work-with]')
  await v.waitForSelector('dialog[open] [name=description]')
  await v.click('#closeSheet')
@@ -241,6 +274,7 @@ try{
  assert(!(await (await fetch(url+path)).text()).includes('Ada Prints'))
  // Deleting takes everything along.
  await b.goto(url+path)
+ await b.waitForSelector('.campaignStats')
  await b.click('#deleteCampaign')
  await b.waitForSelector('.campaignStart')
  assert.equal((await fetch(url+path)).status,404)
@@ -275,6 +309,15 @@ try{
   await p.waitForSelector('.printMark')
   await p.click('.tapThumbs button:nth-child(2)')
   assert.match(await p.innerText('.tapArt'),/Sword Dragon/i)
+  if(width===390){
+   await p.click('.printMark')
+   await p.waitForSelector('dialog.printSheet')
+   assert.match(await p.innerText('.printSheet'),/Sword Dragon/i)
+   await p.click('.printSheet button')
+  }
+  await p.click('.heroBrand a')
+  await p.waitForSelector('.brandPage .labelPeople a')
+  assert.match(await p.innerText('.brandMast h1'),/Tokyo Static/i)
   await fits(p)
   await p.close()
  }

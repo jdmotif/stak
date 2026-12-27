@@ -3,7 +3,7 @@ import {allListings,market} from './market.mjs'
 import {gallery,analytics,lookup,edit,pictureOf,record,adjust,taken,profiles} from './studio.mjs'
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact,siteVersion} from './seo.mjs'
-import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
+import {accountsEnabled,accountsReady,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
 import {briefApplications,briefList,briefs,campaignList,campaigns,socialMe,socialRequest,sharedBoard,sharedBrief,sharedCampaign} from './social.mjs'
 import {addBriefImage,briefImage} from './brief-files.mjs'
 import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
@@ -13,15 +13,19 @@ import {departed,report,suspended,withheld} from './moderation.mjs'
 import {directoryStats} from './directory.mjs'
 import {adminRequest} from './admin.mjs'
 import {eraseOwner} from './erase.mjs'
-import {connectionOf,spend} from './limits.mjs'
+import {connectionOf,spend,roomFor,publicOrigin} from './limits.mjs'
 import http from 'node:http'
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync,existsSync,accessSync,constants} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 
 // What this person may see. Hidden work stays visible to its own designer.
 const designsFor=owner=>allDesigns().filter(d=>d.owner===owner||!withheld('design',d.id,d.owner))
 const profilesFor=owner=>profiles.filter(p=>p.owner===owner||!suspended(p.owner))
 
+if(process.env.NODE_ENV==='production'&&!publicOrigin(process.env.SITE_URL)){
+  console.error('Production needs SITE_URL set to the public HTTPS origin.')
+  process.exit(1)
+}
 const secure=!!process.env.SITE_URL?.startsWith('https:')
 // Without accounts anyone can publish, which is only fine on your own computer.
 if(secure&&!accountsEnabled){
@@ -42,6 +46,17 @@ async function page(req,res,path,send){
   return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared,path==='/briefs'?briefList(new URL(req.url,'http://localhost').search,visitor,designs):null,path==='/campaigns'?campaignList(visitor,designs):null)
 }
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',wasm:'application/wasm',tflite:'application/octet-stream',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
+// Coalesce probes so monitoring cannot queue one database query per request.
+let readiness
+function ready(){
+  if(!readiness){
+    readiness=accountsReady().then(()=>{
+      accessSync('data',constants.W_OK)
+      return roomFor()
+    }).catch(()=>false).finally(()=>setTimeout(()=>{readiness=null},5000).unref())
+  }
+  return readiness
+}
 const server=http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   // No other site can show STAK inside its own page and trick someone into clicking there.
@@ -54,6 +69,10 @@ const server=http.createServer(async(req,res)=>{
   }
   try{
     if(path.startsWith('/api/'))res.setHeader('X-Robots-Tag','noindex')
+    if(path==='/api/health'){
+      if(!['GET','HEAD'].includes(req.method))return send(405,'Method not allowed')
+      return await ready()?send(200,'ok'):send(503,'unavailable')
+    }
     if(!['/api/version','/api/admin','/api/report','/api/account','/api/theme','/api/market','/api/designs','/api/profile','/api/event','/api/analytics','/api/ratings','/api/social','/api/brief-image','/api/contact','/api/mockups','/api/mockup-art','/api/reviews','/api/review','/api/review-picture'].includes(path)){
       // The studio editor is a page of its own. Projects are private, so search engines stay out.
       // The studio was called Mockup Studio first. Old links and bookmarks lead to the same project, with everything after the question mark.
@@ -160,7 +179,7 @@ const server=http.createServer(async(req,res)=>{
       if(path==='/api/brief-image')return await addBriefImage(owner,input,send)
       if(path==='/api/social'){
         // Views need no login, so they are limited per connection.
-        if(input?.action==='briefView'&&!spend('briefViews',connectionOf(req)))return send(204,'')
+        if(['briefView','campaignSignal'].includes(input?.action)&&!spend('briefViews',connectionOf(req)))return send(204,'')
         return socialRequest(req,send,visitor,designs,input)
       }
       if(path==='/api/event'){

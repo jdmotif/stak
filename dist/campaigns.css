@@ -170,3 +170,58 @@
  .ownCampaigns li{flex-wrap:wrap}
 }
 .campaignRoot>.hubDemo{padding-bottom:14px}
+
+/* Campaign discovery and brand portfolios */
+#campaignSpotlight{padding-block:clamp(28px,4vw,70px)}
+.dropFeature,.brandMast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;background:var(--coal);color:var(--white);clip-path:var(--chamfer)}
+.campaignStart .dropFeature{margin-bottom:48px}
+.dropImage,.brandMast .campaignCover{position:relative;overflow:hidden;height:clamp(380px,37vw,640px);aspect-ratio:auto}
+.dropImage img{width:100%;height:100%;object-fit:cover;object-position:center 36%;transition:transform .65s var(--ease)}
+.dropCopy,.brandMast>div{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(24px,4vw,72px);gap:16px;min-width:0;overflow-wrap:anywhere}
+.dropCopy small,.brandPage small{font:600 13px/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.dropCopy small,.brandMast small{color:#93bfff}
+.dropFeature .dropCopy h2,.brandMast h1{font:400 clamp(46px,7vw,124px)/.88 var(--display);margin:0;text-transform:uppercase}
+.dropCopy strong{font-size:20px}
+.dropCopy p,.brandMast p{max-width:38ch;color:#dbdce2;margin:0;font-size:17px}
+.dropCopy .primary{margin-top:8px}
+.heroBrand a{text-decoration:underline;text-underline-offset:4px}
+.brandPage{padding-bottom:64px}
+.brandMast .row{flex-wrap:wrap;gap:12px}
+.brandMast .outline{color:white;border-color:white}
+.brandPage section{margin-top:clamp(38px,5vw,86px)}
+.brandPage h2{font-size:clamp(34px,4.2vw,72px);margin-bottom:20px}
+.labelPeople{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px}
+.labelPeople a,.labelBrief{display:flex;gap:18px;align-items:center;padding:16px;background:var(--tint);overflow-wrap:anywhere}
+.labelPeople img{width:94px;height:108px;object-fit:contain}
+.labelPeople strong,.labelBrief{font:400 29px/1 var(--display);text-transform:uppercase}
+.labelPeople small{display:block;margin-top:12px}
+.labelBrief{justify-content:space-between;margin-bottom:8px}
+.labelBrief svg{width:24px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.dropFeature:hover img{transform:scale(1.045)}}
+@media(max-width:760px){
+ .dropFeature,.brandMast{grid-template-columns:minmax(0,1fr)}
+ .dropImage,.brandMast .campaignCover{height:clamp(300px,86vw,440px)}
+ .dropCopy,.brandMast>div{gap:12px;padding:24px 20px}
+ .dropFeature .dropCopy h2,.brandMast h1{font-size:clamp(44px,13vw,80px)}
+ .brandMast .campaignCover{grid-row:1}
+ dialog.printSheet{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:88dvh;margin:0;padding:16px 20px max(24px,env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);border:0;border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain}
+ .printSheet::backdrop{background:#0009}
+ .printSheet>button{display:flex;margin:0 0 10px auto}
+ .printSheet .artFrame{min-height:0;height:34dvh;flex:none}
+}
+
+.brandDetails{border-block:1px solid var(--line);padding-block:14px}.brandDetails summary{font-weight:700;cursor:pointer}.brandDetails[open]{display:grid;gap:12px}.brandDetails[open]>*+*{margin-top:12px}.brandMast .outline:hover{background:white;color:var(--coal)}
+
+.campaignTabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
+.campaignTabs a{display:flex;align-items:center;min-height:44px;padding:8px clamp(9px,1.3vw,20px);border:1px solid #ffffff50;border-radius:4px;font:600 13px var(--mono);color:var(--white)}
+.campaignTabs a[aria-current],.campaignToggle[aria-pressed=true]{color:var(--coal);background:var(--white);border-color:var(--white)}
+.campaignTabs a:hover{border-color:white}
+.campaignStats{margin:0 0 28px;padding:clamp(16px,2.4vw,36px);background:#17191e;color:#fafafa;clip-path:var(--chamfer)}
+.campaignStats small{color:#92c4ff}
+.campaignStats h2{margin:8px 0 18px;font-size:clamp(31px,3vw,52px)}
+.campaignStats dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:16px;margin:0}
+.campaignStats dl div{display:flex;flex-direction:column-reverse;gap:5px;border-top:1px solid #ffffff40;padding-top:14px}
+.campaignStats dt,.campaignStats p{font-size:14px;color:#d0d5df}
+.campaignStats dd{margin:0;font:400 42px/1 var(--display)}
+.campaignStats p{margin:20px 0 0}
+@media(max-width:600px){.campaignStats dl{grid-template-columns:repeat(2,minmax(0,1fr))}.campaignTabs a{font-size:12px}.campaignStart p+.outline{margin-top:16px}}

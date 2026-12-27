@@ -24,7 +24,7 @@ function updatePage(asset){
  const key=routeKey()
  const meta=metadata(key,[...posts,...samples],profiles,document.documentElement.dataset.origin||location.origin,false,asset)
  // Filtered and personal lists are the same briefs again, or private.
- if(key==='briefs'&&location.search)meta.index=false
+ if(['briefs','campaigns'].includes(key)&&location.search)meta.index=false
  document.getElementById('trail').innerHTML=crumbsHTML(meta.crumbs,esc)
  document.head.querySelectorAll('title,link[rel="canonical"],meta[name="description"],meta[name="robots"],meta[property^="og:"],meta[name^="twitter:"],script[type="application/ld+json"]').forEach(el=>el.remove())
  document.head.insertAdjacentHTML('beforeend',tags(meta,esc))

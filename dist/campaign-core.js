@@ -4,8 +4,8 @@ globalThis.campaignRules=(()=>{
  const B=globalThis.briefRules,{scrub,webAddress,validDay}=B
  const limits={photos:12,prints:12}
  // Longest text per field. The second value says if it may have several lines.
- const texts={brand:[60],city:[60],country:[50],title:[80],about:[2000,true],shop:[200],photographer:[100],models:[200],place:[100]}
- const textNames={brand:'the brand name',city:'the city',country:'the country',title:'the campaign name',about:'the story',shop:'the shop link',photographer:'the photographer',models:'the models',place:'the place'}
+ const texts={brand:[60],brandBio:[240,true],instagram:[31],city:[60],country:[50],title:[80],about:[2000,true],shop:[200],photographer:[100],models:[200],place:[100]}
+ const textNames={brand:'the brand name',brandBio:'the brand introduction',instagram:'the Instagram handle',city:'the city',country:'the country',title:'the campaign name',about:'the story',shop:'the shop link',photographer:'the photographer',models:'the models',place:'the place'}
  const sections=['Photos','Story','Credits']
  const statusNames={draft:'Draft',review:'Being checked',back:'Needs a change',live:'Live'}
  // Where a marker sits on its photo, from 0 to 1. Without a click it starts at the chest.
@@ -35,6 +35,7 @@ globalThis.campaignRules=(()=>{
   if(!c.brand)say(1,'brand','Enter the brand name.')
   if(!c.title)say(1,'title','Name your campaign.')
   if([...c.about].length<30)say(1,'about',c.about?'Say a little more. Use at least 30 characters.':'Tell the story of the campaign.')
+  if(c.instagram&&!/^@?[a-zA-Z0-9._]{1,30}$/.test(c.instagram))say(1,'instagram','Enter an Instagram handle, for example @yourbrand.')
   if(c.shop&&!webAddress(c.shop))say(1,'shop','Enter a valid link, such as brand.com/drop.')
   if(c.released&&!validDay(c.released))say(1,'released','Choose a valid release date, or leave it empty.')
   if(!c.prints.some(named))say(2,'prints','Name at least one designer.')

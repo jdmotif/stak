@@ -272,3 +272,8 @@ dialog.campaign{width:min(960px,calc(100vw - 24px))}
 .campaign .shotSet .setTools{display:flex;align-items:center;justify-content:space-between}
 
 .shotGrid.square img{aspect-ratio:1}.campaign .outputOption{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:36px}.outputOption input{width:18px;height:18px;accent-color:#0777ee}
+
+.onModel .worn{position:sticky}
+.onModel .worn [data-compare]{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;min-height:44px;background:#17171be8;color:white;border:1px solid #ffffff73}
+.onModel .worn [data-compare]:is(:hover,[aria-pressed=true]){background:#075ec9}
+@media(max-width:760px){.onModel .worn{position:relative}}

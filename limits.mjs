@@ -49,3 +49,12 @@ export function roomFor(bytes=0){
  const {bavail,bsize}=statfsSync('data')
  return bavail*bsize>bytes+spareBytes
 }
+
+// Public configuration is an origin, never a path, query or login URL.
+export function publicOrigin(value){
+ try{
+  const url=new URL(value)
+  return url.protocol==='https:'&&(value===url.origin||value===url.origin+'/')&&
+   !['localhost','[::1]','0.0.0.0'].includes(url.hostname)&&!url.hostname.startsWith('127.')
+ }catch{return false}
+}

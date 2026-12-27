@@ -14,6 +14,9 @@ const claimDays=30
 const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:5000}):null
 pool?.on('error',err=>console.error('Accounts database connection lost:',err.message))
 export const accountsEnabled=!!pool
+export async function accountsReady(){
+ if(pool)await pool.query({text:'SELECT 1 FROM accounts LIMIT 1',query_timeout:2500})
+}
 // Sharing work needs an account, so it belongs to someone who can be limited and suspended. Without a database there are no accounts to ask for.
 export const mayPublish=visitor=>!pool||!!visitor.email
 export const closeAccounts=()=>pool?.end()

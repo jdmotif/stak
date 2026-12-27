@@ -8,6 +8,16 @@ globalThis.campaignStore=({all,put,drop,tables,refuse,spend,face,notify,unnotify
  // A print whose designer said no keeps its place in the form, but not on the page.
  const standing=c=>c.prints.filter(R.named)
  const shown=c=>c.state==='live'&&!blocked(c.owner)&&!withheldCampaign(c.id)&&standing(c).length>0
+ // Keep follows scoped to the publisher and label, even if a campaign is replaced.
+ const label=c=>c.brand.trim().normalize('NFC').toLowerCase()
+ const follows=(c,actor)=>all('brandFollow',c.owner).get(actor)?.labels.includes(label(c))||false
+ const audience=c=>[...all('brandFollow',c.owner)].filter(([who,v])=>!blocked(who)&&v.labels.includes(label(c))).length
+ const events=['view','print','profile','shop','request']
+ function stats(c){
+  const counts={view:0,print:0,profile:0,shop:0,request:0}
+  for(const [who,data] of all('campaignSignal',c.id))if(!blocked(who))for(const event of events)if(data[event])counts[event]++
+  return {...counts,saved:[...all('campaignSave',c.id).keys()].filter(who=>!blocked(who)).length}
+ }
  const trusted=owner=>all('campaignTrust').has(owner)
  // The answer about one design in one campaign.
  const answerOf=(c,design)=>all('campaignCredit',c.id).get(design)?.status||'waiting'
@@ -60,14 +70,14 @@ globalThis.campaignStore=({all,put,drop,tables,refuse,spend,face,notify,unnotify
  function card(c,context){
   const s=shape(c,context)
   return {id:s.id,slug:s.slug,state:s.state,title:s.title,brand:s.brand,city:s.city,country:s.country,cover:s.photos[0]?.image||'',ai:!!s.photos[0]?.ai,photos:s.photos.length,at:s.at,mine:s.mine,hidden:s.hidden,out:s.out,note:s.note,
-   designers:[...new Set(s.prints.map(p=>p.name).filter(Boolean))],waiting:s.mine?s.prints.filter(p=>['waiting','invited'].includes(p.status)).length:0}
+   ...(s.mine&&{brandBio:s.brandBio,instagram:s.instagram}),designers:[...new Set(s.prints.map(p=>p.name).filter(Boolean))],waiting:s.mine?s.prints.filter(p=>['waiting','invited'].includes(p.status)).length:0}
  }
  const newest=list=>list.sort((a,b)=>b.at-a.at)
  const mineOf=(actor)=>every().filter(c=>c.owner===actor).sort((a,b)=>(b.edited||b.at)-(a.edited||a.at))
 
  const views={
-  campaigns(context,{skip=0}){
-   const list=newest(every().filter(shown)),from=Math.max(0,Math.floor(Number(skip))||0)
+  campaigns(context,{skip=0,feed}){
+   const list=newest(every().filter(c=>shown(c)&&(feed==='following'?context.signedIn&&follows(c,context.actor):feed==='saved'?context.signedIn&&all('campaignSave',c.id).has(context.actor):true))),from=Math.max(0,Math.floor(Number(skip))||0)
    return {signedIn:context.signedIn,total:list.length,more:list.length>from+pageSize,items:list.slice(from,from+pageSize).map(c=>card(c,context)),
     mine:context.signedIn&&!from?mineOf(context.actor).map(c=>card(c,context)):[]}
   },
@@ -75,8 +85,28 @@ globalThis.campaignStore=({all,put,drop,tables,refuse,spend,face,notify,unnotify
    const c=findCampaign(context,id),s=shape(c,context),artists=new Set(s.prints.map(p=>p.artist).filter(Boolean))
    const others=newest(every().filter(o=>o.id!==c.id&&shown(o))),near=o=>shape(o,context).prints.some(p=>p.artist&&artists.has(p.artist))
    const invited=typeof key==='string'&&key&&!s.mine?s.prints.find(p=>c.keys?.[p.id]===key):null
-   return {...s,story:storyOf(c,context),check:!!context.admin&&c.state==='review',first:!trusted(c.owner),invite:invited?{print:invited.id,name:invited.name}:null,
+   return {...s,saved:context.signedIn&&all('campaignSave',c.id).has(context.actor),following:context.signedIn&&follows(c,context.actor),...(s.mine&&{stats:stats(c),followers:audience(c)}),story:storyOf(c,context),check:!!context.admin&&c.state==='review',first:!trusted(c.owner),invite:invited?{print:invited.id,name:invited.name}:null,
     related:[...others.filter(near),...others.filter(o=>!near(o))].slice(0,3).map(o=>card(o,context))}
+  },
+  // A published campaign identifies a label without exposing the account ID.
+  brandProfile(context,{id}){
+   const anchor=locate(id)
+   if(!anchor||!shown(anchor))refuse(404,'This brand is no longer available.')
+   const same=b=>b.owner===anchor.owner&&label(b)===label(anchor)
+   const live=newest(every().filter(c=>shown(c)&&same(c))),latest=live[0]
+   const people=new Map(),items=live.map(c=>{
+    const names=new Set()
+    for(const p of standing(c)){
+     const credit=printShape(p,c,context)
+     if(credit.status!=='yes'||!credit.artist)continue
+     names.add(credit.name)
+     if(!people.has(credit.artist))people.set(credit.artist,{artist:credit.artist,name:credit.name,design:credit.design,art:credit.art})
+    }
+    const {slug,title,brand,cover,ai}=card(c,context)
+    return {slug,title,brand,cover,ai,designers:[...names]}
+   })
+   const jobs=briefs.list().filter(b=>briefs.shown(b)&&same(b)&&B.isOpen(b,now())).map(b=>({title:b.title,slug:B.slugOf(b)}))
+   return {mine:context.actor===latest.owner,following:context.signedIn&&follows(latest,context.actor),followers:audience(latest),name:latest.brand,bio:latest.brandBio||'',instagram:(latest.instagram||'').replace(/^@/,''),city:latest.city,country:latest.country,shop:latest.shop,example:!!latest.example,items,people:[...people.values()],jobs}
   },
   // Campaigns where this designer confirmed the credit, for their portfolio.
   campaignsBy(context,{artist}){
@@ -127,12 +157,43 @@ globalThis.campaignStore=({all,put,drop,tables,refuse,spend,face,notify,unnotify
   }
  }
  function dropCampaign(id){
+  for(const kind of ['campaignSave','campaignSignal'])for(const who of all(kind,id).keys())drop(kind,id,who)
   for(const design of all('campaignCredit',id).keys())drop('campaignCredit',id,design)
   for(const [to,box] of tables().notice||[])for(const [key,n] of box)if(n.campaign===id)drop('notice',to,key)
   drop('campaign','',id)
  }
 
+ function publicCampaign(id){
+  const c=locate(id)
+  if(!c||!shown(c))refuse(404,'This campaign is no longer available.')
+  return c
+ }
  const actions={
+  brandFollow({actor},{id,on}){
+   const c=publicCampaign(id)
+   if(c.owner===actor||typeof on!=='boolean')refuse(400,'Choose another brand.')
+   const labels=new Set(all('brandFollow',c.owner).get(actor)?.labels||[])
+   spend('react',actor)
+   if(on)labels.add(label(c));else labels.delete(label(c))
+   if(labels.size)put('brandFollow',c.owner,actor,{labels:[...labels]})
+   else drop('brandFollow',c.owner,actor)
+   return ()=>({following:on,followers:audience(c)})
+  },
+  campaignSave({actor},{id,on}){
+   const c=publicCampaign(id)
+   if(typeof on!=='boolean'||c.owner===actor)refuse(400,'Choose another campaign.')
+   spend('react',actor)
+   if(on)put('campaignSave',c.id,actor,{at:now()})
+   else drop('campaignSave',c.id,actor)
+   return ()=>({saved:on})
+  },
+  // One flag per visitor and action. Never return individual visits or click histories.
+  campaignSignal({actor,admin},{id,event}){
+   const c=publicCampaign(id)
+   if(!actor||admin||actor===c.owner||!events.includes(event)||event==='shop'&&!c.shop)return
+   const old=all('campaignSignal',c.id).get(actor)||{}
+   if(!old[event])put('campaignSignal',c.id,actor,{...old,view:true,[event]:true})
+  },
   // Keeps an unfinished campaign. Only its owner ever sees it.
   campaignDraft(context,input){
    const {actor}=context,old=input.id?ownCampaign(context,input.id):null

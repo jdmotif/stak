@@ -116,7 +116,8 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  if(!asset&&!shared&&!person&&!publicPaths.includes(path)&&!categoryPaths.includes(path)&&!items.some(d=>path==='/designs/'+d.id))return false
  const key=person?'artist/'+artist:pageKey(path)
  const m=metadata(key,items,profiles,origin,preview,shared||asset||briefList?.items||campaignList?.items)
- // Filtered and personal lists are the same briefs again, or private.
+ // Personalized feeds must be excluded before client-side routing runs.
+ if(campaignList&&new URL(req.url,origin).searchParams.has('feed'))m.index=false
  if(briefList&&globalThis.briefRules.write(globalThis.briefRules.read(new URL(req.url,origin).search)))m.index=false
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
  const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):briefList?briefsHTML(briefList):campaignList?campaignsHTML(campaignList):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')

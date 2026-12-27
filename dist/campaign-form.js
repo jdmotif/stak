@@ -34,7 +34,7 @@ const campaignMaker=(()=>{
    if(!id){
     v.brand=me?.name||'';v.city=me?.city||account.city||'';v.country=me?.country||account.country||'';v.shop=me?.link||''
     const last=(await socialRead('campaigns')).mine.find(c=>c.state!=='draft')
-    if(last)for(const key of ['brand','city','country'])v[key]=last[key]
+    if(last)for(const key of ['brand','city','country','brandBio','instagram'])v[key]=last[key]||''
    }
    if(!v.prints.length)v.prints=[newPrint()]
    const brief=sources.briefs.find(b=>b.id===query.get('brief'))
@@ -119,6 +119,10 @@ const campaignMaker=(()=>{
   <section><h2>1. Photos</h2><div data-field="photos" id="photoBox">${photosHTML()}</div></section>
   <section><h2>2. Story</h2><div class="pair">${field('brand','Brand name',{required:true,auto:'organization'})}${field('title','Campaign name',{required:true,place:'Red Moon'})}</div>${field('about','What is it about?',{lines:5,required:true,place:'The idea behind the pieces, in your own words.'})}
   <div class="pair">${field('city','City',{auto:'address-level2'})}${field('country','Country',{auto:'country-name'})}</div><div class="pair">${field('shop','Link to your shop',{mode:'url',place:'brand.com/drop',auto:'url'})}${field('released','Release date',{type:'date'})}</div></section>
+  <details class="brandDetails"><summary>Brand profile · optional</summary>
+  <p class="stepNote">Your latest public campaign supplies the introduction and links on your brand page.</p>
+  ${field('brandBio','About your brand',{lines:3,place:'What makes your label distinctive?'})}
+  ${field('instagram','Instagram handle',{place:'@yourbrand'})}</details>
   <section><h2>3. Credits</h2><p class="stepNote">Every campaign on STAK names who drew the prints.</p><div data-field="prints" id="printBox">${printsHTML()}</div>
   <div class="pair">${field('photographer','Photographer')}${field('models','Models')}</div>${field('place','Where the photos were taken')}
   ${yes('rights','We may use these photos and designs.')}${yes('consent','Everyone shown in the photos agreed to it.')}</section>
@@ -289,6 +293,7 @@ const campaignMaker=(()=>{
   const [first]=marks()
   if(first){
    const at=form().querySelector('[data-field="'+first.field+'"]')
+   if(at.closest('details'))at.closest('details').open=true
    ;(at.querySelector('input,textarea,button')||at).focus({preventScroll:true})
    siteDepth.go(Math.max(0,at.getBoundingClientRect().top+scrollY-siteDepth.pad()-120))
    return say(first.text)

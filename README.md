@@ -186,11 +186,19 @@ The contact form appends one JSON record per submission in data/inquiries.jsonl.
 
 ## Public launch
 
-Use the Node server behind an HTTPS reverse proxy with persistent storage for data. The old static-only hosting configuration cannot run SEO routes, uploads or contact submissions. Set SITE_URL to the final HTTPS origin and PORT to the loopback port before starting. Check /robots.txt and /sitemap.xml against the final domain. The sitemap only includes populated categories, uploaded designs and their designers alongside the home, directory and contact pages.
+### Before opening traffic
 
-Set up abuse controls and a privacy and retention policy before accepting public submissions. Add password reset and email verification before onboarding designers.
+1. Run `npm run test:launch` and `npm run test:site` from a local checkout. They use isolated copies, and the second needs Edge. Run the account, deletion, admin and security suites against a disposable test database only.
+2. Use Node 24, a dedicated Postgres database and persistent storage for `data`. Back up both together and test restoring them. Never copy a local test database or run `npm run setup` on a public host.
+3. Set `NODE_ENV=production`, `SITE_URL` to the final HTTPS origin without a path, `DATABASE_URL` to the database connection string and `PORT` to the local listener port. Keep secrets outside version control.
+4. Start with `npm start` behind a reverse proxy on the same host. Keep general traffic closed during setup. The proxy must terminate HTTPS, preserve the public host and append the client address to X-Forwarded-For. Provision an administrator as described above.
+5. Run `npm run check:launch` on that host with the same environment. It checks settings, storage, the accounts database, administrator, local setup account, server readiness and sitemap origin. It exits with a nonzero status on a blocker. It does not configure hosting or change accounts.
+6. Monitor `GET /api/health` for HTTP 200. A 503 indicates a problem with the configured accounts database, data directory or upload space. Results are reused for five seconds. Local previews can run without accounts, so a successful health check alone does not establish launch readiness.
+7. From the public URL, verify HTTPS, robots.txt, sitemap.xml, sign-in, a test upload, campaign moderation, a hiring request and contact delivery. The sitemap includes public campaigns and open briefs. Personal campaign feeds and prototype pages opt out of indexing.
 
-Run node qa.mjs with Edge installed for isolated browser and SEO checks. Run node prototype-qa.mjs against the running preview to verify the demo.
+### Outstanding before public signup
+
+Implement email verification and password recovery. Publish privacy and retention policies that cover analytics, browser preferences, campaign interactions, contact records and backups. Assign responsibility for moderation and the inquiry inbox. Confirm rights for production sample artwork and model images. These decisions and features are outside the automated checks.
 
 ## STAK Assets
 

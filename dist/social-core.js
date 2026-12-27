@@ -495,7 +495,7 @@ function socialStore({rows=[],save=()=>{},now=Date.now,blocked=()=>false,withhel
   },
   act(action,context,input={}){
    if(!Object.hasOwn(actions,action))refuse(400,'Unknown action.')
-   if(!context.signedIn&&action!=='briefView')refuse(401,'Log in first.')
+   if(!context.signedIn&&!['briefView','campaignSignal'].includes(action))refuse(401,'Log in first.')
    pending=[]
    const answer=actions[action](context,input)
    commit()

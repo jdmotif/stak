@@ -51,6 +51,9 @@
     "utif2": "^4.1.0"
   },
   "scripts": {
+    "check:launch": "node --env-file-if-exists=.env launch-check.mjs",
+    "test:launch": "node launch-qa.mjs",
+    "test:site": "node qa.mjs",
     "admin": "node --env-file-if-exists=.env make-admin.mjs",
     "setup": "node setup.mjs",
     "start": "node --env-file-if-exists=.env server.mjs",

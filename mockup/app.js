@@ -321,17 +321,53 @@ class App{
  onModel(model){
   const o=this.modelSet||={kind:'jpg',size:'large',finish:'screen',realism:1},big={large:['Large',2400,3000],social:['Small',1080,1350]},view=h('canvas',{role:'img'}),info=h('p.note',{role:'status'}),shot=h('figure.worn',{},view),side=h('div.side'),add=button('Upload artwork',()=>this.chooseFiles(),{name:'upload',cls:'outline'}),go=button('Download',()=>run(),{name:'download',cls:'primary',disabled:true})
   let done=null,turn=0,face='';const has=f=>worn(this.state.project,model,f).layers.length>0;this.state.set({face:'front'})
-  let pending,zoomed=false
+  let pending,zoomed=false,flat=null
+  // Compare only in the preview. Exports and campaign sets always use the chosen finish.
+  const compare=button('Compare lighting',async()=>{
+   if(!done||compare.disabled)return
+   if(flat){clearCompare();preview();compare.focus({preventScroll:true});return}
+   const mine=turn
+   compare.disabled=true
+   try{
+    const before=await wear(this.state.project,model,this.prints,face,{realism:0})
+    if(mine!==turn){before.canvas.width=1;return}
+    flat=before.canvas
+    compare.setAttribute('aria-pressed','true')
+    compare.textContent='Show finished print'
+    preview()
+   }catch{info.textContent='Could not load the comparison. Your finished print is still available.'}
+   finally{if(mine===turn)compare.disabled=false}
+  },{cls:'outline','aria-pressed':'false','data-compare':'',hidden:true})
+  const clearCompare=()=>{
+   if(flat)flat.width=1
+   flat=null
+   compare.textContent='Compare lighting'
+   compare.setAttribute('aria-pressed','false')
+   compare.disabled=false
+   compare.hidden=true
+  }
+  shot.append(compare)
   const preview=()=>{
    if(!done)return
    const x=view.getContext('2d'),q=model.quad
    const center=i=>q.reduce((n,p)=>n+p[i],0)*done.width/4000
    const w=zoomed?done.width*.42:done.width,h=w*1.25
    view.width=960;view.height=1200;x.imageSmoothingQuality='high'
-   x.drawImage(done,zoomed?center(0)-w/2:0,zoomed?Math.min(done.height-h,center(1)-h/2):0,w,h,0,0,960,1200)
+   const left=zoomed?center(0)-w/2:0,top=zoomed?Math.min(done.height-h,center(1)-h/2):0
+   x.drawImage(done,left,top,w,h,0,0,960,1200)
+   compare.hidden=!o.realism||go.disabled
+   if(!flat)return
+   const split=Math.round((center(0)-left)/w*960)
+   x.drawImage(flat,left,top,w*split/960,h,0,0,split,1200)
+   x.fillStyle='#fff9';x.fillRect(split-1,0,2,1200)
+   x.font='bold 30px monospace';x.textAlign='center'
+   for(const [text,at] of [['FLAT',split-115],['FINISHED',split+115]]){
+    x.fillStyle='#161619de';x.fillRect(at-104,24,208,60)
+    x.fillStyle='white';x.fillText(text,at,65)
+   }
   }
   const adjust=v=>{
-   o.realism=v;clearTimeout(pending);turn++;go.disabled=true
+   clearCompare();o.realism=v;clearTimeout(pending);turn++;go.disabled=true
    pending=setTimeout(paint,110)
   }
   const replaceSample=()=>{
@@ -346,12 +382,13 @@ class App{
    button(zoomed?'Show full photo':'Inspect print',()=>{zoomed=!zoomed;preview();mark()},{cls:'outline'}),replaceSample())
   const paint=async()=>{
    clearTimeout(pending)
+   clearCompare()
    const mine=++turn;done=null;go.disabled=true;shot.dataset.busy='';info.textContent='Putting your design on the model'
    try{
     await this.ready();await rest();if(mine!==turn)return
     const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
     const made=await wear(this.state.project,model,this.prints,face,o);if(mine!==turn)return
-    done=made.canvas;preview();view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));go.disabled=!!made.empty;d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
+    done=made.canvas;go.disabled=!!made.empty;preview();view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
     info.textContent=made.empty?!garmentParts[this.state.project.garment].panels.includes('front')?'The models wear T-shirts, so a design for trousers or shorts does not show here.':'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
@@ -365,7 +402,7 @@ class App{
    catch(e){info.textContent=e.message}
    go.disabled=!done
   }
-  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{clearTimeout(pending);turn++;this.wearing=null},actions:[info,add,button('Campaign',()=>{if(!done||go.disabled)return;d.close();campaign(this)},{cls:'outline', 'data-campaign':'',hidden:true}),this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
+  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{clearTimeout(pending);clearCompare();turn++;this.wearing=null},actions:[info,add,button('Campaign',()=>{if(!done||go.disabled)return;d.close();campaign(this)},{cls:'outline', 'data-campaign':'',hidden:true}),this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
   this.in3D.hidden=!people[model.id];add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
  }
  download(){return download(this)}
@@ -439,7 +476,7 @@ async function start(){
    const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(blankIds.includes(q.get('garment'))?q.get('garment'):'tee')})
    if(person&&!made.layers.length&&!q.has('from'))addSample(made,q.get('sample'))
    if(person)then=()=>{app.open('models');if(q.get('intent')==='campaign'&&made.layers.length)campaign(app);else app.onModel(person)}
-   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(['campaign','review','post'].includes(q.get('intent'))&&app.state.project.layers.length)campaign(app,q.get('intent'));else if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}
+   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(['campaign','review','post','publish'].includes(q.get('intent'))&&app.state.project.layers.length)campaign(app,q.get('intent'));else if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}
   }
   await Promise.all([fontsOf(made.designs||[]),...[...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont)])
  }catch(e){$('load').replaceChildren(h('h1',{},e.status===404?'Project not found':'Could not open this project'),h('p',{},e.message||'Try again in a moment.'),h('div.pair',{},h('a.primary',{href:HOME+'/project/new'},'New project'),h('a.outline',{href:HOME+'/projects'},'My projects')));return}

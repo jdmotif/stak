@@ -95,6 +95,12 @@ function metadata(key,items,people,origin,preview=false,asset){
   picture=asset.photos[0]?.image
   subject={'@type':'CreativeWork',name:heading,creator:{'@type':'Organization',name:asset.brand},datePublished:new Date(asset.at).toISOString().slice(0,10),
    ...(asset.prints.some(p=>p.status==='yes')&&{contributor:[...new Set(asset.prints.filter(p=>p.status==='yes').map(p=>p.name))].map(name=>({'@type':'Organization',name}))})}
+ }else if(type==='brand'){
+  heading=asset?.name||'Brand'
+  title=heading+' — Campaigns and collaborators | STAK'
+  description='Discover campaigns, credited designers and open briefs from '+heading+'.'
+  index=false
+  list=[]
  }else if(type==='campaigns'){
   heading='Campaigns.'
   title='Streetwear campaigns and the designers behind them | STAK'

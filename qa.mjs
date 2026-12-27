@@ -1,17 +1,18 @@
 import {chromium} from '@playwright/test'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
-import {mkdtempSync,cpSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
-import {spawn} from 'node:child_process'
-const temp=mkdtempSync('data/test-')
-for(const f of ['server.mjs','accounts.mjs','limits.mjs','themes.mjs','market.mjs','studio.mjs','directory.mjs','ratings.mjs','seo.mjs','social.mjs','brief-files.mjs','designs.mjs','moderation.mjs','erase.mjs','admin.mjs','mockups.mjs','mockup-core.mjs','design-core.mjs','design-fx.mjs','print-core.mjs','dist'])cpSync(f,temp+'/'+f,{recursive:true})
-// STAK Assets is hidden for now. This copy turns it on, so the hidden code stays tested.
-writeFileSync(temp+'/dist/market.js',readFileSync(temp+'/dist/market.js','utf8').replace('assetsOpen=false','assetsOpen=true'))
-const server=spawn(process.execPath,['server.mjs'],{cwd:temp,env:{...process.env,DATABASE_URL:'',PORT:'3189'},stdio:'inherit'})
-const b=await chromium.launch({channel:process.env.BROWSER||'msedge'})
+import {readdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {serveCopy,finish,launchOptions} from './qa-kit.mjs'
+// Enable the dormant catalog only in this isolated test copy.
+const {folder:temp,server,url:origin}=await serveCopy(3189,{},folder=>{
+ const file=folder+'/dist/market.js'
+ writeFileSync(file,readFileSync(file,'utf8').replace('assetsOpen=false','assetsOpen=true'))
+})
+let b
 try{
+b=await chromium.launch(launchOptions())
 const p=await b.newPage(),q=await b.newPage({viewport:{width:390,height:844}})
-const url='http://127.0.0.1:3189/'
+const url=origin+'/'
 for(const page of [p,q]){
 page.setDefaultTimeout(4000)
 page.on('pageerror',console.error)
@@ -289,12 +290,4 @@ await p.click('#publishTheme')
 await p.waitForSelector('#heading .brandContent p:text-is("Private test tagline")')
 console.log('Storefront tests passed')
 console.log('Marketplace, SEO, ratings and contact checks passed')
-}finally{server.kill();await b.close()}
-
-
-
-
-
-
-
-
+}finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}
