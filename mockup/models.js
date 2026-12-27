@@ -29,7 +29,12 @@ export const models=[
  {id:'petrol',name:'Grey hoodie',look:'Model at a petrol station at night',garment:'hoodie',color:'#a4a7ad',quad:[[368,492],[580,492],[566,688],[354,684]],bow:7,tint:.4},
  {id:'hijab',name:'Rust tee',look:'Model in a brown hijab',garment:'tee',color:'#8a4630',dark:true,quad:[[362,542],[648,540],[646,892],[362,894]],bow:11,tint:0},
  {id:'bandana',name:'Jet black tee',look:'Model with a bandana and hoops',garment:'tee',color:'#17171b',dark:true,quad:[[400,548],[684,546],[664,898],[376,900]],bow:11,tint:.1},
- {id:'camera',name:'Bright white tee',look:'Model with spiky hair and a camera',garment:'tee',color:'#ececee',quad:[[383,452],[592,450],[588,708],[379,710]],bow:8,tint:.4}
+ {id:'camera',name:'Bright white tee',look:'Model with spiky hair and a camera',garment:'tee',color:'#ececee',quad:[[383,452],[592,450],[588,708],[379,710]],bow:8,tint:.4},
+ {id:'buns',name:'Baby pink tee',look:'Model with braided space buns and tinted glasses',garment:'tee',color:'#efd5d9',quad:[[371,448],[584,444],[600,712],[386,720]],bow:9,tint:.2},
+ {id:'visor',name:'Sky blue tee',look:'Model with frosted tips and a silver visor',garment:'tee',color:'#b7c9d6',quad:[[395,454],[625,451],[624,741],[392,743]],bow:9,tint:.2},
+ {id:'headphones',name:'Cherry red tee',look:'Model with headphones and shaggy hair',garment:'tee',color:'#ad222f',dark:true,quad:[[384,470],[628,468],[626,775],[382,777]],bow:9,tint:0},
+ {id:'flip',name:'Apple green tee',look:'Model laughing on a flip phone',garment:'tee',color:'#3f9a35',dark:true,quad:[[394,494],[633,490],[621,790],[380,796]],bow:9,tint:0},
+ {id:'bucket',name:'Lilac hoodie',look:'Model in a fluffy white bucket hat',garment:'hoodie',color:'#dbd2e2',quad:[[376,490],[610,492],[604,702],[368,698]],bow:7,tint:.2}
 ]
 export const modelPhoto=(id,small)=>'/mockup-model-'+id+(small?'-small':'')+'.webp'
 const WIDE=34,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))

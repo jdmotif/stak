@@ -34,7 +34,7 @@ const newMockup='/tools/design-studio/project/new'
 const wornArts=[['tokyo','Crane'],['racing','Race car'],['desert','Desert'],['club','Sound system'],['golden','Golden hour'],['gothic','Angel']]
 // First the five on the home page, then the rest of the cast. The design is the one they wear at first.
 const wornFirst=[['store','racing'],['towers','desert'],['gold','gothic'],['court','tokyo'],['locs','club']]
-const wornLook={hijab:'golden',inked:'gothic',copper:'desert',curls:'racing',bob:'racing',mullet:'club',rooftop:'tokyo',slate:'golden',concrete:'gothic',tunnel:'racing',petrol:'desert',camera:'tokyo'}
+const wornLook={hijab:'golden',inked:'gothic',copper:'desert',curls:'racing',bob:'racing',mullet:'club',rooftop:'tokyo',slate:'golden',concrete:'gothic',tunnel:'racing',petrol:'desert',camera:'tokyo',buns:'golden',visor:'tokyo',headphones:'gothic',flip:'desert',bucket:'racing'}
 const wornCast=()=>globalThis.wornModels||[]
 // Pale designs can't be seen on a pale shirt, and the red sound system doesn't suit the woman in the hijab.
 const wornFits=(m,art)=>art==='gothic'||art==='golden'?!!m.dark:art!=='club'||m.id!=='hijab'
