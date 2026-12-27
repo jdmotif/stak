@@ -98,12 +98,12 @@ export function start(app,{files,linked=false}={}){
   app.tell('Your T-shirt and hoodie share one front graphic. Edit the artwork to update both.')
  }
  const jobs=h('div.studioJobs',{},
-  card('create','Create a graphic','Choose a print area below',['mockup-art-racing'],()=>{
+  card('create','Create a graphic','Choose a print area below',['mockup-art-street'],()=>{
    const selected=form.node.querySelector('.presets [aria-pressed=true]')||form.node.querySelector('.presets button')
    selected.focus({preventScroll:true});title.scrollIntoView({block:'start'})
   }),
-  card('edit','Upload artwork','Edit at its original size',['mockup-art-tokyo'],()=>upload(false)),
-  card('prep','Prepare for print','Upload a graphic for guided print prep',['mockup-art-desert'],()=>upload(true)),
+  card('edit','Upload artwork','Edit at its original size',['mockup-art-doberman'],()=>upload(false)),
+  card('prep','Prepare for print','Upload a graphic for guided print prep',['mockup-art-butterfly'],()=>upload(true)),
   card('model','Try a model','See your design on a person',['mockup-model-towers-small'],()=>{
    d.close();app.space.go('mockup');app.open('models');app.onModel(models.find(m=>m.garment===state.project.garment)||models[0])
   }),
