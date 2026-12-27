@@ -1,3 +1,7 @@
+import {addGarment} from '../mockup/range.js'
+import {accept,acceptMore} from '../mockup/art.js'
+import {models} from '../mockup/models.js'
+import {smartPrep} from './prep.js'
 // The windows of the drawing table: start, new artboard, size, export, history and the search over all actions.
 import {designCards,openDesign,openLibrary} from './library.js'
 import {limits} from '../mockup-core.mjs'
@@ -37,9 +41,17 @@ export function sizeFields(o,onChange){
  const all=()=>{for(const x of [w,t,p])x.paint();u.Width.textContent=u.Height.textContent=o.unit;const bad=problem();info.dataset.level=bad?'low':'';info.textContent=bad||o.w+' × '+o.h+' px, '+(o.w/o.ppi).toFixed(1)+' × '+(o.h/o.ppi).toFixed(1)+' in or '+cmOf(o.w,o.ppi).toFixed(1)+' × '+cmOf(o.h,o.ppi).toFixed(1)+' cm in print. About '+megabytes(o.w,o.h)+' MB of memory for each full layer.';onChange?.(!bad)}
  return {node:h('div',{},h('div.numbers.four',{},w.node,swap,t.node,p.node,h('label.field.unit',{},h('span',{},'Unit'),unit)),info),paint:all,problem}
 }
+// Illustrate the print position separately from the canvas aspect ratio.
+function printSpot(p){
+ const box={standard:[14,14,12,15],oversized:[11,10,18,22],chest:[23,13,5,5],hoodie:[14,14,12,10],sleeve:[32,10,4,8],neck:[17,9,6,4]}[p.id]
+ if(!box)return h('i',{style:{'--r':p.w/p.h}})
+ const [x,y,w,height]=box
+ const collar=p.id==='hoodie'?'M12 5Q20 -3 28 5L20 12ZM13 26H27L29 32H11Z':p.id==='oversized'?'M14 5Q20 7 26 5':'M14 5Q20 13 26 5'
+ return h('span.printSpot',{'aria-hidden':'true',html:'<svg viewBox="0 0 40 40"><path d="M14 5H26L37 9L39 19L31 21V36H9V21L1 19L3 9Z '+collar+'"/><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+height+'"/></svg>'})
+}
 function boardForm(app,{ready}={}){
  const first=presets[1],o={name:'',w:first.w,h:first.h,ppi:first.ppi,unit:'px',background:null,garment:!app.state.project.layers.length&&!app.state.project.designs&&Object.hasOwn(garments,app.space.set.garment||'')?app.space.set.garment:app.state.project.garment,place:first.place,preset:first.id},s=app.state,open=s.project.designs?.length||0
- const cards=h('div.presets',{role:'group','aria-label':'Size'},presets.map(p=>h('button',{type:'button','data-preset':p.id,onclick:()=>{o.preset=p.id;Object.assign(o,{w:p.w,h:p.h,ppi:p.ppi,badPPI:false,place:p.place||''});if(p.garment&&!s.project.layers.length)o.garment=p.garment;paint()}},h('i',{style:{'--r':p.w/p.h}}),h('b',{},p.name),h('small',{},p.w+' × '+p.h),h('small',{},p.use))))
+ const cards=h('div.presets',{role:'group','aria-label':'Size'},presets.map(p=>h('button',{type:'button','data-preset':p.id,onclick:()=>{o.preset=p.id;Object.assign(o,{w:p.w,h:p.h,ppi:p.ppi,badPPI:false,place:p.place||''});if(p.garment&&!s.project.layers.length)o.garment=p.garment;paint()}},printSpot(p),h('b',{},p.name),h('small',{},p.w+' × '+p.h),h('small',{},p.use))))
  const size=sizeFields(o,ok=>{for(const b of cards.children){const p=presets.find(x=>x.id===b.dataset.preset);b.setAttribute('aria-pressed',String(p.w===o.w&&p.h===o.h&&p.ppi===o.ppi&&p.id===o.preset))}ready?.(ok)})
  const ground=choice('Background',[['','Transparent'],['#ffffff','White'],['#1b1b1d','Black']],{get:()=>o.background||'',set:v=>{o.background=v||null;mark()}}),mark=()=>[...ground.children].forEach((b,i)=>b.setAttribute('aria-pressed',String([null,'#ffffff','#1b1b1d'][i]===o.background)))
  const cloth=h('select',{'aria-label':'Garment'},Object.values(garments).map(g=>h('option',{value:g.id},g.name))),spot=h('select',{'aria-label':'Place on the garment'}),spots=()=>{const {places}=garments[o.garment];spot.replaceChildren(h('option',{value:''},'Not on the garment yet'),...places.map(p=>h('option',{value:p.id},p.name)));spot.value=(places.find(p=>p.id===o.place)||places.find(p=>p.panel===o.place)||places.find(p=>o.place&&p.id.includes(o.place)))?.id||(o.place?places[0].id:'')}
@@ -58,13 +70,51 @@ export function newBoard(app){
 // The first window. Every way to begin leads to the same editor.
 // The first few designs, and a way to all of them.
 const designRow=(app,close)=>{const list=designCards(t=>{close();openDesign(app,t)}).slice(0,7);return section('Designs to start from',h('div.cards.many',{},list),button('All designs',()=>{close();openLibrary(app)},{name:'templates',cls:'outline'}))}
-export function start(app,{files}={}){
+export function start(app,{files,linked=false}={}){
  const {state}=app,used=()=>!app.fresh||state.project.layers.length||state.project.designs,go=button('Start designing',()=>begin(),{cls:'primary'}),form=boardForm(app,{ready:ok=>{go.disabled=!ok}})
  const begin=async()=>{if(!form.make())return;d.close();app.space.go('design');app.space.desk.reset();if(files){await app.space.import(files)}}
- const card=(name,text,i,run)=>h('button.way',{type:'button',onclick:run},icon(i),h('b',{},name),h('small',{},text))
- const recents=h('div.recents',{hidden:true}),d=dialog(files?'Where should it go?':'Start something new',h('div',{},!files&&h('div.ways4',{},
-   card('Upload artwork','A picture on its own artboard, at its own size','upload',()=>{d.close();app.chooseFiles('board')}),card('Garment mockup','Place finished artwork on a 3D garment','garments',()=>{d.close();app.space.go('mockup');if(used())app.leave(null,HOME+'/project/new')}),card('Open a file','A STAK project file from your computer','download',()=>{app.openFile()}),card('My projects','Everything you saved','templates',()=>app.leave(null,HOME+'/projects'))),
-  h('h3.big',{},files?'Make an artboard for it':'Blank artboard'),form.node,!files&&recents,!files&&designRow(app,()=>d.close()),!files&&section('Mockup templates',h('div.cards.many',{},templates.map(t=>h('button.card',{type:'button',onclick:()=>{d.close();app.space.go('mockup');app.template(t.id)}},h('img',{src:'/mockup-template-'+t.id+'.webp',alt:'',loading:'lazy',width:'320',height:'320'}),h('b',{},t.name)))))),{cls:'wide start',actions:[note('Your work is private. Nothing is shared until you publish it.'),button('Cancel',()=>d.close(),{cls:'outline'}),go]})
+ const title=h('h3.big',{},files?'Make an artboard for it':'Choose a print area')
+ const card=(id,name,text,pics,run)=>h('button.way',{type:'button','data-job':id,onclick:run},
+  h('span.jobArt',{},pics.map(src=>h('img',{src:'/'+src+'.webp',alt:''}))),h('b',{},name),h('small',{},text))
+ const upload=prep=>{
+  const picker=h('input',{type:'file',accept:prep?accept:acceptMore})
+  picker.onchange=async()=>{
+   if(!picker.files.length)return
+   const before=state.design?.id
+   d.close()
+   await app.files([...picker.files],'board')
+   if(!state.design||state.design.id===before)return
+   if(prep)await smartPrep(app)
+   else if(state.design.layers.length===1)state.choose([state.design.layers[0].id])
+  }
+  picker.click()
+ }
+ const collection=()=>{
+  if(used())return app.leave(null,HOME+'/project/new?start&collection')
+  if(state.project.garment!=='tee')app.garment('tee',true)
+  if(!E.newDesign(app,{name:'Collection graphic',w:3600,h:4500,place:'full-front'}))return
+  addGarment(state,'hoodie')
+  d.close();app.space.go('split');app.space.desk.reset()
+  app.tell('Your T-shirt and hoodie share one front graphic. Edit the artwork to update both.')
+ }
+ const jobs=h('div.studioJobs',{},
+  card('create','Create a graphic','Choose a print area below',['mockup-art-racing'],()=>{
+   const selected=form.node.querySelector('.presets [aria-pressed=true]')||form.node.querySelector('.presets button')
+   selected.focus({preventScroll:true});title.scrollIntoView({block:'start'})
+  }),
+  card('edit','Upload artwork','Edit at its original size',['mockup-art-tokyo'],()=>upload(false)),
+  card('prep','Prepare for print','Upload a graphic for guided print prep',['mockup-art-desert'],()=>upload(true)),
+  card('model','Try a model','See your design on a person',['mockup-model-towers-small'],()=>{
+   d.close();app.space.go('mockup');app.open('models');app.onModel(models.find(m=>m.garment===state.project.garment)||models[0])
+  }),
+  card('collection','Build a collection','Link a tee and a hoodie',['mockup-tee','mockup-hoodie'],collection))
+ const shortcuts=h('div.startLinks',{},
+  button('Garment mockup',()=>{d.close();app.space.go('mockup');if(used())app.leave(null,HOME+'/project/new')},{name:'garments'}),
+  button('Open a file',()=>app.openFile(),{name:'download'}),
+  button('My projects',()=>app.leave(null,HOME+'/projects'),{name:'templates'}))
+ const recents=h('div.recents',{hidden:true}),d=dialog(files?'Where should it go?':'Start a project',h('div',{},!files&&jobs,!files&&shortcuts,
+  title,form.node,!files&&recents,!files&&designRow(app,()=>d.close()),!files&&section('Mockup templates',h('div.cards.many',{},templates.map(t=>h('button.card',{type:'button',onclick:()=>{d.close();app.space.go('mockup');app.template(t.id)}},h('img',{src:'/mockup-template-'+t.id+'.webp',alt:'',loading:'lazy',width:'320',height:'320'}),h('b',{},t.name)))))),{cls:'wide start',actions:[note('Your work is private. Nothing is shared until you publish it.'),button('Cancel',()=>d.close(),{cls:'outline'}),go]})
+ if(linked&&!used())return collection()
  if(!files)allProjects().then(({items:all})=>{const items=all.filter(p=>!p.shelf?.deleted&&!p.shelf?.archived);if(!items.length)return;recents.hidden=false;recents.append(section('Recent projects',h('div.cards.many',{},items.slice(0,6).map(p=>h('button.card',{type:'button',onclick:()=>app.leave(null,HOME+'/project/'+p.id)},h('img',{src:p.thumb||'/mockup-'+p.garment+'.webp',alt:'',width:'320',height:'320'}),h('b',{},p.name))))))}).catch(()=>{})
 }
 export function boardMenu(app){

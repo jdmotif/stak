@@ -1,13 +1,13 @@
 // STAK Design Studio on the site: its introduction, the list of projects and the ways in from other pages.
 // The editor itself is a page of its own (mockup.html). The server renders the introduction too, so it works without JavaScript.
 const mockupInfo={
- title:'STAK Design Studio | Free apparel design editor with 3D mockups',heading:'STAK Design Studio',
- description:'Design streetwear graphics in your browser with layers, type, shapes and brushes, and see them on a 3D T-shirt, hoodie or cap while you work. Save print files and mockups without a watermark. Free.'
+ title:'STAK Design Studio | Apparel campaigns, client reviews and mockups',heading:'STAK Design Studio',
+ description:'Turn finished apparel graphics into model photos, present designs to clients for feedback and publish your work on STAK.'
 }
 const mockupSteps=[
- ['Make the graphic','Start with an empty artboard at print size. Draw, type, add shapes and import pictures, each on its own layer.'],
- ['See it on the garment','Open Split and your artwork is on a 3D garment. Every change shows on the fabric while you work. Pick the color, fabric and print method.'],
- ['Save it or show it','Save the artwork as a transparent PNG at full size. Export mockups, see it on a streetwear model, or send the pictures to your STAK portfolio.']
+ ['Bring your artwork','Export a graphic from your favorite editor. A transparent PNG or SVG keeps the fabric visible around the print.'],
+ ['Choose your shots','Preview the same graphic on three models. Keep your favorites or try a different set.'],
+ ['Decide who sees it','Download the photos, make a private review link or prepare a portfolio post. You control what gets shared.']
 ]
 const mockupGarments=[['tee','Oversized T-shirt','Boxy body, dropped shoulders and a thick ribbed collar. Print on the front, back and both sleeves.'],['hoodie','Heavyweight hoodie','Thick fleece pullover with drawstrings. Print on the front, back, sleeves, hood and pocket.'],['cap','Structured cap','Firm front panels and a curved, stitched brim. Print on the front, back, both sides and the brim.'],['dadcap','Washed vintage cap','Soft, low and faded along the seams. Print on the front, back, both sides and the brim.'],['tote','Canvas tote bag','Heavy canvas with long webbing handles. Print on the front and back.'],['jeans','Straight jeans','Heavy denim with double stitching. Print on both legs, front and back, and on the back pockets.'],['shorts','Mesh shorts','Wide sports shorts with a drawstring. Print on both legs, front and back.'],['jorts','Denim shorts','Cut-off denim with a frayed edge. Print on both legs and on the back pockets.'],['tracksuit','Nylon tracksuit','Zip jacket and matching pants with side panels and piping. Print on the chest, back, sleeves and legs.'],['trackjacket','Nylon track jacket','Stand collar, full zipper and elastic edges. Print on the front, back and both sleeves.'],['trackpants','Nylon track pants','Wide legs with side panels and gathered ankles. Print on the front and back of both legs.']]
 const mockupTemplates=[['racing','Racing Division'],['gothic','Gothic Archive'],['tokyo','Tokyo Nights'],['athletics','Street Athletics'],['chrome','Chrome System'],['desert','Desert Supply'],['club','Underground Club'],['minimal','Minimal Form']]
@@ -42,7 +42,7 @@ const wornStart=m=>wornFirst.find(([id])=>id===m.id)?.[1]||wornLook[m.id]||'toky
 const wornPrint=(m,art)=>`<img class="print" src="/worn-${m.id}-${art}.webp" alt="" loading="lazy" style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%">`
 const wornPicture=(m,art,alt='')=>`<span class="worn"><img src="/worn-${m.id}.webp" alt="${alt}" loading="lazy" width="1000" height="1250">${wornPrint(m,art)}</span>`
 const wornAlt=m=>m.look+' in '+(/^[aeiou]/i.test(m.name)?'an ':'a ')+m.name.toLowerCase()+' with a sample design'
-const wornLink=m=>newMockup+'?model='+m.id
+const wornLink=(m,art)=>newMockup+'?'+(art?'sample='+art+'&':'')+'model='+m.id
 const wornChoices=(label,first,arts=wornArts)=>`<div class="wornArts" role="group" aria-label="${label}">${arts.map(([id,n])=>`<button type="button" data-print="${id}" aria-pressed="${id===first}" title="${n}" aria-label="${n}"><img src="/worn-art-${id}.webp" alt="" loading="lazy" width="96" height="96"></button>`).join('')}</div>`
 const wornNote='The models are made with AI and are not real people.'
 function peopleHTML(){
@@ -52,13 +52,30 @@ function peopleHTML(){
  <div class="wornSide"><h2>Put it on a model.</h2><p>Pick a person and see your artwork printed on their shirt, with its folds, light and shadows. Download the picture for your shop, your posts or your portfolio.</p>
  <h3 id="wornWho">Pick a model</h3><div class="wornCast" role="group" aria-labelledby="wornWho">${order.map(x=>`<button type="button" data-person="${x.id}" aria-pressed="${x===m}" aria-label="${x.look}, ${x.name.toLowerCase()}"><img src="/mockup-model-${x.id}-small.webp" alt="" loading="lazy" width="480" height="600"></button>`).join('')}</div>
  <h3>Try a sample design</h3>${wornChoices('Sample design',art)}
- <div class="row"><a class="primary" id="wornUse" href="${wornLink(m)}">Use this model</a><label class="outline wornOwn"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">Upload your design</label></div><p class="wornNote" role="status">${wornNote}</p></div></section>`
+ <div class="row"><a class="primary" id="wornUse" href="${wornLink(m,art)}">Use this model</a><label class="outline wornOwn"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">Upload your design</label></div><p class="wornNote" role="status">${wornNote}</p></div></section>`
+}
+const studioPurpose=()=>'<div class="studioPurpose" role="group" aria-label="What are you creating?"><button type="button" data-purpose="portfolio" aria-pressed="true">For my portfolio</button><button type="button" data-purpose="brand" aria-pressed="false">For my brand</button></div>'
+function selectPurpose(root,change){
+ const buttons=root.querySelectorAll('[data-purpose]')
+ const set=value=>{
+  const purpose=value==='brand'?'brand':'portfolio'
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.purpose===purpose))
+  root.dataset.purposeActive=purpose
+  change(purpose==='brand',purpose)
+ }
+ for(const b of buttons)b.onclick=()=>set(b.dataset.purpose)
+ set(new URLSearchParams(location.search).get('purpose'))
 }
 function mockupHTML(){
  return `<div class="mockupIntro">
- <section class="mockupHero"><div><h1><span>Draw it.</span> <span>Wear it.</span> <span>Publish it.</span></h1>
- <p>Make streetwear graphics with layers, type, shapes and brushes, and watch them land on a 3D garment while you work. Then save the print file or publish the mockup to your portfolio.</p>
- <div class="row"><a class="primary" href="${newMockup}?start">Start designing</a><a class="outline" href="${newMockup}">Mock up finished artwork</a><a class="outline" href="#mockup-people" data-go="mockupPeople">See it on a model</a></div></div>
+ <section class="mockupHero"><div><div class="studioLabel">STAK DESIGN STUDIO</div><h1>What are you<br>creating?</h1>
+ ${studioPurpose()}
+ <p>Show your artwork on models, present it to clients and publish your best work.</p>
+ <div class="studioLaunch"><button type="button" data-intent="campaign">Create portfolio shots<span aria-hidden="true">↗</span></button><button type="button" data-intent="review">Present to a client<span aria-hidden="true">↗</span></button><button type="button" data-intent="post">Publish a design<span aria-hidden="true">↗</span></button></div>
+ <div class="brandLinks" hidden><a class="link" href="/designers">Find a designer</a><a class="link" href="/tools/design-studio/project/new?start&collection">Build a collection</a></div>
+ <input hidden type="file" id="studioGraphic" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+ <small id="studioHint" role="status">Choose an action to upload a PNG, JPG, WebP or SVG.</small>
+ <div class="row"><a class="link" href="${newMockup}?start">Open full editor</a><a class="link" href="/tools/design-studio/projects">My projects</a><a class="link" href="#mockup-people" data-go="mockupPeople">Explore models</a></div></div>
  <div class="mockupDemo"><div class="mockupView" id="mockupView"><img src="/mockup-hero.webp" alt="Black oversized T-shirt with a gothic print, made in STAK Design Studio" width="900" height="900" fetchpriority="high"></div>
  <div class="mockupPicks" id="mockupPicks" hidden></div></div></section>
  <section id="mockupRecent" hidden></section>
@@ -87,6 +104,23 @@ const mockupSite=(()=>{
   leave();$('heading').innerHTML=mockupHTML();const mine=turn
   for(const a of $('heading').querySelectorAll('[data-go]'))a.onclick=e=>{e.preventDefault();siteDepth.go($(a.dataset.go))}
   people()
+  const file=$('studioGraphic'),hint=$('studioHint')
+  const hero=$('heading').querySelector('.mockupHero')
+  selectPurpose(hero,brand=>{
+   hero.querySelector('p').textContent=brand?'Create campaign photos for your next drop, review them with your team or build a matching collection.':'Show your artwork on models, present it to clients and publish your best work.'
+   const names=brand?['Create a campaign','Get team feedback','Publish a design']:['Create portfolio shots','Present to a client','Publish a design']
+   hero.querySelectorAll('[data-intent]').forEach((b,i)=>b.firstChild.textContent=names[i])
+   hero.querySelector('.brandLinks').hidden=!brand
+  })
+  for(const action of $('heading').querySelectorAll('[data-intent]'))action.onclick=()=>{
+   file.dataset.intent=action.dataset.intent;file.click()
+  }
+  file.onchange=async()=>{
+   const art=file.files[0];if(!art)return
+   file.value='';hint.textContent='Opening your graphic…'
+   try{await create([art],art.name.replace(/\.\w+$/,''),'tee','',file.dataset.intent,hero.dataset.purposeActive)}
+   catch{hint.textContent='Could not open this file. Try a smaller PNG or open the full editor.'}
+  }
   // ?show=models leads to the models. The live preview above them grows a little when it is ready, so aim again unless the visitor moved on.
   let aim=new URLSearchParams(location.search).get('show')==='models'&&$('mockupPeople')
   const there=()=>{if(aim?.isConnected)siteDepth.go(aim)}
@@ -118,12 +152,12 @@ const mockupSite=(()=>{
   let touched=false
   const suit=()=>{for(const b of arts.children)b.disabled=!wornFits(m,b.dataset.print)}
   suit()
-  arts.onclick=e=>{const b=e.target.closest('button');if(!b)return;touched=true;art=b.dataset.print;press(arts,b);print(stage,m,art)}
+  arts.onclick=e=>{const b=e.target.closest('button');if(!b)return;touched=true;art=b.dataset.print;press(arts,b);use.href=wornLink(m,art);print(stage,m,art)}
   who.onclick=e=>{
    const b=e.target.closest('button');if(!b)return
    m=cast.find(x=>x.id===b.dataset.person);press(who,b);suit()
    if(!touched||!wornFits(m,art)){art=wornStart(m);press(arts,arts.querySelector('[data-print='+art+']'))}
-   stage.innerHTML=wornPicture(m,art,wornAlt(m));use.href=wornLink(m)
+   stage.innerHTML=wornPicture(m,art,wornAlt(m));use.href=wornLink(m,art)
   }
   root.querySelector('input').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)create([file],file.name.replace(/\.\w+$/,''),m.garment,m.id).catch(()=>{root.querySelector('.wornNote').textContent='“'+file.name+'” could not be opened here. Open the studio and add it there.'})}
  }
@@ -131,15 +165,56 @@ const mockupSite=(()=>{
  function home(show){
   const root=$('onModels'),five=wornFirst.map(([id])=>wornCast().find(m=>m.id===id)).filter(Boolean)
   root.hidden=!show||!five.length;if(root.hidden||root.firstElementChild)return
-  root.innerHTML=`<div class="wornTop"><h2 id="onModelsTitle">Your design. On a model.</h2><div><p>Upload your artwork, pick a streetwear model and download the picture. It’s free, with no photo shoot and no watermark.</p><div class="row"><a class="primary" href="${newMockup}?model=${five[0].id}">Put my design on a model ${glyph('go')}</a><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/design-studio?show=models'}">See all models</a></div></div></div>
-  <div class="wornRow">${five.map(m=>`<a href="${wornLink(m)}" data-person="${m.id}" aria-label="${m.look}, ${m.name.toLowerCase()}. Use this model">${wornPicture(m,wornStart(m))}<b aria-hidden="true">Use this model ${glyph('go')}</b></a>`).join('')}</div>
-  <div class="wornBar"><strong>Change their shirts</strong>${wornChoices('Put one sample design on every model','',wornArts.filter(([id])=>five.every(m=>wornFits(m,id))))}<p>${wornNote}</p></div>`
+  const initial='tokyo'
+  root.innerHTML=`<div class="wornTop">
+   <div>${studioPurpose()}
+    <h2 id="onModelsTitle">Your art.<br>On a model.</h2></div>
+   <div><p>Bring artwork from your favorite editor. Get three model shots, pick your favorites and send them for client feedback or publish to your portfolio.</p>
+    <div class="row"><button class="primary" data-start-campaign>Upload my graphic ${glyph('go')}</button>
+    <a class="outline" data-demo>Try a sample</a></div>
+    <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml">
+    <div class="brandLinks" hidden><a class="link" href="#designers">Find a designer</a><button type="button" class="link" data-brief>Post a brief</button></div>
+    <div class="campaignHint" role="status">Free downloads · No required watermark · PNG, JPG, WebP or SVG</div>
+   </div></div>
+  <div class="wornBar"><strong>Try a print</strong>${wornChoices('Put one sample design on every model',initial,wornArts.filter(([id])=>five.every(m=>wornFits(m,id))))}<button type="button" class="blankView" aria-pressed="false">Show blanks</button><a class="link" href="${prototypeMode?'#mockup-studio':'/tools/design-studio?show=models'}">See all models ↗</a></div>
+  <div class="wornRow">${five.map(m=>`<a href="${wornLink(m,initial)}" data-person="${m.id}" aria-label="${m.look}, ${m.name.toLowerCase()}. Use this model">${wornPicture(m,initial)}<b aria-hidden="true">Use this model ${glyph('go')}</b></a>`).join('')}</div>
+  <div class="campaignEnd"><p>${wornNote}</p><a class="link" href="/tools/design-studio">Explore Studio ↗</a></div>`
+  const demo=root.querySelector('[data-demo]'),input=root.querySelector('input'),hint=root.querySelector('.campaignHint')
+  let current=initial
+  const sample=id=>{current=id;demo.href=newMockup+'?sample='+id+'&model=towers&intent=campaign&purpose='+root.dataset.purposeActive}
+  selectPurpose(root,(brand,purpose)=>{
+   $('onModelsTitle').innerHTML=brand?'One graphic.<br>Full campaign.':'Your art.<br>On a model.'
+   root.querySelector('.wornTop p').textContent=brand?'Preview your next drop on three models. Download social images, get team feedback or hire a designer to create the artwork.':'Turn your graphic into three portfolio shots. Add a preview watermark, get client feedback or publish your work on STAK.'
+   root.querySelector('.brandLinks').hidden=!brand
+   root.querySelector('.campaignEnd a').href='/tools/design-studio?purpose='+purpose
+   for(const card of root.querySelectorAll('[data-person]')){const link=new URL(card.href);link.searchParams.set('purpose',purpose);card.href=link.href}
+   sample(current)
+  })
+  const blank=root.querySelector('.blankView')
+  function compare(on){
+   root.classList.toggle('showBlanks',on)
+   blank.setAttribute('aria-pressed',String(on))
+   blank.textContent=on?'Show print':'Show blanks'
+  }
+  blank.onclick=()=>compare(!root.classList.contains('showBlanks'))
+  root.querySelector('[data-start-campaign]').onclick=()=>input.click()
+  input.onchange=async()=>{
+   const file=input.files[0];if(!file)return
+   input.value='';hint.textContent='Opening your campaign…'
+   try{await create([file],file.name.replace(/\.\w+$/,''),'tee','','campaign',root.dataset.purposeActive)}
+   catch{hint.textContent='Could not open this graphic. Try a smaller file or use the sample.'}
+  }
   const arts=root.querySelector('.wornArts')
   arts.onclick=e=>{
    const b=e.target.closest('button');if(!b)return
-   // A second press brings back the first look.
-   const off=b.getAttribute('aria-pressed')==='true';press(arts,off?null:b)
-   five.forEach((m,i)=>setTimeout(()=>{if(root.isConnected)print(root.querySelector('[data-person='+m.id+']'),m,off?wornStart(m):b.dataset.print)},i*70))
+   compare(false)
+   if(b.getAttribute('aria-pressed')==='true')return
+   press(arts,b);sample(b.dataset.print)
+   five.forEach((m,i)=>{
+    const card=root.querySelector('[data-person='+m.id+']'),art=b.dataset.print
+    card.href=wornLink(m,art)+'&purpose='+root.dataset.purposeActive
+    setTimeout(()=>{if(root.isConnected&&current===art)print(card,m,art)},i*70)
+   })
   }
  }
  function controls(){
@@ -241,9 +316,9 @@ const mockupSite=(()=>{
    openUpload(null,{title:wait.title,category:({hoodie:'Hoodies',cap:'Headwear',dadcap:'Headwear',jeans:'Jeans',shorts:'Shorts',jorts:'Shorts',tote:'Accessories',tracksuit:'Tracksuits',trackjacket:'Tracksuits',trackpants:'Tracksuits'})[wait.garment]||'T-Shirts',files:wait.files,closed:done,sent:async()=>{const newest=posts.filter(p=>p.mine).sort((a,b)=>b.created-a.created)[0];if(newest)await s.published(wait.project,newest.id).catch(()=>{})}})
   }catch(e){console.warn(e)}
  }
- async function create(files=[],title='',garment='',model=''){
+ async function create(files=[],title='',garment='',model='',intent='',purpose=''){
   if(files.length){const s=await load();await s.local.put('handoff','artwork',{files,title,at:Date.now()})}
-  location.href=newMockup+'?'+new URLSearchParams({...(files.length&&{from:'artwork'}),...(garment&&{garment}),...(model&&{model})})
+  location.href=newMockup+'?'+new URLSearchParams({...(files.length&&{from:'artwork'}),...(garment&&{garment}),...(model&&{model}),...(intent&&{intent}),...(purpose&&{purpose})})
  }
  const studioHTML=()=>`<section id="studioMockups"><div class="row split"><h2>Design Studio projects</h2><div class="row"><a class="outline" href="${prototypeMode?'#mockup-studio':'/tools/design-studio'}">About the studio</a><a class="primary" href="${newMockup}?start">New project</a></div></div><div class="mockupGrid"><p>Draw a graphic, see it on a 3D T-shirt, hoodie, cap or tote bag, then publish the pictures here.</p></div></section>`
  async function studio(){
@@ -254,12 +329,3 @@ const mockupSite=(()=>{
  const forget=everything=>prototypeMode?Promise.resolve():load().then(s=>s.forget(everything)).catch(()=>{})
  return {forget,home,intro,projects,leave,create,studioHTML,studio}
 })()
-if(typeof document!=='undefined'){
- const box=document.querySelector('.navTools'),open=box?.querySelector('button')
- if(box){
-  const set=on=>{open.setAttribute('aria-expanded',String(on));box.classList.toggle('open',on)}
-  open.onclick=e=>{e.stopPropagation();set(!box.classList.contains('open'))}
-  document.addEventListener('click',e=>{if(!box.contains(e.target)||e.target.closest('a'))set(false)})
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('open')){set(false);open.focus()}})
- }
-}

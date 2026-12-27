@@ -35,6 +35,81 @@ const alphaAt=async(bytes,x,y)=>{const {width}=await sharp(bytes).metadata(),raw
 const reopen=async p=>{const all=()=>p.evaluate(()=>JSON.stringify(mockupApp.state.design.layers,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v));await p.locator('#top button').filter({hasText:/^Save$/}).click();await p.waitForFunction(()=>document.querySelector('#status').dataset.state==='browser');const was=await all();await p.goto(studio+'/projects');await p.locator('a,button').filter({hasText:/untitled project/i}).first().click();await p.waitForFunction(()=>window.mockupApp?.state.design);return [was,await all()]}
 
 const flows={
+ async audiences(){
+  const p=await open({acceptDownloads:true,viewport:{width:390,height:844}})
+  for(const path of ['portfolio','brand']){
+   await p.goto(url)
+   await p.click('[data-path='+path+']')
+   await p.click('#onModels [data-demo]')
+   const ready=()=>p.waitForSelector('[data-output=campaign]:enabled')
+   await ready()
+   assert.match(await p.innerText('.outputOption'),path==='brand'?/Square/:/PREVIEW/)
+   const original=await p.locator('.shotGrid img').first().getAttribute('src')
+   await p.check('.outputOption input')
+   await ready()
+   const pic=p.locator('.shotGrid img').first()
+   assert.notEqual(await pic.getAttribute('src'),original)
+   await pic.evaluate(i=>i.decode())
+   assert.deepEqual(await pic.evaluate(i=>[i.naturalWidth,i.naturalHeight]),path==='brand'?[1080,1080]:[1600,2000])
+  }
+  await p.context().close()
+ },
+ async campaign(){
+  const p=await open({acceptDownloads:true})
+  await p.goto(studio)
+  const file=p.waitForEvent('filechooser')
+  await p.click('[data-intent=campaign]')
+  await (await file).setFiles('dist/mockup-art-tokyo.webp')
+  await p.waitForSelector('[data-output=campaign]:enabled')
+  await p.locator('.shotGrid label').first().click()
+  const download=p.waitForEvent('download')
+  await p.click('[data-output=campaign]')
+  const photos=Object.values(unzipSync(readFileSync(await(await download).path())))
+  assert.equal(photos.length,2)
+  for(const photo of photos){
+   const info=await sharp(photo).metadata()
+   assert.deepEqual([info.width,info.height,info.format],[1600,2000,'jpeg'])
+  }
+  await p.click('[data-output=review]')
+  await p.click('dialog:has(.sendReview) footer .primary')
+  const link=await (await p.waitForSelector('.linkField')).inputValue()
+  const data=await (await p.request.get(url+'/api/review?key='+link.split('/').pop())).json()
+  assert.equal(data.pictures.length,2)
+  await p.keyboard.press('Escape')
+  await p.click('[data-output=post]')
+  await p.waitForSelector('#picks li:not(.add) ~ li:not(.add)')
+  assert.equal(await p.locator('#picks li:not(.add)').count(),2)
+  await p.context().close()
+ },
+ async launch(){
+  const p=await open({viewport:{width:390,height:844},hasTouch:true})
+  const begin=async job=>{
+   await p.goto(studio+'/project/new?start')
+   await p.waitForSelector('dialog.start')
+   assert(await p.locator('dialog.start .body').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+   await p.locator('[data-job='+job+']').tap()
+  }
+  await begin('collection')
+  await p.waitForSelector('.collectionPick')
+  await upload(p,'logo',logo)
+  await p.selectOption('.collectionPick',{index:1})
+  assert(await p.evaluate(()=>{
+   const {design,project}=mockupApp.state
+   return project.garment==='tee'&&project.others[0].garment==='hoodie'&&
+    [project,project.others[0]].every(g=>g.layers.some(l=>l.design===design.id))
+  }),'tee and hoodie share one editable design')
+  await begin('model')
+  await p.waitForSelector('dialog.models')
+  for(const job of ['edit','prep']){
+   const file=p.waitForEvent('filechooser')
+   await begin(job)
+   await (await file).setFiles({name:'logo.png',mimeType:'image/png',buffer:logo})
+   await p.waitForSelector(job==='prep'?'dialog.prep':'#bar [data-quick=cutout]')
+  }
+  await begin('create')
+  await p.waitForSelector('.presets button:focus')
+  await p.context().close()
+ },
  async logo(){
   const p=await open({acceptDownloads:true});await start(p,'Oversized back print');await upload(p,'logo',logo);await rail(p,'cutout');await p.waitForFunction(()=>/found and removed/.test(document.querySelector('.cutSays')?.textContent||''));await apply(p);assert((await layers(p))[0].mask,'the background is a mask, nothing is deleted')
   await rail(p,'contour');await p.getByRole('button',{name:'Add another contour'}).click();assert.deepEqual((await layers(p))[0].fx.filter(k=>k==='contour').length,2);const inks=await p.evaluate(()=>mockupApp.state.design.layers[0].fx.filter(f=>f.kind==='contour').map(f=>f.set.ink));assert.deepEqual(inks,['#f5f5f7','#1d1d1f'],'white first, then black')
@@ -74,7 +149,7 @@ const flows={
   await tap('Add');await p.locator('button').filter({hasText:/^Text$/}).last().tap();const m=await p.locator('#marks').boundingBox();await p.touchscreen.tap(m.x+m.width/2,m.y+m.height*.3);await p.waitForSelector('#words:not([hidden])');await p.keyboard.type('NIGHT RUN');await p.waitForFunction(()=>mockupApp.state.design.layers.some(l=>l.text?.value==='NIGHT RUN'));await p.keyboard.press('Escape')
   await tap('Edit');const size=p.getByLabel('Letter size').last();await size.scrollIntoViewIfNeeded();await size.fill('700');await size.press('Enter');assert.equal(Math.round((await layers(p))[1].size),700);await tap('Layers');await p.locator('#stack button').filter({hasText:'New layer'}).tap();await p.waitForFunction(()=>mockupApp.state.design.layers.length===3)
   const cdp=await p.context().newCDPSession(p),q=await p.locator('#marks').boundingBox(),go=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:q.x+q.width*x,y:q.y+q.height*y}]});await go('touchStart',.35,.6);for(let i=1;i<=6;i++)await go('touchMove',.35+i*.05,.6);await go('touchEnd');await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>!!mockupApp.state.design.layers[2].art),true,'a finger draws')
-  await p.locator('button').filter({hasText:'MOCKUP'}).first().tap();await p.waitForFunction(()=>mockupApp.state.ui.space==='mockup');assert.equal(await p.evaluate(()=>mockupApp.state.ui.face),await p.evaluate(()=>mockupApp.state.project.layers[0].panel),'the side with the print faces the viewer')
+  await p.locator('#space [data-space=mockup]').tap();await p.waitForFunction(()=>mockupApp.state.ui.space==='mockup');assert.equal(await p.evaluate(()=>mockupApp.state.ui.face),await p.evaluate(()=>mockupApp.state.project.layers[0].panel),'the side with the print faces the viewer')
   const {bytes}=await saveAs(p,'dtg','tap'),i=await sharp(bytes).metadata();assert.deepEqual([i.width,i.height,i.hasAlpha],[4500,5400,true]);await p.context().close()
  },
  async print(){

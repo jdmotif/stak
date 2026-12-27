@@ -249,3 +249,26 @@ dialog .body>.onModel{grid-template-columns:minmax(0,1fr) 316px;gap:24px;align-i
 @media(max-width:1180px){#right .pair .outline{padding-inline:8px;gap:6px;font-size:13px}}
 @media(max-width:360px){#top{gap:2px;padding-inline:4px}#top .tool{width:32px;min-width:0}#top .primary{padding-inline:10px}#top .outline{padding-inline:8px}}
 .checks small{display:block;color:var(--soft)}
+
+dialog.campaign{width:min(960px,calc(100vw - 24px))}
+.campaign .shotSet{display:grid;gap:14px;min-width:0}
+.shotGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.shotGrid label{cursor:pointer;overflow:hidden;border:1px solid var(--line);background:var(--field);border-radius:5px}
+.shotGrid label:has(:checked){border-color:var(--link)}
+.shotGrid img{display:block;width:100%;aspect-ratio:4/5}
+.shotGrid label:not(:has(:checked)) img{opacity:.55}
+.shotGrid span,.setTools{display:flex;align-items:center;gap:10px;padding:10px;font-size:13px}
+.shotGrid input{accent-color:#0777ee;width:18px;height:18px;flex-shrink:0}
+.setTools{padding:0;justify-content:space-between}
+.campaign footer{flex-wrap:wrap}
+@media(max-width:700px){
+ .campaign .body{padding:14px}
+ .shotGrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+ .shotGrid label{flex:0 0 min(78%,34vh);scroll-snap-align:start}
+ .campaign footer button{flex:1 1 auto;font-size:13px}
+ .campaign footer button:first-child{flex-basis:100%}
+}
+
+.campaign .shotSet .setTools{display:flex;align-items:center;justify-content:space-between}
+
+.shotGrid.square img{aspect-ratio:1}.campaign .outputOption{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:36px}.outputOption input{width:18px;height:18px;accent-color:#0777ee}

@@ -94,18 +94,37 @@ async function study(model){
   u[i]=((e-.05*e*(e*e-1))/2)*WIDE;v[i]=top-b*tall
   if(a>0&&a<1&&b>0&&b<1){inside.push(Math.exp(low[i]));for(let q=0;q<3;q++)sum[q]+=toLinear[d[i*4+q]]}
  }
- const ref=rank(inside,.88),mean=(sum[0]+sum[1]+sum[2])/3||1,tint=sum.map(t=>(t/mean)**model.tint),[gain,power,weave]=model.dark?[1,.58,.45]:[.88,1,.9],shade=new Float32Array(n),ink=new Float32Array(n)
+ // Calibrate exposure to the printable chest, not to the background or sleeves.
+ // Separate broad illumination, creases and weave. Suppress sensor noise on
+ // dark cotton without losing the narrow shadows under folds.
+ const ref=rank(inside,.88),range=Math.log(ref/rank(inside,.12))
+ const power=clamp((model.dark?.86:1.04)/Math.max(.7,range),model.dark?.54:.73,model.dark?.88:1.12)
+ const mean=(sum[0]+sum[1]+sum[2])/3||1,tint=sum.map(t=>clamp((t/mean)**model.tint,.91,1.08))
+ const light=new Float32Array(n),weave=new Float32Array(n),mask=new Float32Array(n)
  for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
-  const soft=Math.exp(low[i]),thread=log[i]-Math.log(soft+.004);let cover=.965*clamp(1+thread*.35,.8,1.02)
+  const broad=f[i]-Math.log(ref),crease=low[i]-f[i]
+  const exposure=broad*power+crease*(model.dark?.81:1.04)
+  // Roll off sunlit areas so light ink retains detail even at the brightest ridge.
+  light[i]=(model.dark?.84:.88)*Math.exp(exposure<0?Math.max(-2.6,exposure):.21*Math.tanh(exposure/.21))
+  weave[i]=clamp((log[i]-low[i])*(model.dark?.48:.93),-.21,.19)
+  let cover=1
   if(model.hem){const X=(x0+k)/s,Y=(y0+j)/s,p=model.hem,z=Math.max(1,p.findIndex(q=>q[0]>=X)),[a,b]=[p[z-1],p[z]];cover*=clamp((a[1]+(b[1]-a[1])*(X-a[0])/(b[0]-a[0])-Y)/1.5,0,1)}
-  ink[i]=cover;shade[i]=cover*Math.min(soft/ref,1.12)**power*Math.exp(clamp(thread*weave,-.25,.25))*gain
+  mask[i]=cover
  }
- const out={photo,W,H,x0,y0,w,h,cloth,u,v,ink,shade,tint,area,ppcm:Math.round(span(quad[0],quad[1])/WIDE*1.6)}
+ const out={photo,W,H,x0,y0,w,h,cloth,u,v,mask,light,weave,tint,area,ppcm:Math.round(span(quad[0],quad[1])/WIDE*1.6)}
  kept.set(model.id,out);if(kept.size>3)kept.delete(kept.keys().next().value)
  return out
 }
 // The finished picture, as large as the photo.
-export async function wear(project,model,pictures,face){
+const finishes={
+ screen:{grain:.88,absorb:.022,sheen:.012},
+ dtg:{grain:1.3,absorb:.073,sheen:.005},
+ dtf:{grain:.32,absorb:.007,sheen:.045},
+ vintage:{grain:1.85,absorb:.16,sheen:.003}
+}
+export async function wear(project,model,pictures,face,settings={}){
+ const {grain,absorb,sheen}=finishes[settings.finish]||finishes.screen
+ const amount=clamp(settings.realism??1,0,1)
  const t=await study(model),{layers,skipped}=worn(project,model,face),out=canvasOf(t.W,t.H),x=out.getContext('2d');x.drawImage(t.photo,0,0)
  if(!layers.length)return {canvas:out,skipped,empty:true}
  const {area,ppcm,w,h}=t,left=area.x-area.w/2,top=area.y+area.h/2,art=canvasOf(area.w*ppcm,area.h*ppcm),aw=art.width,ah=art.height
@@ -118,8 +137,16 @@ export async function wear(project,model,pictures,face){
    const o=(Y*aw+X)*4,p=a[o+3]/255*(k&1?fx:1-fx)*(k>>1?fy:1-fy);A+=p;R+=toLinear[a[o]]*p;G+=toLinear[a[o+1]]*p;B+=toLinear[a[o+2]]*p
   }
   if(!A)continue
-  const o=i*4,keep=1-A*t.ink[i],s=t.shade[i]
-  d[o]=toScreen[Math.min(16384,(toLinear[d[o]]*keep+R*s*t.tint[0])*16384+.5|0)];d[o+1]=toScreen[Math.min(16384,(toLinear[d[o+1]]*keep+G*s*t.tint[1])*16384+.5|0)];d[o+2]=toScreen[Math.min(16384,(toLinear[d[o+2]]*keep+B*s*t.tint[2])*16384+.5|0)]
+  const o=i*4,thread=t.weave[i]*grain,L=t.light[i]
+  const coverage=t.mask[i]*(1-amount*absorb*clamp(1-thread*5,.25,3))
+  const keep=1-A*coverage,diffuse=L*(1+thread)
+  // A small neutral reflection keeps black ink responsive to the same light.
+  // RGB samples are already premultiplied. Only the reflection needs alpha.
+  const shine=sheen*Math.max(0,L-.48)**2
+  const base=coverage*(1-amount),lit=amount*coverage*(diffuse-shine),glint=A*coverage*amount*shine
+  d[o]=toScreen[Math.min(16384,(toLinear[d[o]]*keep+R*(base+lit*t.tint[0])+glint)*16384+.5|0)]
+  d[o+1]=toScreen[Math.min(16384,(toLinear[d[o+1]]*keep+G*(base+lit*t.tint[1])+glint)*16384+.5|0)]
+  d[o+2]=toScreen[Math.min(16384,(toLinear[d[o+2]]*keep+B*(base+lit*t.tint[2])+glint)*16384+.5|0)]
  }
  x.putImageData(image,t.x0,t.y0);art.width=1
  return {canvas:out,skipped,missing}

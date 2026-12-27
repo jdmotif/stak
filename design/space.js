@@ -1,3 +1,4 @@
+import {openGarment} from '../mockup/range.js'
 // Everything around the drawing table: which workspace is open, which tool is in hand, and how painted layers are kept.
 // The mockup part of the studio stays as it was. This class only opens and closes it, and keeps the garment up to date.
 import {fit} from './touch.js'
@@ -74,7 +75,7 @@ export class Space{
  frame(){
   const {app}=this,s=app.state
   this.switcher=h('div',{id:'space',role:'group','aria-label':'Workspace'},spaces.map(([id,name],i)=>h('button',{type:'button','data-space':id,'aria-pressed':'false',title:name+' (Ctrl+'+(i+1)+')',onclick:()=>this.go(id)},h('i',{},'0'+(i+1)),h('span',{},name))))
-  const place=()=>{narrow.matches?document.body.insertBefore(this.switcher,$('tools')):$('top').insertBefore(this.switcher,app.undo);this.desk?.fit()};place();narrow.addEventListener('change',()=>{place();this.lay()});flatPhone.addEventListener('change',()=>{this.lay();requestAnimationFrame(()=>{this.desk?.fit();app.stage?.fit()})})
+  const place=()=>{narrow.matches?document.body.insertBefore(this.switcher,$('tools')):$('top').insertBefore(this.switcher,app.undo);this.desk?.fit()};place();narrow.addEventListener('change',()=>{place();this.lay();this.panels(true)});flatPhone.addEventListener('change',()=>{this.lay();requestAnimationFrame(()=>{this.desk?.fit();app.stage?.fit()})})
   this.desk=new Desk(app,$('table'))
   $('boards').addEventListener('keydown',e=>{const all=[...$('boards').querySelectorAll('[role=tab]')],i=all.indexOf(e.target),n={ArrowRight:1,ArrowLeft:-1}[e.key];if(i>=0&&n&&all[i+n]){e.preventDefault();e.stopPropagation();all[i+n].click();requestAnimationFrame(()=>$('boards').querySelector('[aria-selected=true]')?.focus())}})
   this.commands=commandsOf(app)
@@ -137,8 +138,13 @@ export class Space{
   this.put($('bar'),'bar',bar,force);this.put($('look'),'look',inspector,force);this.put($('stack'),'stack',stack,force);this.put($('create'),'create',sheetOf,force);this.boards();this.foot();this.float();$('noBoard').hidden=!!app.state.design;(this.guide||=new Guide(app)).frame();maskBar(app);clothRow(app)
  }
  boards(){
-  const {state}=this.app,all=state.project.designs||[],key=JSON.stringify([all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
-  $('boards').replaceChildren(h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'',this.zenKey=button('Focus',()=>this.zen(),{name:'full',title:'Focus mode: only the artwork (Shift+F)','data-zen':'','aria-pressed':String('zen' in document.body.dataset)}))
+  const {state}=this.app,all=state.project.designs||[],others=state.project.others||[],key=JSON.stringify([state.project.garment,others.map(o=>o.id),all.map(d=>[d.id,d.name,d.part]),state.ui.design]);if(this.boardKey===key)return;this.boardKey=key
+  const switcher=others.length?h('select.collectionPick',{'aria-label':'Garment in collection',onchange:e=>{
+   openGarment(state,e.target.value)
+   if(this.on==='design')this.go('split')
+   this.turn()
+  }},h('option',{value:''},garments[state.project.garment].name),others.map(o=>h('option',{value:o.id},garments[o.garment].name))):''
+  $('boards').replaceChildren(switcher,h('div',{role:'tablist','aria-label':'Artboards'},all.map(d=>h('button',{type:'button',role:'tab','aria-selected':String(d.id===state.ui.design),tabindex:d.id===state.ui.design?'0':'-1',title:(d.part?'Reusable artwork: ':'')+d.name+', '+d.w+' × '+d.h+' px',onclick:()=>this.openBoard(d.id)},d.part&&icon('reuse'),h('span',{},d.name)))),tool('plus','New artboard',()=>dialogs.newBoard(this.app)),all.length?tool('more','Artboard options',()=>dialogs.boardMenu(this.app)):'',this.zenKey=button('Focus',()=>this.zen(),{name:'full',title:'Focus mode: only the artwork (Shift+F)','data-zen':'','aria-pressed':String('zen' in document.body.dataset)}))
  }
  openBoard(id){const {state}=this.app;if(id===state.ui.design)return;this.desk.stop();if(!this.desk.words.hidden)this.desk.endText();state.pick=[];state.ui.mask='';state.set({design:id});this.desk.draw('all');this.turn()}
  // Turns the garment to the side where the open artboard is, unless it already shows one.

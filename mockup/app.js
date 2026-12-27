@@ -1,3 +1,4 @@
+import {campaign} from './campaign.js'
 // The editor page: opens a project, connects the panels to the stage and saves.
 import {fit} from './hand.js'
 import {activeColorway,cleanLayer,cleanProject,dpiGrade,dpiOf,garmentParts,isId,limits,newProject,renamePictures,uid} from '../mockup-core.mjs'
@@ -8,6 +9,7 @@ import {exportAll,kinds,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} 
 import {garments,sideOf} from './garments.js'
 import * as L from './layers.js'
 import {lightLooks} from './lights.js'
+import {addSample} from './samples.js'
 import {models,wear,worn} from './models.js'
 import {camerasOf,fitView,people,personOf} from './people.js'
 import {colorways,left,modelCards,palette,right,tools} from './panels.js'
@@ -317,29 +319,53 @@ class App{
  }
  // The design on a person. It needs no 3D graphics, and nothing leaves this browser.
  onModel(model){
-  const o=this.modelSet||={kind:'jpg',size:'large'},big={large:['Large',2400,3000],social:['Small',1080,1350]},view=h('canvas',{role:'img'}),info=h('p.note',{role:'status'}),shot=h('figure.worn',{},view),side=h('div.side'),add=button('Upload artwork',()=>this.chooseFiles(),{name:'upload',cls:'outline'}),go=button('Download',()=>run(),{name:'download',cls:'primary',disabled:true})
+  const o=this.modelSet||={kind:'jpg',size:'large',finish:'screen',realism:1},big={large:['Large',2400,3000],social:['Small',1080,1350]},view=h('canvas',{role:'img'}),info=h('p.note',{role:'status'}),shot=h('figure.worn',{},view),side=h('div.side'),add=button('Upload artwork',()=>this.chooseFiles(),{name:'upload',cls:'outline'}),go=button('Download',()=>run(),{name:'download',cls:'primary',disabled:true})
   let done=null,turn=0,face='';const has=f=>worn(this.state.project,model,f).layers.length>0;this.state.set({face:'front'})
+  let pending,zoomed=false
+  const preview=()=>{
+   if(!done)return
+   const x=view.getContext('2d'),q=model.quad
+   const center=i=>q.reduce((n,p)=>n+p[i],0)*done.width/4000
+   const w=zoomed?done.width*.42:done.width,h=w*1.25
+   view.width=960;view.height=1200;x.imageSmoothingQuality='high'
+   x.drawImage(done,zoomed?center(0)-w/2:0,zoomed?Math.min(done.height-h,center(1)-h/2):0,w,h,0,0,960,1200)
+  }
+  const adjust=v=>{
+   o.realism=v;clearTimeout(pending);turn++;go.disabled=true
+   pending=setTimeout(paint,110)
+  }
+  const replaceSample=()=>{
+   const p=this.state.project
+   const sample=worn(p,model,face||'front').layers.find(l=>p.art[l.art]?.src&&p.art[l.art].name.startsWith('Sample '))
+   return sample&&button('Replace sample',()=>{this.state.select([sample.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'})
+  }
+  const printControls=()=>section('Print finish',
+   choice('Print finish',[['screen','Screen'],['dtg','DTG'],['dtf','DTF'],['vintage','Vintage']],{get:()=>o.finish,set:v=>{o.finish=v;mark();paint()}}),
+   slider('Realism',{get:()=>o.realism,set:adjust,base:1}),
+   note({screen:'Matte ink with a subtle weave.',dtg:'Soft ink that lets the fabric show through.',dtf:'Smooth ink with brighter highlights.',vintage:'Faded ink with more fabric texture.'}[o.finish]),
+   button(zoomed?'Show full photo':'Inspect print',()=>{zoomed=!zoomed;preview();mark()},{cls:'outline'}),replaceSample())
   const paint=async()=>{
+   clearTimeout(pending)
    const mine=++turn;done=null;go.disabled=true;shot.dataset.busy='';info.textContent='Putting your design on the model'
    try{
     await this.ready();await rest();if(mine!==turn)return
     const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
-    const made=await wear(this.state.project,model,this.prints,face);if(mine!==turn)return
-    view.width=960;view.height=1200;const x=view.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(made.canvas,0,0,960,1200);view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));done=made.canvas;go.disabled=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
+    const made=await wear(this.state.project,model,this.prints,face,o);if(mine!==turn)return
+    done=made.canvas;preview();view.setAttribute('aria-label',model.look+' in a '+model.name.toLowerCase()+(made.empty?'':' with your design'));go.disabled=!!made.empty;d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
     info.textContent=made.empty?!garmentParts[this.state.project.garment].panels.includes('front')?'The models wear T-shirts, so a design for trousers or shorts does not show here.':'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
   }
   // A project can already hold a photo of a product, from before the studio asked.
   const solid=()=>{const p=this.state.project,l=worn(p,model,face||'front').layers.find(l=>p.art[l.art]&&!p.art[l.art].alpha&&p.art[l.art].type!=='image/svg+xml');return l&&section('Artwork',note('Your artwork has a solid background, so the whole picture is printed. If it is a photo of a product, swap it for the graphic on its own.'),button('Swap artwork',()=>{this.state.select([l.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'}))}
-  const mark=()=>{if(this.in3D)this.in3D.hidden=!people[model.id];const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[solid(),section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
+  const mark=()=>{if(this.in3D)this.in3D.hidden=!people[model.id];const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[(has('front')||has('back'))&&printControls(),solid(),section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
   const run=async()=>{
    if(!done)return;go.disabled=true
    try{const [,w,t]=big[o.size],c=document.createElement('canvas');c.width=w;c.height=t;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(done,0,0,w,t);const out={name:slug(this.state.project.name)+'-'+model.id+'.'+o.kind,blob:await toBlob(c,o.kind,.93)};save(out);this.lastExport=out;info.textContent='Saved as '+out.name}
    catch(e){info.textContent=e.message}
    go.disabled=!done
   }
-  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{turn++;this.wearing=null},actions:[info,add,this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
+  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{clearTimeout(pending);turn++;this.wearing=null},actions:[info,add,button('Campaign',()=>{if(!done||go.disabled)return;d.close();campaign(this)},{cls:'outline', 'data-campaign':'',hidden:true}),this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
   this.in3D.hidden=!people[model.id];add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
  }
  download(){return download(this)}
@@ -411,13 +437,15 @@ async function start(){
   else{
    if(templates.some(t=>t.id===q.get('template')))made=await fromTemplate(q.get('template'))
    const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(garments[q.get('garment')]?q.get('garment'):'tee')})
-   if(person)then=()=>{app.open('models');app.onModel(person)}
-   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}
+   if(person&&!made.layers.length&&!q.has('from'))addSample(made,q.get('sample'))
+   if(person)then=()=>{app.open('models');if(q.get('intent')==='campaign'&&made.layers.length)campaign(app);else app.onModel(person)}
+   if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(['campaign','review','post'].includes(q.get('intent'))&&app.state.project.layers.length)campaign(app,q.get('intent'));else if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}
   }
   await Promise.all([fontsOf(made.designs||[]),...[...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont)])
  }catch(e){$('load').replaceChildren(h('h1',{},e.status===404?'Project not found':'Could not open this project'),h('p',{},e.message||'Try again in a moment.'),h('div.pair',{},h('a.primary',{href:HOME+'/project/new'},'New project'),h('a.outline',{href:HOME+'/projects'},'My projects')));return}
  const app=globalThis.mockupApp=new App(made,rest);document.body.dataset.started='';$('load').remove();if(made.layers.length&&made.scene.camera.yaw)app.state.set({face:Math.abs(Math.abs(made.scene.camera.yaw)-Math.PI)<.6?'back':'front'});
- const wanted=q.get('space'),{space}=app;space.go(spaces.some(x=>x[0]===wanted)?wanted:made.designs?(space.set.space&&space.set.space!=='mockup'?space.set.space:'design'):q.has('start')?'design':'mockup',{keep:false});space.lay();space.panels(true);then?.();if(q.has('start'))startDialog(app)
+ app.purpose=q.get('purpose')==='brand'?'brand':'portfolio'
+ const wanted=q.get('space'),{space}=app;space.go(spaces.some(x=>x[0]===wanted)?wanted:made.designs?(space.set.space&&space.set.space!=='mockup'?space.set.space:'design'):q.has('start')?'design':'mockup',{keep:false});space.lay();space.panels(true);then?.();if(q.has('start'))startDialog(app,{linked:q.has('collection')&&id==='new'})
  if(q.has('publish')){history.replaceState(null,'',location.pathname);app.publish()}
  if(rest.dirty)app.saver.touch()
 }

@@ -14,7 +14,7 @@
 #hero .showcase{display:grid;grid-template-columns:36% 46% 18%;grid-template-areas:"intro art works" "copy art works" "nav nav nav";grid-template-rows:auto 1fr auto;min-height:clamp(620px,min(53vw,90svh),900px);padding-block:calc(var(--bar,0px) + clamp(28px,5svh,64px)) 24px;position:relative}
 /* The platform speaks first and largest. The featured designer sits under it, smaller, with plain actions. */
 #hero .platformIntro{grid-area:intro;color:inherit;position:relative;z-index:1}
-#hero h1{font-size:clamp(46px,min(5.3vw,9.6svh),92px);line-height:.88;max-width:8.4em}
+#hero h1{font-size:clamp(34px,min(4.35vw,8svh),79px);line-height:.94;max-width:8.4em;text-wrap:balance}
 #hero .platformIntro p{color:#f5f5f7e6;font-size:clamp(16px,1.2vw,20px);line-height:1.5;max-width:40ch;margin:clamp(14px,2.2svh,24px) 0 clamp(18px,2.8svh,30px)}
 .platformActs{display:flex;flex-wrap:wrap;gap:10px}
 .platformActs :is(a,button){min-height:54px;padding-inline:clamp(16px,1.6vw,28px);font-size:14px}
@@ -63,7 +63,7 @@
 @media(max-width:960px){
  #hero .showcase{grid-template-columns:100%;grid-template-areas:"intro" "art" "works" "copy" "nav";grid-template-rows:auto min(76vw,445px) auto auto auto;min-height:0;padding-block:26px 12px}
  #hero .scene:after{background:linear-gradient(#101114f5,#101114b8 34%,transparent 52%,#10111440 60%,#101114fa 78%)}
- #hero h1{font-size:clamp(38px,11.4vw,84px);line-height:.9}
+ #hero h1{font-size:clamp(31px,10.6vw,84px);line-height:.9}
  #hero .platformIntro p{font-size:clamp(15px,4.1vw,18px);margin:12px 0 18px;max-width:46ch}
  .platformActs{flex-wrap:nowrap}
  .platformActs :is(a,button){flex:1;max-width:280px;min-height:52px;padding-inline:6px;font-size:clamp(12px,3.4vw,14px)}

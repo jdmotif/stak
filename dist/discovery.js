@@ -106,9 +106,9 @@ const discovery = (() => {
   <div class="scene" aria-hidden="true">${before&&before!==backdrop?`<img src="${before}" alt="">`:''}<img class="${before&&before!==backdrop?'arrive':''}" src="${backdrop}" alt=""></div>
   <div class="showcase wrap">
    <div class="platformIntro">
-    <h1>Discover the artists behind the apparel.</h1>
-    <p>Find independent apparel graphic designers, commission original artwork and bring your next collection to life.</p>
-    <div class="platformActs"><a class="primary" href="#designers">Find a Designer</a><button class="outline" data-brief>Post a Brief</button></div>
+    <h1>Where apparel creativity comes together.</h1>
+    <p>Showcase your graphics, find independent designers and turn original artwork into fashion campaigns.</p>
+    <div class="platformActs"><button class="primary" data-path="portfolio">I’m a designer</button><button class="outline" data-path="brand">I’m a brand</button></div>
    </div>
    <div class="featureCopy">
     <span class="spotLabel">${weekly?'Designer of the week':'Featured designer'}</span>
@@ -135,6 +135,12 @@ const discovery = (() => {
     </div>
    </div>
   </div>`
+  for(const action of hero.querySelectorAll('[data-path]'))action.onclick=()=>{
+   const section=$('onModels')
+   section.querySelector('[data-purpose='+action.dataset.path+']')?.click()
+   siteDepth.go(section)
+   section.querySelector('[data-purpose][aria-pressed=true]')?.focus({preventScroll:true})
+  }
   hero.querySelectorAll('.controls button:not(.playback)').forEach((b,i)=>b.onclick=()=>{
    advance(i?1:-1)
    hero.querySelectorAll('.controls button:not(.playback)')[i]?.focus({preventScroll:true})

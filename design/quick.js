@@ -49,7 +49,7 @@ const commonFor=(app,kind,all=actionsFor(app,kind))=>(common[kind]||[]).map(id=>
 export function floatBar(app,most=0){
  const kind=kindOf(app);if(kind==='none')return null;const all=actionsFor(app,kind);if(!most)return h('div.floating',{role:'toolbar','aria-label':'Quick actions'},dragKey(app),commonFor(app,kind,all).map(c=>one(app,c,kind)),h('button.moreKey',{type:'button',title:'More actions','aria-haspopup':'menu',onclick:e=>artMenu(app,{at:e.currentTarget,bar:true})},icon('more'),h('span',{},'More')))
  const lead=phone.matches&&{image:['cutout','contour','mask','crop','recolor','effects','double'],text:['editText','fontPick','colorPick','contour','curveText','effects']}[kind]||[],list=[...lead.map(id=>all.find(c=>c.id===id)||id==='effects'&&app.space.find(id)).filter(Boolean),...all.filter(c=>!lead.includes(c.id))],shown=list.slice(0,most)
- return h('div.floating',{role:'toolbar','aria-label':'Quick actions'},shown.map(c=>one(app,c,kind)),tool('more','More actions',e=>artMenu(app,{at:e.currentTarget})))
+ return h('div.floating',{role:'toolbar','aria-label':'Quick actions'},shown.map(c=>one(app,c,kind)),h('button.moreKey',{type:'button','aria-label':'More actions','aria-haspopup':'menu',onclick:e=>artMenu(app,{at:e.currentTarget})},icon('more'),h('span',{},'More')))
 }
 // ----- Menus
 // Some actions open a menu or a small window of their own. They do that where this one was opened.

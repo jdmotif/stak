@@ -1,14 +1,4 @@
-/* STAK Tools in the menu, and the pages of the Design Studio around the editor */
-.navTools{position:relative}
-.navTools>button{font:500 12px/1.4 var(--mono);text-transform:uppercase;min-height:44px}
-.navTools>button:before{content:'[ ';content:'[ '/''}.navTools>button:after{content:' ]';content:' ]'/''}
-.navList{display:none;position:absolute;top:100%;left:-14px;min-width:230px;padding:8px;background:var(--bg);border:1px solid var(--line);z-index:30}
-.navTools.open .navList{display:grid}
-nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10px}
-@media(min-width:961px){.navTools{height:100%}.navTools>button{position:relative;height:100%;font:400 clamp(18px,1.45vw,21px)/1 var(--display);letter-spacing:.01em;color:var(--soft);white-space:nowrap}.navTools>button:is(:hover,[aria-expanded=true]),.navTools:has(.active)>button{color:var(--ink)}
-.navTools>button:before{content:none}.navTools>button:after{content:'';position:absolute;inset:auto 0 0;height:5px;background:var(--blue);transform:skewX(-32deg) scaleX(0);transform-origin:0 100%;transition:transform .28s var(--ease)}.navTools>button[aria-expanded=true]:after,.navTools:has(.active)>button:after{transform:skewX(-32deg)}
-#primary .navList a{height:auto}#primary .navList a:after{content:none}}
-@media(max-width:960px){.navTools>button{display:none}.navList{display:contents}nav.row .navList a{padding:0}}
+/* Design Studio and project library */
 .link{color:var(--ink);text-decoration:underline;text-underline-offset:4px;font-weight:600;display:inline}
 .mockupHero{--bg:var(--coal);--ink:var(--white);--soft:#f5f5f7c7;--line:#f5f5f738;--fill:var(--white);--onFill:var(--coal);color-scheme:dark;color:var(--ink);margin:0 calc(-1*var(--edge));padding:clamp(28px,3.4vw,64px) var(--edge);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(20px,4vw,72px);align-items:center;background:radial-gradient(ellipse 40% 70% at 74% 48%,#aaaaaa66,transparent),var(--coal)}
 .mockupHero h1{font-size:clamp(50px,6.5vw,116px);line-height:.9}
@@ -139,3 +129,60 @@ nav.row .navList a{display:flex;align-items:center;min-height:44px;padding:0 10p
 }
 @media(prefers-reduced-motion:reduce){.worn .print,.wornRow *,.wornRow a{animation:none;transition:none}}
 .reviewList{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;gap:10px}.reviewList li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;background:#fff;border:1px solid #d6d6da}.reviewList a{flex:1 1 240px;display:flex;gap:14px;align-items:center;min-width:0;color:inherit;text-decoration:none}.reviewList :is(img,i){width:72px;height:72px;object-fit:cover;background:#f5f5f7;flex:none}.reviewList span{display:grid;gap:2px;min-width:0}.reviewList strong{overflow-wrap:anywhere}.reviewList em{font-style:normal;font-size:12px;margin-left:8px;padding:2px 8px;background:#0062cc;color:#fff}.reviewList small{color:#5f5f66}
+
+.mockupHero h1{font-size:clamp(42px,5.65vw,105px)}
+.studioLabel{font:600 12px var(--mono);letter-spacing:.1em;margin-bottom:20px}
+.studioLaunch{display:grid;gap:7px;max-width:440px}
+.studioLaunch button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:12px 16px;min-height:48px;color:inherit;background:#ffffff09;border:1px solid var(--line);font-size:16px;font-weight:600;border-radius:5px}
+.studioLaunch button:first-child{background:#0768db;border-color:transparent;color:white}
+.studioLaunch button:hover,.studioLaunch button:focus-visible{background:var(--white);color:var(--coal)}
+#studioHint{display:block;color:var(--soft);margin:12px 0 20px;font-size:13px}
+.mockupHero .row{gap:16px;font-size:14px}
+@media(max-width:760px){.mockupHero h1{font-size:min(11.5vw,68px)}.studioLaunch{max-width:none}.mockupHero .row{gap:10px 15px}}
+
+/* Homepage campaign preview */
+.platformActs [data-try-studio] svg{width:17px;height:17px}
+#onModels{background:#121419;color:#f5f5f7;--line:#ffffff38;--ink:#f5f5f7;--soft:#c3c6ce}
+#onModels .wornTop{padding-block:clamp(42px,5vw,86px) 28px;align-items:center;grid-template-columns:1.15fr 1fr}
+#onModels .studioLabel{color:#79b9ff;margin-bottom:16px}
+#onModels .wornTop h2{font-size:clamp(44px,6.6vw,128px);line-height:.91}
+#onModels .wornTop p{color:#dadde4;line-height:1.45;margin-bottom:18px}
+#onModels .outline{color:white;border-color:#ffffff80}
+#onModels .outline:hover{background:#fff;color:#16181c}
+.campaignHint,.campaignEnd p{font-size:13px;color:var(--soft);margin:12px 0 0}
+#onModels .wornBar{padding-block:16px 22px;gap:12px 20px}
+#onModels .wornBar .link{margin-left:auto}
+#onModels .link{font-size:14px}
+#onModels .wornArts button{background:#242730;width:54px;height:54px}
+.campaignEnd{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:18px var(--edge);gap:10px}
+.campaignEnd p{margin:0}
+@media(min-width:801px){#onModels .wornRow{height:clamp(400px,38vw,710px)}}
+@media(max-width:800px){
+ #onModels .wornTop{grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:8px}
+ #onModels .wornTop h2{font-size:clamp(40px,11.8vw,82px)}
+ #onModels .wornTop .row>*{width:auto;flex:1 1 auto;padding-inline:10px;min-height:48px;font-size:12px}
+ #onModels .wornBar{display:grid;grid-template-columns:1fr auto}
+ #onModels .wornArts{grid-column:1/-1;grid-row:2}
+ #onModels .wornRow a{width:min(72vw,380px)}
+}
+
+#onModels .blankView{min-height:44px;padding:0 12px;color:inherit;font:600 12px var(--mono);border:1px solid #ffffff50;border-radius:5px;text-transform:uppercase}
+#onModels .blankView[aria-pressed=true]{background:white;color:#121419}
+#onModels.showBlanks .print{opacity:0;animation:none}
+@media(prefers-reduced-motion:no-preference){#onModels .print{transition:opacity .24s ease}}
+@media(max-width:800px){
+ #onModels .wornBar{grid-template-columns:1fr auto;gap:12px 8px}
+ #onModels .wornBar .link{grid-column:2;grid-row:1}
+ #onModels .wornArts{grid-column:1;gap:6px}
+ #onModels .wornArts button{width:clamp(35px,10.6vw,54px);height:clamp(40px,11vw,54px);padding:3px}
+ #onModels .blankView{font-size:11px;padding-inline:7px}
+}
+
+.studioPurpose{display:inline-flex;background:#ffffff0b;border:1px solid #ffffff44;padding:4px;border-radius:8px;max-width:100%;margin-bottom:20px}
+.studioPurpose button{font:600 clamp(12px,1vw,15px)/1.25 var(--mono);padding:8px clamp(8px,1vw,18px);color:inherit;min-height:44px;border-radius:5px}
+.studioPurpose button[aria-pressed=true]{color:#141519;background:#fafafa}
+.studioPurpose button:focus-visible{outline:2px solid #73b5ff;outline-offset:2px}
+.mockupHero .studioPurpose{margin:22px 0 0}
+.mockupHero .studioPurpose+p{margin:18px 0}
+.brandLinks:not([hidden]){display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:14px;font-size:14px}
+.brandLinks button.link{color:inherit;font:inherit}
