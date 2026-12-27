@@ -6,7 +6,7 @@ import {garmentColors,inkColors,nameOf} from './colors.js'
 import {effectControls,effectLooks} from './effects.js'
 import {fabricLooks,finishLooks} from './fabric.js'
 import {camerasOf,people,personOf} from './people.js'
-import {garments} from './garments.js'
+import {garments,blanks} from './garments.js'
 import {lightLooks} from './lights.js'
 import {modelPhoto,models} from './models.js'
 import {shapeLooks,textureLooks} from './raster.js'
@@ -33,7 +33,7 @@ let garmentSearch='',garmentKind=''
 export const left={
  map:mapPanel,
  garments:{title:'Garments',key:()=>'',build(app){
-  const {state}=app,list=h('div.cards'),all=Object.values(garments),kinds=['',...new Set(all.map(g=>g.type))]
+  const {state}=app,list=h('div.cards'),all=blanks,kinds=['',...new Set(all.map(g=>g.type))]
   const paint=()=>{const found=all.filter(g=>(!garmentKind||g.type===garmentKind)&&(g.name+' '+g.type+' '+g.fit+' '+g.gender).toLowerCase().includes(garmentSearch.toLowerCase()))
    list.replaceChildren(...found.map(g=>h('button.card',{type:'button','aria-pressed':String(state.project.garment===g.id),onclick:()=>app.garment(g.id)},h('img',{src:'/mockup-'+g.id+'.webp',alt:g.name+' without a print',width:'320',height:'320'}),h('b',{},g.name),h('small',{},g.fit+' fit, '+g.gender.toLowerCase()+'. '+g.about),h('small',{},g.size))));if(!found.length)list.append(note('No garment matches. Clear the search to see all.'))}
   const search=h('input',{type:'search',placeholder:'Search garments','aria-label':'Search garments',value:garmentSearch,oninput:e=>{garmentSearch=e.target.value;paint()}});follow(paint)

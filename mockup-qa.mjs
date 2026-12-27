@@ -10,7 +10,7 @@ import {finish} from './qa-kit.mjs'
 
 // The editor's files expect a page, but its rules for models don't draw anything.
 globalThis.document={createElement:()=>({getContext:()=>null})}
-const {models,worn}=await import('./mockup/models.js'),{garments,partOf,viewsFor}=await import('./mockup/garments.js'),products=Object.keys(garmentParts).filter(id=>!['tee','hoodie'].includes(id)&&(!process.env.QA_GARMENTS||process.env.QA_GARMENTS.split(',').includes(id)));delete globalThis.document
+const {models,worn}=await import('./mockup/models.js'),{garments,blankIds,partOf,viewsFor}=await import('./mockup/garments.js'),products=blankIds.filter(id=>!['tee','hoodie'].includes(id)&&(!process.env.QA_GARMENTS||process.env.QA_GARMENTS.split(',').includes(id)));delete globalThis.document
 
 // Rules without a browser.
 {
@@ -244,6 +244,13 @@ try{
  }
  const goods=async()=>{ // caps, bags and other products: their own print areas and views, exact places on the cloth, moving a design between them
   const q=await open(),none=await open();await none.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
+  assert.deepEqual(blankIds,['tee','hoodie','cap','dadcap','tote'])
+  await q.goto(studio)
+  assert.deepEqual(await q.locator('.mockupKinds a').evaluateAll(cards=>cards.map(a=>new URL(a.href).searchParams.get('garment'))),blankIds)
+  await q.goto(studio+'/project/new?start&garment=tracksuit')
+  await q.waitForSelector('dialog.start')
+  assert.deepEqual(await q.locator('dialog.start select[aria-label="Garment"] option').evaluateAll(items=>items.map(o=>o.value)),blankIds)
+  assert.equal(await q.evaluate(()=>mockupApp.state.project.garment),'tee')
   for(const id of products){
    await q.goto(studio+'/project/new?garment='+id);await ready(q);const g=garments[id],names=await q.evaluate(()=>mockupApp.stage.model.pieces.map(p=>p.name));assert.equal(await q.evaluate(()=>mockupApp.state.project.garment),id)
    assert.deepEqual([...new Set(names.map(partOf))].sort(),Object.keys(g.parts).sort(),id+': every part of the model has a color')

@@ -188,3 +188,9 @@ export const sideOf=(garment,view)=>(garments[garment].sides||{front:'front',bac
 export const viewsFor=garment=>garments[garment].cameras||cameras
 // Which color a piece of the model takes.
 export const partOf=name=>{const n=name.replace(/-in$/,'');return n==='hoodL'||n==='hoodR'?'hood':n==='cuffL'||n==='cuffR'?'cuffs':n==='eyelets'||n==='hole'?'button':n==='tape'?'band':n==='frontHem'?'front':n==='backHem'?'back':n==='frontStitch'?'stitch':n==='loops'?'waistband':/^hem[LR]$/.test(n)?'front'+n.at(-1):n}
+
+// Retain the old definitions and files for saved projects. Only these blanks
+// can be selected for new work or added to a collection.
+export const blankIds=['tee','hoodie','cap','dadcap','tote']
+export const blanks=blankIds.map(id=>garments[id])
+export const blanksFor=id=>garments[id]&&!blankIds.includes(id)?[garments[id],...blanks]:blanks

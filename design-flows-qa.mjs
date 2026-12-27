@@ -125,7 +125,7 @@ const flows={
   await garment(p);await p.locator('[aria-label="Washed Black"]').first().click();const {bytes}=await saveAs(p,'shot-square');assert.equal((await sharp(bytes).metadata()).width,1080);await p.context().close()
  },
  async motorsport(){
-  const p=await open({acceptDownloads:true});await start(p,'Standard graphic','trackjacket');await write(p,'RACING DIVISION',.25,400);await write(p,'27',.5,1500);await rail(p,'contour');await p.getByRole('button',{name:'Add another contour'}).click();await p.locator('.stack .name').filter({hasText:'RACING'}).click();await rail(p,'contour')
+  const p=await open({acceptDownloads:true});await start(p,'Standard graphic','tee');await write(p,'RACING DIVISION',.25,400);await write(p,'27',.5,1500);await rail(p,'contour');await p.getByRole('button',{name:'Add another contour'}).click();await p.locator('.stack .name').filter({hasText:'RACING'}).click();await rail(p,'contour')
   let all=await layers(p);assert.deepEqual(all.map(l=>[l.name,l.fx.length]),[['RACING DIVISION',1],['27',2]],'not one letter is lost, and each text has contours of its own')
   await search(p,'speed lines');await p.locator('dialog .fxShelf button').filter({hasText:'Speed lines'}).click();await apply(p);assert((await layers(p))[0].fx.includes('trails'))
   await upload(p,'logo',logo,()=>rail(p,'import'));assert.equal((await layers(p)).at(-1).name,'logo','a new picture is not hidden below the number');await p.locator('.floating button').filter({hasText:'Remove BG'}).click();await apply(p);await drag(p,await middle(p,.5,.49),await middle(p,.5,.8))

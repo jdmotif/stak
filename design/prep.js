@@ -31,7 +31,7 @@ import {work} from './work.js'
 
 const ctx=c=>c.getContext('2d',{willReadFrequently:true}),bytes=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),pct=v=>v<.01?'less than 1%':Math.round(v*100)+'%'
 // The pieces of clothing a designer thinks of, and the 3D garment that shows each of them here.
-const pieces=[['tee','T-shirt','tee'],['hoodie','Hoodie','hoodie'],['sweatshirt','Sweatshirt','hoodie','Shown on the hoodie'],['jeans','Jeans','jeans'],['sweatpants','Sweatpants','trackpants','Shown on the track pants'],['shorts','Shorts','shorts'],['tracksuit','Tracksuit','trackjacket','Shown on the track jacket'],['cap','Headwear','cap'],['custom','Custom','','No 3D preview, only your sizes']]
+const pieces=[['tee','T-shirt','tee'],['hoodie','Hoodie','hoodie'],['sweatshirt','Sweatshirt','hoodie','Shown on the hoodie'],['cap','Headwear','cap'],['custom','Custom','','No 3D preview, only your sizes']]
 const cloths=['Jet Black','Pure White','Washed Black','Heather Grey','Cream','Navy','Burgundy','Forest Green'].map(n=>garmentColors.find(c=>c[0]===n)).filter(Boolean)
 const order=['general','dtf','dtg','screen','vinyl','embroidery','sublimation','transfer'],steps=['Artwork','Method','Garment','Corrections','Compare','Export']
 const levels={good:'check',fair:'warn',low:'warn',info:'info'}

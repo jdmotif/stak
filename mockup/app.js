@@ -6,7 +6,7 @@ import {accept,acceptMore,Pictures,readArt} from './art.js'
 import {backdropLooks,sceneFiles} from './backdrop.js'
 import {canDraw3D} from './engine.js'
 import {exportAll,kinds,renderShot,rest,save,sizes,slug,Stopped,toBlob,viewsOf} from './export.js'
-import {garments,sideOf} from './garments.js'
+import {garments,sideOf,blankIds} from './garments.js'
 import * as L from './layers.js'
 import {lightLooks} from './lights.js'
 import {addSample} from './samples.js'
@@ -436,7 +436,7 @@ async function start(){
   if(isId(id)){const r=await loadProject(id);made=cleanProject(r.project);if(!made)throw new SaveError('This project was made with a newer version of the studio. Reload the page.');rest={rev:r.rev,dirty:r.dirty};if(r.recovered)then=()=>toast('Your last changes were not in your account yet. They are back now.')}
   else{
    if(templates.some(t=>t.id===q.get('template')))made=await fromTemplate(q.get('template'))
-   const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(garments[q.get('garment')]?q.get('garment'):'tee')})
+   const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(blankIds.includes(q.get('garment'))?q.get('garment'):'tee')})
    if(person&&!made.layers.length&&!q.has('from'))addSample(made,q.get('sample'))
    if(person)then=()=>{app.open('models');if(q.get('intent')==='campaign'&&made.layers.length)campaign(app);else app.onModel(person)}
    if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(['campaign','review','post'].includes(q.get('intent'))&&app.state.project.layers.length)campaign(app,q.get('intent'));else if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}

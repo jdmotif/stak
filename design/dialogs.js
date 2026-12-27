@@ -9,7 +9,7 @@ import {artOf,cmOf,fromPixels,presets,sizeProblem,toPixels} from '../design-core
 import {zipSync} from 'fflate'
 import {canvasOf} from '../mockup/noise.js'
 import {kinds,save,slug,Stopped,toBlob} from '../mockup/export.js'
-import {garments} from '../mockup/garments.js'
+import {garments,blankIds,blanksFor} from '../mockup/garments.js'
 import {templates} from '../mockup/templates.js'
 import {allProjects} from '../mockup/storage.js'
 import {ask,button,choice,dialog,h,icon,note,section,select,slider,toggle,tool} from '../mockup/ui.js'
@@ -50,11 +50,11 @@ function printSpot(p){
  return h('span.printSpot',{'aria-hidden':'true',html:'<svg viewBox="0 0 40 40"><path d="M14 5H26L37 9L39 19L31 21V36H9V21L1 19L3 9Z '+collar+'"/><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+height+'"/></svg>'})
 }
 function boardForm(app,{ready}={}){
- const first=presets[1],o={name:'',w:first.w,h:first.h,ppi:first.ppi,unit:'px',background:null,garment:!app.state.project.layers.length&&!app.state.project.designs&&Object.hasOwn(garments,app.space.set.garment||'')?app.space.set.garment:app.state.project.garment,place:first.place,preset:first.id},s=app.state,open=s.project.designs?.length||0
+ const first=presets[1],o={name:'',w:first.w,h:first.h,ppi:first.ppi,unit:'px',background:null,garment:!app.state.project.layers.length&&!app.state.project.designs&&blankIds.includes(app.space.set.garment)?app.space.set.garment:app.state.project.garment,place:first.place,preset:first.id},s=app.state,open=s.project.designs?.length||0
  const cards=h('div.presets',{role:'group','aria-label':'Size'},presets.map(p=>h('button',{type:'button','data-preset':p.id,onclick:()=>{o.preset=p.id;Object.assign(o,{w:p.w,h:p.h,ppi:p.ppi,badPPI:false,place:p.place||''});if(p.garment&&!s.project.layers.length)o.garment=p.garment;paint()}},printSpot(p),h('b',{},p.name),h('small',{},p.w+' × '+p.h),h('small',{},p.use))))
  const size=sizeFields(o,ok=>{for(const b of cards.children){const p=presets.find(x=>x.id===b.dataset.preset);b.setAttribute('aria-pressed',String(p.w===o.w&&p.h===o.h&&p.ppi===o.ppi&&p.id===o.preset))}ready?.(ok)})
  const ground=choice('Background',[['','Transparent'],['#ffffff','White'],['#1b1b1d','Black']],{get:()=>o.background||'',set:v=>{o.background=v||null;mark()}}),mark=()=>[...ground.children].forEach((b,i)=>b.setAttribute('aria-pressed',String([null,'#ffffff','#1b1b1d'][i]===o.background)))
- const cloth=h('select',{'aria-label':'Garment'},Object.values(garments).map(g=>h('option',{value:g.id},g.name))),spot=h('select',{'aria-label':'Place on the garment'}),spots=()=>{const {places}=garments[o.garment];spot.replaceChildren(h('option',{value:''},'Not on the garment yet'),...places.map(p=>h('option',{value:p.id},p.name)));spot.value=(places.find(p=>p.id===o.place)||places.find(p=>p.panel===o.place)||places.find(p=>o.place&&p.id.includes(o.place)))?.id||(o.place?places[0].id:'')}
+ const cloth=h('select',{'aria-label':'Garment'},blanksFor(o.garment).map(g=>h('option',{value:g.id},g.name))),spot=h('select',{'aria-label':'Place on the garment'}),spots=()=>{const {places}=garments[o.garment];spot.replaceChildren(h('option',{value:''},'Not on the garment yet'),...places.map(p=>h('option',{value:p.id},p.name)));spot.value=(places.find(p=>p.id===o.place)||places.find(p=>p.panel===o.place)||places.find(p=>o.place&&p.id.includes(o.place)))?.id||(o.place?places[0].id:'')}
  cloth.onchange=()=>{o.garment=cloth.value;spots()};spot.onchange=()=>{o.place=spot.value}
  const paint=()=>{cloth.value=o.garment;spots();size.paint();mark()};paint()
  const node=h('div.boardForm',{},section('Size',cards,size.node,note('These are starting sizes, not rules. Ask your printer which size and file they want.')),h('div.duo',{},section('Background',ground),section('Show it on',h('div.pair',{},h('label.field.flat',{},cloth),h('label.field.flat',{},spot)))))
