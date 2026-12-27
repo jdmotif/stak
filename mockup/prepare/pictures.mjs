@@ -20,7 +20,7 @@ const server=createServer((req,res)=>{
  res.setHeader('Content-Type',{webp:'image/webp',woff2:'font/woff2'}[req.url.split('.').pop()]||'application/octet-stream');res.end(readFileSync(file))
 })
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
-const browser=await chromium.launch({channel:process.env.BROWSER||'msedge'})
+const browser=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.env.BROWSER||'msedge'})
 try{
  const p=await browser.newPage();p.on('pageerror',e=>console.error(e));await p.goto('http://127.0.0.1:'+server.address().port)
  for(const [name,{to,hero,...job}] of Object.entries(jobs))if(process.argv.length<3||process.argv.slice(2).includes(name)){

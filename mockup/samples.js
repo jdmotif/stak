@@ -3,7 +3,8 @@ import {garments} from './garments.js'
 import {fitIn} from './layers.js'
 
 // Keep sample placement identical in the gallery and editable project.
-export const arts={gothic:[1356,1700],tokyo:[1347,1700],racing:[1692,1667],desert:[1396,1472],club:[1267,1700],golden:[1385,1700]}
+// The older pictures (gothic, tokyo, racing, desert, club, golden) stay in dist: templates and saved projects use them.
+export const arts={heart:[1359,1700],street:[1593,1700],doberman:[1346,1700],butterfly:[1358,1700],phone:[1364,1700],dice:[1383,1700]}
 export function addSample(p,art){
  if(!Object.hasOwn(arts,art))return
  const [w,h]=arts[art],key=uid(),place=garments[p.garment].places.find(x=>x.id==='full-front');p.art[key]={src:'/mockup-art-'+art+'.webp',name:'Sample '+art,type:'image/webp',w,h,size:0,alpha:true}
