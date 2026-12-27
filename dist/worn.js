@@ -18,5 +18,10 @@ globalThis.wornModels=[
  {"id": "petrol","name": "Grey hoodie","look": "Model at a petrol station at night","garment": "hoodie","box": [33.8,37.28,25.8,27.28]},
  {"id": "hijab","name": "Rust tee","look": "Model in a brown hijab","garment": "tee","dark": true,"box": [34.6,41.12,31.8,33.6]},
  {"id": "bandana","name": "Jet black tee","look": "Model with a bandana and hoops","garment": "tee","dark": true,"box": [36,41.6,34,35.92]},
- {"id": "camera","name": "Bright white tee","look": "Model with spiky hair and a camera","garment": "tee","box": [36.3,33.92,24.5,25.92]}
+ {"id": "camera","name": "Bright white tee","look": "Model with spiky hair and a camera","garment": "tee","box": [36.3,33.92,24.5,25.92]},
+ {"id": "buns","name": "Baby pink tee","look": "Model with braided space buns and tinted glasses","garment": "tee","box": [35.5,33.44,26.1,27.6]},
+ {"id": "visor","name": "Sky blue tee","look": "Model with frosted tips and a silver visor","garment": "tee","box": [37.6,34,26.5,28]},
+ {"id": "headphones","name": "Cherry red tee","look": "Model with headphones and shaggy hair","garment": "tee","dark": true,"box": [36.6,35.36,27.8,29.36]},
+ {"id": "flip","name": "Apple green tee","look": "Model laughing on a flip phone","garment": "tee","dark": true,"box": [36.4,37.12,28.5,30.16]},
+ {"id": "bucket","name": "Lilac hoodie","look": "Model in a fluffy white bucket hat","garment": "hoodie","box": [35.2,37.12,27.4,28.96]}
 ]
