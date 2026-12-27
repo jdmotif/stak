@@ -162,6 +162,24 @@ The prototype shows twelve example briefs from fictional brands (dist/brief-demo
 
 Files: dist/brief-core.js has the fields, checks, statuses, filters and matching, dist/brief-store.js what people may do, and brief-files.mjs the pictures. The screens are dist/briefs.js (the list), brief-page.js (one brief and applying), brief-form.js (the seven steps), brief-manage.js (applicants, invitations, My Studio, home page) and briefs.css. node briefs-qa.mjs (npm run test:briefs) runs the checks.
 
+## Campaigns
+
+Brands publish what they made with a design at /campaigns: photos, a short story and the designers who drew the prints. People tap a print in a photo to see the artwork and who drew it, and Work with this designer opens a request to that designer. Publishing is free and there are no paid places.
+
+A brand fills in one page (#post-campaign) with a live preview. Drafts save by themselves. Photos come from the brand's own shoot or from the Design Studio, where Publish a campaign sends the model photos over, labeled as AI. A brief with a chosen designer fills in the brand, the story and the cover, and shows that designer's work first when you name a print. Briefs hold no finished photos, so those are added here. Campaign photos may show people, which other pages may not, and the brand has to confirm that everyone in them agreed.
+
+The first campaign of a brand waits for an admin. Only the brand and admins see it and its photos until then. The number next to Admin in the menu counts the ones that wait. An admin lets it go live or sends it back with a note. After the first yes, the brand's next campaigns are live at once. Admins can hide or remove a campaign, and every campaign has a Report button.
+
+Designers decide about their own name. When a campaign is live, each designer gets a question. Until they say yes, their name shows without the artwork or a link. No takes the name off at once, also later, and the brand can't put the same design back. A designer who is not on STAK gets a private link from the brand and puts an own design in place of the typed name. A campaign without any designer left is only visible to its brand. Confirmed campaigns also show on the designer's portfolio under Seen in campaigns. Sample designs can't be used, because nobody could confirm them.
+
+Limits: 12 photos and 12 prints for each campaign. Pictures count toward the same limits as pictures for briefs. Video and pages for brands are not built.
+
+Data: the rows are in data/social.db under campaign, campaignCredit and campaignTrust. Photos are in data/briefs with the pictures of briefs. Deleting an account removes its campaigns, and its designs and names from the campaigns of others.
+
+Search engines: a campaign lives at /campaigns/its-title-1a2b3c4d. It is in the sitemap while everyone can see it. The prototype shows seven example campaigns from fictional brands (dist/campaign-demo.js), each marked as an example. They never reach the real site.
+
+Files: dist/campaign-core.js has the fields and checks, dist/campaign-store.js what people may do. The screens are dist/campaigns.js (the list, the page, the answers), campaign-form.js (the form) and campaigns.css. node campaigns-qa.mjs (npm run test:campaigns) runs the checks.
+
 ## Business inquiries
 
 The contact form appends one JSON record per submission in data/inquiries.jsonl. Read this file privately on the server. No notification email is sent. The prototype never submits. Keep data outside the public directory and exclude it from version control.

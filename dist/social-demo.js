@@ -21,7 +21,7 @@ const demoSocial=(()=>{
  // Same timing as a request, so loading states and undo behave as on the real site.
  const wait=run=>new Promise((done,fail)=>setTimeout(()=>{try{done(structuredClone(run()))}catch(err){fail(err)}},90))
  return {
-  begin(){store=socialTools.socialStore({rows:[['name','','visitor',{name:'Guest visitor'}],...demoBriefs.rows()]})},
+  begin(){store=socialTools.socialStore({rows:[['name','','visitor',{name:'Guest visitor'}],...demoBriefs.rows(),...demoCampaigns.rows()]})},
   refresh(){if(store)setSocial(store.read('me',context()))},
   read:(view,params)=>wait(()=>store.read(view,context(),params)),
   act:(action,input)=>wait(()=>store.act(action,context(),input)),

@@ -136,6 +136,10 @@ try{
  await bob.act('briefAnswer',{id:bobBrief,job:applied.id,answer:'shortlist'})
  await bob.act('briefTalk',{id:bobBrief,job:applied.id,body:'Hello'})
  await ann.act('briefTalk',{id:bobBrief,body:'Annwords in a chat'})
+ // Each has a campaign with a design of the other in it.
+ const annPhoto=await image(ann),bobPhoto=await image(bob)
+ const campaign=(who,title,photo,design)=>who.act('campaignPost',{brand:who===ann?'Annbrand':'Bobbrand',title,about:'A campaign about one print on one long road.',photos:[{image:photo}],prints:[{id:'p1',design,photo},{id:'p2',design:who===ann?hers.id:his.id,photo}],rights:true,consent:true})
+ const annCampaign=await campaign(ann,'Ann campaign',annPhoto,his.id),bobCampaign=await campaign(bob,'Bob campaign',bobPhoto,hers.id)
  for(const text of [ann.owner,ann.artist,'Annwords',ann.name,ann.email,'Annbrand'])assert(holding(text).length,text+' should be there before')
 
  // Only with the password, and not for the only admin.
@@ -184,10 +188,10 @@ try{
  assert(!(await context.cookies()).some(c=>c.name==='stak_session'||c.value===ann.owner))
 
  // Nothing in data, the database or the site knows Ann.
- for(const text of [ann.owner,ann.artist,ann.email,ann.name,'Annwords','Annbrand','Annbio','Secretname','ann-'+stamp,'ann'+stamp,'Ann hoodie','Ann draft','Ann grain',hers.id,asset.id,media,annCover,annMockup.id,annMockup.project])assert.deepEqual(holding(text),[],text)
+ for(const text of [ann.owner,ann.artist,ann.email,ann.name,'Annwords','Annbrand','Annbio','Secretname','ann-'+stamp,'ann'+stamp,'Ann hoodie','Ann draft','Ann campaign','Ann grain',hers.id,asset.id,media,annCover,annPhoto,annCampaign.id,annMockup.id,annMockup.project])assert.deepEqual(holding(text),[],text)
  assert.equal((await db.query('select 1 from accounts where owner=$1 union all select 1 from sessions where account=$2',[ann.owner,ann.id])).rowCount,0)
  // Every picture that is left belongs to Bob, smaller copies included.
- const known=[...his.images.map(image=>image.slice(1,37)),bobCover.slice(-41,-5)]
+ const known=[...his.images.map(image=>image.slice(1,37)),bobCover.slice(-41,-5),bobPhoto.slice(-41,-5)]
  const extra=files().filter(f=>/\.(webp|bin)$/.test(f)&&!known.some(id=>f.includes(id)))
  assert.deepEqual(extra,[])
  for(const path of [...hers.images,annCover,'/designs/'+hers.id,'/designers/'+ann.artist,'/ann'+stamp])assert.equal((await fetch(site+path)).status,404,path)
@@ -214,6 +218,8 @@ try{
  assert.equal((await bob.read('briefApplicants',{id:bobBrief})).items.length,0)
  assert.equal((await bob.read('briefs',{search:'?tab=saved'})).total,0)
  assert.equal((await fetch(site+bobCover)).status,200)
+ const kept=await bob.read('campaign',{id:bobCampaign.id})
+ assert.deepEqual([kept.title,kept.prints.filter(p=>p.design).map(p=>p.design.id||p.design)],['Bob campaign',[his.id]])
  // Reports she sent are still open, from nobody. The one about her is closed.
  assert.deepEqual(holding('A report that stays').length,1)
  assert.deepEqual(holding('About Ann'),[])

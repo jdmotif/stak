@@ -5,7 +5,7 @@ import {allListings,removeListing} from './market.mjs'
 import {badEmail,cleanEmail,createClaim,dropClaim,endSessions,listAccounts,listClaims,renewClaim,squarePicture} from './accounts.mjs'
 import {closeReports,hidden,openReports,setHidden,setSuspended,suspended} from './moderation.mjs'
 import {edit,lookup,pictureOf,profiles,removeProfile,setPicture,setWatched,watched} from './studio.mjs'
-import {briefApplications,briefs,commentReports,comments,featureBrief,keepComment,removeApplication,removeBrief,removeComment} from './social.mjs'
+import {briefApplications,briefs,campaigns,commentReports,comments,featureBrief,keepComment,removeApplication,removeBrief,removeCampaign,removeComment} from './social.mjs'
 
 const pageSize=40
 const day=86400000
@@ -38,6 +38,9 @@ const commentItem=(c,name)=>({kind:'comment',id:c.id,title:c.body,about:'On '+ti
 const {budgetText,isOpen,slugOf,statusNames,statusOf}=globalThis.briefRules
 const publishedBriefs=()=>briefs().filter(b=>b.state!=='draft')
 const briefItem=b=>({kind:'brief',id:b.id,slug:slugOf(b),title:b.title,about:'Brief from '+b.brand+' · '+budgetText(b)+' · '+statusNames[statusOf(b)]+', due '+b.deadline,at:b.at,hidden:hidden('brief',b.id),featured:!!b.featured,canFeature:isOpen(b)&&!!(b.cover||b.refs.length)})
+// Campaigns that wait for a check come first. Drafts stay with their brand.
+const R=globalThis.campaignRules,publishedCampaigns=()=>campaigns().filter(c=>c.state!=='draft').sort((a,b)=>Number(b.state==='review')-Number(a.state==='review')||b.at-a.at)
+const campaignItem=c=>({kind:'campaign',id:c.id,slug:R.slugOf(c),title:c.title,about:'Campaign by '+c.brand+' · '+R.statusNames[c.state],image:c.photos[0]?.image,at:c.at,check:c.state==='review',hidden:hidden('campaign',c.id)})
 // The admin reads an application only here, after someone reported it.
 const applicationItem=r=>({kind:'application',id:r.id,title:[r.intro,r.message,r.notes].filter(Boolean).join(' · '),about:'Application for '+(briefs().find(b=>b.id===r.brief)?.title||'a brief'),brief:r.brief,at:r.at,hidden:false})
 function page(rows,params,test){
@@ -49,9 +52,9 @@ function page(rows,params,test){
 function reported(people){
  const by=new Map(people.map(p=>[p.owner,p]))
  const rows=openReports().map(({kind,id,reports})=>{
-  const source=kind==='design'?allDesigns().find(d=>d.id===id):kind==='asset'?allListings().find(x=>x.id===id):kind==='brief'?publishedBriefs().find(b=>b.id===id):kind==='application'?briefApplications().find(r=>r.id===id):people.find(p=>p.artist===id)
+  const source=kind==='design'?allDesigns().find(d=>d.id===id):kind==='asset'?allListings().find(x=>x.id===id):kind==='brief'?publishedBriefs().find(b=>b.id===id):kind==='campaign'?publishedCampaigns().find(c=>c.id===id):kind==='application'?briefApplications().find(r=>r.id===id):people.find(p=>p.artist===id)
   if(!source)return null
-  const item=kind==='design'?designItem(source):kind==='asset'?assetItem(source):kind==='brief'?briefItem(source):kind==='application'?applicationItem(source):{kind,id,title:source.label,about:'Designer profile',image:pictureOf(source.owner),hidden:false}
+  const item=kind==='design'?designItem(source):kind==='asset'?assetItem(source):kind==='brief'?briefItem(source):kind==='campaign'?campaignItem(source):kind==='application'?applicationItem(source):{kind,id,title:source.label,about:'Designer profile',image:pictureOf(source.owner),hidden:false}
   return {...item,by:face(by.get(source.seller||source.owner)),at:Math.max(...reports.map(r=>r.at)),
    reports:reports.map(({reporter,reason,note,at})=>({reason,note,at,from:by.get(reporter)?face(by.get(reporter)).name:'Someone without an account'}))}
  }).filter(Boolean)
@@ -68,7 +71,7 @@ const views={
   const people=await everyone(),designs=allDesigns(),since=Date.now()-7*day
   const members=people.filter(p=>!p.waiting)
   return {users:members.length,signups:members.filter(p=>p.account&&p.joined>since).length,waiting:people.filter(p=>p.waiting).length,
-   designs:designs.length,uploads:designs.filter(d=>d.created>since).length,assets:allListings().length,comments:comments().length,briefs:publishedBriefs().length,
+   designs:designs.length,uploads:designs.filter(d=>d.created>since).length,assets:allListings().length,comments:comments().length,briefs:publishedBriefs().length,campaigns:publishedCampaigns().length,toCheck:publishedCampaigns().filter(c=>c.state==='review'&&!suspended(c.owner)).length,
    suspended:people.filter(p=>p.status==='suspended').length,reports:reported(people).length,latest:people.slice(0,5).map(face)}
  },
  async users(params){
@@ -89,6 +92,7 @@ const views={
   const kind=params.get('kind')
   const rows=kind==='comment'?comments().map(c=>({...commentItem(c),by:face(by.get(c.owner))||{name:c.name||'STAK member'}})):
    kind==='brief'?publishedBriefs().map(b=>({...briefItem(b),by:face(by.get(b.owner))||{name:b.brand}})):
+   kind==='campaign'?publishedCampaigns().map(c=>({...campaignItem(c),by:face(by.get(c.owner))||{name:c.brand}})):
    kind==='asset'?allListings().map(x=>({...assetItem(x),by:face(by.get(x.seller))})):
    allDesigns().map(d=>({...designItem(d),by:face(by.get(d.owner))}))
   return page(rows,params,r=>[r.title,r.about,r.by?.name||''])
@@ -177,6 +181,7 @@ const actions={
   const item=find(kind,id)||fail(404,'This is no longer on STAK.')
   if(kind==='design')removeDesign(item)
   else if(kind==='brief')removeBrief(id)
+  else if(kind==='campaign')removeCampaign(id)
   else removeListing(id)
  },
  keep({kind,id}){
@@ -184,7 +189,7 @@ const actions={
   else closeReports(kind,id)
  }
 }
-const find=(kind,id)=>(kind==='design'?allDesigns():kind==='asset'?allListings():kind==='brief'?publishedBriefs():[]).find(x=>x.id===id)
+const find=(kind,id)=>(kind==='design'?allDesigns():kind==='asset'?allListings():kind==='brief'?publishedBriefs():kind==='campaign'?publishedCampaigns():[]).find(x=>x.id===id)
 
 export async function adminRequest(req,send,visitor,input){
  // Everyone else gets the same answer as for a page that does not exist.

@@ -97,11 +97,15 @@ function shareProfile(p,works){
   catch{prompt('Profile link',link)}
  }
  if($('changeAddress'))$('changeAddress').onclick=()=>{modal.close();editProfile();modal.querySelector('[name=address]')?.focus()}
- const file='STAK-'+profileAddress(p).replace(/\W+/g,'-')+'-story.png'
- drawStory(canvas,p,works).then(whole=>new Promise(done=>canvas.toBlob(done,'image/png')).then(blob=>{
+ const made=drawStory(canvas,p,works).then(whole=>{if(!whole)status.textContent='The design could not be loaded, so the picture shows only the name.'})
+ offerStory(canvas,made,'STAK-'+profileAddress(p).replace(/\W+/g,'-')+'-story.png')
+}
+// The buttons under a finished picture. "made" ends when the canvas is drawn.
+function offerStory(canvas,made,file){
+ const status=$('shareStatus')
+ made.then(()=>new Promise(done=>canvas.toBlob(done,'image/png'))).then(blob=>{
   if(!canvas.isConnected)return
   if(!blob)throw Error('empty')
-  if(!whole)status.textContent='The design could not be loaded, so the picture shows only the name.'
   const save=$('saveStory'),send=$('sendStory')
   save.disabled=false
   save.onclick=()=>{
@@ -120,5 +124,5 @@ function shareProfile(p,works){
    send.hidden=false
    send.onclick=()=>navigator.share({files}).catch(err=>{if(err.name!=='AbortError')status.textContent='Could not open the share menu. Save the picture instead.'})
   }
- })).catch(()=>{status.textContent='Could not make the picture. Close this window and try again.'})
+ }).catch(()=>{status.textContent='Could not make the picture. Close this window and try again.'})
 }

@@ -4,7 +4,7 @@ import {gallery,analytics,lookup,edit,pictureOf,record,adjust,taken,profiles} fr
 import {ratingRequest} from './ratings.mjs'
 import {webPage,contact,siteVersion} from './seo.mjs'
 import {accountsEnabled,prepareAccounts,identify,accountRequest,mayPublish} from './accounts.mjs'
-import {briefApplications,briefList,briefs,socialMe,socialRequest,sharedBoard,sharedBrief} from './social.mjs'
+import {briefApplications,briefList,briefs,campaignList,campaigns,socialMe,socialRequest,sharedBoard,sharedBrief,sharedCampaign} from './social.mjs'
 import {addBriefImage,briefImage} from './brief-files.mjs'
 import {allDesigns,pictureFile,pictureWidths,picturesOf,publishDesign,removeDesign,setWatermark} from './designs.mjs'
 import {addMockupArt,mockupArt,mockupChange,mockupList} from './mockups.mjs'
@@ -37,8 +37,9 @@ async function page(req,res,path,send){
   const visitor=await identify(req).catch(()=>({}))
   const designs=designsFor(visitor.owner)
   const shared=/^\/boards\/[\da-f-]{36}$/.test(path)?sharedBoard(path.slice(8),visitor,designs):
-    /^\/briefs\/[a-z\d-]+$/.test(path)?sharedBrief(path.slice(8),visitor,designs):null
-  return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared,path==='/briefs'?briefList(new URL(req.url,'http://localhost').search,visitor,designs):null)
+    /^\/briefs\/[a-z\d-]+$/.test(path)?sharedBrief(path.slice(8),visitor,designs):
+    /^\/campaigns\/[a-z\d-]+$/.test(path)?sharedCampaign(path.slice(11),visitor,designs):null
+  return webPage(req,res,path,send,designs,profilesFor(visitor.owner),visitor.owner,shared,path==='/briefs'?briefList(new URL(req.url,'http://localhost').search,visitor,designs):null,path==='/campaigns'?campaignList(visitor,designs):null)
 }
 const types={svg:'image/svg+xml',html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',wasm:'application/wasm',tflite:'application/octet-stream',woff2:'font/woff2',txt:'text/plain',xml:'application/xml'}
 const server=http.createServer(async(req,res)=>{
@@ -136,6 +137,7 @@ const server=http.createServer(async(req,res)=>{
         const target=kind==='design'?designs.find(d=>d.id===id):kind==='profile'?[...profilesFor(owner),...designs].find(p=>p.artist===id):
           kind==='asset'&&globalThis.marketTools.assetsOpen?allListings().find(x=>x.id===id&&x.active&&!withheld('asset',x.id,x.seller)):
           kind==='brief'?briefs().find(b=>b.id===id&&b.state!=='draft'&&!withheld('brief',b.id,b.owner)):
+          kind==='campaign'?campaigns().find(c=>c.id===id&&c.state==='live'&&!withheld('campaign',c.id,c.owner)):
           // Only the brand that received an application can report it.
           kind==='application'?briefApplications().find(r=>r.id===id&&briefs().find(b=>b.id===r.brief)?.owner===owner):null
         if(req.method!=='POST'||!target)return send(404,'This is no longer on STAK.')

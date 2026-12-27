@@ -3,6 +3,8 @@
 import './dist/talent.js'
 import './dist/brief-core.js'
 import './dist/brief-store.js'
+import './dist/campaign-core.js'
+import './dist/campaign-store.js'
 import './dist/social-core.js'
 import {randomUUID} from 'node:crypto'
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'

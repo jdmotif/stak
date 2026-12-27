@@ -94,6 +94,7 @@ function showStorefront(p,all){
  share.onclick=()=>shareProfile(p,works)
  if(!own&&!p.demo)addReport(share.parentElement,'profile',p.artist,p.name)
  if(!own)mountInquire(p)
+ mountSeen(p.artist)
  if(own)$('customizeStore').onclick=customizeStore
  const grid=root.querySelector('[data-region=designs]'),line=root.querySelector('.collectionLine')
  const select=line.querySelector('select'),choices=root.querySelector('.storeChoices')

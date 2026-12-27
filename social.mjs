@@ -1,6 +1,8 @@
 import './dist/talent.js'
 import './dist/brief-core.js'
 import './dist/brief-store.js'
+import './dist/campaign-core.js'
+import './dist/campaign-store.js'
 import './dist/social-core.js'
 import './dist/catalog.js'
 import {DatabaseSync} from 'node:sqlite'
@@ -23,7 +25,7 @@ function save(changes){
   db.exec('commit')
  }catch(err){db.exec('rollback');throw err}
 }
-export const social=globalThis.socialTools.socialStore({rows:rows(),save,blocked:suspended,withheldBrief:id=>hidden('brief',id)})
+export const social=globalThis.socialTools.socialStore({rows:rows(),save,blocked:suspended,withheldBrief:id=>hidden('brief',id),withheldCampaign:id=>hidden('campaign',id)})
 // data_version moves when another process, such as moderate.mjs, changes the file.
 const version=()=>db.prepare('pragma data_version').get().data_version
 let seen=version()
@@ -59,15 +61,23 @@ export function removeBrief(id){
  fresh().removeBrief(id)
  forget('brief',id)
 }
+export const campaigns=()=>fresh().campaigns()
+export const liveCampaigns=()=>fresh().liveCampaigns()
+export function removeCampaign(id){
+ fresh().removeCampaign(id)
+ forget('campaign',id)
+}
 export function removeApplication(id){
  fresh().removeApplication(id)
  forget('application',id)
 }
-// Everything one person did here. Reports on their briefs and applications go too.
+// Everything one person did here. Reports on their briefs, applications and campaigns go too.
 export function erasePerson(owner,artist){
  const store=fresh(),own=new Set(store.briefs().filter(b=>b.owner===owner).map(b=>b.id))
  const jobs=store.briefApplications().filter(r=>r.owner===owner||own.has(r.brief))
+ const made=store.campaigns().filter(c=>c.owner===owner)
  store.erase(owner,artist)
+ for(const c of made)forget('campaign',c.id)
  for(const id of own)forget('brief',id)
  for(const r of jobs)forget('application',r.id)
  // Without this the deleted rows could still be read in the write-ahead file.
@@ -84,6 +94,10 @@ export function sharedBoard(id,visitor,designs){
 export function sharedBrief(id,visitor,designs){
  try{return fresh().read('brief',contextOf(visitor,designs),{id})}catch{return null}
 }
+export function sharedCampaign(id,visitor,designs){
+ try{return fresh().read('campaign',contextOf(visitor,designs),{id})}catch{return null}
+}
+export const campaignList=(visitor,designs)=>fresh().read('campaigns',contextOf(visitor,designs))
 // The list in the page itself. The personal tabs load on their own, so until then everyone sees the open briefs.
 export function briefList(search,visitor,designs){
  const {read,write}=globalThis.briefRules,state=read(search)
@@ -100,6 +114,7 @@ export function socialRequest(req,send,visitor,designs,input){
   }else if(req.method==='POST'){
    result=fresh().act(input?.action,context,input)
    if(input.action==='briefDelete')forget('brief',input.id)
+   if(input.action==='campaignDelete')forget('campaign',input.id)
   }
   else return send(405,'POST required')
   return send(200,JSON.stringify(result),'application/json')

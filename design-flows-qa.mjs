@@ -81,6 +81,32 @@ const flows={
   assert.equal(await p.locator('#picks li:not(.add)').count(),2)
   await p.context().close()
  },
+ // A brand without a shoot: photos from the studio land in the campaign that was already started.
+ async publish(){
+  const p=await open()
+  await p.request.get(url+'/api/designs')
+  await p.goto(url+'/?purpose=brand')
+  await p.goto(studio+'?purpose=brand')
+  const file=p.waitForEvent('filechooser')
+  await p.click('[data-intent=campaign]')
+  await (await file).setFiles('dist/mockup-art-tokyo.webp')
+  await p.waitForSelector('[data-output=publish]:enabled')
+  const count=await p.locator('.shotGrid input:checked').count()
+  await p.click('[data-output=publish]')
+  await p.waitForFunction(n=>document.querySelectorAll('.photoEdit li').length===n,count)
+  assert.match(p.url(),/#post-campaign/)
+  assert.match(await p.innerText('.photoEdit'),/AI/)
+  // From the form back to the same project, and the words stay.
+  await p.fill('[name=title]','Night road')
+  await p.waitForFunction(()=>document.getElementById('campaignSaved').textContent==='Draft saved')
+  await p.click('[data-studio]')
+  await p.click('#studioPicks [data-project]')
+  await p.waitForSelector('[data-output=publish]:enabled')
+  await p.click('[data-output=publish]')
+  await p.waitForFunction(n=>document.querySelectorAll('.photoEdit li').length>n,count)
+  assert.equal(await p.inputValue('[name=title]'),'Night road')
+  await p.context().close()
+ },
  async launch(){
   const p=await open({viewport:{width:390,height:844},hasTouch:true})
   const begin=async job=>{

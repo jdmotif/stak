@@ -7,6 +7,8 @@ import {spawn} from 'node:child_process'
 import './dist/talent.js'
 import './dist/brief-core.js'
 import './dist/brief-store.js'
+import './dist/campaign-core.js'
+import './dist/campaign-store.js'
 import './dist/social-core.js'
 import {finish} from './qa-kit.mjs'
 mkdirSync('data',{recursive:true})

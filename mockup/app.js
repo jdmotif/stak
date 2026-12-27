@@ -444,9 +444,11 @@ async function start(){
   await Promise.all([fontsOf(made.designs||[]),...[...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont)])
  }catch(e){$('load').replaceChildren(h('h1',{},e.status===404?'Project not found':'Could not open this project'),h('p',{},e.message||'Try again in a moment.'),h('div.pair',{},h('a.primary',{href:HOME+'/project/new'},'New project'),h('a.outline',{href:HOME+'/projects'},'My projects')));return}
  const app=globalThis.mockupApp=new App(made,rest);document.body.dataset.started='';$('load').remove();if(made.layers.length&&made.scene.camera.yaw)app.state.set({face:Math.abs(Math.abs(made.scene.camera.yaw)-Math.PI)<.6?'back':'front'});
- app.purpose=q.get('purpose')==='brand'?'brand':'portfolio'
+ app.purpose=q.get('purpose')==='brand'||q.has('campaign')?'brand':'portfolio'
  const wanted=q.get('space'),{space}=app;space.go(spaces.some(x=>x[0]===wanted)?wanted:made.designs?(space.set.space&&space.set.space!=='mockup'?space.set.space:'design'):q.has('start')?'design':'mockup',{keep:false});space.lay();space.panels(true);then?.();if(q.has('start'))startDialog(app,{linked:q.has('collection')&&id==='new'})
  if(q.has('publish')){history.replaceState(null,'',location.pathname);app.publish()}
+ // The form for campaigns sends a brand here for model photos.
+ if(q.has('campaign')){history.replaceState(null,'',location.pathname);if(made.layers.length)campaign(app,'publish')}
  if(rest.dirty)app.saver.touch()
 }
 start()
