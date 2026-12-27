@@ -5,7 +5,7 @@ import {canDraw3D,Engine} from './engine.js'
 import {garments} from './garments.js'
 import {fitIn} from './layers.js'
 import {arts} from './samples.js'
-export async function mount(host,{garment='tee',color='#1b1b1d',art='heart'}={}){
+export async function mount(host,{garment='tee',color='#1b1b1d',art='fox'}={}){
  if(!canDraw3D())return null
  const canvas=document.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','3D garment with sample artwork. Drag to turn it.')
  let dirty=true,gone=false,last=0,seen=true,drag=null,rest=0,goal=null
