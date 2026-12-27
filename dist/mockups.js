@@ -26,19 +26,19 @@ const mockupAnswers=[
  ['Will the real print look the same?','Not exactly. Colors, fabric and print effects are a visual simulation, and sizes are measured on the 3D model. Ask your printer for a sample before a big order.'],
  ['Which files work best?','The graphic on its own, not a photo of a finished T-shirt. A PNG with a transparent background is best. For a sharp print, aim for 300 DPI at the size you want. The studio shows the DPI while you resize.']
 ]
-const mockupArtNames=[['heart','Heart'],['street','Street'],['doberman','Doberman'],['butterfly','Butterfly'],['phone','Phone'],['dice','Dice']]
+const mockupArtNames=[['fox','Fox'],['saint','Saint'],['dragon','Dragon'],['medusa','Medusa'],['ronin','Ronin'],['veil','Veil']]
 const mockupColors=[['Jet Black','#1b1b1d'],['Off White','#efece4'],['Heather Grey','#a9abb0'],['Forest Green','#20402f'],['Navy','#1c2740'],['Burgundy','#5f1a28']]
 const newMockup='/tools/design-studio/project/new'
 // The models, shown on the home page and in the introduction. Their pictures and dist/worn.js come from mockup/prepare/worn.mjs.
 // A picture is the model in a blank garment with the print of one sample design on top, so another design is one small file.
-const wornArts=[['heart','Chrome heart'],['street','Street racer'],['doberman','Doberman'],['butterfly','Butterfly'],['phone','Flip phone'],['dice','Lucky dice']]
+const wornArts=[['fox','Fox mask'],['saint','Fallen saint'],['dragon','Dragon'],['medusa','Medusa'],['ronin','Ronin'],['veil','Veiled statue']]
 // First the five on the home page, then the rest of the cast. The design is the one they wear at first.
-const wornFirst=[['store','dice'],['towers','doberman'],['gold','heart'],['court','butterfly'],['locs','street']]
-const wornLook={hijab:'butterfly',inked:'doberman',copper:'street',curls:'phone',bob:'butterfly',mullet:'dice',rooftop:'doberman',slate:'phone',concrete:'street',tunnel:'street',petrol:'dice',camera:'phone',buns:'heart',visor:'street',headphones:'heart',flip:'phone',bucket:'butterfly'}
+const wornFirst=[['store','medusa'],['towers','fox'],['gold','saint'],['court','dragon'],['locs','ronin']]
+const wornLook={braids:'saint',hijab:'dragon',inked:'ronin',copper:'veil',curls:'dragon',bob:'medusa',mullet:'veil',rooftop:'fox',slate:'saint',concrete:'ronin',tunnel:'fox',petrol:'dragon',bandana:'medusa',camera:'fox',buns:'veil',visor:'saint',headphones:'medusa',flip:'fox',bucket:'saint'}
 const wornCast=()=>globalThis.wornModels||[]
-// The loud designs don't suit the woman in the hijab.
-const wornFits=(m,art)=>m.id!=='hijab'||!['doberman','dice','phone'].includes(art)
-const wornStart=m=>wornFirst.find(([id])=>id===m.id)?.[1]||wornLook[m.id]||'heart'
+// Church statues and war masks don't suit the woman in the hijab.
+const wornFits=(m,art)=>m.id!=='hijab'||art==='dragon'
+const wornStart=m=>wornFirst.find(([id])=>id===m.id)?.[1]||wornLook[m.id]||'fox'
 const wornPrint=(m,art)=>`<img class="print" src="/worn-${m.id}-${art}.webp" alt="" loading="lazy" style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%">`
 const wornPicture=(m,art,alt='')=>`<span class="worn"><img src="/worn-${m.id}.webp" alt="${alt}" loading="lazy" width="1000" height="1250">${wornPrint(m,art)}</span>`
 const wornAlt=m=>m.look+' in '+(/^[aeiou]/i.test(m.name)?'an ':'a ')+m.name.toLowerCase()+' with a sample design'
@@ -76,7 +76,7 @@ function mockupHTML(){
  <input hidden type="file" id="studioGraphic" accept="image/png,image/jpeg,image/webp,image/svg+xml">
  <small id="studioHint" role="status">Choose an action to upload a PNG, JPG, WebP or SVG.</small>
  <div class="row"><a class="link" href="${newMockup}?start">Open full editor</a><a class="link" href="/tools/design-studio/projects">My projects</a><a class="link" href="#mockup-people" data-go="mockupPeople">Explore models</a></div></div>
- <div class="mockupDemo"><div class="mockupView" id="mockupView"><img src="/mockup-hero.webp" alt="Black oversized T-shirt with a chrome heart print, made in STAK Design Studio" width="900" height="900" fetchpriority="high"></div>
+ <div class="mockupDemo"><div class="mockupView" id="mockupView"><img src="/mockup-hero.webp" alt="Black oversized T-shirt with a fox war mask print, made in STAK Design Studio" width="900" height="900" fetchpriority="high"></div>
  <div class="mockupPicks" id="mockupPicks" hidden></div></div></section>
  <section id="mockupRecent" hidden></section>
  ${peopleHTML()}
@@ -165,7 +165,7 @@ const mockupSite=(()=>{
  function home(show){
   const root=$('onModels'),five=wornFirst.map(([id])=>wornCast().find(m=>m.id===id)).filter(Boolean)
   root.hidden=!show||!five.length;if(root.hidden||root.firstElementChild)return
-  const initial='heart'
+  const initial='fox'
   root.innerHTML=`<div class="wornTop">
    <div>${studioPurpose()}
     <h2 id="onModelsTitle">Your art.<br>On a model.</h2></div>

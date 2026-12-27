@@ -182,26 +182,26 @@ try{
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
  const shown=async()=>{ // the models on the home page and in the introduction
-  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['heart','street','doberman','butterfly','phone','dice'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
+  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
   for(const m of cast)for(const end of ['',...arts.map(a=>'-'+a)])assert((await sharp('dist/worn-'+m.id+end+'.webp').metadata()).width,m.id+end)
   assert(intro.includes('Put it on a model.')&&intro.includes('made with AI'),'the introduction shows them without JavaScript')
   for(const width of [320,390,768,1024,1440]){
    const q=await open({viewport:{width,height:900}}),fits=async where=>assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,where+' at '+width),prints=()=>q.locator('#onModels .print').evaluateAll(a=>a.map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))
    await q.goto(url);await q.waitForSelector('#onModels .wornRow a');await fits('home');assert.equal(await q.locator('#onModels .wornRow a').count(),5);assert(await q.locator('#onModels:has-text("made with AI")').isVisible())
-   const first=await prints();assert.deepEqual(first,Array(5).fill('heart'))
+   const first=await prints();assert.deepEqual(first,Array(5).fill('fox'))
    await q.click('#onModels .blankView')
    await q.waitForFunction(()=>[...document.querySelectorAll('#onModels .print')].every(i=>getComputedStyle(i).opacity==='0'))
-   await q.click('#onModels [data-print=dice]');await q.waitForFunction(()=>{const a=[...document.querySelectorAll('#onModels .print')];return a.length===5&&a.every(i=>i.src.includes('-dice'))})
-   assert.match(await q.getAttribute('#onModels [data-demo]','href'),/sample=dice/);await q.click('#onModels [data-print=heart]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
+   await q.click('#onModels [data-print=medusa]');await q.waitForFunction(()=>{const a=[...document.querySelectorAll('#onModels .print')];return a.length===5&&a.every(i=>i.src.includes('-medusa'))})
+   assert.match(await q.getAttribute('#onModels [data-demo]','href'),/sample=medusa/);await q.click('#onModels [data-print=fox]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
    await q.click('#onModels a:has-text("See all models")');await q.waitForSelector('#mockupPeople');await fits('introduction')
    await q.waitForFunction(()=>{const t=document.querySelector('#mockupPeople').getBoundingClientRect().top;return t>-20&&t<140})
    assert.equal(await q.locator('#mockupPeople [data-person]').count(),models.length)
-   const calm=models.find(m=>m.id==='hijab');await q.click('#mockupPeople [data-print=dice]:enabled');await q.click('#mockupPeople [data-person='+calm.id+']')
-   assert.equal(await q.locator('.wornStage .print').getAttribute('src'),'/worn-'+calm.id+'-butterfly.webp','a loud print is not put on the woman in the hijab');assert.match(await q.getAttribute('#wornUse','href'),new RegExp('model='+calm.id+'$'))
+   const calm=models.find(m=>m.id==='hijab');await q.click('#mockupPeople [data-print=medusa]:enabled');await q.click('#mockupPeople [data-person='+calm.id+']')
+   assert.equal(await q.locator('.wornStage .print').getAttribute('src'),'/worn-'+calm.id+'-dragon.webp','a statue is not put on the woman in the hijab');assert.match(await q.getAttribute('#wornUse','href'),new RegExp('model='+calm.id+'$'))
    if(width===1440){
     await q.click('#wornUse');await ready(q);await q.waitForSelector('dialog[open] [data-model='+calm.id+'][aria-pressed=true]')
     await q.waitForSelector('dialog.models footer .primary:enabled')
-    assert.equal(await q.evaluate(()=>Object.values(mockupApp.state.project.art)[0].src),'/mockup-art-butterfly.webp')
+    assert.equal(await q.evaluate(()=>Object.values(mockupApp.state.project.art)[0].src),'/mockup-art-dragon.webp')
     const picture=()=>q.locator('dialog.models canvas').evaluate(c=>c.toDataURL('image/jpeg',.9))
     const original=await picture()
     await q.click('dialog.models [aria-label="Vintage"]')
@@ -217,10 +217,10 @@ try{
     assert((await picture())===flat,'zoom preserves the preview')
     const replace=q.waitForEvent('filechooser')
     await q.click('dialog.models button:has-text("Replace sample")')
-    await (await replace).setFiles('dist/mockup-art-street.webp')
+    await (await replace).setFiles('dist/mockup-art-fox.webp')
     await q.waitForFunction(()=>!document.querySelector('dialog.models .worn[data-busy]')&&Object.values(mockupApp.state.project.art).every(a=>!a.src))
     assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
-    await q.goto(studio);await q.setInputFiles('.wornOwn input','dist/mockup-art-heart.webp');await ready(q);await q.waitForSelector('dialog[open] .worn:not([data-busy])');await q.waitForSelector('dialog footer .primary:enabled');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
+    await q.goto(studio);await q.setInputFiles('.wornOwn input','dist/mockup-art-saint.webp');await ready(q);await q.waitForSelector('dialog[open] .worn:not([data-busy])');await q.waitForSelector('dialog footer .primary:enabled');assert.equal(await q.evaluate(()=>mockupApp.state.project.layers.length),1)
    }
    await q.context().close()
   }
