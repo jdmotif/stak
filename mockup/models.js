@@ -1,3 +1,4 @@
+import {dye} from './shirt-color.js'
 // People who wear the design. Each one is a photo with a blank garment, and the print is bent, lit and inked to match it.
 // Everything happens in this browser: the artwork is never sent anywhere and never redrawn.
 import {activeColorway,layersIn} from '../mockup-core.mjs'
@@ -34,7 +35,11 @@ export const models=[
  {id:'visor',name:'Sky blue tee',look:'Model with frosted tips and a silver visor',garment:'tee',color:'#b7c9d6',quad:[[395,454],[625,451],[624,741],[392,743]],bow:9,tint:.2},
  {id:'headphones',name:'Cherry red tee',look:'Model with headphones and shaggy hair',garment:'tee',color:'#ad222f',dark:true,quad:[[384,470],[628,468],[626,775],[382,777]],bow:9,tint:0},
  {id:'flip',name:'Apple green tee',look:'Model laughing on a flip phone',garment:'tee',color:'#3f9a35',dark:true,quad:[[394,494],[633,490],[621,790],[380,796]],bow:9,tint:0},
- {id:'bucket',name:'Lilac hoodie',look:'Model in a fluffy white bucket hat',garment:'hoodie',color:'#dbd2e2',quad:[[376,490],[610,492],[604,702],[368,698]],bow:7,tint:.2}
+ {id:'bucket',name:'Lilac hoodie',look:'Model in a fluffy white bucket hat',garment:'hoodie',color:'#dbd2e2',quad:[[376,490],[610,492],[604,702],[368,698]],bow:7,tint:.2},
+ {id:'nova',series:'Nova',pose:'Front',name:'Nova · Front',look:'Model with a platinum crop and sunglasses',garment:'tee',color:'#898487',quad:[[334,398],[684,397],[685,838],[329,836]],bow:10,tint:.45},
+ {id:'novastep',series:'Nova',pose:'In motion',name:'Nova · Step',look:'Model with a platinum crop in motion',garment:'tee',color:'#898487',quad:[[287,398],[621,378],[659,768],[321,815]],bow:13,tint:.45},
+ {id:'kai',series:'Kai',pose:'Front',name:'Kai · Front',look:'Model with wavy hair against a steel shutter',garment:'tee',color:'#75757b',quad:[[340,402],[680,402],[677,826],[341,826]],bow:10,tint:.3},
+ {id:'kaistep',series:'Kai',pose:'In motion',name:'Kai · Step',look:'Model with wavy hair in motion',garment:'tee',color:'#75757b',quad:[[302,402],[642,383],[676,796],[322,828]],bow:11,tint:.3}
 ]
 export const modelPhoto=(id,small)=>'/mockup-model-'+id+(small?'-small':'')+'.webp'
 const WIDE=34,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -156,9 +161,10 @@ export async function wear(project,model,pictures,face,settings={}){
  const {grain,absorb,sheen,soft}=finishes[settings.finish]||finishes.screen
  const amount=clamp(settings.realism??1,0,1)
  const t=await study(model),{layers,skipped}=worn(project,model,face),out=canvasOf(t.W,t.H),x=out.getContext('2d');x.drawImage(t.photo,0,0)
+ const colored=dye(x,model,settings.shirt)
  if(!layers.length)return {canvas:out,skipped,empty:true}
  const {area,ppcm,w,h}=t,left=area.x-area.w/2,top=area.y+area.h/2,art=canvasOf(area.w*ppcm,area.h*ppcm),aw=art.width,ah=art.height
- const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},model.color,pictures)
+ const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},colored?settings.shirt:model.color,pictures)
  // Match the focus of the photo before sampling. Blur color and alpha
  // together to avoid a dark outline around transparent artwork.
  if(amount>0){
@@ -167,7 +173,7 @@ export async function wear(project,model,pictures,face,settings={}){
   ctx.globalCompositeOperation='copy'
   ctx.drawImage(art,0,0)
  }
- const a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
+ const a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=colored?x.getImageData(t.x0,t.y0,w,h):new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
  for(let i=0;i<w*h;i++){
   const px=(t.u[i]-left)*ppcm-.5,py=(top-t.v[i])*ppcm-.5;if(px<=-1||py<=-1||px>=aw||py>=ah)continue
   const ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;let A=0,R=0,G=0,B=0

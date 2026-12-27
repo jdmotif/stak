@@ -1,3 +1,4 @@
+import {customize,library} from './photoshoot.js'
 import {campaign} from './campaign.js'
 // The editor page: opens a project, connects the panels to the stage and saves.
 import {fit} from './hand.js'
@@ -329,7 +330,7 @@ class App{
    const mine=turn
    compare.disabled=true
    try{
-    const before=await wear(this.state.project,model,this.prints,face,{realism:0})
+    const before=await wear(this.state.project,model,this.prints,face,{realism:0,shirt:o.shirt})
     if(mine!==turn){before.canvas.width=1;return}
     flat=before.canvas
     compare.setAttribute('aria-pressed','true')
@@ -395,14 +396,30 @@ class App{
   }
   // A project can already hold a photo of a product, from before the studio asked.
   const solid=()=>{const p=this.state.project,l=worn(p,model,face||'front').layers.find(l=>p.art[l.art]&&!p.art[l.art].alpha&&p.art[l.art].type!=='image/svg+xml');return l&&section('Artwork',note('Your artwork has a solid background, so the whole picture is printed. If it is a photo of a product, swap it for the graphic on its own.'),button('Swap artwork',()=>{this.state.select([l.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'}))}
-  const mark=()=>{if(this.in3D)this.in3D.hidden=!people[model.id];const at=side.querySelector('.cards')?.scrollLeft||0;side.replaceChildren(...[(has('front')||has('back'))&&printControls(),solid(),section('Model',modelCards(this,m=>{model=m;mark();paint();side.querySelector('[data-model='+m.id+']').focus({preventScroll:true})},model.id)),has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. The garment color comes from the photo.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
+  const catalog={filter:'All'}
+  const pick=m=>{
+   if(m===model)return
+   model=m
+   mark();paint()
+   const card=side.querySelector('[data-model='+m.id+']')
+   if(card&&!card.hidden)card.focus({preventScroll:true})
+   if(matchMedia('(max-width:760px)').matches)shot.scrollIntoView({block:'start'})
+  }
+  const mark=()=>{
+   if(this.in3D)this.in3D.hidden=!people[model.id]
+   const at=side.querySelector('.cards')?.scrollLeft||0
+   side.replaceChildren(...[
+    customize(model,o,pick,paint),
+    (has('front')||has('back'))&&printControls(),solid(),
+    library(modelCards(this,pick,model.id),model,catalog),
+    has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that. Custom colors are available on Nova and Kai.')].filter(Boolean));side.querySelector('.cards').scrollLeft=at}
   const run=async()=>{
    if(!done)return;go.disabled=true
    try{const [,w,t]=big[o.size],c=document.createElement('canvas');c.width=w;c.height=t;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(done,0,0,w,t);const out={name:slug(this.state.project.name)+'-'+model.id+'.'+o.kind,blob:await toBlob(c,o.kind,.93)};save(out);this.lastExport=out;info.textContent='Saved as '+out.name}
    catch(e){info.textContent=e.message}
    go.disabled=!done
   }
-  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{clearTimeout(pending);clearCompare();turn++;this.wearing=null},actions:[info,add,button('Campaign',()=>{if(!done||go.disabled)return;d.close();campaign(this)},{cls:'outline', 'data-campaign':'',hidden:true}),this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
+  const d=dialog('On a model',h('div.onModel',{},shot,side),{cls:'models',onclose:()=>{clearTimeout(pending);clearCompare();turn++;this.wearing=null},actions:[info,add,button('Campaign',()=>{if(!done||go.disabled)return;d.close();campaign(this,'campaign',model,face)},{cls:'outline', 'data-campaign':'',hidden:true}),this.in3D=button('Open in 3D',()=>{d.close();this.person(model.id)},{name:'rotate',cls:'outline'}),go]})
   this.in3D.hidden=!people[model.id];add.hidden=true;this.wearing=()=>{mark();paint()};mark();paint();return d
  }
  download(){return download(this)}

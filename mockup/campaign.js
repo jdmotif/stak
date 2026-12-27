@@ -6,11 +6,13 @@ import {local} from './storage.js'
 import {clientReview,stamp} from '../design/clients.js'
 
 
-const sets=[['towers','court','locs'],['store','braids','gold'],['inked','copper','bob']]
-export function campaign(app,intent='campaign'){
+const defaultSets=[['towers','court','locs'],['store','braids','gold'],['inked','copper','bob']]
+export function campaign(app,intent='campaign',chosen,chosenFace){
+ const custom=models.filter(m=>m.series).map(m=>m.id)
+ const sets=chosen?.series?[[chosen.id,...custom.filter(id=>id!==chosen.id)],...defaultSets]:[...defaultSets,custom]
  const p=app.state.project,brand=app.purpose==='brand'
  const labels={campaign:'Download photos',review:brand?'Get team feedback':'Present to a client',...(brand?{publish:'Publish a campaign'}:{post:'Publish a design'})}
- const face=worn(p,models[0],'front').layers.length?'front':'back'
+ const face=chosenFace||(worn(p,models[0],'front').layers.length?'front':'back')
  if(!worn(p,models[0],face).layers.length)return app.tell('Add a front or back graphic to see it on models.')
  const grid=h('div.shotGrid'),status=h('p.note',{role:'status'}),shots=[]
  let busy=false,index=0
@@ -45,7 +47,7 @@ export function campaign(app,intent='campaign'){
    for(const id of sets[index]){
     if(!d.open)return
     const model=models.find(m=>m.id===id)
-    status.textContent='Preparing photo '+(shots.length+1)+' of 3…'
+    status.textContent='Preparing photo '+(shots.length+1)+' of '+sets[index].length+'…'
     const {canvas,missing}=await wear(p,model,app.prints,face,app.modelSet)
     if(missing)throw Error('Missing artwork')
     const out=h('canvas',{width:square?1080:1600,height:square?1080:2000}),x=out.getContext('2d')

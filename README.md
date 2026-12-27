@@ -214,6 +214,14 @@ Before going public, add file scanning. Real payments would need authenticated p
 
 ## STAK Design Studio
 
+### Custom model photos
+
+Open /tools/design-studio/project/new?sample=ronin&model=nova to try the local photoshoot. Nova and Kai each have a front pose and a second pose in motion. Choose a color or enter a six-digit HEX value. Original restores the photographed tee. Color stays in the current editor session. Favorites stay in this browser. Campaign opens all four matching shots with the current pose first.
+
+The four AI-generated photos are prepared assets. No generation request runs when a designer uses them. Each crop has a separate print area in mockup/models.js and a garment outline in mockup/shirt-color.js. If a photo changes, recalibrate both, rebuild the studio and refresh the worn previews. Check these flows with node mockup-qa.mjs photoshoot people shown.
+
+### Studio workflow
+
 Once called Mockup Studio. Designers draw artwork on artboards and see it on a 3D garment at the same time. DESIGN_STUDIO_ARCHITECTURE.md explains how it works, DESIGN_STUDIO_ROADMAP.md what is built and what its limits are, and THIRD_PARTY_NOTICES.md and THIRD_PARTY_ASSETS.md where code and assets come from.
 
 /tools/design-studio introduces the studio, /tools/design-studio/projects lists somebody's projects and /tools/design-studio/project/{id} is the editor. Old /tools/mockup-studio addresses lead there. The code keeps the names mockup and mockups, because saved data uses them. It is free, exports have no watermark, and projects are private. Only the introduction is in the sitemap. /project/new?model={id} opens the studio with that model, also together with ?template=.

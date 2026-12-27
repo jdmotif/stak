@@ -23,5 +23,9 @@ globalThis.wornModels=[
  {"id": "visor","name": "Sky blue tee","look": "Model with frosted tips and a silver visor","garment": "tee","box": [37.6,34,26.5,28]},
  {"id": "headphones","name": "Cherry red tee","look": "Model with headphones and shaggy hair","garment": "tee","dark": true,"box": [36.6,35.36,27.8,29.36]},
  {"id": "flip","name": "Apple green tee","look": "Model laughing on a flip phone","garment": "tee","dark": true,"box": [36.4,37.12,28.5,30.16]},
- {"id": "bucket","name": "Lilac hoodie","look": "Model in a fluffy white bucket hat","garment": "hoodie","box": [35.2,37.12,27.4,28.96]}
+ {"id": "bucket","name": "Lilac hoodie","look": "Model in a fluffy white bucket hat","garment": "hoodie","box": [35.2,37.12,27.4,28.96]},
+ {"id": "nova","name": "Nova · Front","look": "Model with a platinum crop and sunglasses","garment": "tee","box": [31.3,29.68,38.8,41.04]},
+ {"id": "novastep","name": "Nova · Step","look": "Model with a platinum crop in motion","garment": "tee","box": [27.1,28.16,40.4,42.72]},
+ {"id": "kai","name": "Kai · Front","look": "Model with wavy hair against a steel shutter","garment": "tee","box": [32.4,30.08,37.2,39.36]},
+ {"id": "kaistep","name": "Kai · Step","look": "Model with wavy hair in motion","garment": "tee","box": [28.6,28.56,40.6,42.88]}
 ]

@@ -277,3 +277,19 @@ dialog.campaign{width:min(960px,calc(100vw - 24px))}
 .onModel .worn [data-compare]{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;min-height:44px;background:#17171be8;color:white;border:1px solid #ffffff73}
 .onModel .worn [data-compare]:is(:hover,[aria-pressed=true]){background:#075ec9}
 @media(max-width:760px){.onModel .worn{position:relative}}
+
+.onModel .castPair,.dyeInput,.dyeChips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.onModel .castPair>button{flex:1}
+.onModel .castPair .choice button{padding-inline:8px;min-height:38px}
+.onModel .dyeChips{display:grid;grid-template-columns:repeat(8,1fr);padding:4px}
+.onModel .dyeChips button{width:100%;min-width:0;padding:0;aspect-ratio:1;border:1px solid #ffffff47;border-radius:50%}
+.onModel .dyeChips button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+.onModel .dyeInput input{min-width:0;width:94px;height:36px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:13px monospace;padding:4px 8px}
+.onModel .dyeInput input[type=color]{width:46px;padding:2px;cursor:pointer}
+.onModel .castFilter button{padding-inline:7px;min-height:38px;font-size:12px}
+.onModel .block:has(.castFilter){position:relative}
+.onModel .block:has(.castFilter)>.link{position:absolute;right:0;top:10px}
+.onModel .block small:empty,.onModel .models .card[hidden]{display:none}
+
+@media(min-width:761px){.shotGrid:has(>label:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:420px){.onModel .castFilter button{padding-inline:6px}.onModel .castPair .choice button{padding-inline:6px}.onModel .dyeInput input{font-size:16px;width:103px}}

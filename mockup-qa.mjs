@@ -275,7 +275,41 @@ try{
    await none.goto(studio+'/project/new?garment='+id);await none.waitForSelector('body[data-started]');assert.equal(await none.evaluate(()=>mockupApp.state.ui.view),'flat')
   }
  }
- const parts={whole,sizes,rest,people,live,shown,goods},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
+ const photoshoot=async()=>{
+  const q=await open({viewport:{width:375,height:812},isMobile:true,hasTouch:true})
+  await q.goto(studio+'/project/new?sample=ronin&model=nova')
+  const box=q.locator('dialog.models'),ready=()=>box.locator('footer .primary:enabled').waitFor()
+  const color=()=>box.locator('canvas').evaluate(canvas=>{
+   const ctx=canvas.getContext('2d')
+   return [[30,70],[470,100],[290,480]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data))
+  })
+  await ready()
+  const original=await color()
+  await box.locator('[aria-label=Cherry]').click();await ready()
+  const red=await color()
+  // Downsampling a canvas after pixel readback can round an 8-bit channel differently.
+  const matchesOriginal=samples=>samples.every((rgba,i)=>rgba.every((v,k)=>Math.abs(v-original[i][k])<=2))
+  assert(matchesOriginal(red.slice(0,2)),'background and face stay the same')
+  assert(red[2][0]>red[2][2]*2,'shirt changed to red')
+  await box.locator('.dyeInput button').click();await ready()
+  assert(matchesOriginal(await color()),'original restores shirt color')
+  const hex=box.locator('[aria-label="Shirt hex color"]')
+  await hex.fill('#1945DE');await hex.press('Enter');await ready()
+  await box.locator('[aria-label="In motion"]').click();await ready()
+  await box.locator('[aria-label=Kai]').click();await ready()
+  assert.equal(await hex.inputValue(),'#1945DE')
+  assert.equal(await box.locator('.card[aria-pressed=true]').getAttribute('data-model'),'kaistep')
+  await box.locator('.castFilter button:has-text("Custom")').click()
+  assert.equal(await box.locator('.card:visible').count(),4)
+  await box.locator('button:has-text("☆ Favorite")').click()
+  await box.locator('.castFilter button:has-text("Favorites")').click()
+  assert.equal(await box.locator('.card:visible').count(),1)
+  await box.locator('[data-campaign]').click()
+  await q.waitForSelector('dialog.campaign [data-output]:enabled')
+  assert.equal(await q.locator('.shotGrid img').count(),4)
+  await q.context().close()
+ }
+ const parts={whole,sizes,rest,people,live,shown,goods,photoshoot},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)
  assert.equal(bad.length,0);assert.deepEqual(errors,[])
  console.log('PASS: Mockup Studio '+only.join(' '))
 }finally{if(!await finish({browser:b,servers:[server],folders:[temp]}))process.exitCode=1}
