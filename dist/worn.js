@@ -1,5 +1,21 @@
 // Made by mockup/prepare/worn.mjs from mockup/models.js. box: where the print picture lies on the photo, in percent (left, top, width, height).
 globalThis.wornModels=[
+ {"id": "nova","name": "Stone grey tee","look": "Model with a platinum crop and sunglasses","garment": "tee","box": [31.3,29.68,38.8,41.04]},
+ {"id": "novastep","name": "Stone grey tee","look": "Model with a platinum crop in motion","garment": "tee","box": [27.1,28.16,40.4,42.72]},
+ {"id": "kai","name": "Washed grey tee","look": "Model with wavy hair against a steel shutter","garment": "tee","box": [32.4,30.08,37.2,39.36]},
+ {"id": "kaistep","name": "Washed grey tee","look": "Model with wavy hair in motion","garment": "tee","box": [28.6,28.56,40.6,42.88]},
+ {"id": "ponytail","name": "Washed grey tee","look": "Model with a high ponytail against a terracotta wall","garment": "tee","box": [32.4,37.28,35.2,37.2]},
+ {"id": "twists","name": "Washed grey tee","look": "Model with high-top twists against a concrete wall","garment": "tee","box": [32.4,36.08,35.2,37.2]},
+ {"id": "shag","name": "Washed grey tee","look": "Model with a ginger shag against a blue container","garment": "tee","box": [32.4,37.92,35.2,37.2]},
+ {"id": "jaw","name": "Washed grey tee","look": "Model with jaw-length black hair in a studio","garment": "tee","box": [32.4,37.28,35.2,37.2]},
+ {"id": "hoops","name": "Washed grey tee","look": "Model with a low bun and big hoops","garment": "tee","box": [32.4,37.28,35.2,37.2]},
+ {"id": "fade","name": "Washed grey tee","look": "Model with a curly fade and tinted sunglasses","garment": "tee","box": [32.4,36.48,35.2,37.2]},
+ {"id": "plaits","name": "Washed grey tee","look": "Model with two long braids against a brick wall","garment": "tee","box": [32.4,35.92,35.2,37.2]},
+ {"id": "blond","name": "Washed grey tee","look": "Model with a bleached mullet against a red shutter","garment": "tee","box": [32.4,34.48,35.2,37.2]},
+ {"id": "cornrows","name": "Washed grey tee","look": "Model with cornrows against a lilac backdrop","garment": "tee","box": [32.4,36.08,35.2,37.2]},
+ {"id": "buzz","name": "Washed grey tee","look": "Model with a pink buzz cut and silver sunglasses","garment": "tee","box": [32.4,37.12,35.2,37.2]},
+ {"id": "topbun","name": "Washed grey tee","look": "Model with a curly top bun and a gold chain","garment": "tee","box": [32.4,38.72,35.2,37.2]},
+ {"id": "pixie","name": "Washed grey tee","look": "Model with slicked-back hair and black sunglasses","garment": "tee","box": [32.4,36.48,35.2,37.2]},
  {"id": "braids","name": "Off-white tee","look": "Model with long braids","garment": "tee","box": [34.6,37.52,30.4,32.16]},
  {"id": "inked","name": "Faded black tee","look": "Model with tattooed arms","garment": "tee","dark": true,"box": [35.9,37.28,29.3,30.96]},
  {"id": "copper","name": "Sand tee","look": "Model with copper hair","garment": "tee","box": [34.5,40.4,29.5,31.2]},
@@ -23,9 +39,5 @@ globalThis.wornModels=[
  {"id": "visor","name": "Sky blue tee","look": "Model with frosted tips and a silver visor","garment": "tee","box": [37.6,34,26.5,28]},
  {"id": "headphones","name": "Cherry red tee","look": "Model with headphones and shaggy hair","garment": "tee","dark": true,"box": [36.6,35.36,27.8,29.36]},
  {"id": "flip","name": "Apple green tee","look": "Model laughing on a flip phone","garment": "tee","dark": true,"box": [36.4,37.12,28.5,30.16]},
- {"id": "bucket","name": "Lilac hoodie","look": "Model in a fluffy white bucket hat","garment": "hoodie","box": [35.2,37.12,27.4,28.96]},
- {"id": "nova","name": "Stone grey tee","look": "Model with a platinum crop and sunglasses","garment": "tee","box": [31.3,29.68,38.8,41.04]},
- {"id": "novastep","name": "Stone grey tee","look": "Model with a platinum crop in motion","garment": "tee","box": [27.1,28.16,40.4,42.72]},
- {"id": "kai","name": "Washed grey tee","look": "Model with wavy hair against a steel shutter","garment": "tee","box": [32.4,30.08,37.2,39.36]},
- {"id": "kaistep","name": "Washed grey tee","look": "Model with wavy hair in motion","garment": "tee","box": [28.6,28.56,40.6,42.88]}
+ {"id": "bucket","name": "Lilac hoodie","look": "Model in a fluffy white bucket hat","garment": "hoodie","box": [35.2,37.12,27.4,28.96]}
 ]

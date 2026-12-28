@@ -14,6 +14,34 @@ import {drawPanel,reach} from './raster.js'
 // bow: how far the middle of the chest hangs below the sides. tint: how much of the light's color goes into the ink. dark: a dark garment.
 // hem: only for a shirt that ends inside the print area. Nothing is printed below this line.
 export const models=[
+ {id:'nova',series:'Nova',pose:'Front',name:'Stone grey tee',look:'Model with a platinum crop and sunglasses',garment:'tee',color:'#898487',quad:[[334,398],[684,397],[685,838],[329,836]],bow:10,tint:.45},
+ {id:'novastep',series:'Nova',pose:'In motion',name:'Stone grey tee',look:'Model with a platinum crop in motion',garment:'tee',color:'#898487',quad:[[287,398],[621,378],[659,768],[321,815]],bow:13,tint:.45},
+ {id:'kai',series:'Kai',pose:'Front',name:'Washed grey tee',look:'Model with wavy hair against a steel shutter',garment:'tee',color:'#75757b',quad:[[340,402],[680,402],[677,826],[341,826]],bow:10,tint:.3},
+ {id:'kaistep',series:'Kai',pose:'In motion',name:'Washed grey tee',look:'Model with wavy hair in motion',garment:'tee',color:'#75757b',quad:[[302,402],[642,383],[676,796],[322,828]],bow:11,tint:.3},
+ {id:'ponytail',series:'Priya',pose:'Front',name:'Washed grey tee',look:'Model with a high ponytail against a terracotta wall',garment:'tee',color:'#737274',quad:[[340,492],[660,492],[660,889],[340,889]],bow:10,tint:.3},
+ {id:'ponytailstep',series:'Priya',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a high ponytail against a terracotta wall',garment:'tee',color:'#737274',quad:[[336,495],[654,483],[671,876],[353,892]],bow:11,tint:.3},
+ {id:'twists',series:'Jalen',pose:'Front',name:'Washed grey tee',look:'Model with high-top twists against a concrete wall',garment:'tee',color:'#656568',quad:[[340,477],[660,477],[660,874],[340,874]],bow:10,tint:.3},
+ {id:'twistsstep',series:'Jalen',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with high-top twists against a concrete wall',garment:'tee',color:'#656568',quad:[[336,486],[654,474],[671,867],[353,883]],bow:11,tint:.3},
+ {id:'shag',series:'Maeve',pose:'Front',name:'Washed grey tee',look:'Model with a ginger shag against a blue container',garment:'tee',color:'#6c6b6f',quad:[[340,500],[660,500],[660,897],[340,897]],bow:10,tint:.3},
+ {id:'shagstep',series:'Maeve',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a ginger shag against a blue container',garment:'tee',color:'#6c6b6f',quad:[[336,498],[654,486],[671,879],[353,895]],bow:11,tint:.3},
+ {id:'jaw',series:'Jun',pose:'Front',name:'Washed grey tee',look:'Model with jaw-length black hair in a studio',garment:'tee',color:'#6b6b6d',quad:[[340,492],[660,492],[660,889],[340,889]],bow:10,tint:.3},
+ {id:'jawstep',series:'Jun',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with jaw-length black hair in a studio',garment:'tee',color:'#6b6b6d',quad:[[336,500],[654,488],[671,881],[353,897]],bow:11,tint:.3},
+ {id:'hoops',series:'Camila',pose:'Front',name:'Washed grey tee',look:'Model with a low bun and big hoops',garment:'tee',color:'#6e6c6c',quad:[[340,492],[660,492],[660,889],[340,889]],bow:10,tint:.3},
+ {id:'hoopsstep',series:'Camila',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a low bun and big hoops',garment:'tee',color:'#6e6c6c',quad:[[336,498],[654,486],[671,879],[353,895]],bow:11,tint:.3},
+ {id:'fade',series:'Younes',pose:'Front',name:'Washed grey tee',look:'Model with a curly fade and tinted sunglasses',garment:'tee',color:'#6c6c6e',quad:[[340,482],[660,482],[660,879],[340,879]],bow:10,tint:.3},
+ {id:'fadestep',series:'Younes',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a curly fade and tinted sunglasses',garment:'tee',color:'#6c6c6e',quad:[[336,493],[654,481],[671,874],[353,890]],bow:11,tint:.3},
+ {id:'plaits',series:'Kaya',pose:'Front',name:'Washed grey tee',look:'Model with two long braids against a brick wall',garment:'tee',color:'#6b6a6e',quad:[[340,475],[660,475],[660,872],[340,872]],bow:10,tint:.3},
+ {id:'plaitsstep',series:'Kaya',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with two long braids against a brick wall',garment:'tee',color:'#6b6a6e',quad:[[336,483],[654,471],[671,864],[353,880]],bow:11,tint:.3},
+ {id:'blond',series:'Nils',pose:'Front',name:'Washed grey tee',look:'Model with a bleached mullet against a red shutter',garment:'tee',color:'#69686c',quad:[[340,457],[660,457],[660,854],[340,854]],bow:10,tint:.3},
+ {id:'blondstep',series:'Nils',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a bleached mullet against a red shutter',garment:'tee',color:'#69686c',quad:[[336,461],[654,449],[671,842],[353,858]],bow:11,tint:.3},
+ {id:'cornrows',series:'Amara',pose:'Front',name:'Washed grey tee',look:'Model with cornrows against a lilac backdrop',garment:'tee',color:'#6b6b6d',quad:[[340,477],[660,477],[660,874],[340,874]],bow:10,tint:.3},
+ {id:'cornrowsstep',series:'Amara',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with cornrows against a lilac backdrop',garment:'tee',color:'#6b6b6d',quad:[[336,480],[654,468],[671,861],[353,877]],bow:11,tint:.3},
+ {id:'buzz',series:'Rio',pose:'Front',name:'Washed grey tee',look:'Model with a pink buzz cut and silver sunglasses',garment:'tee',color:'#69686c',quad:[[340,490],[660,490],[660,887],[340,887]],bow:10,tint:.3},
+ {id:'buzzstep',series:'Rio',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a pink buzz cut and silver sunglasses',garment:'tee',color:'#69686c',quad:[[336,498],[654,486],[671,879],[353,895]],bow:11,tint:.3},
+ {id:'topbun',series:'Sefa',pose:'Front',name:'Washed grey tee',look:'Model with a curly top bun and a gold chain',garment:'tee',color:'#6f6c69',quad:[[340,510],[660,510],[660,907],[340,907]],bow:10,tint:.3},
+ {id:'topbunstep',series:'Sefa',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a curly top bun and a gold chain',garment:'tee',color:'#6f6c69',quad:[[336,516],[654,504],[671,897],[353,913]],bow:11,tint:.3},
+ {id:'pixie',series:'Nour',pose:'Front',name:'Washed grey tee',look:'Model with slicked-back hair and black sunglasses',garment:'tee',color:'#66676b',quad:[[340,482],[660,482],[660,879],[340,879]],bow:10,tint:.3},
+ {id:'pixiestep',series:'Nour',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with slicked-back hair and black sunglasses',garment:'tee',color:'#66676b',quad:[[336,493],[654,481],[671,874],[353,890]],bow:11,tint:.3},
  {id:'braids',series:'Zuri',pose:'Hands in pockets',name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[362.5,501],[630,495.5],[633.5,830],[366.5,836]],bow:11,tint:.6},
  {id:'braidsstep',series:'Zuri',pose:'Walking',studio:true,name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[369,466],[631,466],[631,794],[369,794]],bow:11,tint:.6},
  {id:'inked',series:'Ren',pose:'Front',name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[375.5,492],[635.5,492],[633,818],[378,818]],bow:10,tint:.25},
@@ -61,11 +89,7 @@ export const models=[
  {id:'flip',series:'Astrid',pose:'On the phone',name:'Apple green tee',look:'Model laughing on a flip phone',garment:'tee',color:'#3f9a35',dark:true,quad:[[394,494],[633,490],[621,790],[380,796]],bow:9,tint:0},
  {id:'flipstep',series:'Astrid',pose:'Relaxed',studio:true,name:'Apple green tee',look:'Model with long wavy hair and a flip phone',garment:'tee',color:'#3f9a35',dark:true,quad:[[382,492],[624,492],[624,794],[382,794]],bow:9,tint:0},
  {id:'bucket',series:'Sol',pose:'Hand up',name:'Lilac hoodie',look:'Model in a fluffy white bucket hat',garment:'hoodie',color:'#dbd2e2',quad:[[376,490],[610,492],[604,702],[368,698]],bow:7,tint:.2},
- {id:'bucketstep',series:'Sol',pose:'Hands in pockets',studio:true,name:'Lilac hoodie',look:'Model in a fluffy white bucket hat',garment:'hoodie',color:'#dbd2e2',quad:[[390,480],[624,480],[624,692],[390,692]],bow:7,tint:.2},
- {id:'nova',series:'Nova',pose:'Front',name:'Stone grey tee',look:'Model with a platinum crop and sunglasses',garment:'tee',color:'#898487',quad:[[334,398],[684,397],[685,838],[329,836]],bow:10,tint:.45},
- {id:'novastep',series:'Nova',pose:'In motion',name:'Stone grey tee',look:'Model with a platinum crop in motion',garment:'tee',color:'#898487',quad:[[287,398],[621,378],[659,768],[321,815]],bow:13,tint:.45},
- {id:'kai',series:'Kai',pose:'Front',name:'Washed grey tee',look:'Model with wavy hair against a steel shutter',garment:'tee',color:'#75757b',quad:[[340,402],[680,402],[677,826],[341,826]],bow:10,tint:.3},
- {id:'kaistep',series:'Kai',pose:'In motion',name:'Washed grey tee',look:'Model with wavy hair in motion',garment:'tee',color:'#75757b',quad:[[302,402],[642,383],[676,796],[322,828]],bow:11,tint:.3}
+ {id:'bucketstep',series:'Sol',pose:'Hands in pockets',studio:true,name:'Lilac hoodie',look:'Model in a fluffy white bucket hat',garment:'hoodie',color:'#dbd2e2',quad:[[390,480],[624,480],[624,692],[390,692]],bow:7,tint:.2}
 ]
 // Every person once, and the poses of one person.
 export const cast=[...new Set(models.map(m=>m.series))]
