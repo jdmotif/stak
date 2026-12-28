@@ -13,7 +13,7 @@ const {outputFiles:[page]}=await build({entryPoints:['mockup/prepare/worn-page.j
 const server=createServer((req,res)=>{
  if(req.url==='/')return res.setHeader('Content-Type','text/html'),res.end('<script src="/page.js"></script>')
  if(req.url==='/page.js')return res.end(page.text)
- const file='dist'+req.url;if(!/^\/[\w-]+\.\w+$/.test(req.url)||!existsSync(file))return res.writeHead(404).end()
+ const file='dist'+req.url.split('?')[0];if(!/^\/[\w-]+\.\w+$/.test(req.url)||!existsSync(file))return res.writeHead(404).end()
  res.setHeader('Content-Type','image/webp');res.end(readFileSync(file))
 })
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
@@ -41,6 +41,6 @@ try{
   }
   console.log(m.id)
  }
- const list=models.map(({id,name,look,garment,dark,box:[x,y,w,h]})=>({id,name,look,garment,...(dark&&{dark}),box:[x/W,y/H,w/W,h/H].map(v=>+(v*100).toFixed(2))}))
+ const list=models.map(({id,series,pose,name,look,garment,dark,box:[x,y,w,h]})=>({id,series,pose,name,look,garment,...(dark&&{dark}),box:[x/W,y/H,w/W,h/H].map(v=>+(v*100).toFixed(2))}))
  if(!process.env.PRINTS)writeFileSync('dist/worn.js','// Made by mockup/prepare/worn.mjs from mockup/models.js. box: where the print picture lies on the photo, in percent (left, top, width, height).\nglobalThis.wornModels='+JSON.stringify(list,null,1).replace(/\n {2,}/g,'').replace(/\n \}/g,'}')+'\n')
 }finally{await browser.close();server.close()}

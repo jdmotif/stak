@@ -9,7 +9,7 @@ const SMALL=300,kept=new Map()
 
 async function outline(id){
  if(!kept.has(id)){
-  const picture=new Image();picture.src='/mockup-cutout-'+id+'.webp'
+  const picture=new Image();picture.src='/mockup-cutout-'+id+'.webp?v=mask2'
   kept.set(id,picture.decode().then(()=>picture,e=>{kept.delete(id);throw e}))
   if(kept.size>6)kept.delete(kept.keys().next().value)
  }
@@ -63,9 +63,13 @@ async function environment(key,W,H){
  const scale=Math.max(W/img.width,H/img.height)*1.04
  x.filter='blur('+Math.max(1,W/450)+'px)'
  x.drawImage(img,(W-img.width*scale)/2,(H-img.height*scale)/2,img.width*scale,img.height*scale)
+ // Capture only broad light and color, so scenery never appears on skin or fabric.
+ const light=canvasOf(4,5),sample=light.getContext('2d')
+ sample.imageSmoothingQuality='high'
+ sample.drawImage(c,0,0,4,5)
  const data=x.getImageData(0,0,W,H).data
  c.width=1
- return data
+ return {data,light}
 }
 
 export async function backdrop(ctx,model,color){
@@ -74,7 +78,7 @@ export async function backdrop(ctx,model,color){
  const {width:W,height:H}=ctx.canvas,shape=await outline(model.id),w=SMALL,h=Math.round(SMALL*H/W)
  const small=pixelsOf(ctx.canvas,w,h),part=pixelsOf(shape,w,h),behind=around(small,part,w,h,false),front=around(small,part,w,h,true)
  const image=ctx.getImageData(0,0,W,H),d=image.data,mask=pixelsOf(shape,W,H)
- const photo=scene?await environment(color,W,H):null
+ const room=scene?await environment(color,W,H):null,photo=room?.data
  const paint=scene?[0,0,0]:[1,3,5].map(k=>toLinear[parseInt(color.slice(k,k+2),16)])
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){
   const alpha=mask[i]/255
@@ -92,5 +96,5 @@ export async function backdrop(ctx,model,color){
   }
  }
  ctx.putImageData(image,0,0)
- return true
+ return room?.light||true
 }

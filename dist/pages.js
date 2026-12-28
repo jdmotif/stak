@@ -129,7 +129,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  }else if(type==='photoshoot'){
   title='STAK Photoshoot | T-shirt and hoodie mockups on models'
   heading='STAK Photoshoot'
-  description='Preview apparel graphics on models. Choose a pose, garment color and location, then download a matching four-photo campaign.'
+  description='Preview apparel graphics on models. Choose a model, pose and background color, then download a matching four-photo campaign.'
   picture='/worn-nova.webp'
   list=[]
   subject={'@type':'SoftwareApplication',name:heading,applicationCategory:'DesignApplication',operatingSystem:'Web'}

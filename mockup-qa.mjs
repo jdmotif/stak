@@ -45,6 +45,8 @@ const {models,cast:persons,posesOf,worn}=await import('./mockup/models.js'),{gar
  for(const m of models){
   const {data,info}=await sharp('dist/mockup-shirt-'+m.id+'.webp').greyscale().raw().toBuffer({resolveWithObject:true}),at=(x,y)=>data[Math.round(y*.96)*info.width+Math.round(x*.96)]
   assert.deepEqual([info.width,info.height],[960,1200],m.id)
+  if(m.id==='enzostep')assert(at(342,390)>250,'Enzo raised sleeve')
+  if(m.name.includes('crop top'))assert(at(500,1200)<5,m.id+' shirt overlaps jeans')
   for(const [x,y] of m.quad.slice(0,2))assert(at(x,y+20)>250,m.id+' has a gap in its shirt')
   for(const [x,y] of [[10,10],[985,10]])assert(at(x,y)<5,m.id+' has shirt outside the shirt')
  }
@@ -52,6 +54,7 @@ const {models,cast:persons,posesOf,worn}=await import('./mockup/models.js'),{gar
  for(const m of models){
   const {data,info}=await sharp('dist/mockup-cutout-'+m.id+'.webp').greyscale().raw().toBuffer({resolveWithObject:true}),at=(x,y)=>data[Math.round(y*1.2)*info.width+Math.round(x*1.2)]
   assert.deepEqual([info.width,info.height],[1200,1500],m.id)
+  if(m.name.includes('crop top'))for(let x=390;x<=610;x+=10)assert(at(x,1210)>250,m.id+' denim exposed to backdrop')
   for(const [x,y] of m.quad)assert(at(x,y)>250,m.id+' has a gap in the person')
   for(const [x,y] of [[10,10],[985,10]])assert(at(x,y)<5,m.id+' has background left in a corner')
  }
@@ -59,6 +62,7 @@ const {models,cast:persons,posesOf,worn}=await import('./mockup/models.js'),{gar
  for(const m of models){
   const set=setFor(m)
   assert.equal(set[0],m.id)
+  assert.equal(set.length,4)
   assert.equal(new Set(set).size,4)
   assert(set.every(id=>models.find(other=>other.id===id).garment===m.garment),'same garment as '+m.id)
  }
@@ -204,7 +208,7 @@ try{
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
  const shown=async()=>{ // the models on the home page and in the introduction
-  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['apex','relic','panther','chrome','fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.filter(m=>!m.studio).map(m=>m.id),'run mockup/prepare/worn.mjs')
+  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['apex','relic','panther','chrome','fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
   for(const m of cast)for(const end of ['',...arts.map(a=>'-'+a)])assert((await sharp('dist/worn-'+m.id+end+'.webp').metadata()).width,m.id+end)
   assert(intro.includes('Put it on a model.')&&!intro.includes('made with AI'),'the introduction shows them without JavaScript')
   for(const width of [320,390,768,1024,1440]){
@@ -215,7 +219,8 @@ try{
    await q.waitForFunction(()=>[...document.querySelectorAll('#onModels .print')].every(i=>getComputedStyle(i).opacity==='0'))
    await q.click('#onModels [data-print=panther]');await q.waitForFunction(()=>{const a=[...document.querySelectorAll('#onModels .print')];return a.length===2&&a.every(i=>i.src.includes('-panther'))})
    assert.match(await q.getAttribute('#onModels [data-demo]','href'),/sample=panther/);await q.click('#onModels [data-print=relic]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
-   await q.click('#onModels a:has-text("See all models")');await q.waitForSelector('#mockupPeople');await fits('introduction')
+   await q.click('#onModels a:has-text("See all models")');await q.waitForSelector('#mockupPeople');await q.waitForLoadState('load');await q.evaluate(()=>document.fonts.ready)
+   await fits('introduction')
    await q.waitForFunction(()=>{const t=document.querySelector('#mockupPeople').getBoundingClientRect().top;return t>-20&&t<140})
    assert.equal(await q.locator('#mockupPeople [data-person]').count(),cast.length)
    const calm=models.find(m=>m.id==='hijab');await q.click('#mockupPeople [data-print=medusa]:enabled');await q.click('#mockupPeople [data-person='+calm.id+']')
@@ -307,35 +312,26 @@ try{
   })
   await ready()
   const original=await color()
-  await box.locator('[aria-label=Cherry]').click();await ready()
-  const red=await color()
-  // Downsampling a canvas after pixel readback can round an 8-bit channel differently.
-  const matchesOriginal=samples=>samples.every((rgba,i)=>rgba.every((v,k)=>Math.abs(v-original[i][k])<=2))
-  assert(matchesOriginal(red.slice(0,2)),'background and face stay the same')
-  assert(red[2][0]>red[2][2]*2,'shirt changed to red')
-  await box.locator('[data-colors=shirt] .dyeInput button').click();await ready()
-  assert(matchesOriginal(await color()),'original restores shirt color')
-  const hex=box.locator('[aria-label="Shirt hex color"]')
-  await hex.fill('#1945DE');await hex.press('Enter');await ready()
+  const [r,g,b]=original[0]
+  assert(b>r+22&&g>r+12&&g>165,'default studio backdrop is sky blue')
+  assert.equal(await box.locator('[data-colors=shirt]').count(),0)
   await box.locator('[aria-label="In motion"]').click();await ready()
   await box.locator('[data-model=kaistep]').click();await ready()
-  assert.equal(await hex.inputValue(),'#1945DE')
   assert.equal(await box.locator('.cards [aria-pressed=true]').getAttribute('data-model'),'kaistep')
   // The background changes behind the person only, stays with the next one and goes into the campaign.
   const wall=box.locator('[data-colors=background]'),near=(rgba,rgb,by)=>rgb.every((v,k)=>Math.abs(rgba[k]-v)<=by)
   const spot=(x,y)=>box.locator('canvas').evaluate((c,at)=>Array.from(c.getContext('2d').getImageData(...at,1,1).data),[x,y])
-  const face=await spot(465,215)
+  const face=await spot(465,215),garment=await spot(375,480)
   await wall.locator('[aria-label=Sky]').click();await ready()
   assert(near(await spot(120,60),[165,198,234],24),'sky blue behind the person')
+  assert(near(await spot(375,480),garment,3),'background leaves the garment unchanged')
   assert(near(await spot(465,215),face,3),'the face stays the same')
   await box.locator('[data-model=novastep]').click();await ready()
   assert(near(await spot(60,60),[165,198,234],24),'the background stays for the next person')
   assert.equal(await box.locator('[aria-label="Background hex color"]').inputValue(),'#A5C6EA')
   // Every other person works the same way: the pose and the color stay, and the campaign starts with the photo on screen.
   await box.locator('[data-model=bobstep]').click();await ready()
-  assert.equal(await hex.inputValue(),'#1945DE')
-  const hoodie=await box.locator('canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(480,850,1,1).data))
-  assert(hoodie[2]>hoodie[0]*2,'hoodie changed to blue')
+  assert.equal(await box.locator('[data-colors=shirt]').count(),0)
   await box.locator('.castFilter button:has-text("Hoodies")').click()
   assert.equal(await box.locator('.cards .card').count(),new Set(models.filter(m=>m.garment==='hoodie').map(m=>m.series)).size)
   await box.locator('button:has-text("☆ Favorite")').click()
@@ -343,6 +339,7 @@ try{
   assert.equal(await box.locator('.cards .card').count(),1)
   await box.locator('[data-campaign]').click()
   await q.waitForSelector('dialog.campaign [data-output]:enabled')
+  assert.equal(await q.locator('.castControls input[type=color]').count(),0)
   const names=await q.locator('.shotGrid label span').allTextContents()
   assert.deepEqual(names.slice(0,2),['Layla · Side look','Layla · Front'])
   assert.equal(names.length,4)

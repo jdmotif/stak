@@ -15,8 +15,8 @@ export function campaign(app,intent='campaign',chosen,chosenFace){
  const grid=h('div.shotGrid'),status=h('p.note',{role:'status'}),shots=[]
  let busy=false
  const pool=leads(chosen?.garment|| (p.garment==='hoodie'?'hoodie':'tee'))
- const first=chosen||pool.find(m=>m.id==='towers')||pool[0]
- const cast=[first,partnerFor(first)],colors=[app.modelSet?.shirt,app.modelSet?.shirt]
+ const first=chosen||pool.find(m=>m.id==='towerslive')||pool[0]
+ const cast=[first,partnerFor(first)]
  const controls=h('div.castControls',{'aria-label':'Campaign models'})
  function refreshCast(){
   controls.replaceChildren(...cast.map((m,i)=>{
@@ -25,8 +25,7 @@ export function campaign(app,intent='campaign',chosen,chosenFace){
     cast[i]=pool.find(item=>item.id===select.value)
     refreshCast();render(true)
    }},pool.filter(item=>item.series!==cast[1-i].series).map(item=>h('option',{value:item.id,selected:m.series===item.series},item.series)))
-   return h('div',{},h('label',{},label,select),h('input',{type:'color',value:colors[i]||m.color,'aria-label':label+' garment color',onchange:e=>{colors[i]=e.target.value;render(true)}}),
-    button('Reset',()=>{colors[i]=app.modelSet?.shirt;refreshCast();render(true)},{cls:'link','aria-label':'Reset color for '+label}))
+   return h('label',{},label,select)
   }))
  }
  refreshCast()
@@ -45,14 +44,14 @@ export function campaign(app,intent='campaign',chosen,chosenFace){
  function update(){
   const count=selected().length
   for(const a of actions)a.disabled=busy||!count
-  for(const el of controls.querySelectorAll("button,input,select"))el.disabled=busy
+  for(const el of controls.querySelectorAll("select"))el.disabled=busy
   next.disabled=option.disabled=busy
   for(const s of shots)s.check.disabled=busy
   if(!busy)status.textContent=count+' of '+shots.length+' selected. Only the photos you pick will be shared.'
  }
  async function render(preserve=false){
   if(busy)return
-  // Reuse finished JPEGs for unchanged poses while swapping a model or color.
+  // Reuse finished JPEGs for unchanged poses while swapping a model.
   const reuse=new Map(shots.map(s=>[s.key,s.blob]))
   const omitted=new Set(shots.filter(s=>!s.check.checked).map(s=>s.id)),square=brand&&option.checked
   const ids=setFor(...cast)
@@ -67,11 +66,10 @@ export function campaign(app,intent='campaign',chosen,chosenFace){
     if(!d.open)return
     const model=models.find(m=>m.id===id)
     status.textContent='Preparing photo '+(shots.length+1)+' of '+ids.length+'…'
-    const shirt=colors[model.series===cast[0].series?0:1]
-    const key=JSON.stringify([id,shirt,option.checked])
+    const key=JSON.stringify([id,option.checked])
     let blob=reuse.get(key)
     if(!blob){
-     const {canvas,missing}=await wear(p,model,app.prints,face,{...app.modelSet,shirt})
+     const {canvas,missing}=await wear(p,model,app.prints,face,app.modelSet||{})
      if(missing)throw Error('Missing artwork')
      const out=h('canvas',{width:square?1080:1600,height:square?1080:2000}),x=out.getContext('2d')
      x.imageSmoothingQuality='high'

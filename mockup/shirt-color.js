@@ -10,7 +10,7 @@ const STEPS=4096,SMALL=240,kept=new Map()
 
 async function outline(id){
  if(!kept.has(id)){
-  const picture=new Image();picture.src='/mockup-shirt-'+id+'.webp'
+  const picture=new Image();picture.src='/mockup-shirt-'+id+'.webp?v=mask2'
   kept.set(id,picture.decode().then(()=>picture,e=>{kept.delete(id);throw e}))
   if(kept.size>6)kept.delete(kept.keys().next().value)
  }

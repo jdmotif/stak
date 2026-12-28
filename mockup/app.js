@@ -1,4 +1,4 @@
-import {background,library,poses,shirt} from './photoshoot.js'
+import {background,library,poses} from './photoshoot.js'
 import {campaign} from './campaign.js'
 // The editor page: opens a project, connects the panels to the stage and saves.
 import {fit} from './hand.js'
@@ -330,7 +330,7 @@ class App{
    const mine=turn
    compare.disabled=true
    try{
-    const before=await wear(this.state.project,model,this.prints,face,{realism:0,shirt:o.shirt,background:o.background})
+    const before=await wear(this.state.project,model,this.prints,face,{realism:0,background:o.background})
     if(mine!==turn){before.canvas.width=1;return}
     flat=before.canvas
     compare.setAttribute('aria-pressed','true')
@@ -389,7 +389,7 @@ class App{
     await this.ready();await rest();if(mine!==turn)return
     const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
     const made=await wear(this.state.project,model,this.prints,face,o);if(mine!==turn)return
-    done=made.canvas;go.disabled=!!made.empty;preview();view.setAttribute('aria-label',modelTitle(model)+', '+model.look.toLowerCase()+' in a '+(o.shirt?'recolored '+model.garment:model.name.toLowerCase())+(o.background?' on a plain background':'')+(made.empty?'':' with your design'));d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
+    done=made.canvas;go.disabled=!!made.empty;preview();view.setAttribute('aria-label',modelTitle(model)+', '+model.look.toLowerCase()+' in a '+model.name.toLowerCase()+(o.background?' on a plain background':'')+(made.empty?'':' with your design'));d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
     info.textContent=made.empty?!garmentParts[this.state.project.garment].panels.includes('front')?'The models wear T-shirts, so a design for trousers or shorts does not show here.':'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
@@ -397,12 +397,12 @@ class App{
   // A project can already hold a photo of a product, from before the studio asked.
   const solid=()=>{const p=this.state.project,l=worn(p,model,face||'front').layers.find(l=>p.art[l.art]&&!p.art[l.art].alpha&&p.art[l.art].type!=='image/svg+xml');return l&&section('Artwork',note('Your artwork has a solid background, so the whole picture is printed. If it is a photo of a product, swap it for the graphic on its own.'),button('Swap artwork',()=>{this.state.select([l.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'}))}
   const jumpBar=h('div.shootJump',{'aria-label':'Photo settings'},
-   ...[['Model','.castFilter'],['Pose','.poses'],['Color','[data-colors=shirt]'],['Scene','[data-colors=background]'],['Print','[aria-label="Print finish"]'],['Size','[aria-label="Format"]']].map(([label,selector])=>button(label,()=>{
+   ...[['Model','.castFilter'],['Pose','.poses'],['Background','[data-colors=background]'],['Print','[aria-label="Print finish"]'],['Size','[aria-label="Format"]']].map(([label,selector])=>button(label,()=>{
     const target=side.querySelector(selector)?.closest('section')
     if(target)side.scrollTop+=target.getBoundingClientRect().top-side.getBoundingClientRect().top
    })))
   shot.append(jumpBar)
-  const catalog={filter:'All'},whole=()=>posesOf(model)[0].id
+  const catalog={filter:'All'},whole=()=>posesOf(model).find(m=>people[m.id])?.id||model.id
   const pick=m=>{
    if(m===model)return
    const posed=m.series===model.series
@@ -416,7 +416,7 @@ class App{
    const old=side.querySelector('.cards'),at=old&&[old.scrollLeft,old.scrollTop]
    side.replaceChildren(...[
     library((list,label)=>modelCards(this,pick,model.id,list,label),model,catalog),
-    poses(model,pick),shirt(model,o,paint),background(model,o,paint),
+    poses(model,pick),background(model,o,paint),
     (has('front')||has('back'))&&printControls(),solid(),
     has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}}))].filter(Boolean));
    const cards=side.querySelector('.cards');if(!cards)return

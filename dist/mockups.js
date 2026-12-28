@@ -34,12 +34,12 @@ const newMockup='/tools/design-studio/project/new'
 const featuredPrints=[['relic','Winged skull'],['apex','Apex racing'],['panther','Black panther'],['chrome','Chrome cross']]
 const wornArts=[...featuredPrints,['fox','Fox mask'],['saint','Fallen saint'],['dragon','Dragon'],['medusa','Medusa'],['ronin','Ronin'],['veil','Veiled statue']]
 // First the featured models in the Studio introduction, then the rest of the cast. The design is the one they wear at first.
-const wornFirst=[['store','medusa'],['towers','fox'],['gold','saint'],['court','dragon'],['locs','ronin']]
-const wornLook={cruz:'relic',jade:'panther',zion:'apex',ryo:'chrome',braids:'saint',hijab:'dragon',inked:'relic',copper:'veil',curls:'dragon',bob:'medusa',mullet:'veil',rooftop:'fox',slate:'saint',concrete:'ronin',tunnel:'fox',petrol:'dragon',bandana:'relic',camera:'fox',buns:'veil',visor:'saint',headphones:'medusa',flip:'fox',bucket:'saint'}
+const wornFirst=[['novalive','relic'],['valentina','panther'],['kailive','apex'],['iman','chrome'],['zionlive','apex'],['ruby','relic'],['sora','panther']]
+const wornLook={renlive:'relic',lanilive:'relic',cruz:'relic',jade:'panther',zion:'apex',ryo:'chrome',braids:'saint',hijab:'dragon',inked:'relic',copper:'veil',curls:'dragon',bob:'medusa',mullet:'veil',rooftop:'fox',slate:'saint',concrete:'ronin',tunnel:'fox',petrol:'dragon',bandana:'relic',camera:'fox',buns:'veil',visor:'saint',headphones:'medusa',flip:'fox',bucket:'saint'}
 const wornCast=()=>globalThis.wornModels||[]
 // Church statues and war masks don't suit the woman in the hijab.
-const wornFits=(m,art)=>m.id!=='hijab'||art==='dragon'
-const wornStart=m=>wornFirst.find(([id])=>id===m.id)?.[1]||wornLook[m.id]||'fox'
+const wornFits=(m,art)=>!m.id.startsWith('hijab')||art==='dragon'
+const wornStart=m=>m.id.startsWith('hijab')?'dragon':wornFirst.find(([id])=>id===m.id)?.[1]||wornLook[m.id]||'fox'
 const wornPrint=(m,art)=>`<img class="print" src="/worn-${m.id}-${art}.webp" alt="" loading="lazy" style="left:${m.box[0]}%;top:${m.box[1]}%;width:${m.box[2]}%;height:${m.box[3]}%">`
 const wornPicture=(m,art,alt='')=>`<span class="worn"><img src="/worn-${m.id}.webp" alt="${alt}" loading="lazy" width="1000" height="1250">${wornPrint(m,art)}</span>`
 const wornAlt=m=>m.look+' in '+(/^[aeiou]/i.test(m.name)?'an ':'a ')+m.name.toLowerCase()+' with a sample design'
@@ -47,10 +47,10 @@ const wornLink=(m,art)=>newMockup+'?'+(art?'sample='+art+'&':'')+'model='+m.id
 const wornChoices=(label,first,arts=wornArts)=>`<div class="wornArts" role="group" aria-label="${label}">${arts.map(([id,n])=>`<button type="button" data-print="${id}" aria-pressed="${id===first}" title="${n}" aria-label="${n}"><img src="/worn-art-${id}.webp" alt="" loading="lazy" width="96" height="96"></button>`).join('')}</div>`
 function peopleHTML(){
  const cast=wornCast();if(!cast.length)return ''
- const order=[...wornFirst.map(([id])=>cast.find(m=>m.id===id)).filter(Boolean),...cast.filter(m=>!wornFirst.some(([id])=>id===m.id))],m=order.find(x=>x.id==='nova')||order[0],art=wornStart(m)
+ const order=[...wornFirst.map(([id])=>cast.find(m=>m.id===id)).filter(Boolean),...cast.filter(m=>!wornFirst.some(([id])=>id===m.id))],m=order[0],art=wornStart(m)
  return `<section class="mockupPeople" id="mockupPeople"><div class="wornStage">${wornPicture(m,art,wornAlt(m))}</div>
- <div class="wornSide"><h2>Put it on a model.</h2><p>Try a sample, then open the model to change the pose and the shirt color. Your graphic follows the fabric’s folds and shadows.</p>
- <h3 id="wornWho">Pick a model</h3><div class="wornCast" role="group" aria-labelledby="wornWho">${order.map(x=>`<button type="button" data-person="${x.id}" aria-pressed="${x===m}" aria-label="${x.look}, ${x.name.toLowerCase()}"><img src="/mockup-model-${x.id}-small.webp" alt="" loading="lazy" width="480" height="600"></button>`).join('')}</div>
+ <div class="wornSide"><h2>Put it on a model.</h2><p>Try a sample, then open the model to change the pose and background. Your graphic follows the fabric’s folds and shadows.</p>
+ <h3 id="wornWho">Pick a model</h3><div class="wornCast" role="group" aria-labelledby="wornWho">${order.map(x=>`<button type="button" data-person="${x.id}" aria-pressed="${x===m}" aria-label="${x.look}, ${x.name.toLowerCase()}"><img src="/mockup-model-${x.id}-small.webp?v=sky1" alt="" loading="lazy" width="480" height="600"></button>`).join('')}</div>
  <h3>Try a sample design</h3>${wornChoices('Sample design',art)}
  <div class="row"><a class="primary" id="wornUse" href="${wornLink(m,art)}">Use this model</a><label class="outline wornOwn"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">Upload your design</label></div><p class="wornNote" role="status"></p></div></section>`
 }
@@ -86,20 +86,36 @@ function mockupHTML(){
  <section class="guide mockupAsk"><h2>Good to know</h2><div>${mockupAnswers.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
  <section class="mockupEnd"><h2>Design it. Visualize it. Publish it.</h2><a class="primary" href="${newMockup}?start">Start designing</a></section></div>`
 }
+const shootFilters=[['all','All'],['tee','T-shirts'],['fitted','Fitted'],['crop','Crop tops'],['hoodie','Hoodies']]
+const shootFilterHTML=()=>`<div class="shootFilters" role="group" aria-label="Garment">${shootFilters.map(([id,label])=>`<button type="button" data-fit="${id}" aria-pressed="${id==='all'}">${label}</button>`).join('')}</div>`
+const shootCard=(m,selected)=>`<button type="button" class="shootCard" data-person="${m.id}" aria-pressed="${m.series===selected.series}"><img src="/mockup-model-${m.id}-small.webp?v=sky1" alt="" width="480" height="600" loading="lazy"><span>${m.series}</span></button>`
+const shootPoses=(cast,selected)=>cast.filter(m=>m.series===selected.series).map(m=>`<button type="button" data-shot="${m.id}" aria-pressed="${m.id===selected.id}"><img src="/mockup-model-${m.id}-small.webp?v=sky1" alt="" width="36" height="45"><span>${m.pose}</span></button>`).join('')
 function shootHTML(){
- const cast=wornCast(),first=cast.find(m=>m.id==='nova')||cast[0]
+ const cast=wornCast(),first=cast.find(m=>m.id==='lanilive')||cast[0]
  if(!first)return ''
- const art='apex'
+ const art='relic',models=new Set(cast.map(m=>m.series))
  return `<section class="shootPage" id="mockupPeople">
- <div class="wornStage">${wornPicture(first,art,wornAlt(first))}</div>
- <div class="wornSide"><small>APPAREL GRAPHICS / STUDIO</small><h1>STAK Photoshoot</h1>
- <p>Take one graphic from a blank garment to four campaign photos. Open the editor for all 50 models, two poses each, custom colors and locations.</p>
+ <div class="wornStage"><div class="shootImage">${wornPicture(first,art,wornAlt(first))}</div><span class="shootCaption" aria-live="polite">${first.series} · ${first.pose}</span></div>
+ <div class="wornSide">
+ <h1>STAK Photoshoot</h1>
+ <p>Try a print on a model, then open Studio to adjust the background, fine-tune the print or create four campaign shots.</p>
+ <div class="shootHeading"><h3>01 / Try a graphic</h3><span data-art-name>Winged skull</span></div>${wornChoices('Sample graphic',art)}
+ <div class="shootHeading"><h3>02 / Choose a model</h3><button type="button" class="browseCast">View all ${models.size} ↗</button></div>
+ ${shootFilterHTML()}
+ <div class="shootRail">
+ <button type="button" data-turn="-1" aria-label="Previous models">←</button>
+ <div class="shootCards" role="group" aria-label="Models">${[...new Set([first.series,...models])].slice(0,5).map(name=>shootCard(cast.find(m=>m.series===name),first)).join('')}</div>
+ <button type="button" data-turn="1" aria-label="Next models">→</button></div>
+ <div class="shootHeading"><h3>03 / Pick a pose</h3><span data-selection>${first.series} · ${first.name}</span></div>
+ <div class="shootPose" role="group" aria-label="Pose">${shootPoses(cast,first)}</div>
  <div class="row"><label class="primary wornOwn"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">Upload artwork ↗</label><a class="outline" id="wornUse" href="${wornLink(first,art)}">Edit this sample →</a></div>
- <p class="wornNote" role="status">PNG, JPG, WebP or SVG</p>
- <h3>01 / Try a graphic</h3>${wornChoices('Sample graphic',art)}
- <div class="shootTools"><h3>02 / Choose a photo</h3><select aria-label="Garment"><option value="">All photos</option><option value="tee">T-shirts</option><option value="hoodie">Hoodies</option></select></div>
- <div class="wornCast" aria-label="Model photos" role="group">${cast.map(m=>`<button data-person="${m.id}" data-type="${m.garment}" aria-pressed="${m===first}" aria-label="${m.look}"><img src="/mockup-model-${m.id}-small.webp" alt="" loading="lazy"></button>`).join('')}</div>
- </div></section>`
+ <div class="wornNote" role="status">PNG, JPG, WebP or SVG</div>
+ </div>
+ <dialog class="castBrowser" aria-labelledby="castTitle">
+ <div class="castHeader"><h2 id="castTitle">Choose a model</h2><button type="button" aria-label="Close model browser" data-close-cast>×</button></div>
+ <input type="search" placeholder="Search by name" aria-label="Search models by name" autocomplete="off">
+ ${shootFilterHTML()}<div class="castCount" role="status"></div><div class="castResults"></div>
+ </dialog></section>`
 }
 globalThis.mockupPage={shootHTML,info:mockupInfo,answers:mockupAnswers,mockupHTML}
 const mockupSite=(()=>{
@@ -162,13 +178,91 @@ const mockupSite=(()=>{
  const press=(box,button)=>{for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button))}
  function photoshoot(){
   $('heading').innerHTML=shootHTML()
-  people()
-  const root=$('mockupPeople'),select=root.querySelector('select')
-  select.onchange=()=>{
-   for(const button of root.querySelectorAll('[data-person]'))button.hidden=!!select.value&&button.dataset.type!==select.value
-   if(root.querySelector('[data-person][aria-pressed=true]').hidden)root.querySelector('[data-person]:not([hidden])').click()
-   root.querySelector('.wornCast').scrollTop=0
+  const root=$('mockupPeople');if(!root)return
+  const get=selector=>root.querySelector(selector),cast=wornCast(),image=get('.shootImage'),arts=get('.wornArts'),pose=get('.shootPose'),cards=get('.shootCards'),dialog=get('.castBrowser'),search=get('[type=search]'),results=get('.castResults')
+  let selected=cast.find(m=>m.id==='lanilive')||cast[0],art='relic',filter='all',page=0,browseFilter='all'
+  const people=[...new Set([selected,...cast].map(m=>m.series))].map(name=>cast.find(m=>m.series===name))
+  const matches=(m,fit)=>fit==='all'||(m.name.includes('crop top')?fit==='crop':fit==='fitted'?m.name.startsWith('Fitted'):m.garment===fit)
+  const size=()=>parseInt(getComputedStyle(cards).getPropertyValue('--slots'))||5
+  const list=()=>people.filter(m=>matches(m,filter))
+  function showCards(reset){
+   const models=list(),n=size(),pages=Math.ceil(models.length/n)
+   if(reset)page=Math.max(0,Math.floor(models.findIndex(m=>m.series===selected.series)/n))
+   page=(page+pages)%pages
+   cards.innerHTML=models.slice(page*n,page*n+n).map(m=>shootCard(m,selected)).join('')
+   for(const b of root.querySelectorAll('[data-turn]'))b.disabled=pages===1
+   press(get('.shootFilters'),get('[data-fit="'+filter+'"]'))
   }
+  function update(photo){
+   const active=wornFits(selected,art)?art:wornStart(selected)
+   for(const b of arts.children)b.disabled=!wornFits(selected,b.dataset.print)
+   const graphic=arts.querySelector('[data-print="'+active+'"]')
+   press(arts,graphic);get('[data-art-name]').textContent=graphic.title
+   get('#wornUse').href=wornLink(selected,active)
+   if(photo)image.innerHTML=wornPicture(selected,active,wornAlt(selected))
+   else print(image,selected,active)
+   get('.shootCaption').textContent=selected.series+' · '+selected.pose
+   get('[data-selection]').textContent=selected.series+' · '+selected.name
+  }
+  function choose(id){
+   const next=cast.find(m=>m.id===id)
+   if(!next)return
+   if(next.series!==selected.series)selected=next;
+   pose.innerHTML=shootPoses(cast,selected);showCards(true);update(true)
+  }
+  function pick(button){
+   const keyboard=button.matches(':focus-visible')
+   choose(button.dataset.person)
+   if(keyboard)cards.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+  }
+  get('.shootFilters').onclick=e=>{
+   const b=e.target.closest('button');if(!b)return
+   filter=b.dataset.fit
+   if(!matches(selected,filter))choose(list()[0].id)
+   else showCards(true)
+  }
+  for(const arrow of root.querySelectorAll('[data-turn]'))arrow.onclick=()=>{page+=Number(arrow.dataset.turn);showCards(false)}
+  cards.onclick=e=>{const b=e.target.closest('button');if(b)pick(b)}
+  let start
+  cards.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null}
+  cards.ontouchend=e=>{
+   if(!start)return
+   const end=e.changedTouches[0],dx=start.clientX-end.clientX
+   if(Math.abs(dx)>45&&Math.abs(dx)>2*Math.abs(start.clientY-end.clientY)){page+=Math.sign(dx);showCards(false)}
+   start=null
+  }
+  pose.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return
+   selected=cast.find(m=>m.id===b.dataset.shot);press(pose,b);update(true)
+  }
+  arts.onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return
+   art=b.dataset.print;update(false)
+  }
+  function browse(){
+   const query=search.value.trim().toLowerCase()
+   const found=people.filter(m=>matches(m,browseFilter)&&m.series.toLowerCase().includes(query))
+   const group=dialog.querySelector('.shootFilters')
+   press(group,group.querySelector('[data-fit="'+browseFilter+'"]'))
+   get('.castCount').textContent=found.length?found.length+' model'+(found.length===1?'':'s'):'No matches. Try another name or garment.'
+   results.innerHTML=found.map(m=>shootCard(m,selected)).join('')
+   results.scrollTop=0
+  }
+  get('.browseCast').onclick=()=>{browseFilter='all';search.value='';browse();dialog.showModal();get('[data-close-cast]').focus()}
+  get('[data-close-cast]').onclick=()=>dialog.close()
+  search.oninput=browse
+  dialog.querySelector('.shootFilters').onclick=e=>{const b=e.target.closest('button');if(b){browseFilter=b.dataset.fit;browse()}}
+  results.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return
+   filter=browseFilter;dialog.close();choose(b.dataset.person)
+  }
+  get('[type=file]').onchange=e=>{
+   const file=e.target.files[0];e.target.value=''
+   if(file)create([file],file.name.replace(/\.\w+$/,''),selected.garment,selected.id).catch(()=>{get('.wornNote').textContent='Could not open this artwork. Try another file.'})
+  }
+  let slots=size()
+  showCards(true);update(true)
+  new ResizeObserver(()=>{if(slots!==size()){slots=size();showCards(true)}}).observe(cards)
  }
  function people(){
   const root=$('mockupPeople');if(!root)return
@@ -189,7 +283,7 @@ const mockupSite=(()=>{
  }
  // The home page: two models side by side. Each one opens the studio, and one press puts the same design on all of them.
  function home(show){
-  const root=$('onModels'),featuredModels=['inked','bandana'].map(id=>wornCast().find(m=>m.id===id)).filter(Boolean)
+  const root=$('onModels'),featuredModels=['renlive','lanilive'].map(id=>wornCast().find(m=>m.id===id)).filter(Boolean)
   root.hidden=!show||!featuredModels.length;if(root.hidden||root.firstElementChild)return
   const initial=featuredPrints[0][0]
   root.innerHTML=`<div class="wornTop">

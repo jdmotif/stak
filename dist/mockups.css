@@ -88,6 +88,10 @@
 .mockupPeople p{max-width:46ch;margin-top:18px;font-size:18px}
 .mockupPeople h3{margin:26px 0 12px}
 .wornStage .worn{clip-path:var(--chamfer)}
+.mockupPeople .wornCast{max-height:clamp(170px,26vh,285px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:6px}
+.mockupPeople .wornCast img{scale:1.16;transform-origin:50% 0;object-position:50% 0}
+.mockupPeople .wornStage{align-self:start;position:sticky;top:96px;width:min(100%,60vh);margin:0 auto}
+@media(max-width:900px){.mockupPeople .wornStage{position:static;width:min(100%,42vh)}}
 .wornCast{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .wornCast button{aspect-ratio:.9;padding:0;overflow:hidden;position:relative;border-radius:6px}
 /* Only the face and the collar. */
@@ -195,21 +199,49 @@
 .brandLinks:not([hidden]){display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:14px;font-size:14px}
 .brandLinks button.link{color:inherit;font:inherit}
 
-.shootPage{display:grid;grid-template-columns: minmax(0, .95fr) minmax(0,1.05fr);gap:clamp(28px,5vw,90px);align-items:center;padding:32px 0 56px}
-.shootPage h1{word-spacing:.06em;font-size:clamp(50px,5.9vw,108px);margin:14px 0}
-.shootPage .wornStage{max-width: min(100%,66dvh);width:100%;margin:auto}
-.shootPage .wornStage:after{content:'STAK / PHOTOSHOOT';position:absolute;bottom:18px;left:20px;color:white;font:700 12px var(--mono);letter-spacing:.08em;text-shadow:0 1px 5px #000}
-.shootPage .wornStage{position:relative}
-.shootPage .wornNote{font-size:13px;color:var(--soft);margin-top:12px}
-.shootPage p{max-width:54ch;line-height:1.55}
-.shootPage .row{flex-wrap:wrap;margin-top:22px;gap:10px}
+.shootPage{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:4vw;padding:26px 0 48px;align-items:start}
+.shootPage h1{font-size:clamp(42px,4.7vw,80px);margin:0 0 10px}
+.shootPage .wornStage{position:sticky;top:calc(var(--bar,0px) + 10px);width:min(100%,65dvh);margin:0 auto}
+.shootCaption{position:absolute;left:5%;bottom:4%;padding:7px 10px;background:#101217d9;color:white;font:600 12px var(--mono);border-radius:5px}
+.shootPage .wornNote{font-size:13px;color:var(--soft);margin-top:8px}
+.shootPage p{max-width:60ch;line-height:1.45;margin:0}
+.shootPage .row{flex-wrap:wrap;margin-top:18px;gap:10px}
 .shootPage h3,.shootSteps button,.shootSteps a{font:600 13px/1.3 var(--mono);text-transform:uppercase}
-.shootPage h3{margin:22px 0 12px}
-.shootTools{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px}
-.shootTools h3{margin:0}
-.shootPage .wornCast{max-height:172px;overflow:auto;overscroll-behavior:contain;padding:6px;grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
-.shootPage .wornCast button{height:74px;width:100%}
-.shootPage .wornCast img{scale:1.26;transform-origin:50% 0;object-position:50% 0}
+.shootHeading,.castHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shootHeading{margin:18px 0 9px;font:12px var(--mono);text-align:right}
+.shootHeading h3{margin:0;text-align:left;flex:none}
+.shootHeading span,.castCount{color:var(--soft)}
+.shootPage .wornArts{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.shootPage .wornArts button{width:100%;height:auto;aspect-ratio:1;padding:3px}
+.browseCast{font:700 13px var(--mono);text-decoration:underline;text-underline-offset:4px;padding:10px 0;margin:-7px 0}
+.shootFilters{display:flex;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:8px;padding:4px;gap:3px}
+.shootFilters button{flex:auto;font-weight:600;font-size:14px;min-height:36px;border-radius:5px}
+.shootFilters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.shootRail{display:grid;grid-template-columns:36px 1fr 36px;gap:10px;align-items:center;margin-top:12px}
+.shootRail [data-turn],.castHeader button{font:20px var(--mono);height:44px;border:1px solid var(--line);border-radius:6px;min-width:36px}
+.shootRail [data-turn]:disabled{visibility:hidden}
+.shootCards{--slots:5;display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));gap:9px;touch-action:pan-y pinch-zoom}
+.shootCards:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,120px));justify-content:center}
+.shootCard,.shootPose button{position:relative;overflow:hidden;border-radius:7px;background:var(--bg);box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:600}
+.shootCard{display:block;min-width:0;text-align:center}
+.shootCard img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:top;background:#bde2ef}
+.shootCard span{display:block;padding:5px 0}
+.shootCard[aria-pressed=true],.shootPose [aria-pressed=true]{box-shadow:0 0 0 2px var(--blue)}
+.shootCard[aria-pressed=true]:after{content:'✓';position:absolute;right:4px;top:4px;color:white;background:#006ada;border-radius:50%;font:700 13px/20px sans-serif;width:20px}
+.shootPose{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.shootPose button{display:flex;align-items:center;gap:8px;padding-right:4px;text-align:left}
+.shootPose img{object-fit:cover}
+.shootPage button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media(hover:hover){.shootPage button:hover:not(:disabled,[aria-pressed=true]){color:var(--blue)}.shootCard:hover,.shootPose button:hover{outline:1px solid var(--blue)}}
+.castBrowser[open]{display:grid;grid-template-rows:auto auto auto auto 1fr;gap:14px;width:min(94vw,850px);height:min(88dvh,780px);border-radius:12px;overflow:hidden;padding:clamp(14px,3vw,30px)}
+.castHeader h2{margin:0}
+.castBrowser input{width:100%;min-height:44px;font-size:16px}
+.castCount{font-size:14px}
+.castResults{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(95px,1fr));overflow:auto;align-content:start;gap:14px;padding:6px;overscroll-behavior:contain}
+@media(max-width:1100px){
+ .shootCards{--slots:4}
+ .shootPose button,.shootCard{font-size:12px}
+}
 .shootSteps{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;margin:0 var(--edge) 18px}
 .shootSteps button,.shootSteps a{min-height:40px;display:flex;align-items:center;color:inherit}
 .shootSteps button{opacity:.7;border-bottom:2px solid transparent}
@@ -223,11 +255,28 @@
 .shootFrame[data-stage="1"] .stageArt{position:absolute;width:27%;height:36%;top:29%;left:36.5%;padding:0;mix-blend-mode:multiply}
 @media(min-width:961px) and (max-width:1250px){#primary{gap:10px}#primary a{font-size:16px}}
 @media(max-width:850px){
- .shootPage{grid-template-columns:minmax(0,1fr);gap:18px;padding:12px 0 32px}
- .shootPage .wornStage{width:min(100%,35dvh)}
- .shootPage h1{font-size:clamp(42px,10vw,62px)}
- .shootPage .wornSide{max-width:640px;margin:auto}
+ .shootPage{grid-template-columns:minmax(0,1fr);gap:12px;padding:6px 0 32px}
+ .shootPage .wornStage{width:100%;background:var(--bg);z-index:3;top:var(--bar,0px);padding:6px 0;box-shadow:0 0 0 4px var(--bg)}
+ .shootImage{width:min(100%,26dvh);margin:auto}
+ .shootCaption{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;padding:4px 8px;bottom:12px}
+ .shootPage h1{font-size:38px}
+ .shootPage p{font-size:14px}
+ .shootPage .wornSide{max-width:640px;margin:auto;width:100%}
+ .shootPage .row>*{flex:auto}
+ .shootPage button,.shootPage .row{scroll-margin-top:calc(33dvh + 82px)}
  .shootSteps{gap:6px 12px}
  .shootSteps button,.shootSteps a{font-size:11px}
  .shootFrame>div,.shootFrame>.worn{height:min(88vw,460px)}
+}
+
+@media(max-width:540px){
+ .shootPage .wornArts{grid-template-columns:repeat(5,1fr);gap:8px}
+ .shootCards{--slots:3}
+ .shootRail{gap:7px}
+ .shootFilters button{font-size:clamp(10px,3vw,12px);min-height:40px;padding:0 2px}
+ .shootPose:has(:nth-child(3)) button{flex-direction:column;text-align:center;padding:0 0 6px;gap:5px}
+ .shootPose:has(:nth-child(3)) img{width:100%;height:74px;object-position:top}
+ .shootPose:not(:has(:nth-child(3))) img{width:48px;height:60px}
+ .castResults{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .shootHeading,.shootPage h3{font-size:11px}
 }
