@@ -48,6 +48,13 @@ const {models,cast:persons,posesOf,worn}=await import('./mockup/models.js'),{gar
   for(const [x,y] of m.quad.slice(0,2))assert(at(x,y+20)>250,m.id+' has a gap in its shirt')
   for(const [x,y] of [[10,10],[985,10]])assert(at(x,y)<5,m.id+' has shirt outside the shirt')
  }
+ // The outline for background colors has the whole print inside the person and leaves the top corners to the background.
+ for(const m of models){
+  const {data,info}=await sharp('dist/mockup-cutout-'+m.id+'.webp').greyscale().raw().toBuffer({resolveWithObject:true}),at=(x,y)=>data[Math.round(y*1.2)*info.width+Math.round(x*1.2)]
+  assert.deepEqual([info.width,info.height],[1200,1500],m.id)
+  for(const [x,y] of m.quad)assert(at(x,y)>250,m.id+' has a gap in the person')
+  for(const [x,y] of [[10,10],[985,10]])assert(at(x,y)<5,m.id+' has background left in a corner')
+ }
  for(const name of persons){const all=models.filter(m=>m.series===name);assert(all.length>1&&new Set(all.map(m=>m.pose)).size===all.length,name+' has poses with their own names')}
 }
 mkdirSync('data',{recursive:true})
@@ -299,7 +306,7 @@ try{
   const matchesOriginal=samples=>samples.every((rgba,i)=>rgba.every((v,k)=>Math.abs(v-original[i][k])<=2))
   assert(matchesOriginal(red.slice(0,2)),'background and face stay the same')
   assert(red[2][0]>red[2][2]*2,'shirt changed to red')
-  await box.locator('.dyeInput button').click();await ready()
+  await box.locator('[data-colors=shirt] .dyeInput button').click();await ready()
   assert(matchesOriginal(await color()),'original restores shirt color')
   const hex=box.locator('[aria-label="Shirt hex color"]')
   await hex.fill('#1945DE');await hex.press('Enter');await ready()
@@ -307,6 +314,16 @@ try{
   await box.locator('[data-model=kaistep]').click();await ready()
   assert.equal(await hex.inputValue(),'#1945DE')
   assert.equal(await box.locator('.cards [aria-pressed=true]').getAttribute('data-model'),'kaistep')
+  // The background changes behind the person only, stays with the next one and goes into the campaign.
+  const wall=box.locator('[data-colors=background]'),near=(rgba,rgb,by)=>rgb.every((v,k)=>Math.abs(rgba[k]-v)<=by)
+  const spot=(x,y)=>box.locator('canvas').evaluate((c,at)=>Array.from(c.getContext('2d').getImageData(...at,1,1).data),[x,y])
+  const face=await spot(465,215)
+  await wall.locator('[aria-label=Sky]').click();await ready()
+  assert(near(await spot(120,60),[165,198,234],24),'sky blue behind the person')
+  assert(near(await spot(465,215),face,3),'the face stays the same')
+  await box.locator('[data-model=novastep]').click();await ready()
+  assert(near(await spot(60,60),[165,198,234],24),'the background stays for the next person')
+  assert.equal(await box.locator('[aria-label="Background hex color"]').inputValue(),'#A5C6EA')
   // Every other person works the same way: the pose and the color stay, and the campaign starts with the photo on screen.
   await box.locator('[data-model=bobstep]').click();await ready()
   assert.equal(await hex.inputValue(),'#1945DE')
@@ -320,6 +337,8 @@ try{
   await box.locator('[data-campaign]').click()
   await q.waitForSelector('dialog.campaign [data-output]:enabled')
   assert.deepEqual((await q.locator('.shotGrid label span').allTextContents()).map(t=>t.trim()),['Layla · Side look','Layla · Front','Asha · Hand on belt','Asha · Relaxed'])
+  const corner=await q.locator('.shotGrid img').first().evaluate(async i=>{await i.decode();const c=document.createElement('canvas');c.width=16;c.height=20;const x=c.getContext('2d');x.drawImage(i,0,0,16,20);return Array.from(x.getImageData(0,0,1,1).data)})
+  assert(near(corner,[165,198,234],30),'the campaign has the same background')
   await q.context().close()
  }
  const parts={whole,sizes,rest,people,live,shown,goods,photoshoot},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)

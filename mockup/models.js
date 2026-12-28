@@ -1,3 +1,4 @@
+import {backdrop} from './background.js'
 import {dye} from './shirt-color.js'
 // People who wear the design. Each one is a photo with a blank garment, and the print is bent, lit and inked to match it.
 // Everything happens in this browser: the artwork is never sent anywhere and never redrawn.
@@ -42,6 +43,22 @@ export const models=[
  {id:'topbunstep',series:'Sefa',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a curly top bun and a gold chain',garment:'tee',color:'#6f6c69',quad:[[336,516],[654,504],[671,897],[353,913]],bow:11,tint:.3},
  {id:'pixie',series:'Nour',pose:'Front',name:'Washed grey tee',look:'Model with slicked-back hair and black sunglasses',garment:'tee',color:'#66676b',quad:[[340,482],[660,482],[660,879],[340,879]],bow:10,tint:.3},
  {id:'pixiestep',series:'Nour',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with slicked-back hair and black sunglasses',garment:'tee',color:'#66676b',quad:[[336,493],[654,481],[671,874],[353,890]],bow:11,tint:.3},
+ {id:'afro',series:'Imara',pose:'Front',name:'Washed grey hoodie',look:'Model with a round afro against a terracotta wall',garment:'hoodie',color:'#747375',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'afrostep',series:'Imara',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with a round afro against a terracotta wall',garment:'hoodie',color:'#717072',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
+ {id:'beanie',series:'Luca',pose:'Front',name:'Washed grey hoodie',look:'Model in a black beanie against a green shutter',garment:'hoodie',color:'#707072',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'beaniestep',series:'Luca',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model in a black beanie against a green shutter',garment:'hoodie',color:'#6b6b6f',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
+ {id:'silver',series:'Mei',pose:'Front',name:'Washed grey hoodie',look:'Model with long silver hair in a blue studio',garment:'hoodie',color:'#6e6d6f',quad:[[354,512],[646,512],[646,798],[354,798]],bow:8,tint:.3},
+ {id:'silverstep',series:'Mei',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with long silver hair in a blue studio',garment:'hoodie',color:'#6d6c6e',quad:[[348,516],[636,508],[645,792],[357,800]],bow:8,tint:.3},
+ {id:'waves',series:'Kofi',pose:'Front',name:'Washed grey hoodie',look:'Model with short waves and yellow glasses',garment:'hoodie',color:'#6c6c6f',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'wavesstep',series:'Kofi',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with short waves and yellow glasses',garment:'hoodie',color:'#67686c',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
+ {id:'wavy',series:'Dilan',pose:'Front',name:'Washed grey hoodie',look:'Model with long wavy hair against a concrete wall',garment:'hoodie',color:'#6c6c6f',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'wavystep',series:'Dilan',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with long wavy hair against a concrete wall',garment:'hoodie',color:'#69696e',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
+ {id:'spikes',series:'Minh',pose:'Front',name:'Washed grey hoodie',look:'Model with blue spiky hair against red tiles',garment:'hoodie',color:'#6c6b6e',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'spikesstep',series:'Minh',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with blue spiky hair against red tiles',garment:'hoodie',color:'#66666b',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
+ {id:'freckles',series:'Caio',pose:'Front',name:'Washed grey hoodie',look:'Model with golden curls and freckles',garment:'hoodie',color:'#6d6d70',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'frecklesstep',series:'Caio',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with golden curls and freckles',garment:'hoodie',color:'#68686d',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
+ {id:'knots',series:'Thandi',pose:'Front',name:'Washed grey hoodie',look:'Model with bantu knots in a pink studio',garment:'hoodie',color:'#6c6b6e',quad:[[354,502],[646,502],[646,788],[354,788]],bow:8,tint:.3},
+ {id:'knotsstep',series:'Thandi',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with bantu knots in a pink studio',garment:'hoodie',color:'#68686c',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
  {id:'braids',series:'Zuri',pose:'Hands in pockets',name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[362.5,501],[630,495.5],[633.5,830],[366.5,836]],bow:11,tint:.6},
  {id:'braidsstep',series:'Zuri',pose:'Walking',studio:true,name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[369,466],[631,466],[631,794],[369,794]],bow:11,tint:.6},
  {id:'inked',series:'Ren',pose:'Front',name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[375.5,492],[635.5,492],[633,818],[378,818]],bow:10,tint:.25},
@@ -215,7 +232,7 @@ export async function wear(project,model,pictures,face,settings={}){
  const {grain,absorb,sheen,soft}=finishes[settings.finish]||finishes.screen
  const amount=clamp(settings.realism??1,0,1)
  const t=await study(model),{layers,skipped}=worn(project,model,face),out=canvasOf(t.W,t.H),x=out.getContext('2d');x.drawImage(t.photo,0,0)
- const colored=await dye(x,model,settings.shirt)
+ const moved=await backdrop(x,model,settings.background),colored=await dye(x,model,settings.shirt)
  if(!layers.length)return {canvas:out,skipped,empty:true}
  const {area,ppcm,w,h}=t,left=area.x-area.w/2,top=area.y+area.h/2,art=canvasOf(area.w*ppcm,area.h*ppcm),aw=art.width,ah=art.height
  const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},colored?settings.shirt:model.color,pictures)
@@ -227,7 +244,7 @@ export async function wear(project,model,pictures,face,settings={}){
   ctx.globalCompositeOperation='copy'
   ctx.drawImage(art,0,0)
  }
- const a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=colored?x.getImageData(t.x0,t.y0,w,h):new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
+ const a=art.getContext('2d').getImageData(0,0,aw,ah).data,image=colored||moved?x.getImageData(t.x0,t.y0,w,h):new ImageData(new Uint8ClampedArray(t.cloth.data),w,h),d=image.data
  for(let i=0;i<w*h;i++){
   const px=(t.u[i]-left)*ppcm-.5,py=(top-t.v[i])*ppcm-.5;if(px<=-1||py<=-1||px>=aw||py>=ah)continue
   const ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;let A=0,R=0,G=0,B=0

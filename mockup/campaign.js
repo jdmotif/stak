@@ -6,7 +6,7 @@ import {local} from './storage.js'
 import {clientReview,stamp} from '../design/clients.js'
 
 // Who stands next to whom in a campaign: two people from the same kind of place.
-const pairs=[['Zuri','Freya'],['Ren','Ash'],['Asha','Layla'],['Mateo','Malik'],['Yuna','Emir'],['Tariq','Tama'],['Imani','Finn'],['Sari','Amina'],['Lani','Mika'],['Hana','Diego'],['Nia','Arjun'],['Astrid','Sol'],['Nova','Kai'],['Priya','Jalen'],['Maeve','Younes'],['Jun','Camila'],['Kaya','Sefa'],['Amara','Nils'],['Nour','Rio']]
+const pairs=[['Zuri','Freya'],['Ren','Ash'],['Asha','Layla'],['Mateo','Malik'],['Yuna','Emir'],['Tariq','Tama'],['Imani','Finn'],['Sari','Amina'],['Lani','Mika'],['Hana','Diego'],['Nia','Arjun'],['Astrid','Sol'],['Nova','Kai'],['Priya','Jalen'],['Maeve','Younes'],['Jun','Camila'],['Kaya','Sefa'],['Amara','Nils'],['Nour','Rio'],['Imara','Luca'],['Mei','Kofi'],['Dilan','Minh'],['Caio','Thandi']]
 // Four photos: both poses of the chosen person, the one on screen first, and both poses of the partner.
 export function setFor(chosen){
  const partner=pairs.find(p=>p.includes(chosen.series))?.find(n=>n!==chosen.series),pair=models.filter(m=>m.series===partner)

@@ -106,7 +106,10 @@ def main():
     o = ask.parse_args()
     if len(o.ids) > 1 and (o.add or o.remove):
         ask.error('correct one id at a time')
-    tools = [onnxruntime.InferenceSession(str(o.models / f), providers=['CPUExecutionProvider'])
+    # Without this it can run out of memory on a computer with 16 GB.
+    light = onnxruntime.SessionOptions()
+    light.enable_cpu_mem_arena = light.enable_mem_pattern = False
+    tools = [onnxruntime.InferenceSession(str(o.models / f), light, providers=['CPUExecutionProvider'])
              for f in ('u2net_cloth_seg.onnx', 'sam_vit_b_01ec64.encoder.onnx', 'sam_vit_b_01ec64.decoder.onnx')]
     sheet = []
     for name in o.ids:

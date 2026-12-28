@@ -1,4 +1,4 @@
-import {library,poses,shirt} from './photoshoot.js'
+import {background,library,poses,shirt} from './photoshoot.js'
 import {campaign} from './campaign.js'
 // The editor page: opens a project, connects the panels to the stage and saves.
 import {fit} from './hand.js'
@@ -330,7 +330,7 @@ class App{
    const mine=turn
    compare.disabled=true
    try{
-    const before=await wear(this.state.project,model,this.prints,face,{realism:0,shirt:o.shirt})
+    const before=await wear(this.state.project,model,this.prints,face,{realism:0,shirt:o.shirt,background:o.background})
     if(mine!==turn){before.canvas.width=1;return}
     flat=before.canvas
     compare.setAttribute('aria-pressed','true')
@@ -389,7 +389,7 @@ class App{
     await this.ready();await rest();if(mine!==turn)return
     const side=face&&has(face)?face:has('front')||!has('back')?'front':'back';if(side!==face){face=side;mark()}
     const made=await wear(this.state.project,model,this.prints,face,o);if(mine!==turn)return
-    done=made.canvas;go.disabled=!!made.empty;preview();view.setAttribute('aria-label',modelTitle(model)+', '+model.look.toLowerCase()+' in a '+(o.shirt?'recolored '+model.garment:model.name.toLowerCase())+(made.empty?'':' with your design'));d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
+    done=made.canvas;go.disabled=!!made.empty;preview();view.setAttribute('aria-label',modelTitle(model)+', '+model.look.toLowerCase()+' in a '+(o.shirt?'recolored '+model.garment:model.name.toLowerCase())+(o.background?' on a plain background':'')+(made.empty?'':' with your design'));d.querySelector('[data-campaign]').hidden=!!made.empty;add.hidden=!made.empty||!garmentParts[this.state.project.garment].panels.includes('front')
     info.textContent=made.empty?!garmentParts[this.state.project.garment].panels.includes('front')?'The models wear T-shirts, so a design for trousers or shorts does not show here.':'There is no design on your garment yet. Add artwork to see it here.':made.skipped?'Fills and textures that cover the whole garment are left out.':face==='back'?'The photo shows your back design on the front.':'No watermark.'
    }catch(e){if(mine!==turn)return;console.error(e);info.textContent='This picture could not be made. Check your connection and pick the model again.'}
    delete shot.dataset.busy
@@ -410,7 +410,7 @@ class App{
    const old=side.querySelector('.cards'),at=old&&[old.scrollLeft,old.scrollTop]
    side.replaceChildren(...[
     library((list,label)=>modelCards(this,pick,model.id,list,label),model,catalog),
-    poses(model,pick),shirt(model,o,paint),
+    poses(model,pick),shirt(model,o,paint),background(model,o,paint),
     (has('front')||has('back'))&&printControls(),solid(),
     has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that.')].filter(Boolean));
    const cards=side.querySelector('.cards');if(!cards)return
