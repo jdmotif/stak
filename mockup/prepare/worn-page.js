@@ -5,7 +5,7 @@ import {arts,addSample} from '../samples.js'
 import {models,wear} from '../models.js'
 // The largest print on a photo 1000 wide, with room for the bend of the chest.
 const box=({quad})=>{const x=quad.map(p=>p[0]),y=quad.map(p=>p[1]),l=Math.floor(Math.min(...x)-16),t=Math.floor(Math.min(...y)-26),w=Math.ceil(Math.max(...x)+16)-l;return [l,t,w,Math.min(1250-t,Math.ceil(Math.max(w*1.32,Math.max(...y)-t+30)))]}
-globalThis.cast={arts:Object.keys(arts),models:models.map(({id,name,look,garment,dark,quad})=>({id,name,look,garment,dark,box:box({quad})}))}
+globalThis.cast={arts:Object.keys(arts),models:models.filter(m=>!m.studio).map(({id,name,look,garment,dark,quad})=>({id,name,look,garment,dark,box:box({quad})}))}
 globalThis.dress=async(id,art)=>{
  const model=models.find(m=>m.id===id),p=newProject({garment:model.garment}),pictures=new Pictures(()=>{})
  if(art)addSample(p,art)
