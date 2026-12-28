@@ -98,7 +98,7 @@ const campaignMaker=(()=>{
  }
  const yes=(name,text)=>`<div data-field="${name}"><label class="row yes"><input type="checkbox" name="${name}" ${v[name]?'checked':''}>${text}</label><span class="fieldError" id="err-${name}"></span></div>`
  const photosHTML=()=>`<ul class="photoEdit">${v.photos.map((p,i)=>`<li><div><img src="${esc(briefPicture(p.image))}" alt="Photo ${i+1}">${i?'':'<b>Cover</b>'}<button type="button" class="iconOnly" data-drop-photo="${i}" aria-label="Remove photo ${i+1}">${glyph('close')}</button></div>
-  ${i?`<button type="button" class="mini" data-cover="${i}">Use as cover</button>`:''}<label class="row"><input type="checkbox" data-ai="${i}" ${p.ai?'checked':''}>Made with AI</label></li>`).join('')}</ul>
+  ${i?`<button type="button" class="mini" data-cover="${i}">Use as cover</button>`:''}</li>`).join('')}</ul>
   ${v.photos.length<R.limits.photos?`<div class="photoSources"><label class="dropZone"><b>Upload your photos</b><span>Choose files or drop them here. JPG, PNG or WebP, up to ${R.limits.photos}.</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
   <button type="button" class="dropZone" data-studio><b>From the Design Studio</b><span>No photoshoot? Put a design on one of our models.</span></button></div>`:''}<p class="stepNote" id="photoStatus" role="status"></p><span class="fieldError" id="err-photos"></span>`
  function printHTML(p,i){
@@ -170,8 +170,7 @@ const campaignMaker=(()=>{
  function take(e){
   const el=e.target,{name,dataset:d}=el
   if(el.type==='file'){if(e.type==='change'&&el.files.length)addPhotos([...el.files]);return}
-  if(d.ai!==undefined)v.photos[d.ai].ai=el.checked
-  else if(d.printName!==undefined)v.prints[d.printName].name=el.value
+  if(d.printName!==undefined)v.prints[d.printName].name=el.value
   else if(d.printPhoto!==undefined){v.prints[d.printPhoto].photo=v.photos[el.value].image;redraw('printBox',printsHTML)}
   else if(name==='brief'){
    if(e.type!=='change')return

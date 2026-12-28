@@ -75,7 +75,7 @@ function campaignsHTML({items}){
 }
 function campaignHTML(c){
  const names=p=>p.status==='yes'?'<a href="'+publicPath('artist/'+p.artist)+'">'+escape(p.name)+'</a>':escape(p.name)
- return '<h1>'+escape(c.title)+'</h1><p>A campaign by '+escape([c.brand,globalThis.campaignRules.place(c)].filter(Boolean).join(', '))+'</p>'+c.photos.map((p,i)=>'<img '+(i?'loading="lazy" ':'')+'src="'+escape(p.image)+'" alt="'+escape(c.title)+' by '+escape(c.brand)+', photo '+(i+1)+(p.ai?', made with AI':'')+'">').join('')+
+ return '<h1>'+escape(c.title)+'</h1><p>A campaign by '+escape([c.brand,globalThis.campaignRules.place(c)].filter(Boolean).join(', '))+'</p>'+c.photos.map((p,i)=>'<img '+(i?'loading="lazy" ':'')+'src="'+escape(p.image)+'" alt="'+escape(c.title)+' by '+escape(c.brand)+', photo '+(i+1)+'">').join('')+
   '<p>'+escape(c.about)+'</p><h2>Credits</h2><ul>'+c.prints.filter(p=>p.name).map(p=>'<li>Drawn by '+names(p)+'</li>').join('')+(c.photographer?'<li>Photos: '+escape(c.photographer)+'</li>':'')+(c.models?'<li>Models: '+escape(c.models)+'</li>':'')+'</ul>'
 }
 export function webPage(req,res,path,send,designs,profiles,actor,shared,briefList,campaignList){
@@ -90,7 +90,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  const {assetsOpen}=globalThis.marketTools
  // Temporary, so search engines keep the addresses for when STAK Assets returns.
  if(!assetsOpen&&/^\/assets(\/|$)/.test(path)){res.writeHead(302,{Location:preview?'/?prototype':'/'});res.end();return true}
- const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs','/campaigns','/tools/design-studio',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
+ const publicPaths=['/',...(assetsOpen?['/assets']:[]),'/about','/faq','/contact','/designers','/for-designers','/briefs','/campaigns','/tools/photoshoot','/tools/design-studio',...categoryPaths.filter(p=>designs.some(d=>d.category.toLowerCase()===p.split('/')[2])),...designs.flatMap(d=>['/designs/'+d.id,publicPath('artist/'+d.artist)])]
  const {assetKey,productHTML}=globalThis.assetPages
  // A brief or campaign has one address. Its earlier titles, and links from before briefs had readable ones, lead there.
  const home=shared?.slug&&(path.startsWith('/campaigns/')?'/campaigns/':'/briefs/')+shared.slug
@@ -122,7 +122,7 @@ export function webPage(req,res,path,send,designs,profiles,actor,shared,briefLis
  if(!m.index)res.setHeader('X-Robots-Tag','noindex')
  const cards=key==='designers'?directoryHTML(new URL(req.url,origin).search,designs,profiles):briefList?briefsHTML(briefList):campaignList?campaignsHTML(campaignList):m.list.map((d,i)=>'<article><a class="cover" href="/designs/'+d.id+'"><img '+(i?'loading="lazy"':'fetchpriority="high"')+' src="/'+d.image+'" alt="'+escape(d.title+' by '+d.name)+'"></a><strong>'+escape(d.title)+'</strong><a href="'+publicPath('artist/'+d.artist)+'">'+escape(d.name)+'</a></article>').join('')
  const {guideHTML,crumbsHTML}=globalThis.guideData
- let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key.startsWith('campaign/')&&shared?campaignHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():key==='mockup-studio'?globalThis.mockupPage.mockupHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
+ let body=asset?productHTML(asset,assets,escape):key.startsWith('brief/')&&shared?briefHTML(shared):key.startsWith('campaign/')&&shared?campaignHTML(shared):key==='assets'?globalThis.assetLibrary.assetsHTML():['about','faq'].includes(key)?guideHTML(key):key==='for-designers'?globalThis.joinPage.joinHTML():key==='photoshoot'?globalThis.mockupPage.shootHTML():key==='mockup-studio'?globalThis.mockupPage.mockupHTML():'<h1>'+escape(m.heading)+'</h1><p>'+escape(m.description)+'</p>'
  const answer=new URL(req.url,origin).searchParams.get('answer')
  if(key==='faq'&&globalThis.guideData.answerKeys.includes(answer)){
   body=body.replace('<details data-key="'+answer+'"','<details open data-key="'+answer+'"')

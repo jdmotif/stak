@@ -65,7 +65,7 @@ try{
  await p.click('#stillView')
  await p.waitForSelector('.photos')
  await p.click('#close')
- await p.waitForSelector('#hero .displayArt.live canvas')
+ await p.waitForSelector('#hero .collective')
  await p.click('#creator')
  await p.waitForSelector('.studioIndex')
  await shot('studio')

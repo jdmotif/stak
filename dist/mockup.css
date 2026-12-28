@@ -295,3 +295,26 @@ dialog.campaign{width:min(960px,calc(100vw - 24px))}
 @media(min-width:761px){.shotGrid:has(>label:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.onModel .side .cards{max-height:none;padding:2px 14px;scrollbar-width:none}}
 @media(max-width:420px){.onModel .castFilter button{padding-inline:6px}.onModel .dyeInput input{font-size:16px;width:103px}}
+
+.castControls,.castControls>div,.castControls label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.castControls{gap:12px 28px}
+.castControls label{font-size:13px}
+.castControls input{width:38px;height:36px;padding:2px;cursor:pointer}
+.castControls select{background:var(--field);color:var(--ink);height:36px;padding:0 6px;border:1px solid var(--line);font-size:14px}
+.shootScenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:3px}
+.shootScenes button{height:66px;background-size:cover;background-position:center;color:#fff;font-size:12px;padding:0 2px 6px;align-items:flex-end;display:flex;justify-content:center}
+.shootScenes button[aria-pressed=true]{outline:2px solid #50aaff;outline-offset:1px}
+.shootJump{display:none}
+@media(max-width:760px) and (min-height:600px){
+ dialog.models{height:96dvh;max-height:96dvh}
+ dialog.models .body{flex:1;min-height:0;overflow:hidden;padding:0 12px}
+ dialog.models .body>.onModel{height:100%;grid-template-rows:auto minmax(0,1fr);gap:0}
+ .onModel .worn canvas{height:min(38dvh,410px);width:100%;max-height:none}
+ .onModel .worn [data-compare]{bottom:50px;min-height:34px;font-size:12px}
+ .shootJump{display:flex;overflow:auto;background:var(--field);border-block:1px solid var(--line)}
+ .shootJump button{flex:1;font-size:12px;padding:0 6px;min-height:40px}
+ .onModel .side{align-self:stretch;overflow:auto;overscroll-behavior:contain;padding:0 10px 24px;margin-inline:-10px}
+ dialog.models>footer{padding:7px 10px;gap:6px}
+ dialog.models>footer .note{font-size:11px;min-width:100px}
+ dialog.models>header{padding:6px 10px}
+}

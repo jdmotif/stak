@@ -1,3 +1,4 @@
+import {locations} from './background.js'
 // The choices for a photo on a model: who wears the design, the pose, the colors of the shirt and the background, and the favorites.
 import {cast,modelPhoto,models,modelTitle,posesOf} from './models.js'
 import {button,h,section,note} from './ui.js'
@@ -36,17 +37,23 @@ export const poses=(model,pick)=>section('Pose',h('div.poses',{role:'group','ari
 
 export const shirt=(model,settings,paint)=>colors(model.garment==='hoodie'?'Hoodie color':'Shirt color','shirt',palette,{value:model.color,chip:model.color},settings,paint)
 // The first choice keeps the place on the photo, so it shows a corner of it.
-export const background=(model,settings,paint)=>colors('Background color','background',walls,{value:'#ffffff',chip:'url('+modelPhoto(model.id,true)+') 0 0/420% auto'},settings,paint)
+export const background=(model,settings,paint)=>colors('Background','background',walls,{value:'#ffffff',chip:'url('+modelPhoto(model.id,true)+') 0 0/420% auto'},settings,paint)
 
 // settings[key] holds the color, or nothing for the photo as it is.
 function colors(title,key,list,original,settings,paint){
+ const scenes=h('div.shootScenes',{role:'group','aria-label':'Locations'})
+ if(key==='background')for(const [id,name] of Object.entries(locations)){
+  scenes.append(button(name,()=>{settings.background=id;sync();paint()},{data:{scene:id},'aria-label':name,style:{'background-image':'linear-gradient(transparent,#000b),url(/'+id+'.webp)'}}))
+ }
  const swatches=h('div.dyeChips',{role:'group','aria-label':key==='shirt'?'Shirt colors':'Background colors'})
  const hex=h('input',{'aria-label':(key==='shirt'?'Shirt':'Background')+' hex color',maxlength:'7',spellcheck:'false',placeholder:'#RRGGBB'})
  const picker=h('input',{type:'color','aria-label':'Custom '+key+' color'})
  const error=h('small',{role:'status'})
  function sync(){
-  const color=settings[key]||original.value
-  hex.value=key==='shirt'||settings[key]?color.toUpperCase():'';picker.value=color
+  const location=Object.hasOwn(locations,settings[key])
+  const color=location?original.value:settings[key]||original.value
+  for(const chip of scenes.children)chip.setAttribute('aria-pressed',String(chip.dataset.scene===settings[key]))
+  hex.value=!location&&(key==='shirt'||settings[key])?color.toUpperCase():'';picker.value=color
   error.textContent=''
   for(const chip of swatches.children)chip.setAttribute('aria-pressed',String((settings[key]||'')===chip.dataset.color))
  }
@@ -60,7 +67,7 @@ function colors(title,key,list,original,settings,paint){
  hex.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hex.blur()}}
  picker.onchange=()=>apply(picker.value)
  sync()
- const box=section(title,swatches,h('div.dyeInput',{},picker,hex,button('Original',()=>apply(''),{cls:'link'})),error)
+ const box=section(title,key==='background'&&scenes,swatches,h('div.dyeInput',{},picker,hex,button('Original',()=>apply(''),{cls:'link'})),error)
  box.dataset.colors=key
  return box
 }

@@ -2,12 +2,11 @@
 const campaignLink=c=>'#campaign/'+(c.slug||c.id)
 const campaignAddress=(slug,key='')=>(prototypeMode?location.href.split('#')[0]+'#campaign/'+slug:siteOrigin()+'/campaigns/'+slug)+(key?'?credit='+key:'')
 const {listed}=campaignRules
-const aiMark='<span class="aiMark">Made with AI</span>'
 const campaignState=c=>c.state==='live'?c.hidden?'Hidden by STAK':c.out?'Needs a designer':'Live':campaignRules.statusNames[c.state]
 // "Ana, Ben and Cem" in bold, for a line under a title.
 const bold=names=>listed(names.map(n=>'<b>'+esc(n)+'</b>'))
 function campaignCard(c){
- return `<article class="campaignCard"><a href="${campaignLink(c)}" class="campaignCover"><img loading="lazy" src="${esc(briefPicture(c.cover))}" alt="${esc(c.title)} by ${esc(c.brand)}">${c.ai?aiMark:''}</a>
+ return `<article class="campaignCard"><a href="${campaignLink(c)}" class="campaignCover"><img loading="lazy" src="${esc(briefPicture(c.cover))}" alt="${esc(c.title)} by ${esc(c.brand)}"></a>
  <h3><a href="${campaignLink(c)}">${esc(c.title)}</a></h3><p><b>${esc(c.brand)}</b>${c.designers.length?' with '+bold(c.designers):''}</p></article>`
 }
 const ownCampaignRow=c=>{
@@ -29,7 +28,7 @@ async function showCampaigns(){
  catch{if(live())root.querySelector('[role=status]').textContent='Campaigns did not load. Please refresh.';return}
  if(!live())return
  const [first,...rest]=data.items
- const lead=first?`<a class="campaignLead" href="${campaignLink(first)}"><span class="campaignCover"><img src="${esc(briefPicture(first.cover,false))}" alt="${esc(first.title)} by ${esc(first.brand)}">${first.ai?aiMark:''}</span>
+ const lead=first?`<a class="campaignLead" href="${campaignLink(first)}"><span class="campaignCover"><img src="${esc(briefPicture(first.cover,false))}" alt="${esc(first.title)} by ${esc(first.brand)}"></span>
   <span class="leadText"><strong class="${[...first.title].length>14?'long':''}">${esc(first.title)}</strong><span><b>${esc(first.brand)}</b>${first.designers.length?' with '+bold(first.designers):''}</span></span></a>`:''
  const own=feed==='all'&&data.mine.length?`<section aria-labelledby="ownCampaigns"><h2 id="ownCampaigns">Your campaigns</h2><ul class="ownCampaigns">${data.mine.map(ownCampaignRow).join('')}</ul></section>`:''
  root.innerHTML=`<section class="campaigns">${head}${lead}</div>
@@ -74,12 +73,12 @@ function campaignHTML(c,{preview=false}={}){
  <h1 class="${size>26?'long':size>11?'mid':''}">${esc(c.title)}</h1>
  <div><p class="drawnBy">${credits.length?'Drawn by '+listed(credits.map(p=>'<b>'+designerName(p)+'</b>'))+(all?confirmedMark():''):''}</p>
  <div class="row heroActs">${preview?'':sure[0]?workWith(sure[0]):''}${c.shop?`<a class="outline" href="${esc(c.shop)}" target="_blank" rel="noopener noreferrer nofollow ugc">Shop at ${esc(c.brand)} ↗</a>`:''}${!preview&&!c.mine&&c.state==='live'&&!c.hidden&&!c.out?campaignToggle('brandFollow',c.following)+campaignToggle('campaignSave',c.saved):''}${preview?'':`<button class="outline" id="shareCampaign">${shareGlyph()} Share</button>`}</div></div></div>
- <div class="heroPhoto">${cover?`<img src="${esc(briefPicture(cover.image,false))}" alt="${esc(c.title)} by ${esc(c.brand)}">${cover.ai?aiMark:''}`:''}</div></header>
+ <div class="heroPhoto">${cover?`<img src="${esc(briefPicture(cover.image,false))}" alt="${esc(c.title)} by ${esc(c.brand)}">`:''}</div></header>
  <section class="tapPrint" aria-labelledby="tapTitle"><h2 id="tapTitle">Tap a print.<br>See who drew it.</h2><div class="tapBody"><div class="tapPhoto"></div><div class="tapArt" aria-live="polite"></div></div><div class="tapThumbs" role="group" aria-label="Photos of this campaign"></div></section>
  <section class="campaignStory"><h2>The story</h2><p class="said">${esc(c.about)}</p></section>
  ${c.story?storyHTML(c):''}
  ${sure.length&&!preview?bandHTML('Like the art?<br>Work with '+(sure.length===1?esc(sure[0].name):'them')+'.','Tell them about your brand and what you need. A request is free.',sure.map(p=>workWith(p,'outline')).join('')):''}
- <section class="campaignCredits"><h2>Credits</h2><dl>${[['Brand',brand],['Design',credits.map(p=>designerName(p)+(p.status==='yes'?' <span class="confirmed">'+glyph('check')+'<span class="srOnly">Confirmed</span></span>':'')).join('<br>')],['Photos',esc(c.photographer)],['Models',[esc(c.models),c.photos.some(p=>p.ai)?c.photos.every(p=>p.ai)?'Made with AI':'Some photos are made with AI':''].filter(Boolean).join('. ')],['Place',esc(c.place)],['Released',c.released&&calendarDay(c.released)]].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section></article>`
+ <section class="campaignCredits"><h2>Credits</h2><dl>${[['Brand',brand],['Design',credits.map(p=>designerName(p)+(p.status==='yes'?' <span class="confirmed">'+glyph('check')+'<span class="srOnly">Confirmed</span></span>':'')).join('<br>')],['Photos',esc(c.photographer)],['Models',esc(c.models)],['Place',esc(c.place)],['Released',c.released&&calendarDay(c.released)]].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section></article>`
 }
 // The way from the brief to the campaign, only for campaigns that began with a brief on STAK.
 function storyHTML(c){
@@ -99,7 +98,7 @@ function bindPrints(root,c){
  function draw(){
   const at=c.photos.find(p=>p.image===shot)
   if(!at)return
-  photo.innerHTML=`<img src="${esc(briefPicture(shot,false))}" alt="Photo ${c.photos.indexOf(at)+1} of ${c.photos.length} of ${esc(c.title)}">${at.ai?aiMark:''}${markers().map(([p,i])=>`<button class="printMark" style="left:${p.x*100}%;top:${p.y*100}%" data-print="${i}" aria-pressed="${p===print}" aria-label="Show who drew this print${p.name?': '+esc(p.name):''}">${glyph('plus')}</button>`).join('')}`
+  photo.innerHTML=`<img src="${esc(briefPicture(shot,false))}" alt="Photo ${c.photos.indexOf(at)+1} of ${c.photos.length} of ${esc(c.title)}">${markers().map(([p,i])=>`<button class="printMark" style="left:${p.x*100}%;top:${p.y*100}%" data-print="${i}" aria-pressed="${p===print}" aria-label="Show who drew this print${p.name?': '+esc(p.name):''}">${glyph('plus')}</button>`).join('')}`
   const src=print&&print.status==='yes'&&printArt(print),d=print&&designById(print.design)
   art.innerHTML=!print?'<p class="quiet">There is no print marked in this photo.</p>':
    `${src?`<div class="artFrame"><img src="${esc(src)}" alt="The original artwork by ${esc(print.name)}"></div>`:''}<div><h3>${esc(print.status==='yes'?print.artTitle||d?.title||'The artwork':'Who drew it')}</h3>
@@ -245,7 +244,7 @@ async function drawCampaignStory(canvas,c){
  if(names)pen.fillText('Drawn by '+names,70,1474,940)
  pen.fillStyle=color('steel')
  fit('For '+c.brand,plain,40,24)
- pen.fillText('For '+c.brand+(c.photos[0].ai?'  ·  Photo made with AI':''),70,1536,940)
+ pen.fillText('For '+c.brand,70,1536,940)
 }
 function shareCampaign(c){
  const link=campaignAddress(c.slug)
@@ -263,7 +262,7 @@ const exampleFeature={example:true,title:'Red Moon',brand:'Tokyo Static',cover:'
 function featureHTML(c){
  const link=c.example?'/?prototype#campaign/red-moon-c0000001':campaignLink(c)
  return `<a class="dropFeature" href="${esc(link)}">
-  <div class="dropImage"><img loading="lazy" src="${esc(briefPicture(c.cover))}" alt="${esc(c.title)} by ${esc(c.brand)}">${c.ai?aiMark:''}</div>
+  <div class="dropImage"><img loading="lazy" src="${esc(briefPicture(c.cover))}" alt="${esc(c.title)} by ${esc(c.brand)}"></div>
   <div class="dropCopy"><small>${c.example?'Example campaign · Fictional brand':'Featured campaign'}</small>
   <h2>${esc(c.title)}</h2><strong>${esc(c.brand)}</strong>
   <p>Tap the prints to meet the artists behind the collection.</p>
@@ -300,7 +299,7 @@ async function showBrand(id){
     ${shop?`<a class="outline" href="${esc(shop)}" rel="noopener noreferrer nofollow ugc" target="_blank">Visit shop ↗</a>`:''}
     ${brand.instagram?`<a class="outline" href="https://www.instagram.com/${encodeURIComponent(brand.instagram)}/" rel="noopener noreferrer nofollow ugc" target="_blank">Instagram ↗</a>`:''}
     ${brand.mine?'':campaignToggle('brandFollow',brand.following)}<button class="outline" id="shareBrand">Copy link</button></div></div>
-    <a class="campaignCover" href="${campaignLink(first)}"><img src="${esc(briefPicture(first.cover))}" alt="${esc(first.title)}">${first.ai?aiMark:''}</a>
+    <a class="campaignCover" href="${campaignLink(first)}"><img src="${esc(briefPicture(first.cover))}" alt="${esc(first.title)}"></a>
    </div>
    ${jobs.length?`<section><h2>Open briefs</h2>${jobs.map(b=>`<a class="labelBrief" href="#brief/${esc(b.slug)}">${esc(b.title)} ${glyph('go')}</a>`).join('')}</section>`:''}
    ${people.length?`<section><h2>Designers behind the prints</h2><div class="labelPeople">${people.map(p=>{

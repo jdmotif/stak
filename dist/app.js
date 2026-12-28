@@ -16,7 +16,7 @@ const garments=[
  'M4 8H20L21 21H3ZM8 10V6A4 4 0 0 1 16 6V10'
 ]
 samples.forEach(d=>d.image='/'+d.image)
-let posts=[],slide=0,filter='All',online=false
+let posts=[],filter='All',online=false
 const following=new Set(JSON.parse(preferences.stakFollowing||'[]'))
 const saved=new Set(JSON.parse(preferences.stakSaved||'[]'))
 const modal=$('modal')
@@ -29,16 +29,7 @@ function spotlight(){
   const order=d=>Math.sin(parseInt(d.artist.slice(0,8),16)+week)
   featured.sort((a,b)=>order(a)-order(b))
  }
- // The hero shows products, one from each sample label. Uploaded designs come first.
- const pieces=samples.filter(d=>models[d.id])
- const lineup=prototypeMode?[...featured.map(d=>d.id==='4'?pieces[0]:d),...pieces.slice(1)]:featured.length?featured:pieces
- const count=lineup.length
- slide%=count
- discovery.feature(lineup,slide,featured.length&&slide===0,offset=>{
-  slide=(slide+offset+count)%count
-  spotlight()
-  updatePage()
- })
+ discovery.feature(featured[0])
 }
 function searchable(value){
  return value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
@@ -78,7 +69,7 @@ function renderView(){
  $('hero').hidden=page!=='explore'||!!q
  $('business').hidden=page!=='contact'
  const storefront=page==='store'||page==='artist'&&(prototypeMode||shops.has(id)||samples.some(d=>d.artist===id))
- const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','campaigns','campaign','brand','post-campaign','edit-campaign','contact','about','faq','for-designers','mockup-studio','mockups','designers','assets','asset'].includes(page)
+ const studio=storefront||['studio','account','admin','claim','briefs','brief','applicants','post-brief','edit-brief','campaigns','campaign','brand','post-campaign','edit-campaign','contact','about','faq','for-designers','photoshoot','mockup-studio','mockups','designers','assets','asset'].includes(page)
  for(const el of document.querySelectorAll('.tools,#more,#grid,.search,#browseBar'))el.hidden=studio||page==='design'||page==='board'
  document.title='STAK — Independent apparel designers'
  if(storefront){
@@ -93,6 +84,7 @@ function renderView(){
  if(page==='contact'){observer.disconnect();$('heading').innerHTML='';return}
  if(page==='faq'||page==='about'){observer.disconnect();return showGuide(page)}
  if(page==='for-designers'){observer.disconnect();return showJoin()}
+ if(page==='photoshoot'){observer.disconnect();return mockupSite.photoshoot()}
  if(page==='mockup-studio'){observer.disconnect();return mockupSite.intro()}
  if(page==='mockups'){observer.disconnect();return mockupSite.projects()}
  if(page==='design')return listing(id,all)
@@ -199,7 +191,7 @@ function route(event){
  if(section==='brief'&&lastSection==='briefs'&&!event?.state)history.replaceState({...history.state,fromHub:true},'')
  cameFromHub=!!history.state?.fromHub
  lastSection=section
- if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','mockup-studio','mockups','board','brief','briefs','campaign','campaigns'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(history.state,'',publicPath(routeKey())+asked)
+ if(!prototypeMode&&location.hash&&['design','artist','designers','explore','category','contact','for-designers','photoshoot','mockup-studio','mockups','board','brief','briefs','campaign','campaigns'].includes(section)&&/^[a-z0-9-]*$/.test(target||''))history.replaceState(history.state,'',publicPath(routeKey())+asked)
  // Older links and former addresses show the current one.
  else if(!prototypeMode&&!location.hash&&section==='artist'&&location.pathname!==publicPath(routeKey()))history.replaceState(history.state,'',publicPath(routeKey())+location.search)
  if(prototypeMode&&section==='studio'&&target!=='requests')changeView(true)
@@ -284,10 +276,10 @@ async function api(method,body,path='/api/designs'){
  const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!res.ok)throw Error(await res.text())
  const result=await res.json(); posts=result.posts.map(p=>({...p,image:'/'+p.image}));for(const p of [...posts,...result.profiles])addressBook.set(p.artist,p.address)
- directoryStats=result.directory;shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();importDesigners();online=true;slide=0;spotlight()
+ directoryStats=result.directory;shops=new Map(result.storefronts.map(r=>[r.artist,r.theme]));profiles=result.profiles;me=result.me;setAccount(result.account);setSocial(result.social);importSaves();importDesigners();online=true;spotlight()
 }
 $('upload').onclick=()=>openUpload()
-// The prototype fills the hero itself, with its own first label.
+// The prototype supplies its own featured label.
 if(!prototypeMode)spotlight()
 api('GET').catch(()=>{}).finally(()=>route(afterUpdate()))
 

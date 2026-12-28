@@ -1,9 +1,9 @@
 const resources=[
- ['washed-tee.png','Washed Black Tee','Mockups','887 × 887','Place your graphic on a new layer over the chest. This AI-generated blank is a flat PNG.'],
+ ['washed-tee.png','Washed Black Tee','Mockups','887 × 887','Place your graphic on a new layer over the chest. This blank is a flat PNG.'],
  ['halftone.png','Wave Halftone','Textures','2048 × 1536','Black dots on a transparent background. Layer over an illustration or use as a mask for a screen-print effect.'],
  ['orbit-stars.svg','Orbital Starburst','Graphics','1200 × 900','Edit the paths, rings and center color in a vector editor. The ivory preview background is transparent in the download.'],
  ['tee-placement.svg','Front Print Guide','Templates','1200 × 900','Use the dashed guides to line up your print on a flat tee. Confirm final measurements with your printer.'],
- ['grey-hoodie.png','Heather Grey Hoodie','Mockups','887 × 887','An AI-generated pullover blank. Add artwork above the pocket in your image editor. Flat PNG.'],
+ ['grey-hoodie.png','Heather Grey Hoodie','Mockups','887 × 887','A pullover blank. Add artwork above the pocket in your image editor. Flat PNG.'],
  ['night-shift.svg','Night Shift Palette','Palettes','1200 × 900','Six editable swatches with hex values, from faded charcoal to signal orange.']
 ].map(([file,name,group,size,description])=>({file,name,group,size,description,license:'Sample file · Usage rights not provided',format:file.split('.')[1].toUpperCase()}))
 const assetArrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>'

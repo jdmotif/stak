@@ -1,87 +1,30 @@
-/* Home: the hero, the mixed grid and the closing line-up */
-@media(min-width:961px){
- /* The bar lies over the hero picture until the page scrolls. */
- body.discover:has(#hero:not([hidden]))>header{margin-bottom:calc(-1*var(--bar));transition:background-color .2s}
- body.discover:has(#hero:not([hidden]))>header:not(.scrolled){background:none;box-shadow:none}
-}
 .decagon{width:84px;height:84px;stroke-width:.7;flex:none;transition:rotate .6s var(--ease),fill .2s}
 .decagon path{stroke-width:1.3;transition:stroke .2s}
 
-#hero{margin:0 calc(-1*var(--edge));position:relative;isolation:isolate;overflow:hidden;color:var(--white);background:var(--coal);touch-action:pan-y pinch-zoom}
-#hero .scene{position:absolute;inset:0;z-index:-1}
-#hero .scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
-#hero .scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#090b10e8,#090b1085 30%,transparent 49% 66%,#090b10b8),linear-gradient(#090b10ea,transparent 32% 64%,#090b10db)}
-#hero .showcase{display:grid;grid-template-columns:36% 46% 18%;grid-template-areas:"intro art works" "copy art works" "nav nav nav";grid-template-rows:auto 1fr auto;min-height:clamp(620px,min(53vw,90svh),900px);padding-block:calc(var(--bar,0px) + clamp(28px,5svh,64px)) 24px;position:relative}
-/* The platform speaks first and largest. The featured designer sits under it, smaller, with plain actions. */
-#hero .platformIntro{grid-area:intro;color:inherit;position:relative;z-index:1}
-#hero h1{font-size:clamp(34px,min(4.35vw,8svh),79px);line-height:.94;max-width:8.4em;text-wrap:balance}
-#hero .platformIntro p{color:#f5f5f7e6;font-size:clamp(16px,1.2vw,20px);line-height:1.5;max-width:40ch;margin:clamp(14px,2.2svh,24px) 0 clamp(18px,2.8svh,30px)}
-.platformActs{display:flex;flex-wrap:wrap;gap:10px}
-.platformActs :is(a,button){min-height:54px;padding-inline:clamp(16px,1.6vw,28px);font-size:14px}
-.platformActs .outline{border-color:var(--white);background:#1d1d1f80;font-weight:700}
+/* A single studio photograph keeps the people and their artwork together. */
+#hero{margin:0 calc(-1*var(--edge));position:relative;isolation:isolate;overflow:hidden;color:var(--white);background:#101113}
+#hero .collective{position:absolute;inset:0 0 0 auto;width:69%;height:100%;object-fit:cover;object-position:50% top;z-index:-2}
+#hero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#101113 31%,#101113df 36%,#10111350 47%,transparent 55%),linear-gradient(transparent 78%,#090a0d40);z-index:-1}
+#hero .showcase{display:grid;align-items:center;min-height:clamp(456px,46vw,940px);position:relative;padding-block:64px}
+#hero h1{font-size:min(5.75vw,108px);line-height:.96;letter-spacing:-.018em;word-spacing:.04em;text-wrap:nowrap}
+#hero h1 span{color:var(--blue)}
+.platformActs{display:flex;gap:12px;margin-top:clamp(24px,2.7vw,42px)}
+.platformActs :is(a,button){min-height:52px;padding-inline:clamp(14px,1.6vw,28px);font-size:14px}
+.platformActs .outline{border-color:#ffffff90;background:#10111450;font-weight:700}
 .platformActs .outline:hover{background:var(--white);color:var(--coal)}
-#hero .featureCopy{grid-area:copy;align-self:end;margin-top:32px;padding-top:18px;border-top:1px solid #ffffff38;max-width:460px;position:relative;z-index:1}
-#hero .spotLabel,#hero .spotCity,#hero .heroFoot,#hero .spotActions{font:600 12px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.035em}
-#hero .spotLabel{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
-#hero .featureCopy .spotLabel:before{content:'';width:25px;height:7px;transform:skew(-32deg);background:repeating-linear-gradient(90deg,var(--rim) 0 6px,transparent 6px 9px)}
-#hero h2{font-size:clamp(30px,2.7vw,48px);line-height:.95;margin:12px 0 8px}
-#hero .spotCity{display:flex;flex-wrap:wrap;gap:4px 16px;color:#ddd}
-#hero .spotActions{display:flex;gap:6px 24px;margin-top:8px}
-#hero .spotActions a{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:underline;text-decoration-color:#ffffff80;text-underline-offset:6px;transition:text-decoration-color .2s}
-#hero .spotActions svg{width:14px}
-#hero .spotActions a:hover{text-decoration-color:var(--blue);text-decoration-thickness:2px}
-#hero .artStage{grid-area:art;position:absolute;inset:-1% 0 -9%;isolation:isolate}
-#hero.cutout .artStage:before{content:'';position:absolute;inset:93% 15% -1%;background:radial-gradient(ellipse,#000a,transparent 70%)}
-#hero .displayArt{height:100%;position:relative}
-#hero .displayArt canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:grab;touch-action:pan-y}
-#hero .displayArt canvas:active{cursor:grabbing}
-#hero .displayArt.live canvas{opacity:1}
-#hero .displayArt.live img,#hero .displayArt.pending img{opacity:0}
-#hero .displayArt img{width:100%;height:100%;object-fit:contain}
-#hero.framed .artStage{inset:5% 8%}
-#hero.framed .displayArt img{clip-path:var(--chamfer)}
-#hero .picker{grid-area:works;align-self:center;margin-left:10%;text-shadow:0 1px 5px #000}
-#hero .picker .spotLabel{color:#ddd;margin-bottom:16px}
-#hero .angles button{width:100%;border-top:1px solid #ffffff50;min-height:56px;padding:8px 0;justify-content:start;color:#ddd;font:400 clamp(18px,1.65vw,32px)/1 var(--display);text-transform:uppercase;text-align:left;text-shadow:inherit;transition:color .25s}
-#hero .angles small{font:500 11px var(--mono)}
-#hero .angles button:is(:hover,[aria-pressed=true]){color:white;border-color:var(--rim)}
-#hero .angles button[aria-pressed=true]:after{content:'';margin-left:auto;background:var(--rim);width:7px;height:7px;flex:none;transform:skew(-20deg)}
-#hero .heroFoot{grid-area:nav;display:flex;justify-content:space-between;align-items:center;margin-top:28px;pointer-events:none}
-#hero .heroFoot>*{pointer-events:auto}
-#hero .jump{min-height:44px;font:inherit;text-transform:inherit}
-#hero .jump:hover{text-decoration:underline;text-underline-offset:5px}
-#hero .controls,#hero .controls span{display:flex;align-items:center;gap:8px}
-#hero .controls span{gap:12px;margin-right:14px}
-#hero .controls i{width:72px;height:2px;background:linear-gradient(90deg,var(--rim) var(--pct),#ffffff59 var(--pct))}
-#hero .controls button{width:44px;height:44px;border:1px solid #ffffff80;border-radius:50%;background:#10111460}
-#hero .controls button:hover{background:var(--white);color:var(--coal)}
-@media(prefers-reduced-motion:no-preference){
- #hero .featureCopy,#hero .picker{animation:spotIn .55s var(--ease) both}
- #hero .picker{animation-delay:.08s}
- @keyframes spotIn{from{opacity:0;translate:14px 0}}
-}
+#hero .featuredLink{position:absolute;bottom:22px;display:flex;gap:8px;align-items:center;font-size:13px;color:#ddd}
+#hero h2{margin:0;font:650 14px/1.3 var(--text);text-transform:none;letter-spacing:0}
+#hero .pill{padding:0;min-height:0;border:0;background:none;color:white;font:inherit;text-transform:none}
+#hero .pill:hover{text-decoration:underline}
 @media(max-width:960px){
- #hero .showcase{grid-template-columns:100%;grid-template-areas:"intro" "art" "works" "copy" "nav";grid-template-rows:auto min(76vw,445px) auto auto auto;min-height:0;padding-block:26px 12px}
- #hero .scene:after{background:linear-gradient(#101114f5,#101114b8 34%,transparent 52%,#10111440 60%,#101114fa 78%)}
- #hero h1{font-size:clamp(31px,10.6vw,84px);line-height:.9}
- #hero .platformIntro p{font-size:clamp(15px,4.1vw,18px);margin:12px 0 18px;max-width:46ch}
- .platformActs{flex-wrap:nowrap}
- .platformActs :is(a,button){flex:1;max-width:280px;min-height:52px;padding-inline:6px;font-size:clamp(12px,3.4vw,14px)}
- #hero .artStage,#hero.framed .artStage{inset:3% 0 1%}
- #hero .featureCopy{margin-top:16px;padding-top:16px;max-width:none}
- #hero h2{font-size:clamp(28px,8vw,48px);margin:10px 0 6px}
- #hero .picker{margin:0}
- #hero.cutout .picker .spotLabel,#hero .angles small,#hero .angles button[aria-pressed=true]:after{display:none}
- #hero .angles{display:flex;justify-content:center;gap:12px}
- #hero .angles button{width:auto;justify-content:center;min-height:44px;border:0;border-bottom:2px solid transparent;text-align:center;font:600 clamp(10px,2.7vw,13px)/1.2 var(--mono)}
- #hero .heroFoot{margin-top:8px;font-size:11px}
- #hero .controls i{width:36px}
- #hero .controls span{gap:6px;margin-right:2px}
+ #hero .collective{position:relative;display:block;width:100%;height:auto}
+ #hero:before{background:linear-gradient(transparent 47vw,#101113 66.66vw)}
+ #hero .showcase{display:block;min-height:0;padding:0 0 32px;margin-top:-5vw;text-align:center}
+ #hero h1{font-size:min(12.7vw,76px)}
+ .platformActs{justify-content:center;margin-top:20px;gap:8px}
+ .platformActs :is(a,button){min-height:46px;font-size:clamp(10px,3vw,14px);padding-inline:clamp(8px,3vw,20px)}
+ #hero .featuredLink{position:static;margin-top:18px;justify-content:center}
 }
-@media(max-width:420px){#hero .controls span{display:none}}
-@media(max-width:350px){#hero .jump{gap:5px;font-size:10px}}
-
-
 /* Every label's name on a running strip under the hero */
 .ticker{position:relative;z-index:2;margin:0 calc(-1*var(--edge));background:var(--blue);color:var(--white);overflow:hidden}
 .ticker div{display:flex;width:max-content}
@@ -128,12 +71,6 @@
 body.discover:has(#lookbook:not([hidden])) footer{margin-top:0}
 
 @media(prefers-reduced-motion:no-preference){
- #hero .scene .arrive{animation:arrive .9s ease both}
- @keyframes arrive{from{opacity:0;scale:1.04}}
- #hero .displayArt:not(.pending){animation:pieceIn .65s cubic-bezier(.22,.61,.36,1) both}
- #hero.leaving :is(.featureCopy,.picker,.artStage){animation:pieceOut .32s ease-in both}
- @keyframes pieceOut{from{opacity:1;translate:0 0}to{opacity:0;translate:-12px 0}}
- @keyframes pieceIn{from{opacity:0;translate:14px 0}to{opacity:1;translate:0 0}}
  .ticker div{animation:roll 60s linear infinite}
  .ticker:is(:hover,:focus-within) div{animation-play-state:paused}
  @keyframes roll{to{translate:-50% 0}}

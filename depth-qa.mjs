@@ -9,18 +9,9 @@ try{
  const errors=[]
  page.on('pageerror',err=>{errors.push(err.message);console.error(err)})
  await page.goto('http://127.0.0.1:3111/?prototype')
- for(const id of [4,0,1,2,3]){
-  const piece=(id+1)%5+15
-  const img=page.locator('#hero.cutout[data-art="'+piece+'"] .displayArt img')
-  await img.evaluate(el=>el.decode())
-  assert.equal(await img.getAttribute('src'),'/cut-'+piece+'.webp')
-  const pic=sharp('dist/cut-'+piece+'.webp')
-  assert((await pic.metadata()).hasAlpha)
-  assert.equal((await pic.stats()).channels[3].min,0)
-  // the 3D product takes the picture's place
-  await page.waitForSelector('.displayArt.live canvas',{timeout:20000})
-  await page.click('[aria-label="Next designer"]')
- }
+ const photo=page.locator('#hero .collective')
+ await photo.evaluate(el=>el.decode())
+ assert.equal(await photo.getAttribute('src'),'/stak-collective.webp')
  await page.click('.jump')
  await page.waitForTimeout(1000)
  const y=await page.evaluate(()=>scrollY)
@@ -28,7 +19,7 @@ try{
  await page.locator('#grid .cover').first().click()
  await page.waitForSelector('.listing')
  await page.click('#close')
- await page.waitForSelector('#hero.cutout')
+ await page.waitForSelector('#hero .collective')
  assert(Math.abs(await page.evaluate(()=>scrollY)-y)<3)
  for(const [route,selector] of [['designers','.talentCard'],['artist/4','.brandHero'],...(globalThis.marketTools.assetsOpen?[['assets','.assetHero'],['asset/speed','.assetZoom']]:[]),['design/4','.photos button'],['studio','.shopSetup'],['account','.accountGroup'],['faq','.questionGroup'],['contact','.pitch']]){
   await page.evaluate(key=>location.hash=key,route)
@@ -53,7 +44,7 @@ try{
   assert.deepEqual(strays,[],route)
  }
  await page.evaluate(()=>location.hash='explore')
- await page.waitForSelector('#hero.cutout')
+ await page.waitForSelector('#hero .collective')
  await page.mouse.move(70,170)
  await page.mouse.wheel(0,460)
  await page.waitForTimeout(85)

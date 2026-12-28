@@ -92,7 +92,6 @@ function demoRequest(method,body,path){
   if(fields.watermark)marking=demoWatermark(made,true)
  }
  online=true
- slide=0
  spotlight()
  return marking
 }

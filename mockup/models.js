@@ -1,4 +1,4 @@
-import {backdrop} from './background.js'
+import {backdrop,locations} from './background.js'
 import {dye} from './shirt-color.js'
 // People who wear the design. Each one is a photo with a blank garment, and the print is bent, lit and inked to match it.
 // Everything happens in this browser: the artwork is never sent anywhere and never redrawn.
@@ -19,6 +19,14 @@ export const models=[
  {id:'novastep',series:'Nova',pose:'In motion',name:'Stone grey tee',look:'Model with a platinum crop in motion',garment:'tee',color:'#898487',quad:[[287,398],[621,378],[659,768],[321,815]],bow:13,tint:.45},
  {id:'kai',series:'Kai',pose:'Front',name:'Washed grey tee',look:'Model with wavy hair against a steel shutter',garment:'tee',color:'#75757b',quad:[[340,402],[680,402],[677,826],[341,826]],bow:10,tint:.3},
  {id:'kaistep',series:'Kai',pose:'In motion',name:'Washed grey tee',look:'Model with wavy hair in motion',garment:'tee',color:'#75757b',quad:[[302,402],[642,383],[676,796],[322,828]],bow:11,tint:.3},
+ {id:'cruz',series:'Cruz',pose:'Front',name:'Washed black tee',look:'Platinum crop and tattoo sleeves',garment:'tee',color:'#302f34',dark:true,quad:[[304,424],[701,424],[705,924],[298,924]],bow:10,tint:.25},
+ {id:'cruzstep',series:'Cruz',pose:'Side look',studio:true,name:'Washed black tee',look:'Platinum crop and tattoo sleeves',garment:'tee',color:'#302f34',dark:true,quad:[[385,433],[660,473],[684,858],[365,833]],bow:10,tint:.25},
+ {id:'jade',series:'Jade',pose:'Front',name:'Oatmeal tee',look:'Long braids and wrap sunglasses',garment:'tee',color:'#d2c2b1',quad:[[318,437],[677,437],[683,891],[316,891]],bow:10,tint:.25},
+ {id:'jadestep',series:'Jade',pose:'Side look',studio:true,name:'Oatmeal tee',look:'Long braids and wrap sunglasses',garment:'tee',color:'#d2c2b1',quad:[[349,481],[613,438],[623,790],[310,862]],bow:10,tint:.25},
+ {id:'zion',series:'Zion',pose:'Front',name:'Black hoodie',look:'Twists and layered chains',garment:'hoodie',color:'#19191f',dark:true,quad:[[306,399],[706,399],[706,907],[300,907]],bow:10,tint:.25},
+ {id:'zionstep',series:'Zion',pose:'Side look',studio:true,name:'Black hoodie',look:'Twists and layered chains',garment:'hoodie',color:'#19191f',dark:true,quad:[[396,399],[721,439],[681,875],[346,835]],bow:10,tint:.25},
+ {id:'ryo',series:'Ryo',pose:'Front',name:'Black tee',look:'Spiky hair and lip ring',garment:'tee',color:'#17171a',dark:true,quad:[[326,465],[701,465],[702,935],[320,935]],bow:10,tint:.25},
+ {id:'ryostep',series:'Ryo',pose:'Side look',studio:true,name:'Black tee',look:'Spiky hair and lip ring',garment:'tee',color:'#17171a',dark:true,quad:[[353,477],[674,419],[689,816],[374,870]],bow:10,tint:.25},
  {id:'ponytail',series:'Priya',pose:'Front',name:'Washed grey tee',look:'Model with a high ponytail against a terracotta wall',garment:'tee',color:'#737274',quad:[[340,492],[660,492],[660,889],[340,889]],bow:10,tint:.3},
  {id:'ponytailstep',series:'Priya',pose:'In motion',studio:true,name:'Washed grey tee',look:'Model with a high ponytail against a terracotta wall',garment:'tee',color:'#737274',quad:[[336,495],[654,483],[671,876],[353,892]],bow:11,tint:.3},
  {id:'twists',series:'Jalen',pose:'Front',name:'Washed grey tee',look:'Model with high-top twists against a concrete wall',garment:'tee',color:'#656568',quad:[[340,477],[660,477],[660,874],[340,874]],bow:10,tint:.3},
@@ -61,8 +69,8 @@ export const models=[
  {id:'knotsstep',series:'Thandi',pose:'In motion',studio:true,name:'Washed grey hoodie',look:'Model with bantu knots in a pink studio',garment:'hoodie',color:'#68686c',quad:[[348,506],[636,498],[645,782],[357,790]],bow:8,tint:.3},
  {id:'braids',series:'Zuri',pose:'Hands in pockets',name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[362.5,501],[630,495.5],[633.5,830],[366.5,836]],bow:11,tint:.6},
  {id:'braidsstep',series:'Zuri',pose:'Walking',studio:true,name:'Off-white tee',look:'Model with long braids',garment:'tee',color:'#e6dfd3',quad:[[369,466],[631,466],[631,794],[369,794]],bow:11,tint:.6},
- {id:'inked',series:'Ren',pose:'Front',name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[375.5,492],[635.5,492],[633,818],[378,818]],bow:10,tint:.25},
- {id:'inkedstep',series:'Ren',pose:'Side look',studio:true,name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[371,472],[629,472],[629,794],[371,794]],bow:10,tint:.25},
+ {id:'inked',series:'Ren',pose:'Front',name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[340,449],[665,451],[657,857],[356,852]],bow:10,tint:.25},
+ {id:'inkedstep',series:'Ren',pose:'Side look',studio:true,name:'Faded black tee',look:'Model with tattooed arms',garment:'tee',color:'#2c2b2e',dark:true,quad:[[344,436],[655,437],[652,825],[349,824]],bow:10,tint:.25},
  {id:'copper',series:'Asha',pose:'Hand on belt',name:'Sand tee',look:'Model with copper hair',garment:'tee',color:'#cdb9a0',quad:[[366,535],[624,531.5],[620,850],[361,854]],bow:11,tint:.15,hem:[[300,938],[440,904],[500,885],[545,864],[640,844],[720,836]]},
  {id:'copperstep',series:'Asha',pose:'Relaxed',studio:true,name:'Sand tee',look:'Model with copper hair',garment:'tee',color:'#cdb9a0',quad:[[371,505],[633,505],[633,832],[371,832]],bow:11,tint:.15},
  {id:'curls',series:'Mateo',pose:'Front',name:'Navy tee',look:'Model with dark curls',garment:'tee',color:'#23233a',dark:true,quad:[[372,478],[647,474],[640,815],[365,819]],bow:10,tint:0},
@@ -93,8 +101,8 @@ export const models=[
  {id:'petrolstep',series:'Finn',pose:'Hand in pocket',studio:true,name:'Grey hoodie',look:'Model at a petrol station at night',garment:'hoodie',color:'#a4a7ad',quad:[[366,495],[578,493],[570,688],[358,690]],bow:7,tint:.4},
  {id:'hijab',series:'Amina',pose:'Hands up',name:'Rust tee',look:'Model in a brown hijab',garment:'tee',color:'#8a4630',dark:true,quad:[[362,542],[648,540],[646,892],[362,894]],bow:11,tint:0},
  {id:'hijabstep',series:'Amina',pose:'Relaxed',studio:true,name:'Rust tee',look:'Model in a brown hijab',garment:'tee',color:'#8a4630',dark:true,quad:[[368,540],[652,540],[652,892],[368,892]],bow:11,tint:0},
- {id:'bandana',series:'Lani',pose:'Hand up',name:'Jet black tee',look:'Model with a bandana and hoops',garment:'tee',color:'#17171b',dark:true,quad:[[400,548],[684,546],[664,898],[376,900]],bow:11,tint:.1},
- {id:'bandanastep',series:'Lani',pose:'Relaxed',studio:true,name:'Jet black tee',look:'Model with a bandana and hoops',garment:'tee',color:'#17171b',dark:true,quad:[[375,505],[645,505],[645,842],[375,842]],bow:11,tint:.1},
+ {id:'bandana',series:'Lani',pose:'Hand up',name:'Jet black tee',look:'Model with a bandana and hoops',garment:'tee',color:'#17171b',dark:true,quad:[[361,500],[712,494],[692,933],[346,939]],bow:11,tint:.1},
+ {id:'bandanastep',series:'Lani',pose:'Relaxed',studio:true,name:'Jet black tee',look:'Model with a bandana and hoops',garment:'tee',color:'#17171b',dark:true,quad:[[339,459],[674,457],[676,875],[340,878]],bow:11,tint:.1},
  {id:'camera',series:'Hana',pose:'Camera up',name:'Bright white tee',look:'Model with spiky hair and a camera',garment:'tee',color:'#ececee',quad:[[383,452],[592,450],[588,708],[379,710]],bow:8,tint:.4},
  {id:'camerastep',series:'Hana',pose:'Camera down',studio:true,name:'Bright white tee',look:'Model with spiky hair and a small camera',garment:'tee',color:'#ececee',quad:[[400,420],[605,420],[605,674],[400,674]],bow:8,tint:.4},
  {id:'buns',series:'Nia',pose:'Fixing glasses',name:'Baby pink tee',look:'Model with braided space buns and tinted glasses',garment:'tee',color:'#efd5d9',quad:[[371,448],[584,444],[600,712],[386,720]],bow:9,tint:.2},
@@ -233,7 +241,17 @@ export async function wear(project,model,pictures,face,settings={}){
  const amount=clamp(settings.realism??1,0,1)
  const t=await study(model),{layers,skipped}=worn(project,model,face),out=canvasOf(t.W,t.H),x=out.getContext('2d');x.drawImage(t.photo,0,0)
  const moved=await backdrop(x,model,settings.background),colored=await dye(x,model,settings.shirt)
- if(!layers.length)return {canvas:out,skipped,empty:true}
+ const grade=()=>{
+  // Apply the same ambient cast to the ink and the subject after compositing.
+  const key=settings.background
+  if(!Object.hasOwn(locations,key))return
+  x.save()
+  x.globalCompositeOperation='multiply'
+  x.fillStyle=key==='scene-3'?'#ffebda':key==='scene-4'?'#adc8ec':'#d5e0e5'
+  x.fillRect(0,0,t.W,t.H)
+  x.restore()
+ }
+ if(!layers.length){grade();return {canvas:out,skipped,empty:true}}
  const {area,ppcm,w,h}=t,left=area.x-area.w/2,top=area.y+area.h/2,art=canvasOf(area.w*ppcm,area.h*ppcm),aw=art.width,ah=art.height
  const missing=drawPanel(art,null,layers,{ppcm,x0:left,y1:top},colored?settings.shirt:model.color,pictures)
  // Match the focus of the photo before sampling. Blur color and alpha
@@ -264,6 +282,6 @@ export async function wear(project,model,pictures,face,settings={}){
   d[o+1]=toScreen[Math.min(16384,(toLinear[d[o+1]]*keep+G*(base+lit*t.tint[1])+glint)*16384+.5|0)]
   d[o+2]=toScreen[Math.min(16384,(toLinear[d[o+2]]*keep+B*(base+lit*t.tint[2])+glint)*16384+.5|0)]
  }
- x.putImageData(image,t.x0,t.y0);art.width=1
+ x.putImageData(image,t.x0,t.y0);grade();art.width=1
  return {canvas:out,skipped,missing}
 }

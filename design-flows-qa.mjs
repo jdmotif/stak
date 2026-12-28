@@ -39,7 +39,7 @@ const flows={
   const p=await open({acceptDownloads:true,viewport:{width:390,height:844}})
   for(const path of ['portfolio','brand']){
    await p.goto(url)
-   await p.click('[data-path='+path+']')
+   await p.click('#onModels [data-purpose='+path+']')
    await p.click('#onModels [data-demo]')
    const ready=()=>p.waitForSelector('[data-output=campaign]:enabled')
    await ready()
@@ -95,7 +95,7 @@ const flows={
   await p.click('[data-output=publish]')
   await p.waitForFunction(n=>document.querySelectorAll('.photoEdit li').length===n,count)
   assert.match(p.url(),/#post-campaign/)
-  assert.match(await p.innerText('.photoEdit'),/AI/)
+  assert.doesNotMatch(await p.innerText('.photoEdit'),/made with ai/i)
   // From the form back to the same project, and the words stay.
   await p.fill('[name=title]','Night road')
   await p.waitForFunction(()=>document.getElementById('campaignSaved').textContent==='Draft saved')

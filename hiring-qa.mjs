@@ -70,21 +70,20 @@ try{
  const client=new Person();await client.call('/api/designs')
  const p=await open(client,phone)
  await p.goto(url)
- await p.waitForSelector('#hero h2')
- assert.match(await p.innerText('#hero h1'),/apparel creativity comes together/i)
+ await p.waitForSelector('#hero h1')
+ assert.match(await p.innerText('#hero h1'),/where brands\s+meet designers/i)
  for(const act of await p.locator('.platformActs>*').all()){const box=await act.boundingBox();assert(box.y+box.height<844&&box.height>=44)}
- await p.tap('.platformActs [data-path=portfolio]')
+ await p.tap('.platformActs .jump')
  await p.waitForSelector('#onModels [data-start-campaign]')
  await p.tap('.hirePost [data-brief]')
  await p.waitForSelector('#makerNext')
  await p.goBack()
- await p.waitForSelector('#hero h2')
+ await p.waitForSelector('#hero h1')
  await p.locator('.hirePost [data-brief]').tap()
  await p.waitForSelector('.makerForm [name=brand]')
  await p.goBack()
- await p.waitForSelector('#hero h2')
- await p.tap('.platformActs [data-path=brand]')
- await p.tap('#onModels .brandLinks a')
+ await p.waitForSelector('#hero h1')
+ await p.tap('.platformActs a')
  await p.waitForURL('**/designers')
  await p.waitForSelector('.talentCard')
  // Real designers come first and samples are apart, without a status and without a request button.
@@ -146,7 +145,7 @@ try{
  await v.waitForURL('**/designers')
  // Keyboard: the first Tab stops of the banner are its two main actions.
  await v.goto(url)
- await v.waitForSelector('#hero h2')
+ await v.waitForSelector('#hero h1')
  await v.focus('#upload');await v.keyboard.press('Tab')
  assert.equal(await v.evaluate(()=>document.activeElement.textContent),'I’m a designer')
  await v.keyboard.press('Tab');await v.keyboard.press('Enter')
@@ -161,14 +160,14 @@ try{
  await v.waitForSelector('.findChips .chip')
  assert.equal((await v.innerText('.findChips .chip')).trim(),style)
  await v.goto(url)
- await v.waitForSelector('#hero h2')
+ await v.waitForSelector('#hero h1')
  // Searching hides the hiring section along with the banner.
  await v.fill('#query','hoodie')
  assert(!await v.isVisible('#hire'))
  // Every size: nothing runs off the page and nothing in the bar overlaps.
  for(const page of [v,d])for(const path of ['/','/designers','/designers/'+me.artist,'/designers/0','/designs/'+design]){
   await page.goto(url+path)
-  await page.waitForSelector('#hero h2:visible,.talentCard,[data-inquire],#customizeStore,.identity,.listing')
+  await page.waitForSelector('#hero h1:visible,.talentCard,[data-inquire],#customizeStore,.identity,.listing')
   for(const width of [320,375,390,430,768,961,1024,1280,1440,1920]){
    await page.setViewportSize({width,height:850})
    const bad=await page.evaluate(()=>{

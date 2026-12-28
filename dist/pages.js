@@ -13,6 +13,7 @@ const publicPath=key=>{
  const [section,id]=key.split('/')
  if(section==='asset')return '/assets/'+id
  if(section==='explore')return '/'
+ if(section==='photoshoot')return '/tools/photoshoot'
  if(section==='mockup-studio')return '/tools/design-studio'
  if(section==='mockups')return '/tools/design-studio/projects'
  if(['designers','for-designers','briefs','campaigns','contact','about','faq','assets'].includes(section))return '/'+section
@@ -27,6 +28,7 @@ const publicPath=key=>{
 function pageKey(path){
  const [,part,id]=path.split('/')
  if(part==='assets'&&id)return 'asset/'+id
+ if(path==='/tools/photoshoot')return 'photoshoot'
  if(part==='tools')return path.endsWith('/projects')?'mockups':'mockup-studio'
  if(part==='designers'&&id)return 'artist/'+id
  if(part==='designs')return 'design/'+id
@@ -124,6 +126,13 @@ function metadata(key,items,people,origin,preview=false,asset){
  }else if(type==='for-designers'){
   ;({title,description,heading}=globalThis.joinPage.info)
   list=[]
+ }else if(type==='photoshoot'){
+  title='STAK Photoshoot | T-shirt and hoodie mockups on models'
+  heading='STAK Photoshoot'
+  description='Preview apparel graphics on models. Choose a pose, garment color and location, then download a matching four-photo campaign.'
+  picture='/worn-nova.webp'
+  list=[]
+  subject={'@type':'SoftwareApplication',name:heading,applicationCategory:'DesignApplication',operatingSystem:'Web'}
  }else if(type==='mockup-studio'){
   ;({title,description,heading}=globalThis.mockupPage.info)
   list=[]
@@ -168,7 +177,7 @@ function metadata(key,items,people,origin,preview=false,asset){
  const path=publicPath(type==='brief'&&asset?.slug?'brief/'+asset.slug:type==='campaign'&&asset?.slug?'campaign/'+asset.slug:key),url=origin+path
  const cover=list.find(d=>d.id===d.cover)||list[0]||{image:'4.webp'}
  const image=picture?origin+picture:type==='asset'&&asset?origin+(asset.file?'/'+asset.file:'/api/market?id='+asset.id+'&preview=1'):type==='assets'?origin+'/assets-hero.webp':origin+'/'+cover.image.replace(/^\//,'')
- const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage','mockup-studio':'WebPage'}[type]||'CollectionPage'
+ const kind={asset:'WebPage',artist:'ProfilePage',contact:'ContactPage',design:'WebPage',faq:'FAQPage',about:'AboutPage',photoshoot:'WebPage','mockup-studio':'WebPage'}[type]||'CollectionPage'
  const schema={'@context':'https://schema.org','@type':kind,name:title,description,url,image,isPartOf:{'@type':'WebSite',name:'STAK',url:origin+'/'}}
  if(['brief','campaign'].includes(type)&&asset)schema.author={'@type':'Organization',name:asset.brand}
  if(subject)schema.mainEntity=subject['@type']==='ItemList'?subject:{...subject,image,url}

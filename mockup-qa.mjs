@@ -55,6 +55,13 @@ const {models,cast:persons,posesOf,worn}=await import('./mockup/models.js'),{gar
   for(const [x,y] of m.quad)assert(at(x,y)>250,m.id+' has a gap in the person')
   for(const [x,y] of [[10,10],[985,10]])assert(at(x,y)<5,m.id+' has background left in a corner')
  }
+ const {setFor}=await import('./mockup/casting.js')
+ for(const m of models){
+  const set=setFor(m)
+  assert.equal(set[0],m.id)
+  assert.equal(new Set(set).size,4)
+  assert(set.every(id=>models.find(other=>other.id===id).garment===m.garment),'same garment as '+m.id)
+ }
  for(const name of persons){const all=models.filter(m=>m.series===name);assert(all.length>1&&new Set(all.map(m=>m.pose)).size===all.length,name+' has poses with their own names')}
 }
 mkdirSync('data',{recursive:true})
@@ -197,17 +204,17 @@ try{
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
  const shown=async()=>{ // the models on the home page and in the introduction
-  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.filter(m=>!m.studio).map(m=>m.id),'run mockup/prepare/worn.mjs')
+  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['apex','relic','panther','chrome','fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.filter(m=>!m.studio).map(m=>m.id),'run mockup/prepare/worn.mjs')
   for(const m of cast)for(const end of ['',...arts.map(a=>'-'+a)])assert((await sharp('dist/worn-'+m.id+end+'.webp').metadata()).width,m.id+end)
-  assert(intro.includes('Put it on a model.')&&intro.includes('made with AI'),'the introduction shows them without JavaScript')
+  assert(intro.includes('Put it on a model.')&&!intro.includes('made with AI'),'the introduction shows them without JavaScript')
   for(const width of [320,390,768,1024,1440]){
    const q=await open({viewport:{width,height:900}}),fits=async where=>assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,where+' at '+width),prints=()=>q.locator('#onModels .print').evaluateAll(a=>a.map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))
-   await q.goto(url);await q.waitForSelector('#onModels .wornRow a');await fits('home');assert.equal(await q.locator('#onModels .wornRow a').count(),5);assert(await q.locator('#onModels:has-text("made with AI")').isVisible())
-   const first=await prints();assert.deepEqual(first,Array(5).fill('fox'))
+   await q.goto(url);await q.waitForSelector('#onModels .wornRow a');await fits('home');assert.equal(await q.locator('#onModels .wornRow a').count(),2);assert.equal(await q.locator('#onModels:has-text("made with AI")').count(),0)
+   const first=await prints();assert.deepEqual(first,Array(2).fill('relic'))
    await q.click('#onModels .blankView')
    await q.waitForFunction(()=>[...document.querySelectorAll('#onModels .print')].every(i=>getComputedStyle(i).opacity==='0'))
-   await q.click('#onModels [data-print=medusa]');await q.waitForFunction(()=>{const a=[...document.querySelectorAll('#onModels .print')];return a.length===5&&a.every(i=>i.src.includes('-medusa'))})
-   assert.match(await q.getAttribute('#onModels [data-demo]','href'),/sample=medusa/);await q.click('#onModels [data-print=fox]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
+   await q.click('#onModels [data-print=panther]');await q.waitForFunction(()=>{const a=[...document.querySelectorAll('#onModels .print')];return a.length===2&&a.every(i=>i.src.includes('-panther'))})
+   assert.match(await q.getAttribute('#onModels [data-demo]','href'),/sample=panther/);await q.click('#onModels [data-print=relic]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
    await q.click('#onModels a:has-text("See all models")');await q.waitForSelector('#mockupPeople');await fits('introduction')
    await q.waitForFunction(()=>{const t=document.querySelector('#mockupPeople').getBoundingClientRect().top;return t>-20&&t<140})
    assert.equal(await q.locator('#mockupPeople [data-person]').count(),cast.length)
@@ -336,7 +343,11 @@ try{
   assert.equal(await box.locator('.cards .card').count(),1)
   await box.locator('[data-campaign]').click()
   await q.waitForSelector('dialog.campaign [data-output]:enabled')
-  assert.deepEqual((await q.locator('.shotGrid label span').allTextContents()).map(t=>t.trim()),['Layla · Side look','Layla · Front','Asha · Hand on belt','Asha · Relaxed'])
+  const names=await q.locator('.shotGrid label span').allTextContents()
+  assert.deepEqual(names.slice(0,2),['Layla · Side look','Layla · Front'])
+  assert.equal(names.length,4)
+  assert.equal(new Set(names.map(n=>n.split(' · ')[0])).size,2)
+  assert(names.every(n=>models.some(m=>m.series===n.split(' · ')[0]&&m.garment==='hoodie')))
   const corner=await q.locator('.shotGrid img').first().evaluate(async i=>{await i.decode();const c=document.createElement('canvas');c.width=16;c.height=20;const x=c.getContext('2d');x.drawImage(i,0,0,16,20);return Array.from(x.getImageData(0,0,1,1).data)})
   assert(near(corner,[165,198,234],30),'the campaign has the same background')
   await q.context().close()

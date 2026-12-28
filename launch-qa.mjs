@@ -26,7 +26,7 @@ try{
  assert.equal((await fetch(url+'/api/health',{method:'POST'})).status,405)
  const map=await (await fetch(url+'/sitemap.xml')).text()
  assert((await (await fetch(url+'/robots.txt')).text()).includes('Sitemap: '+url+'/sitemap.xml'))
- for(const path of ['/','/designers','/campaigns','/briefs','/tools/design-studio','/contact','/faq']){
+ for(const path of ['/','/designers','/campaigns','/briefs','/tools/photoshoot','/tools/design-studio','/contact','/faq']){
   const r=await fetch(url+path,{redirect:'error'})
   assert.equal(r.status,200,path)
   const html=await r.text()

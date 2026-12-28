@@ -396,6 +396,12 @@ class App{
   }
   // A project can already hold a photo of a product, from before the studio asked.
   const solid=()=>{const p=this.state.project,l=worn(p,model,face||'front').layers.find(l=>p.art[l.art]&&!p.art[l.art].alpha&&p.art[l.art].type!=='image/svg+xml');return l&&section('Artwork',note('Your artwork has a solid background, so the whole picture is printed. If it is a photo of a product, swap it for the graphic on its own.'),button('Swap artwork',()=>{this.state.select([l.id]);this.chooseFiles('replace')},{name:'upload',cls:'outline'}))}
+  const jumpBar=h('div.shootJump',{'aria-label':'Photo settings'},
+   ...[['Model','.castFilter'],['Pose','.poses'],['Color','[data-colors=shirt]'],['Scene','[data-colors=background]'],['Print','[aria-label="Print finish"]'],['Size','[aria-label="Format"]']].map(([label,selector])=>button(label,()=>{
+    const target=side.querySelector(selector)?.closest('section')
+    if(target)side.scrollTop+=target.getBoundingClientRect().top-side.getBoundingClientRect().top
+   })))
+  shot.append(jumpBar)
   const catalog={filter:'All'},whole=()=>posesOf(model)[0].id
   const pick=m=>{
    if(m===model)return
@@ -403,7 +409,7 @@ class App{
    model=m
    mark();paint()
    side.querySelector(posed?'[data-pose='+m.id+']':'[data-model='+m.id+']')?.focus({preventScroll:true})
-   if(matchMedia('(max-width:760px)').matches)shot.scrollIntoView({block:'start'})
+   if(matchMedia('(max-width:760px) and (max-height:599px)').matches)shot.scrollIntoView({block:'start'})
   }
   const mark=()=>{
    if(this.in3D)this.in3D.hidden=!people[whole()]
@@ -412,7 +418,7 @@ class App{
     library((list,label)=>modelCards(this,pick,model.id,list,label),model,catalog),
     poses(model,pick),shirt(model,o,paint),background(model,o,paint),
     (has('front')||has('back'))&&printControls(),solid(),
-    has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}})),note('The models are made with AI and are not real people. Some shops and platforms ask you to mention that.')].filter(Boolean));
+    has('front')&&has('back')&&section('Design',choice('Design',[['front','Front'],['back','Back']],{get:()=>face,set:v=>{face=v;mark();paint()}})),section('Picture',choice('Format',[['jpg','JPG'],['png','PNG']],{get:()=>o.kind,set:v=>{o.kind=v;mark()}}),choice('Size',Object.entries(big).map(([k,[n,w,t]])=>[k,n+', '+w+' × '+t]),{get:()=>o.size,set:v=>{o.size=v;mark()}}))].filter(Boolean));
    const cards=side.querySelector('.cards');if(!cards)return
    if(at)return cards.scrollTo({left:at[0],top:at[1],behavior:'instant'})
    // The list is longer than its frame. Start where the chosen person is.
@@ -496,7 +502,7 @@ async function start(){
    if(templates.some(t=>t.id===q.get('template')))made=await fromTemplate(q.get('template'))
    const person=models.find(m=>m.id===q.get('model'));made||=newProject({garment:person?.garment||(blankIds.includes(q.get('garment'))?q.get('garment'):'tee')})
    if(person&&!made.layers.length&&!q.has('from'))addSample(made,q.get('sample'))
-   if(person)then=()=>{app.open('models');if(q.get('intent')==='campaign'&&made.layers.length)campaign(app);else app.onModel(person)}
+   if(person)then=()=>{app.open('models');if(q.get('intent')==='campaign'&&made.layers.length)campaign(app,'campaign',person);else app.onModel(person)}
    if(q.get('from')==='artwork'){const wait=await local.get('handoff','artwork').catch(()=>null);if(wait?.title)made.name=wait.title.slice(0,limits.name);if(wait?.files?.length&&Date.now()-wait.at<36e5)then=async()=>{await app.files(wait.files.map(f=>f instanceof File?f:new File([f],wait.title||'Artwork',{type:f.type})));if(['campaign','review','post','publish'].includes(q.get('intent'))&&app.state.project.layers.length)campaign(app,q.get('intent'));else if(person&&app.state.project.layers.length&&!document.querySelector('dialog[open]')){app.open('models');app.onModel(person)}};local.drop('handoff','artwork').catch(()=>{})}
   }
   await Promise.all([fontsOf(made.designs||[]),...[...new Set(made.layers.filter(l=>l.text).map(l=>l.text.font)),'JetBrains Mono'].map(loadFont)])
