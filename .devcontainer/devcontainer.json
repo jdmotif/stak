@@ -1,0 +1,13 @@
+{
+  "name": "STAK",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "node",
+  "forwardPorts": [3111],
+  "portsAttributes": {
+    "3111": { "label": "STAK preview", "onAutoForward": "notify" },
+    "5432": { "onAutoForward": "ignore" }
+  },
+  "postCreateCommand": "npm ci --no-audit --no-fund",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "waitFor": "postStartCommand"
+}

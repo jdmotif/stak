@@ -1,4 +1,16 @@
-# STAK local operation
+# STAK
+
+## Private cloud workspace
+
+[Create a GitHub Codespace](https://codespaces.new/jdmotif/stak) once. On later visits, [resume the same workspace](https://github.com/codespaces) from your phone or desktop.
+
+1. Let setup finish. In **Ports**, open **STAK preview** (3111) in a separate browser tab. Keep the port private. If startup was interrupted, run `bash .devcontainer/start.sh` in the workspace terminal.
+2. Create a STAK account in that preview. Use the same STAK account and preview address on both devices. Wait for Studio to save before switching devices. Drafts stored only in another browser stay there.
+3. Commit and push code changes separately. The workspace has its own PostgreSQL database and project files under the ignored `data/` directory. They are never included in a normal Git push. Keep separate backups before deleting or replacing a workspace.
+
+This development preview runs while the codespace is active. Check [GitHub usage limits](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and [retention settings](https://github.com/settings/codespaces). For permanent hosting, follow the production checklist below.
+
+## Local operation
 
 Install Node 24 and Docker Desktop, and start Docker. Then run:
 
