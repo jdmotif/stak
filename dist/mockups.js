@@ -49,7 +49,7 @@ function peopleHTML(){
  const cast=wornCast();if(!cast.length)return ''
  const order=[...wornFirst.map(([id])=>cast.find(m=>m.id===id)).filter(Boolean),...cast.filter(m=>!wornFirst.some(([id])=>id===m.id))],m=order.find(x=>x.id==='nova')||order[0],art=wornStart(m)
  return `<section class="mockupPeople" id="mockupPeople"><div class="wornStage">${wornPicture(m,art,wornAlt(m))}</div>
- <div class="wornSide"><h2>Put it on a model.</h2><p>Try a sample, then open Nova or Kai to change the shirt color and pose. Your graphic follows the fabric’s folds and shadows.</p>
+ <div class="wornSide"><h2>Put it on a model.</h2><p>Try a sample, then open the model to change the pose and the shirt color. Your graphic follows the fabric’s folds and shadows.</p>
  <h3 id="wornWho">Pick a model</h3><div class="wornCast" role="group" aria-labelledby="wornWho">${order.map(x=>`<button type="button" data-person="${x.id}" aria-pressed="${x===m}" aria-label="${x.look}, ${x.name.toLowerCase()}"><img src="/mockup-model-${x.id}-small.webp" alt="" loading="lazy" width="480" height="600"></button>`).join('')}</div>
  <h3>Try a sample design</h3>${wornChoices('Sample design',art)}
  <div class="row"><a class="primary" id="wornUse" href="${wornLink(m,art)}">Use this model</a><label class="outline wornOwn"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">Upload your design</label></div><p class="wornNote" role="status">${wornNote}</p></div></section>`

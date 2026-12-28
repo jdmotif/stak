@@ -10,7 +10,7 @@ import {finish} from './qa-kit.mjs'
 
 // The editor's files expect a page, but its rules for models don't draw anything.
 globalThis.document={createElement:()=>({getContext:()=>null})}
-const {models,worn}=await import('./mockup/models.js'),{garments,blankIds,partOf,viewsFor}=await import('./mockup/garments.js'),products=blankIds.filter(id=>!['tee','hoodie'].includes(id)&&(!process.env.QA_GARMENTS||process.env.QA_GARMENTS.split(',').includes(id)));delete globalThis.document
+const {models,cast:persons,posesOf,worn}=await import('./mockup/models.js'),{garments,blankIds,partOf,viewsFor}=await import('./mockup/garments.js'),products=blankIds.filter(id=>!['tee','hoodie'].includes(id)&&(!process.env.QA_GARMENTS||process.env.QA_GARMENTS.split(',').includes(id)));delete globalThis.document
 
 // Rules without a browser.
 {
@@ -41,6 +41,14 @@ const {models,worn}=await import('./mockup/models.js'),{garments,blankIds,partOf
  const chest=worn(front('hoodie',{x:9,y:15,w:9,h:9}),tee).layers[0];assert.deepEqual([chest.w,chest.x,+chest.y.toFixed(3)],[9,9,16.5])
  const same=worn(front('tee',{x:3,y:2,w:60,h:9}),tee).layers[0];assert.deepEqual([same.x,same.y,same.w],[3,2,60])
  for(const m of models)for(const end of ['','-small']){const i=await sharp('dist/mockup-model-'+m.id+end+'.webp').metadata();assert.deepEqual([i.width,i.height],end?[480,600]:[2400,3000],m.id)}
+ // The outline for shirt colors covers the print and leaves the corners of the photo alone.
+ for(const m of models){
+  const {data,info}=await sharp('dist/mockup-shirt-'+m.id+'.webp').greyscale().raw().toBuffer({resolveWithObject:true}),at=(x,y)=>data[Math.round(y*.96)*info.width+Math.round(x*.96)]
+  assert.deepEqual([info.width,info.height],[960,1200],m.id)
+  for(const [x,y] of m.quad.slice(0,2))assert(at(x,y+20)>250,m.id+' has a gap in its shirt')
+  for(const [x,y] of [[10,10],[985,10]])assert(at(x,y)<5,m.id+' has shirt outside the shirt')
+ }
+ for(const name of persons){const all=models.filter(m=>m.series===name);assert(all.length>1&&new Set(all.map(m=>m.pose)).size===all.length,name+' has poses with their own names')}
 }
 mkdirSync('data',{recursive:true})
 const temp=mkdtempSync('data/test-')
@@ -164,8 +172,8 @@ try{
  }
  const people=async()=>{ // the design on every model, without 3D, from an empty project to a download
   const q=await open();await q.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:get.call(this,k,...a)}})
-  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');await q.waitForSelector('#left [data-model]');assert.equal(await q.locator('#left [data-model]').count(),models.length)
-  const pick=async id=>{await q.click('dialog [data-model='+id+']');await q.waitForSelector('dialog [data-model='+id+'][aria-pressed=true]');await q.waitForSelector('.worn:not([data-busy])')}
+  await q.goto(studio+'/project/new');await q.waitForSelector('body[data-started]');await q.click('#rail [data-tool=models]');await q.waitForSelector('#left [data-model]');assert.equal(await q.locator('#left [data-model]').count(),persons.length)
+  const pick=async id=>{const m=models.find(m=>m.id===id);await q.click('dialog .cards [data-model^='+posesOf(m)[0].id+']');await q.click('dialog [data-pose='+id+']');await q.waitForSelector('dialog [data-model='+id+'][aria-pressed=true]');await q.waitForSelector('.worn:not([data-busy])')}
   await q.click('#left [data-model='+models[0].id+']');await q.waitForSelector('dialog .outline:has-text("Upload artwork"):visible');assert(await q.locator('dialog footer .primary').isDisabled(),'nothing to download without a design')
   const blank=[];for(const m of models){await pick(m.id);blank.push(await q.locator('.worn canvas').evaluate(c=>{const d=document.createElement('canvas');d.width=240;d.height=300;const x=d.getContext('2d');x.drawImage(c,0,0,240,300);return [...x.getImageData(0,0,240,300).data]}))}
   const choose=q.waitForEvent('filechooser');await q.click('dialog button:has-text("Upload artwork")');await (await choose).setFiles({name:'red.png',mimeType:'image/png',buffer:png})
@@ -182,7 +190,7 @@ try{
   for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){await q.setViewportSize({width,height});await q.waitForTimeout(150);assert(await q.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect(),b=d.querySelector('footer .primary').getBoundingClientRect(),y=d.querySelector('.body');return r.left>=0&&r.right<=innerWidth&&b.bottom<=innerHeight&&b.right<=innerWidth&&y.scrollWidth<=y.clientWidth}),'the model box fits at '+width)}
  }
  const shown=async()=>{ // the models on the home page and in the introduction
-  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.map(m=>m.id),'run mockup/prepare/worn.mjs')
+  const cast=JSON.parse(/wornModels=([^]*)/.exec(readFileSync('dist/worn.js','utf8'))[1]),arts=['fox','saint','dragon','medusa','ronin','veil'];assert.deepEqual(cast.map(m=>m.id),models.filter(m=>!m.studio).map(m=>m.id),'run mockup/prepare/worn.mjs')
   for(const m of cast)for(const end of ['',...arts.map(a=>'-'+a)])assert((await sharp('dist/worn-'+m.id+end+'.webp').metadata()).width,m.id+end)
   assert(intro.includes('Put it on a model.')&&intro.includes('made with AI'),'the introduction shows them without JavaScript')
   for(const width of [320,390,768,1024,1440]){
@@ -195,7 +203,7 @@ try{
    assert.match(await q.getAttribute('#onModels [data-demo]','href'),/sample=medusa/);await q.click('#onModels [data-print=fox]');await q.waitForFunction(want=>JSON.stringify([...document.querySelectorAll('#onModels .print')].map(i=>i.getAttribute('src').replace(/.*-|\.webp/g,'')))===want,JSON.stringify(first))
    await q.click('#onModels a:has-text("See all models")');await q.waitForSelector('#mockupPeople');await fits('introduction')
    await q.waitForFunction(()=>{const t=document.querySelector('#mockupPeople').getBoundingClientRect().top;return t>-20&&t<140})
-   assert.equal(await q.locator('#mockupPeople [data-person]').count(),models.length)
+   assert.equal(await q.locator('#mockupPeople [data-person]').count(),cast.length)
    const calm=models.find(m=>m.id==='hijab');await q.click('#mockupPeople [data-print=medusa]:enabled');await q.click('#mockupPeople [data-person='+calm.id+']')
    assert.equal(await q.locator('.wornStage .print').getAttribute('src'),'/worn-'+calm.id+'-dragon.webp','a statue is not put on the woman in the hijab');assert.match(await q.getAttribute('#wornUse','href'),new RegExp('model='+calm.id+'$'))
    if(width===1440){
@@ -296,17 +304,22 @@ try{
   const hex=box.locator('[aria-label="Shirt hex color"]')
   await hex.fill('#1945DE');await hex.press('Enter');await ready()
   await box.locator('[aria-label="In motion"]').click();await ready()
-  await box.locator('[aria-label=Kai]').click();await ready()
+  await box.locator('[data-model=kaistep]').click();await ready()
   assert.equal(await hex.inputValue(),'#1945DE')
-  assert.equal(await box.locator('.card[aria-pressed=true]').getAttribute('data-model'),'kaistep')
-  await box.locator('.castFilter button:has-text("Custom")').click()
-  assert.equal(await box.locator('.card:visible').count(),4)
+  assert.equal(await box.locator('.cards [aria-pressed=true]').getAttribute('data-model'),'kaistep')
+  // Every other person works the same way: the pose and the color stay, and the campaign starts with the photo on screen.
+  await box.locator('[data-model=bobstep]').click();await ready()
+  assert.equal(await hex.inputValue(),'#1945DE')
+  const hoodie=await box.locator('canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(480,850,1,1).data))
+  assert(hoodie[2]>hoodie[0]*2,'hoodie changed to blue')
+  await box.locator('.castFilter button:has-text("Hoodies")').click()
+  assert.equal(await box.locator('.cards .card').count(),new Set(models.filter(m=>m.garment==='hoodie').map(m=>m.series)).size)
   await box.locator('button:has-text("☆ Favorite")').click()
   await box.locator('.castFilter button:has-text("Favorites")').click()
-  assert.equal(await box.locator('.card:visible').count(),1)
+  assert.equal(await box.locator('.cards .card').count(),1)
   await box.locator('[data-campaign]').click()
   await q.waitForSelector('dialog.campaign [data-output]:enabled')
-  assert.equal(await q.locator('.shotGrid img').count(),4)
+  assert.deepEqual((await q.locator('.shotGrid label span').allTextContents()).map(t=>t.trim()),['Layla · Side look','Layla · Front','Asha · Hand on belt','Asha · Relaxed'])
   await q.context().close()
  }
  const parts={whole,sizes,rest,people,live,shown,goods,photoshoot},only=process.argv.slice(2),done=await Promise.allSettled(Object.entries(parts).filter(([k])=>!only.length||only.includes(k)).map(([,run])=>run())),bad=done.filter(r=>r.reason);for(const r of bad)console.error(r.reason)

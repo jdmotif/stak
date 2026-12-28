@@ -1,17 +1,39 @@
-import {models} from './models.js'
+// The choices for a photo on a model: who wears the design, the pose, the color of the shirt and the favorites.
+import {cast,modelPhoto,models,modelTitle,posesOf} from './models.js'
 import {button,h,section,note} from './ui.js'
 
 const palette=[['Original',''],['Black','#101115'],['Ivory','#fff8e7'],['Cherry','#bc2337'],['Cobalt','#2148da'],['Pine','#22624f'],['Orchid','#b7a2ef'],['Sand','#c6ab86']]
 const favorites=new Set()
 try{for(const id of JSON.parse(localStorage.getItem('stakFavoriteShots')||'[]'))favorites.add(id)}catch{}
 
-export function customize(model,settings,pick,paint){
- const series=models.filter(m=>m.series)
- if(!model.series)return section('Custom tees',
-  note('Choose Nova or Kai to change the pose and shirt color.'),
-  h('div.castPair',{},series.filter(m=>m.pose==='Front').map(m=>button(m.series,()=>pick(m),{cls:'outline'}))))
- const group=(title,values)=>h('div.choice',{role:'group','aria-label':title},values.map(([label,active,select])=>
-  button(label,select,{'aria-label':label,'aria-pressed':String(active)})))
+// One card for each person, in the same pose as the photo on screen. Favorites shows every photo with a star.
+// cards(list, label) makes the cards.
+export function library(cards,model,state){
+ const row=h('div.choice.castFilter',{role:'group','aria-label':'Photo filters'}),box=h('div')
+ const at=posesOf(model).indexOf(model),people=cast.map(name=>{const all=models.filter(m=>m.series===name);return all[at]||all[0]})
+ const star=button('',()=>{
+  if(favorites.has(model.id))favorites.delete(model.id)
+  else favorites.add(model.id)
+  try{localStorage.setItem('stakFavoriteShots',JSON.stringify([...favorites]))}catch{}
+  refresh()
+ },{cls:'link'})
+ function refresh(){
+  const saved=favorites.has(model.id)
+  star.textContent=saved?'★ Favorited':'☆ Favorite'
+  star.setAttribute('aria-pressed',String(saved))
+  for(const tab of row.children)tab.setAttribute('aria-pressed',String(tab.textContent===state.filter))
+  const list={All:()=>people,Tees:()=>people.filter(m=>m.garment==='tee'),Hoodies:()=>people.filter(m=>m.garment==='hoodie'),Favorites:()=>models.filter(m=>favorites.has(m.id))}[state.filter]()
+  box.replaceChildren(list.length?cards(list,state.filter==='Favorites'?modelTitle:m=>m.series):note('Star a photo to keep it here.'))
+ }
+ for(const label of ['All','Tees','Hoodies','Favorites'])row.append(button(label,()=>{state.filter=label;refresh()}))
+ refresh()
+ return section('Model',star,row,box)
+}
+
+export const poses=(model,pick)=>section('Pose',h('div.poses',{role:'group','aria-label':'Pose'},posesOf(model).map(m=>
+ h('button.card',{type:'button','data-pose':m.id,'aria-label':m.pose,'aria-pressed':String(m===model),onclick:()=>pick(m)},h('img',{src:modelPhoto(m.id,true),alt:'',width:'480',height:'600'}),h('b',{},m.pose)))))
+
+export function shirt(model,settings,paint){
  const swatches=h('div.dyeChips',{role:'group','aria-label':'Shirt colors'})
  const hex=h('input',{'aria-label':'Shirt hex color',maxlength:'7',spellcheck:'false',placeholder:'#RRGGBB'})
  const picker=h('input',{type:'color','aria-label':'Custom shirt color'})
@@ -32,36 +54,5 @@ export function customize(model,settings,pick,paint){
  hex.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hex.blur()}}
  picker.onchange=()=>apply(picker.value)
  sync()
- return section('Custom tee',
-  h('div.castPair',{},group('Model',['Nova','Kai'].map(name=>[name,model.series===name,()=>pick(series.find(m=>m.series===name&&m.pose===model.pose))])),
-  group('Pose',series.filter(m=>m.series===model.series).map(m=>[m.pose,m===model,()=>pick(m)]))),
-  swatches,h('div.dyeInput',{},picker,hex,button('Original',()=>apply(''),{cls:'link'})),error)
-}
-
-export function library(cards,model,state){
- const row=h('div.choice.castFilter',{role:'group','aria-label':'Photo filters'})
- const empty=note('Star a photo to keep it here.')
- const star=button('',()=>{
-  if(favorites.has(model.id))favorites.delete(model.id)
-  else favorites.add(model.id)
-  try{localStorage.setItem('stakFavoriteShots',JSON.stringify([...favorites]))}catch{}
-  refresh()
- },{cls:'link'})
- function refresh(){
-  const saved=favorites.has(model.id)
-  star.textContent=saved?'★ Favorited':'☆ Favorite'
-  star.setAttribute('aria-pressed',String(saved))
-  for(const tab of row.children)tab.setAttribute('aria-pressed',String(tab.textContent===state.filter))
-  let count=0
-  for(const item of cards.children){
-   const m=models.find(m=>m.id===item.dataset.model)
-   item.hidden=!({'All':true,'Custom':m.series,'Tees':m.garment==='tee','Hoodies':m.garment==='hoodie','Favorites':favorites.has(m.id)})[state.filter]
-   if(!item.hidden)count++
-  }
-  empty.hidden=!!count
-  cards.scrollLeft=0
- }
- for(const label of ['All','Custom','Tees','Hoodies','Favorites'])row.append(button(label,()=>{state.filter=label;refresh()}))
- refresh()
- return section('More photos',star,row,cards,empty)
+ return section(model.garment==='hoodie'?'Hoodie color':'Shirt color',swatches,h('div.dyeInput',{},picker,hex,button('Original',()=>apply(''),{cls:'link'})),error)
 }

@@ -1,15 +1,20 @@
 import {zipSync} from 'fflate'
-import {models,wear,worn} from './models.js'
+import {models,modelTitle,posesOf,wear,worn} from './models.js'
 import {button,dialog,h,note} from './ui.js'
 import {save,slug,toBlob} from './export.js'
 import {local} from './storage.js'
 import {clientReview,stamp} from '../design/clients.js'
 
-
+// Who stands next to whom in a campaign: two people from the same kind of place.
+const pairs=[['Zuri','Freya'],['Ren','Ash'],['Asha','Layla'],['Mateo','Malik'],['Yuna','Emir'],['Tariq','Tama'],['Imani','Finn'],['Sari','Amina'],['Lani','Mika'],['Hana','Diego'],['Nia','Arjun'],['Astrid','Sol'],['Nova','Kai']]
+// Four photos: both poses of the chosen person, the one on screen first, and both poses of the partner.
+export function setFor(chosen){
+ const partner=pairs.find(p=>p.includes(chosen.series))?.find(n=>n!==chosen.series),pair=models.filter(m=>m.series===partner)
+ return [chosen,...posesOf(chosen).filter(m=>m!==chosen),...pair].map(m=>m.id)
+}
 const defaultSets=[['towers','court','locs'],['store','braids','gold'],['inked','copper','bob']]
 export function campaign(app,intent='campaign',chosen,chosenFace){
- const custom=models.filter(m=>m.series).map(m=>m.id)
- const sets=chosen?.series?[[chosen.id,...custom.filter(id=>id!==chosen.id)],...defaultSets]:[...defaultSets,custom]
+ const sets=chosen?[setFor(chosen),...defaultSets]:[...defaultSets,['nova','novastep','kai','kaistep']]
  const p=app.state.project,brand=app.purpose==='brand'
  const labels={campaign:'Download photos',review:brand?'Get team feedback':'Present to a client',...(brand?{publish:'Publish a campaign'}:{post:'Publish a design'})}
  const face=chosenFace||(worn(p,models[0],'front').layers.length?'front':'back')
@@ -59,8 +64,8 @@ export function campaign(app,intent='campaign',chosen,chosenFace){
     const blob=await toBlob(out,'jpg',.94);out.width=1
     if(!d.open)return
     const url=URL.createObjectURL(blob),check=h('input',{type:'checkbox',checked:!preserve||kept.has(id),disabled:true,onchange:update})
-    shots.push({name:model.name+' · '+model.look,blob,url,check,id})
-    grid.append(h('label',{},h('img',{src:url,alt:model.look}),h('span',{},check,model.name)))
+    shots.push({name:model.series+' · '+model.look,blob,url,check,id})
+    grid.append(h('label',{},h('img',{src:url,alt:model.look}),h('span',{},check,modelTitle(model))))
    }
    busy=false;update()
   }catch(e){console.warn(e);busy=false;update();status.textContent='Could not finish the set. Try other models or open the editor.'}
